@@ -57,8 +57,8 @@ namespace Nebula{
 		{
 			if (nsc.Instance)
 			{
-				nsc.Instance->OnCreate();
-				nsc.Instance = nullptr;
+				nsc.Instance->OnDestroy();
+				nsc.DestroyScript(&nsc);
 			}
 		});
 	}
@@ -307,7 +307,8 @@ namespace Nebula{
 			NEB_PROFILE_SCOPE("Update scripts");
 			Registry.view<NativeScriptComponent>().each([=](auto entity, auto& nsc)
 			{
-				nsc.Instance->OnUpdate(ts);
+				if (nsc.Instance)
+					nsc.Instance->OnUpdate(ts);
 			});
 		}
 
