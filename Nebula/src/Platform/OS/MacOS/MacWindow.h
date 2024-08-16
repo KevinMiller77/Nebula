@@ -122,6 +122,11 @@ namespace Nebula{
 
         float m_FrameTime;
 
+        // Pending resize from NSWindowDidResizeNotification (deferred to frame start)
+        bool   m_HasPendingResize = false;
+        uint32 m_PendingWidth     = 0;
+        uint32 m_PendingHeight    = 0;
+
         NS::Application* m_Application;
         NS::Window* m_Window;
         

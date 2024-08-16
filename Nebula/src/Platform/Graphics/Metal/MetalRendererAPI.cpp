@@ -145,28 +145,24 @@ namespace Nebula {
 
         if (s_Context->m_RenderPassDescriptor == nullptr || s_Context->m_RenderPassDescriptor == s_Context->m_MainRenderPassDescriptor) {
             NEB_PROFILE_SCOPE("MetalRendererAPI::Prepare::UpdateMainRenderPass");
-            // LOG_ERR("[Metal][RendererAPI] Attempted to prepare without a render pass descriptor [MetalRendererAPI::Prepare]")
-            // abort();
 
-            s_Context->m_MainRenderPassDescriptor = s_Context->m_MainView->currentRenderPassDescriptor();
+            MTL::RenderPassDescriptor* newDescriptor = s_Context->m_MainView->currentRenderPassDescriptor();
+            if (newDescriptor == nullptr) {
+                // Drawable not ready yet — happens mid-resize. Skip this frame.
+                return;
+            }
+
+            s_Context->m_MainRenderPassDescriptor = newDescriptor;
             s_Context->m_RenderPassDescriptor = s_Context->m_MainRenderPassDescriptor;
 
             NS::Size drawableSize = s_Context->m_MainView->drawableSize();
             RendererConfig::SetViewport(0, 0, drawableSize.width, drawableSize.height);
-
-            // auto frameRenderColorAttachment = s_Context->m_RenderPassDescriptor->colorAttachments()->object(0);
-            // frameRenderColorAttachment->setLoadAction(MTL::LoadActionClear);
-            // frameRenderColorAttachment->setClearColor(s_Context->m_ClearColor);
-            // frameRenderColorAttachment->setStoreAction(MTL::StoreActionStore);
         }
 
         {
             NEB_PROFILE_SCOPE("MetalRendererAPI::Prepare::CreateRenderCommandEncoder");
             s_Context->m_RenderCommandEncoder = s_Context->m_CommandBuffer->renderCommandEncoder(s_Context->m_RenderPassDescriptor);
             s_Context->m_RenderCommandEncoder->retain();
-
-            // Set cull mode
-            s_Context->m_RenderCommandEncoder->setCullMode(MTL::CullModeFront);
         }
     }
     
@@ -229,6 +225,8 @@ namespace Nebula {
             Prepare();
         }
 
+        s_Context->m_RenderCommandEncoder->setCullMode(MTL::CullModeFront);
+
         {
             NEB_PROFILE_SCOPE("MetalRendererAPI::DrawIndexed::SetVertexBuffer");
             s_Context->m_RenderCommandEncoder->setVertexBuffer(s_Context->m_VertexBuffer, 0, 0);
@@ -255,6 +253,8 @@ namespace Nebula {
         if (s_Context->m_RenderCommandEncoder == nullptr) {
             Prepare();
         }
+
+        s_Context->m_RenderCommandEncoder->setCullMode(MTL::CullModeFront);
 
         {
             NEB_PROFILE_SCOPE("MetalRendererAPI::DrawIndexed::SetVertexBuffer");
@@ -295,6 +295,18 @@ namespace Nebula {
         }
     }
 
+
+    void MetalRendererAPI::InvalidateMainRenderPass() {
+        // Called from the notification thread when a zoom/fullscreen transition
+        // invalidates the current drawable. Nulling both pointers forces
+        // Prepare() to call currentRenderPassDescriptor() on the new drawable.
+        // Safe to write from the notification thread — Prepare() checks for
+        // null before dereferencing and skips the frame if not ready yet.
+        if (s_Context) {
+            s_Context->m_MainRenderPassDescriptor = nullptr;
+            s_Context->m_RenderPassDescriptor = nullptr;
+        }
+    }
 
     void MetalRendererAPI::BindRenderPass(MTL::RenderPassDescriptor* renderPass, MTL::Viewport viewport) {
         NEB_PROFILE_FUNCTION();

@@ -70,12 +70,32 @@ namespace Nebula {
             LOG_INF("[MacOS] Window resized\n");
 
             NS::Rect frame = m_Window->frame();
-            m_Data.width = frame.size.width;
-            m_Data.height = frame.size.height;
 
-            // Window resized, we should likely update the window size
-            WindowResizeEvent event = WindowResizeEvent( { m_Data.width, m_Data.height } );
-            m_Data.EventCallback(event);
+            m_PendingWidth  = (uint32)frame.size.width;
+            m_PendingHeight = (uint32)frame.size.height;
+            m_HasPendingResize = true;
+        }
+
+        // Zoom (double-click title bar) and fullscreen transitions also resize
+        // the window and invalidate the current drawable. Force a descriptor
+        // refresh by nulling the main render pass so Prepare() fetches a fresh
+        // one, and treat it as a pending resize just like a drag resize.
+        if (name == "NSWindowDidZoomNotification" ||
+            name == "NSWindowWillEnterFullScreenNotification" ||
+            name == "NSWindowDidEnterFullScreenNotification" ||
+            name == "NSWindowWillExitFullScreenNotification" ||
+            name == "NSWindowDidExitFullScreenNotification")
+        {
+            LOG_INF("[MacOS] Window zoom/fullscreen transition: %s\n", name.c_str());
+
+            NS::Rect frame = m_Window->frame();
+            m_PendingWidth  = (uint32)frame.size.width;
+            m_PendingHeight = (uint32)frame.size.height;
+            m_HasPendingResize = true;
+
+            // Null the retained render pass descriptor so Prepare() is forced
+            // to call currentRenderPassDescriptor() on the new drawable.
+            MetalRendererAPI::InvalidateMainRenderPass();
         }
 
         // TODO (Kevin): Support more notification types
@@ -124,7 +144,7 @@ namespace Nebula {
             }
             case (NS::EventTypeLeftMouseUp):
             case (NS::EventTypeRightMouseUp):
-            case(NS::EventTypeOtherMouseUp): {
+            case (NS::EventTypeOtherMouseUp): {
                 MouseCode key;
                 if (type == NS::EventTypeRightMouseDown) {
                     key = MouseCode::ButtonRight;
@@ -355,6 +375,17 @@ namespace Nebula {
     std::chrono::steady_clock::time_point lastFrameTime;
     size_t capturesLeft = 5;
     void MacWindow::OnUpdate() {
+        // Apply any resize that was deferred from the notification callback.
+        // The notification fires mid-frame; Metal resource allocation must
+        // only happen between frames, so we do it here at frame start.
+        if (m_HasPendingResize) {
+            m_HasPendingResize = false;
+            m_Data.width  = m_PendingWidth;
+            m_Data.height = m_PendingHeight;
+            WindowResizeEvent event({ m_Data.width, m_Data.height });
+            m_Data.EventCallback(event);
+        }
+
         NS::Event* evt = m_Application->nextEventMatchingMask( 
             NS::EventMaskAny,
             nullptr,

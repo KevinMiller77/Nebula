@@ -34,6 +34,7 @@ namespace Nebula {
         virtual void DrawElementsBaseVertex(PrimativeType mode, uint32_t size, PrimativeDataType type, void* indices, uint32_t base) override;
 
         static MTL::Device* GetDevice();
+        static void InvalidateMainRenderPass();
     private:
         static void BindRenderPass(MTL::RenderPassDescriptor* renderPass, MTL::Viewport viewport);
         static void UnbindRenderPass();
