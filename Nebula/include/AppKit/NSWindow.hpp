@@ -105,6 +105,11 @@ namespace NS::Private::Selector {
 		ns_window_setFrame_,
 		"setFrame:display:"
 	)
+
+	_APPKIT_PRIVATE_DEF_SEL(
+		ns_window_backingScaleFactor,
+		"backingScaleFactor"
+	)
 }
 namespace NS
 {
@@ -147,6 +152,8 @@ namespace NS
 
 			NS::Rect			frame();
 			void 				setFrame( NS::Rect frame, bool display = true);
+
+			NS::Float			backingScaleFactor() const;
 
 			void				close();
 	};
@@ -240,4 +247,9 @@ _NS_INLINE NS::Rect NS::Window::frame()
 _NS_INLINE void NS::Window::setFrame( NS::Rect frame, bool display)
 {
 	_OBJ_C_SEND_V( void, this, ns_window_setFrame_, frame, display ? YES : NO );
+}
+
+_NS_INLINE NS::Float NS::Window::backingScaleFactor() const
+{
+	return _OBJ_C_SEND( NS::Float, this, ns_window_backingScaleFactor );
 }

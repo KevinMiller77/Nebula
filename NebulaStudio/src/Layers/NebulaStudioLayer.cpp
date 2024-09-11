@@ -235,10 +235,11 @@ namespace Nebula
             m_EditorCamera.SetViewportSize(ViewportSize.X, ViewportSize.Y);
         }
 
-        void* textureID = m_RenderPassSpec.TargetFramebuffer->GetColorAttachmentsRendererID()[0];      
-        float width = m_RenderPassSpec.TargetFramebuffer->GetSpecification().Width;
-        float height = m_RenderPassSpec.TargetFramebuffer->GetSpecification().Height;  
-        ImGui::Image(textureID, ImVec2{ width, height }, ImVec2{ 0, 0 }, ImVec2{ 1, 1 });
+        void* textureID = m_RenderPassSpec.TargetFramebuffer->GetColorAttachmentsRendererID()[0];
+        // Use the logical panel size, not the framebuffer pixel size.
+        // On Retina the framebuffer is 2x logical pixels; drawing at fb size
+        // renders the image at half the panel then stretches it blurry.
+        ImGui::Image(textureID, ImVec2{ ViewportSize.X, ViewportSize.Y }, ImVec2{ 0, 0 }, ImVec2{ 1, 1 });
 
         Vec2f windowSize = {ImGui::GetWindowSize().x, ImGui::GetWindowSize().y};
 

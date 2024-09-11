@@ -5,6 +5,8 @@
 #include <Graphics/RendererAPI.h>
 #include <Graphics/RendererConfig.h>
 
+#include <AppKit/AppKit.hpp>
+
 #include <Platform/Graphics/Metal/ImGui/MetalImGuiRenderer.h>
 #include <Platform/Graphics/Metal/MetalRendererAPI.h>
 #include <Platform/Graphics/Metal/MetalContext.h>
@@ -83,7 +85,16 @@ namespace Nebula{
 		NEB_PROFILE_FUNCTION();
         ImGuiIO& io = ImGui::GetIO();
         Application* app = Application::Get();
-        io.DisplaySize = ImVec2((float)app->GetWindow()->GetWidth(), (float)app->GetWindow()->GetHeight());
+
+        uint32 w = app->GetWindow()->GetWidth();
+        uint32 h = app->GetWindow()->GetHeight();
+        io.DisplaySize = ImVec2((float)w, (float)h);
+
+        // Tell ImGui the actual pixel:point ratio so scissor rects and
+        // FramebufferScale are correct on Retina displays.
+        NS::Window* nsWindow = (NS::Window*)app->GetWindow()->GetNativeWindow();
+        float scale = (float)nsWindow->backingScaleFactor();
+        io.DisplayFramebufferScale = ImVec2(scale, scale);
 
         // Rendering
         ImGui::Render();
