@@ -8,6 +8,8 @@
 #include <Foundation/Foundation.hpp>
 #include <AppKit/AppKit.hpp>
 #include <Metal/Metal.hpp>
+#include <MetalKit/MetalKit.hpp>
+#include <QuartzCore/QuartzCore.hpp>
 
 extern bool ImGui_ImplMetal_Init_CPP(MTL::Device* device);
 extern void ImGui_ImplMetal_Shutdown_CPP();
@@ -34,7 +36,6 @@ namespace Nebula{
         ImGui_ImplMetal_NewFrame_CPP(
             s_Context->m_MainRenderPassDescriptor
         );
-
     }
 
     void MetalImGuiRenderer::Render(ImDrawData* draw_data) {
