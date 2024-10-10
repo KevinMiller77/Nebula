@@ -1,7 +1,4 @@
 {
-    // Use IntelliSense to learn about possible attributes.
-    // Hover to view descriptions of existing attributes.
-    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
     "version": "0.2.0",
     "configurations": [
         {
@@ -24,47 +21,19 @@
             "stopAtEntry": false,
             "cwd": "${workspaceFolder}/NebulaStudio",
             "environment": [],
-            "externalConsole": false
-        },
-        {
-            "name": "(Mac) Build",
-            "type": "",
-            "request": "launch",
-            "program": "/bin/sh",
-            "args": [
-                "${workspaceFolder}/srcipts/premake5-macos gmake2 && make -C ${workspaceFolder}",
-            ],
-            "stopAtEntry": false,
-            "cwd": "${workspaceFolder}/NebulaStudio",
             "externalConsole": false,
-            "MIMode": "lldb",
+            "MIMode": "gdb"
         },
         {
             "name": "(Mac) Debug",
-            "type": "cppdbg",
+            "type": "lldb-dap",
             "request": "launch",
             "program": "${workspaceFolder}/bin/Debug/macosxARM64/NebulaStudio/NebulaStudio",
             "args": [],
-            "stopAtEntry": false,
             "cwd": "${workspaceFolder}/NebulaStudio",
-            "environment": [
-                // {
-                //     "name": "MTL_DEBUG_LAYER",
-                //     "value": "1"
-                // },
-                // {
-                //     "name": "MTL_DEBUG_LAYER_WARNING_MODE",
-                //     "value": "nslog"
-                // }
-                // {
-                //     "name": "MTL_CAPTURE_ENABLED",
-                //     "value": "1"
-                // }
-            ],
-            "externalConsole": false,
-            "MIMode": "lldb",
-            "targetArchitecture": "arm64"
+            "env": {
+                "MTL_DEBUG_LAYER": "1"
+            }
         }
-        
     ]
 }
