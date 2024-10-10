@@ -1,5 +1,7 @@
 #pragma once
 
+#include <Audio/AudioCore.h>
+
 #include <Core/PlatformInfo.h>
 #include <Core/FileDialog.h>
 #include <Core/Layer.h>
