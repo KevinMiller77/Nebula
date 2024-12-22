@@ -122,17 +122,15 @@ namespace Nebula{
 	}
 
 	void Scene::BeginScene(Camera& camera, Mat4f transform)
-	{	
-		// Be sure to always start renderer FIRST!
-		Renderer::BeginRenderPass(m_RenderPass, true);
-		Renderer2D::BeginScene(camera, transform, false);
+	{
+		BeginScene(camera.GetProjection() * transform.invertMatrix());
 	}
 
 	void Scene::BeginScene(Mat4f viewProj)
 	{
-		//Be sure to always stop renderer LAST!
+		// The render pass must be open before Renderer2D starts, and closed after it flushes (EndScene)
+		Renderer::BeginRenderPass(m_RenderPass, true);
 		Renderer2D::BeginScene(viewProj, false);
-		Renderer::EndRenderPass();
 	}
 	
 	void Scene::Render() {
@@ -149,6 +147,7 @@ namespace Nebula{
 
 	void Scene::EndScene() {
 		Renderer2D::EndScene();
+		Renderer::EndRenderPass();
 	}
 
 	void Scene::SubmitEntity(Entity entity, const Mat4f& modelMat)
@@ -384,7 +383,14 @@ namespace Nebula{
 		}
 
 		EvaluateChildren();
+
+		// Without a main camera there is nothing to view the scene through
+		if (!Registry.valid(SceneMainCameraEntity) || !Registry.has<CameraComponent>(SceneMainCameraEntity))
+			return;
+
+		BeginScene();
 		Render();
+		EndScene();
     }
 
 	void Scene::EvaluateChildren()
