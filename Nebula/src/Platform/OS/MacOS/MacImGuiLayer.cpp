@@ -72,6 +72,25 @@ namespace Nebula{
 
         m_Renderer->NewFrame();
         ImGui_ImplOSX_NewFrame_CPP((void*)MetalRendererAPI::s_Context->m_MainView);
+
+        // Tell ImGui the actual pixel:point ratio so scissor rects and
+        // FramebufferScale are correct on Retina displays.
+        ImGuiIO& io = ImGui::GetIO();
+        NS::Window* nsWindow = (NS::Window*)Application::Get()->GetWindow()->GetNativeWindow();
+        float scale = (float)nsWindow->backingScaleFactor();
+        io.DisplayFramebufferScale = ImVec2(scale, scale);
+
+        // Size ImGui to the drawable acquired for this frame, not the window. During a
+        // resize (e.g. entering fullscreen) the view grows before its drawable does, and
+        // scissor rects bigger than the render pass hang the GPU. This must happen before
+        // ImGui::NewFrame(), which locks in the viewport size used for the draw data.
+        MTL::RenderPassDescriptor* mainPass = MetalRendererAPI::s_Context->m_MainRenderPassDescriptor;
+        MTL::Texture* target = mainPass ? mainPass->colorAttachments()->object(0)->texture() : nullptr;
+        if (target)
+        {
+            io.DisplaySize = ImVec2((float)target->width() / scale, (float)target->height() / scale);
+        }
+
         ImGui::NewFrame();
         ImGuizmo::BeginFrame();
 
@@ -84,17 +103,6 @@ namespace Nebula{
         ImGui::End();
 		NEB_PROFILE_FUNCTION();
         ImGuiIO& io = ImGui::GetIO();
-        Application* app = Application::Get();
-
-        uint32 w = app->GetWindow()->GetWidth();
-        uint32 h = app->GetWindow()->GetHeight();
-        io.DisplaySize = ImVec2((float)w, (float)h);
-
-        // Tell ImGui the actual pixel:point ratio so scissor rects and
-        // FramebufferScale are correct on Retina displays.
-        NS::Window* nsWindow = (NS::Window*)app->GetWindow()->GetNativeWindow();
-        float scale = (float)nsWindow->backingScaleFactor();
-        io.DisplayFramebufferScale = ImVec2(scale, scale);
 
         // Rendering
         ImGui::Render();
