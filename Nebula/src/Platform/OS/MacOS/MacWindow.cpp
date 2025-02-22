@@ -309,6 +309,11 @@ namespace Nebula {
         // Create a view from the device to draw to
         MTK::View* view = MTK::View::alloc()->init( frame, _pDevice );
 
+        // The engine drives frames from Application::Run. Stop MTKView's own timer so it
+        // can't swap currentDrawable out from under a frame that's still being encoded.
+        view->setPaused( true );
+        view->setEnableSetNeedsDisplay( false );
+
         // Set the view as the main window content
         m_Window->setContentView( view );
 

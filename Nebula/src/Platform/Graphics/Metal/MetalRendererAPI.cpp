@@ -183,12 +183,14 @@ namespace Nebula {
             s_Context->m_RenderCommandEncoder = nullptr;
         }
 
+        bool presented = false;
         {
             NEB_PROFILE_SCOPE("MetalRendererAPI::Commit::PresentDrawable");
             if (s_Context->m_RenderPassDescriptor == s_Context->m_MainRenderPassDescriptor) {
                 CA::MetalDrawable* drawable = s_Context->m_MainView->currentDrawable();
                 if (drawable) {
                     s_Context->m_CommandBuffer->presentDrawable(drawable);
+                    presented = true;
                 }
             }
         }
@@ -197,6 +199,13 @@ namespace Nebula {
             NEB_PROFILE_SCOPE("MetalRendererAPI::Commit::Commit&WaitUntilScheduled");
             s_Context->m_CommandBuffer->commit();
             s_Context->m_CommandBuffer->waitUntilScheduled();
+        }
+
+        // MTKView only drops its currentDrawable at the end of draw(). The view is paused,
+        // so call it here (it has no delegate, so it encodes nothing). Otherwise the next
+        // frame reuses a drawable that was already presented.
+        if (presented) {
+            s_Context->m_MainView->draw();
         }
     }
 
