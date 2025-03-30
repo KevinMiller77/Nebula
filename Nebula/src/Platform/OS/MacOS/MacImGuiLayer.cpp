@@ -43,6 +43,17 @@ namespace Nebula{
 
         NebImGui::AttemptAtStyle_Init();
 
+        // Rasterize the font at the display's pixel density, then scale it back down to
+        // point size. Otherwise the 13px default font is stretched 2x on Retina and blurry.
+        {
+            NS::Window* nsWindow = (NS::Window*)Application::Get()->GetWindow()->GetNativeWindow();
+            float scale = (float)nsWindow->backingScaleFactor();
+            ImFontConfig fontConfig;
+            fontConfig.SizePixels = 13.0f * scale;
+            io.Fonts->AddFontDefault(&fontConfig);
+            io.FontGlobalScale = 1.0f / scale;
+        }
+
         // When viewports are enabled we tweak WindowRounding/WindowBg so platform windows can look identical to regular ones.
         ImGuiStyle& style = ImGui::GetStyle();
         if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable)

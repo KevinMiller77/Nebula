@@ -48,12 +48,18 @@ namespace Nebula
         {
             NEB_PROFILE_SCOPE("On ViewportChange");
 
+            // ViewportSize is in points. The framebuffer is in pixels (2x on Retina),
+            // otherwise the viewport is rendered at half resolution and stretched.
+            float scale = ImGui::GetIO().DisplayFramebufferScale.x;
+            uint32_t pixelWidth = (uint32_t)(ViewportSize.X * scale);
+            uint32_t pixelHeight = (uint32_t)(ViewportSize.Y * scale);
+
             FramebufferSpecification spec = m_RenderPassSpec.TargetFramebuffer->GetSpecification();
-            bool framebufferRefletsViewportSize = (spec.Width == ViewportSize.X && spec.Height == ViewportSize.Y);
+            bool framebufferRefletsViewportSize = (spec.Width == pixelWidth && spec.Height == pixelHeight);
             if (!framebufferRefletsViewportSize || Application::Get()->GetWindow()->WasMinimized() || Application::Get()->GetWindow()->IsMaximized())
             {
-                m_RenderPassSpec.TargetFramebuffer->Resize((uint32_t)ViewportSize.X, (uint32_t)ViewportSize.Y);
-                ActiveScene->OnViewportResize((uint32_t)ViewportSize.X, (uint32_t)ViewportSize.Y);
+                m_RenderPassSpec.TargetFramebuffer->Resize(pixelWidth, pixelHeight);
+                ActiveScene->OnViewportResize(pixelWidth, pixelHeight);
                 m_EditorCamera.SetViewportSize(ViewportSize.X, ViewportSize.Y);
             }
         }
@@ -97,8 +103,10 @@ namespace Nebula
                 pos.Y -= m_ViewportBounds[0].Y;
                 Vec2f viewportSize = m_ViewportBounds[1] - m_ViewportBounds[0];
                 pos.Y = viewportSize.Y - pos.Y;
-                int mouseX = (int)pos.X;
-                int mouseY = (int)pos.Y;
+                // Mouse is in points, the framebuffer is in pixels
+                float scale = ImGui::GetIO().DisplayFramebufferScale.x;
+                int mouseX = (int)(pos.X * scale);
+                int mouseY = (int)(pos.Y * scale);
 
                 if (ViewportFocused && ViewportHovered) {
                     m_HoveringEntity = m_RenderPassSpec.TargetFramebuffer->ReadPixel(1, mouseX, mouseY);
