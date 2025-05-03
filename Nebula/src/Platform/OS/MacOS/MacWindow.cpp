@@ -293,7 +293,7 @@ namespace Nebula {
         };
         m_Window = NS::Window::alloc()->init(
             frame,      // Size
-            NS::WindowStyleMaskClosable|NS::WindowStyleMaskTitled|NS::WindowStyleMaskResizable, // Flags
+            NS::WindowStyleMaskClosable|NS::WindowStyleMaskTitled|NS::WindowStyleMaskResizable|NS::WindowStyleMaskMiniaturizable, // Flags
             NS::BackingStoreBuffered, // (Only option): The window renders all drawing into a display buffer and then flushes it to the screen.
             false ); // Do not defer creation
 
