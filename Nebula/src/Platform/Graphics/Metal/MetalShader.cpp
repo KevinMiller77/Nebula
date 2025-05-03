@@ -391,9 +391,20 @@ namespace Nebula{
 
 	void MetalShader::SetUniformBuffer(const std::string& name, const void* data, uint32_t size)
 	{
+		// Small uniforms are copied into the command stream with set*Bytes, so each draw
+		// keeps the value it was encoded with. A shared MTLBuffer would be overwritten by
+		// later draws in the same pass before the GPU runs, and every draw would see the
+		// last value (e.g. every mesh drawn at the last mesh's Transform).
+		constexpr uint32_t kMaxInlineBytes = 4096;
+
 		if (m_VertexUniforms.find(name) != m_VertexUniforms.end()) {
 			MetalUniformData& uniform = m_VertexUniforms[name];
-			
+
+			if (size <= kMaxInlineBytes) {
+				MetalRendererAPI::BindShaderVertexBytes(data, size, uniform.Index);
+				return;
+			}
+
 			// If uniform buffer exists but size is incorrect, release it
 			if (uniform.Buffer != nullptr && uniform.Buffer->length() < size) {
 				uniform.Buffer->release();
@@ -414,7 +425,12 @@ namespace Nebula{
 		
 		if (m_FragmentUniforms.find(name) != m_FragmentUniforms.end()) {
 			MetalUniformData& uniform = m_FragmentUniforms[name];
-			
+
+			if (size <= kMaxInlineBytes) {
+				MetalRendererAPI::BindShaderFragmentBytes(data, size, uniform.Index);
+				return;
+			}
+
 			// If uniform buffer exists but size is incorrect, release it
 			if (uniform.Buffer != nullptr && uniform.Buffer->length() < size) {
 				uniform.Buffer->release();

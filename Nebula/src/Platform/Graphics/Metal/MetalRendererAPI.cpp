@@ -363,6 +363,16 @@ namespace Nebula {
         s_Context->m_RenderCommandEncoder->setFragmentBuffer(buffer, offset, index);
     }
 
+    void MetalRendererAPI::BindShaderVertexBytes(const void* data, uint32_t size, uint32_t index) {
+        NEB_PROFILE_FUNCTION();
+        s_Context->m_RenderCommandEncoder->setVertexBytes(data, size, index);
+    }
+
+    void MetalRendererAPI::BindShaderFragmentBytes(const void* data, uint32_t size, uint32_t index) {
+        NEB_PROFILE_FUNCTION();
+        s_Context->m_RenderCommandEncoder->setFragmentBytes(data, size, index);
+    }
+
     void MetalRendererAPI::BindTexture2D(MTL::Texture* texture, uint32_t slot) {
         NEB_PROFILE_FUNCTION();
         s_Context->m_RenderCommandEncoder->setFragmentTexture(texture, slot);
