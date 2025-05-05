@@ -50,7 +50,9 @@ namespace Nebula {
 			ImGui::EndPopup();
 		}
 
-		if (ImGui::IsMouseDown(0) && ImGui::IsWindowHovered())
+		// Deselect only on a click in empty space. IsMouseDown cleared the selection on
+		// every frame the button was held, right after a row click selected it.
+		if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && ImGui::IsWindowHovered() && !ImGui::IsAnyItemHovered())
 			SelectionContext = {};
 
 		ImGui::End();

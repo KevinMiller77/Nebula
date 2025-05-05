@@ -108,7 +108,8 @@ namespace Nebula
                 int mouseX = (int)(pos.X * scale);
                 int mouseY = (int)(pos.Y * scale);
 
-                if (ViewportFocused && ViewportHovered) {
+                // Hovered is enough: requiring focus made the first click only focus the viewport
+                if (ViewportHovered) {
                     m_HoveringEntity = m_RenderPassSpec.TargetFramebuffer->ReadPixel(1, mouseX, mouseY);
                 }
                 else {
@@ -302,6 +303,25 @@ namespace Nebula
             }
         }
 
+        // Pick on ImGui's click, after the gizmo has had its chance at it. Picking from the
+        // engine's MouseButtonPressedEvent ran a frame before ImGui saw the same click, so
+        // the newly shown gizmo grabbed it and dragged the entity.
+        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && ViewportHovered && !ImGuizmo::IsOver() && !ImGuizmo::IsUsing())
+        {
+            if (m_HoveringEntity == -1) {
+                SceneHierarchy.ClearSelection();
+            } else {
+                Entity startEntity = SceneHierarchy.GetSelection();
+                SceneHierarchy.SetSelection({(entt::entity)m_HoveringEntity, ActiveScene.get()});
+
+                // If selection changes, make sure gizmo is running
+                if (SceneHierarchy.GetSelection() != startEntity) {
+                    m_CurrentGizmoOperation = ImGuizmo::OPERATION::TRANSLATE;
+                    m_RenderImGuizmo = true;
+                }
+            }
+        }
+
         ImGui::End();
         ImGui::PopStyleVar();
     }
@@ -457,33 +477,7 @@ namespace Nebula
 
     
     bool NebulaStudioLayer::OnMouseButtonPressed(MouseButtonPressedEvent& e) {
-        if (ImGuizmo::IsOver() || !ViewportHovered) {
-            return true;
-        }
-
-        switch (e.getButton()) {
-            case(MouseCode::ButtonLeft): {
-                if (m_HoveringEntity == -1) {
-                    SceneHierarchy.ClearSelection();
-                } else {
-                    Entity startEntity = SceneHierarchy.GetSelection();
-
-                    LOG_DBG("Setting selection: %d\n", m_HoveringEntity);
-                    SceneHierarchy.SetSelection({(entt::entity)m_HoveringEntity, ActiveScene.get()});
-
-                    // If selection changes, make sure gizmo is running
-                    if (SceneHierarchy.GetSelection() != startEntity) {
-                        m_CurrentGizmoOperation = ImGuizmo::OPERATION::TRANSLATE;
-                        m_RenderImGuizmo = true;
-                    }
-                }
-                break;
-            }
-            default: {
-                break;
-            }
-        }
-
+        // Viewport picking happens in OnImGuiRender, in step with ImGui and ImGuizmo
         return false;
     }
 
