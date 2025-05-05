@@ -260,7 +260,17 @@ namespace Nebula{
 			out << YAML::Key << "Visible" << YAML::Value << entity.GetComponent<RootEntityComponent>().VisibleOutsideRenderer;
 			out << YAML::EndMap;
 		}
-		
+
+		if (entity.HasComponent<MeshComponent>())
+		{
+			Ref<Mesh> mesh = entity.GetComponent<MeshComponent>().m_Mesh;
+			out << YAML::Key << "MeshComponent";
+			out << YAML::BeginMap; // MeshComponent
+			// Relative to the VFS root when inside it, absolute otherwise
+			out << YAML::Key << "Path" << YAML::Value << (mesh ? VFS::Path(mesh->GetFilePath()) : std::string());
+			out << YAML::EndMap; // MeshComponent
+		}
+
 		if (entity.HasComponent<ParentEntityComponent>())
 		{
 			if (entity.GetComponent<ParentEntityComponent>().children.size() > 0)
@@ -467,7 +477,24 @@ namespace Nebula{
 			auto& root = deserializedEntity.AddComponent<RootEntityComponent>();
 			root.VisibleOutsideRenderer = rootEntityComponent["Visible"].as<bool>();
 		}
-		
+
+		auto meshComponent = entity["MeshComponent"];
+		if (meshComponent)
+		{
+			auto& mc = deserializedEntity.AddComponent<MeshComponent>();
+			std::string path = meshComponent["Path"].as<std::string>();
+			std::string absolutePath = VFS::AbsolutePath(path);
+			if (path.empty() || !VFS::Exists(absolutePath, true))
+			{
+				LOG_ERR("While loading entity, the following mesh was unable to be loaded ..\n %s\n", path.c_str());
+			}
+			else
+			{
+				mc.m_Mesh = CreateRef<Mesh>(absolutePath);
+				mc.m_Mesh->SetEntityID((int)deserializedEntity.GetID());
+			}
+		}
+
 		auto parentEntityComponent = entity["ParentEntityComponent"];
 		if (parentEntityComponent)
 		{
