@@ -146,13 +146,13 @@ namespace Nebula {
             case (NS::EventTypeRightMouseUp):
             case (NS::EventTypeOtherMouseUp): {
                 MouseCode key;
-                if (type == NS::EventTypeRightMouseDown) {
+                if (type == NS::EventTypeRightMouseUp) {
                     key = MouseCode::ButtonRight;
-                } else if (type == NS::EventTypeLeftMouseDown) {
+                } else if (type == NS::EventTypeLeftMouseUp) {
                     key = MouseCode::ButtonLeft;
                 } else {
                     NS::Integer buttonNumber = event->m_ButtonNumber();
-                    key = buttonNumber == 2 ? MouseCode::ButtonMiddle 
+                    key = buttonNumber == 2 ? MouseCode::ButtonMiddle
                         : buttonNumber == 3 ? MouseCode::ButtonLast : MouseCode::ButtonNext;
                 }
 
