@@ -391,19 +391,25 @@ namespace Nebula {
             m_Data.EventCallback(event);
         }
 
-        NS::Event* evt = m_Application->nextEventMatchingMask( 
+        // Drain every pending event. Taking one per frame made input lag and queue up
+        // (a click's press and release landed on different frames). A nil untilDate
+        // returns immediately when the queue is empty.
+        NS::String* runLoopMode = NS::String::string("kCFRunLoopDefaultMode", NS::StringEncoding::UTF8StringEncoding);
+        bool forwardedAny = false;
+        while (NS::Event* evt = m_Application->nextEventMatchingMask(
             NS::EventMaskAny,
             nullptr,
-            NS::String::string("kCFRunLoopDefaultMode", NS::StringEncoding::UTF8StringEncoding),
-            true 
-        );
-
-        if (evt){
+            runLoopMode,
+            true
+        )) {
             // Handle event in Nebula, if return is null do not pass back to Apple
             if (HandleEvent_Int(evt)) {
                 m_Application->sendEvent( evt );
-                m_Application->updateWindows();
+                forwardedAny = true;
             }
+        }
+        if (forwardedAny) {
+            m_Application->updateWindows();
         }
 
         // Fill in with your window update code
