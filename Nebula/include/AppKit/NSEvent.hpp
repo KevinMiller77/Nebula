@@ -31,6 +31,7 @@ namespace NS::Private::Selector {
     _APPKIT_PRIVATE_DEF_SEL( ns_event_modifier_flags_, "modifierFlags" );
     _APPKIT_PRIVATE_DEF_SEL( ns_event_mouse_location_, "locationInWindow" );
     _APPKIT_PRIVATE_DEF_SEL( ns_event_button_number_, "buttonNumber" );
+    _APPKIT_PRIVATE_DEF_SEL( ns_event_class_mouse_location_, "mouseLocation" );
     _APPKIT_PRIVATE_DEF_SEL( ns_event_delta_x_, "deltaX" );
     _APPKIT_PRIVATE_DEF_SEL( ns_event_delta_y_, "deltaY" );
     _APPKIT_PRIVATE_DEF_SEL( ns_event_delta_z_, "deltaZ" );
@@ -226,6 +227,8 @@ namespace NS {
         // Mouse
         NS::Point m_MouseLocation();
         NS::Integer m_ButtonNumber();
+        // Screen coordinates
+        static NS::Point mouseLocation();
 
         // Scroll wheel
         NS::Float m_DeltaX();
@@ -256,6 +259,10 @@ _NS_INLINE NS::Integer NS::Event::kb_ModifierFlags() {
 
 _NS_INLINE NS::Point NS::Event::m_MouseLocation() {
     return _OBJ_C_SEND( NS::Point, this, ns_event_mouse_location_ );
+}
+
+_NS_INLINE NS::Point NS::Event::mouseLocation() {
+    return _OBJ_C_SEND_S( NS::Point, NSEvent, ns_event_class_mouse_location_ );
 }
 
 _NS_INLINE NS::Integer NS::Event::m_ButtonNumber() {

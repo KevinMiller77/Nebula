@@ -43,8 +43,7 @@ namespace Nebula{
 
         NebImGui::AttemptAtStyle_Init();
 
-        // Rasterize the font at the display's pixel density, then scale it back down to
-        // point size. Otherwise the 13px default font is stretched 2x on Retina and blurry.
+        // Rasterize at pixel density so text is sharp on Retina
         {
             NS::Window* nsWindow = (NS::Window*)Application::Get()->GetWindow()->GetNativeWindow();
             float scale = (float)nsWindow->backingScaleFactor();
@@ -91,12 +90,16 @@ namespace Nebula{
         float scale = (float)nsWindow->backingScaleFactor();
         io.DisplayFramebufferScale = ImVec2(scale, scale);
 
-        // Size ImGui to the drawable acquired for this frame, not the window. During a
-        // resize (e.g. entering fullscreen) the view grows before its drawable does, and
-        // scissor rects bigger than the render pass hang the GPU. This must happen before
-        // ImGui::NewFrame(), which locks in the viewport size used for the draw data.
+        // Must match this frame's drawable and be set before NewFrame, or scissors overrun and hang the GPU
         MTL::RenderPassDescriptor* mainPass = MetalRendererAPI::s_Context->m_MainRenderPassDescriptor;
         MTL::Texture* target = mainPass ? mainPass->colorAttachments()->object(0)->texture() : nullptr;
+
+        // The OSX backend misreads moves over the fullscreen title bar window
+        {
+            NS::Point inWindow = nsWindow->convertPointFromScreen(NS::Event::mouseLocation());
+            io.AddMousePosEvent((float)inWindow.x, io.DisplaySize.y - (float)inWindow.y);
+        }
+
         if (target)
         {
             io.DisplaySize = ImVec2((float)target->width() / scale, (float)target->height() / scale);

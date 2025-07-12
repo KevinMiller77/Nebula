@@ -110,6 +110,11 @@ namespace NS::Private::Selector {
 		ns_window_backingScaleFactor,
 		"backingScaleFactor"
 	)
+
+	_APPKIT_PRIVATE_DEF_SEL(
+		ns_window_convertPointFromScreen_,
+		"convertPointFromScreen:"
+	)
 }
 namespace NS
 {
@@ -154,6 +159,7 @@ namespace NS
 			void 				setFrame( NS::Rect frame, bool display = true);
 
 			NS::Float			backingScaleFactor() const;
+			NS::Point			convertPointFromScreen( NS::Point point ) const;
 
 			void				close();
 	};
@@ -252,4 +258,9 @@ _NS_INLINE void NS::Window::setFrame( NS::Rect frame, bool display)
 _NS_INLINE NS::Float NS::Window::backingScaleFactor() const
 {
 	return _OBJ_C_SEND( NS::Float, this, ns_window_backingScaleFactor );
+}
+
+_NS_INLINE NS::Point NS::Window::convertPointFromScreen( NS::Point point ) const
+{
+	return _OBJ_C_SEND_V( NS::Point, this, ns_window_convertPointFromScreen_, point );
 }
