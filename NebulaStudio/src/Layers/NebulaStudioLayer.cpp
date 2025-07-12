@@ -108,8 +108,11 @@ namespace Nebula
                 int mouseX = (int)(pos.X * scale);
                 int mouseY = (int)(pos.Y * scale);
 
-                // Hovered is enough: requiring focus made the first click only focus the viewport
-                if (ViewportHovered) {
+                // Hovered is enough: requiring focus made the first click only focus the viewport.
+                // ViewportHovered also covers the tab bar, so check the mouse is on the image.
+                FramebufferSpecification fbSpec = m_RenderPassSpec.TargetFramebuffer->GetSpecification();
+                bool mouseInImage = mouseX >= 0 && mouseY >= 0 && mouseX < (int)fbSpec.Width && mouseY < (int)fbSpec.Height;
+                if (ViewportHovered && mouseInImage) {
                     m_HoveringEntity = m_RenderPassSpec.TargetFramebuffer->ReadPixel(1, mouseX, mouseY);
                 }
                 else {
