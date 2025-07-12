@@ -391,10 +391,7 @@ namespace Nebula{
 
 	void MetalShader::SetUniformBuffer(const std::string& name, const void* data, uint32_t size)
 	{
-		// Small uniforms are copied into the command stream with set*Bytes, so each draw
-		// keeps the value it was encoded with. A shared MTLBuffer would be overwritten by
-		// later draws in the same pass before the GPU runs, and every draw would see the
-		// last value (e.g. every mesh drawn at the last mesh's Transform).
+		// Copied per draw; a shared MTLBuffer would only hold the last draw's value
 		constexpr uint32_t kMaxInlineBytes = 4096;
 
 		if (m_VertexUniforms.find(name) != m_VertexUniforms.end()) {

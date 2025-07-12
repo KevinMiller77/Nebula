@@ -309,8 +309,7 @@ namespace Nebula {
         // Create a view from the device to draw to
         MTK::View* view = MTK::View::alloc()->init( frame, _pDevice );
 
-        // The engine drives frames from Application::Run. Stop MTKView's own timer so it
-        // can't swap currentDrawable out from under a frame that's still being encoded.
+        // Application::Run drives frames
         view->setPaused( true );
         view->setEnableSetNeedsDisplay( false );
 
@@ -391,9 +390,6 @@ namespace Nebula {
             m_Data.EventCallback(event);
         }
 
-        // Drain every pending event. Taking one per frame made input lag and queue up
-        // (a click's press and release landed on different frames). A nil untilDate
-        // returns immediately when the queue is empty.
         NS::String* runLoopMode = NS::String::string("kCFRunLoopDefaultMode", NS::StringEncoding::UTF8StringEncoding);
         bool forwardedAny = false;
         while (NS::Event* evt = m_Application->nextEventMatchingMask(

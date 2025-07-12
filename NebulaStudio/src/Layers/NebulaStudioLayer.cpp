@@ -48,8 +48,6 @@ namespace Nebula
         {
             NEB_PROFILE_SCOPE("On ViewportChange");
 
-            // ViewportSize is in points. The framebuffer is in pixels (2x on Retina),
-            // otherwise the viewport is rendered at half resolution and stretched.
             float scale = ImGui::GetIO().DisplayFramebufferScale.x;
             uint32_t pixelWidth = (uint32_t)(ViewportSize.X * scale);
             uint32_t pixelHeight = (uint32_t)(ViewportSize.Y * scale);
@@ -103,13 +101,10 @@ namespace Nebula
                 pos.Y -= m_ViewportBounds[0].Y;
                 Vec2f viewportSize = m_ViewportBounds[1] - m_ViewportBounds[0];
                 pos.Y = viewportSize.Y - pos.Y;
-                // Mouse is in points, the framebuffer is in pixels
                 float scale = ImGui::GetIO().DisplayFramebufferScale.x;
                 int mouseX = (int)(pos.X * scale);
                 int mouseY = (int)(pos.Y * scale);
 
-                // Hovered is enough: requiring focus made the first click only focus the viewport.
-                // ViewportHovered also covers the tab bar, so check the mouse is on the image.
                 FramebufferSpecification fbSpec = m_RenderPassSpec.TargetFramebuffer->GetSpecification();
                 bool mouseInImage = mouseX >= 0 && mouseY >= 0 && mouseX < (int)fbSpec.Width && mouseY < (int)fbSpec.Height;
                 if (ViewportHovered && mouseInImage) {
@@ -306,9 +301,7 @@ namespace Nebula
             }
         }
 
-        // Pick on ImGui's click, after the gizmo has had its chance at it. Picking from the
-        // engine's MouseButtonPressedEvent ran a frame before ImGui saw the same click, so
-        // the newly shown gizmo grabbed it and dragged the entity.
+        // After Manipulate, so the gizmo can't grab the selecting click
         if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && ViewportHovered && !ImGuizmo::IsOver() && !ImGuizmo::IsUsing())
         {
             if (m_HoveringEntity == -1) {
@@ -480,7 +473,7 @@ namespace Nebula
 
     
     bool NebulaStudioLayer::OnMouseButtonPressed(MouseButtonPressedEvent& e) {
-        // Viewport picking happens in OnImGuiRender, in step with ImGui and ImGuizmo
+        // Picking is in OnImGuiRender
         return false;
     }
 

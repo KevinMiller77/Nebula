@@ -128,7 +128,6 @@ namespace Nebula{
 
 	void Scene::BeginScene(Mat4f viewProj)
 	{
-		// The render pass must be open before Renderer2D starts, and closed after it flushes (EndScene)
 		Renderer::BeginRenderPass(m_RenderPass, true);
 		Renderer2D::BeginScene(viewProj, false);
 	}
@@ -384,7 +383,6 @@ namespace Nebula{
 
 		EvaluateChildren();
 
-		// Without a main camera there is nothing to view the scene through
 		if (!Registry.valid(SceneMainCameraEntity) || !Registry.has<CameraComponent>(SceneMainCameraEntity))
 			return;
 

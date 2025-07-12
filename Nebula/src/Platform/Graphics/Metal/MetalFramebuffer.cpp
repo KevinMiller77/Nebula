@@ -175,7 +175,6 @@ namespace Nebula {
             return -1;
         }
 
-        // Out-of-range reads underflow the flipped row and trip Metal validation
         if (x < 0 || y < 0 || (NS::UInteger)x >= colorAttachment->width() || (NS::UInteger)y >= colorAttachment->height()) {
             return -1;
         }

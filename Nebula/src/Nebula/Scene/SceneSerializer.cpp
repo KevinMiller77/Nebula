@@ -266,7 +266,6 @@ namespace Nebula{
 			Ref<Mesh> mesh = entity.GetComponent<MeshComponent>().m_Mesh;
 			out << YAML::Key << "MeshComponent";
 			out << YAML::BeginMap; // MeshComponent
-			// Relative to the VFS root when inside it, absolute otherwise
 			out << YAML::Key << "Path" << YAML::Value << (mesh ? VFS::Path(mesh->GetFilePath()) : std::string());
 			out << YAML::EndMap; // MeshComponent
 		}

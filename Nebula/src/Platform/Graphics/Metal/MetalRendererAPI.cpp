@@ -201,9 +201,7 @@ namespace Nebula {
             s_Context->m_CommandBuffer->waitUntilScheduled();
         }
 
-        // MTKView only drops its currentDrawable at the end of draw(). The view is paused,
-        // so call it here (it has no delegate, so it encodes nothing). Otherwise the next
-        // frame reuses a drawable that was already presented.
+        // MTKView only releases currentDrawable in draw()
         if (presented) {
             s_Context->m_MainView->draw();
         }

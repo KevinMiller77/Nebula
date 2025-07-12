@@ -46,7 +46,7 @@ namespace Nebula {
         static void BindShader(MTL::RenderPipelineState* shader);
         static void BindShaderVertexBuffer(MTL::Buffer* buffer, uint32_t offset, uint32_t index);
         static void BindShaderFragmentBuffer(MTL::Buffer* buffer, uint32_t offset, uint32_t index);
-        // Copies the bytes into the command stream at encode time (Metal limit: 4 KB)
+        // Copied at encode time, max 4 KB
         static void BindShaderVertexBytes(const void* data, uint32_t size, uint32_t index);
         static void BindShaderFragmentBytes(const void* data, uint32_t size, uint32_t index);
         static void BindShaderFragmentTexture(MTL::Texture* texture, uint32_t slot);
