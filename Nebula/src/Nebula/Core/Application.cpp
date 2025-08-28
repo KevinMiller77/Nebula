@@ -167,33 +167,24 @@ namespace Nebula{
         EngLayerStack.PopOverlay(layer);
     }
 
-    std::deque<float> rollingAvg;
+    std::deque<float> frameTimes;
 
+    // Frames over total time; averaging 1/ts lets one short frame dominate
     float FPSTick(float ts)
     {
+        if (frameTimes.size() == 60)
+        {
+            frameTimes.pop_front();
+        }
+        frameTimes.push_back(ts);
 
-        if (rollingAvg.size() == 60)
+        float total = 0.0f;
+        for (float t : frameTimes)
         {
-            rollingAvg.pop_front();
-        }
-        if (ts == 0.0f)
-        {
-            rollingAvg.push_back(0.1f);
-        }
-        else
-        {
-            rollingAvg.push_back(1.0f / ts);
+            total += t;
         }
 
-
-        float avg = 0.0f;
-        for (auto t : rollingAvg)
-        {
-            avg += t;
-        }
-        avg /= rollingAvg.size();
-
-        return avg;
+        return total > 0.0f ? frameTimes.size() / total : 0.0f;
     }
 
     void Application::Run()
