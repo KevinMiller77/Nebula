@@ -214,8 +214,15 @@ namespace Nebula
         
         Renderer2DStatistics stats = Renderer2D::GetStats();
         
-        ImGui::Text("FPS            : %f", Application::Get()->GetFPS());
-        ImGui::Text("UPS            : %f", Application::Get()->GetUPS());
+        static float s_StatsTimer = 0.0f, s_ShownFPS = 0.0f, s_ShownUPS = 0.0f;
+        s_StatsTimer += ImGui::GetIO().DeltaTime;
+        if (s_StatsTimer >= 0.25f) {
+            s_StatsTimer = 0.0f;
+            s_ShownFPS = Application::Get()->GetFPS();
+            s_ShownUPS = Application::Get()->GetUPS();
+        }
+        ImGui::Text("FPS            : %.0f", s_ShownFPS);
+        ImGui::Text("UPS            : %.0f", s_ShownUPS);
         ImGui::Separator();
         ImGui::Text("Draw Calls     : %d", stats.DrawCalls);    
         ImGui::Text("Quad Count     : %d", stats.QuadCount);    
