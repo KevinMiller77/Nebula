@@ -299,3 +299,96 @@ project "NebulaStudio"
         defines "NEB_RELEASE"
         runtime "Release"
         optimize "on"
+
+project "CallOfTheForest"
+    kind "ConsoleApp"
+    language "C++"
+    cppdialect "C++17"
+    staticruntime "on"
+
+    targetdir ("bin/" .. outputdir .. "/%{prj.name}")
+    objdir ("bin-int/" .. outputdir .. "/%{prj.name}")
+    location ("build")
+
+    debugdir("./CallOfTheForest")
+
+    files
+    {
+        "CallOfTheForest/src/**.h",
+        "CallOfTheForest/src/**.cpp"
+    }
+
+    externalincludedirs
+    {
+        "CallOfTheForest/src",
+        "Nebula",
+        "Nebula/include",
+        "Nebula/src/Nebula",
+        "Nebula/ext",
+        "Nebula/ext/imgui",
+        "Nebula/ext/imguizmo",
+        "Nebula/ext/stb_image/",
+        "Nebula/ext/yaml-cpp/include",
+        "Nebula/ext/nfd/src/include"
+    }
+
+    links
+    {
+        "NebulaEngine"
+    }
+
+    filter "system:macosx"
+        buildoptions {
+            "-stdlib=libc++",
+            "-F /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/",
+        }
+
+        linkoptions {
+            "-F /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/"
+        }
+
+        defines
+        {
+            "_LIBS_SUPPLIED"
+        }
+
+        links
+        {
+            "Foundation.framework",
+            "Metal.framework",
+            "MetalKit.framework",
+            "AppKit.framework",
+            "QuartzCore.framework",
+            "CoreGraphics.framework",
+            "GameController.framework",
+            "Carbon.framework",
+            "pthread",
+            "imgui",
+            "imguizmo",
+            "glad",
+            "yaml-cpp",
+            "nfd",
+            "SPIRV-Cross",
+            "GenericCodeGen",
+            "OGLCompiler",
+            "OSDependent",
+            "MachineIndependent",
+            "SPIRV",
+            "SPVRemapper",
+            "glslang",
+            "glslang-default-resource-limits",
+            "SPIRV-Tools",
+            "SPIRV-Tools-opt",
+            "shaderc_util",
+            "shaderc",
+        }
+
+    filter "configurations:Debug"
+        defines "NEB_DEBUG"
+        runtime "Debug"
+        symbols "on"
+
+    filter "configurations:Release"
+        defines "NEB_RELEASE"
+        runtime "Release"
+        optimize "on"

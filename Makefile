@@ -29,6 +29,7 @@ ifeq ($(config),debug)
   shaderc_config = debug
   NebulaEngine_config = debug
   NebulaStudio_config = debug
+  CallOfTheForest_config = debug
 
 else ifeq ($(config),release)
   glad_config = release
@@ -51,12 +52,13 @@ else ifeq ($(config),release)
   shaderc_config = release
   NebulaEngine_config = release
   NebulaStudio_config = release
+  CallOfTheForest_config = release
 
 else
   $(error "invalid configuration $(config)")
 endif
 
-PROJECTS := glad imgui yaml-cpp nfd imguizmo SPIRV-Cross GenericCodeGen OGLCompiler OSDependent MachineIndependent SPIRV SPVRemapper glslang glslang-default-resource-limits spirv-tools spirv-tools-opt shaderc_util shaderc NebulaEngine NebulaStudio
+PROJECTS := glad imgui yaml-cpp nfd imguizmo SPIRV-Cross GenericCodeGen OGLCompiler OSDependent MachineIndependent SPIRV SPVRemapper glslang glslang-default-resource-limits spirv-tools spirv-tools-opt shaderc_util shaderc NebulaEngine NebulaStudio CallOfTheForest
 
 .PHONY: all clean help $(PROJECTS) Dependencies
 
@@ -184,6 +186,12 @@ ifneq (,$(NebulaStudio_config))
 	@${MAKE} --no-print-directory -C build -f NebulaStudio.make config=$(NebulaStudio_config)
 endif
 
+CallOfTheForest: NebulaEngine imgui imguizmo glad yaml-cpp nfd SPIRV-Cross GenericCodeGen OGLCompiler OSDependent MachineIndependent SPIRV SPVRemapper glslang glslang-default-resource-limits spirv-tools spirv-tools-opt shaderc_util shaderc
+ifneq (,$(CallOfTheForest_config))
+	@echo "==== Building CallOfTheForest ($(CallOfTheForest_config)) ===="
+	@${MAKE} --no-print-directory -C build -f CallOfTheForest.make config=$(CallOfTheForest_config)
+endif
+
 clean:
 	@${MAKE} --no-print-directory -C build/glad -f Makefile clean
 	@${MAKE} --no-print-directory -C build/imgui -f Makefile clean
@@ -205,6 +213,7 @@ clean:
 	@${MAKE} --no-print-directory -C build/shaderc -f Makefile clean
 	@${MAKE} --no-print-directory -C build -f NebulaEngine.make clean
 	@${MAKE} --no-print-directory -C build -f NebulaStudio.make clean
+	@${MAKE} --no-print-directory -C build -f CallOfTheForest.make clean
 
 help:
 	@echo "Usage: make [config=name] [target]"
@@ -236,5 +245,6 @@ help:
 	@echo "   shaderc"
 	@echo "   NebulaEngine"
 	@echo "   NebulaStudio"
+	@echo "   CallOfTheForest"
 	@echo ""
 	@echo "For more information, see https://github.com/premake/premake-core/wiki"
