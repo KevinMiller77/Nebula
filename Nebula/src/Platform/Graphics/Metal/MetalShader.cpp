@@ -167,20 +167,18 @@ namespace Nebula{
 		
 		MTL::CompileOptions* options = MTL::CompileOptions::alloc()->init();
 		
-		NS::Error** errorCb = (NS::Error**)malloc(sizeof(NS::Error**));
-		*errorCb = (NS::Error*)malloc(sizeof(NS::Error*));
+		NS::Error* error = nullptr;
+		m_Library = MetalRendererAPI::GetDevice()->newLibrary(src, options, &error);
+		options->release();
 
-		m_Library = MetalRendererAPI::GetDevice()->newLibrary(
-			src, 
-			options,
-			errorCb
-		);
-
-		if (errorCb != nullptr && *errorCb != nullptr) {
-			LOG_ERR("[Metal][Shader] Failed to compile shader\n");
-			LOG_ERR("%s\n", (*errorCb)->localizedDescription()->utf8String());
+		if (!m_Library) {
+			LOG_ERR("[Metal][Shader] Failed to compile shader %s\n", m_Name.c_str());
+			if (error)
+				LOG_ERR("%s\n", error->localizedDescription()->utf8String());
 			abort();
 		}
+		if (error)
+			LOG_WRN("[Metal][Shader] %s: %s\n", m_Name.c_str(), error->localizedDescription()->utf8String());
 
 		Reflect();
 	}
@@ -273,35 +271,20 @@ namespace Nebula{
 
 		pipelineDesc->setVertexDescriptor(CastRef<MetalVertexArray>(m_VertexArray)->m_VertexDescriptor);
 
-		NS::Error** errorCb = (NS::Error**)malloc(sizeof(NS::Error**));
-		*errorCb = (NS::Error*)malloc(sizeof(NS::Error*));
-
-		MTL::AutoreleasedRenderPipelineReflection* reflectCb = (MTL::AutoreleasedRenderPipelineReflection*)malloc(sizeof(MTL::AutoreleasedRenderPipelineReflection*));
-		*reflectCb = (MTL::AutoreleasedRenderPipelineReflection)malloc(sizeof(MTL::AutoreleasedRenderPipelineReflection));
-
+		NS::Error* error = nullptr;
+		MTL::AutoreleasedRenderPipelineReflection reflection = nullptr;
 		MTL::RenderPipelineState* pipelineState = MetalRendererAPI::GetDevice()->newRenderPipelineState(
 			pipelineDesc, 
 			MTL::PipelineOptionBufferTypeInfo, 
-			reflectCb, 
-			errorCb
+			&reflection, 
+			&error
 		);
 
-		if (errorCb != nullptr && *errorCb != nullptr) {
-			LOG_ERR("[Metal][Shader] Failed to create pipeline state for reflection: %s\n", (*errorCb)->localizedDescription()->utf8String());
-			abort();
-		}
-
 		if (pipelineState == nullptr) {
-			LOG_ERR("[Metal][Shader] Failed to create pipeline state for reflection\n");
+			LOG_ERR("[Metal][Shader] Failed to create pipeline state for %s: %s\n", m_Name.c_str(),
+				error ? error->localizedDescription()->utf8String() : "unknown error");
 			abort();
 		}
-
-		if (reflectCb == nullptr) {
-			LOG_ERR("[Metal][Shader] Failed to reflect pipeline state\n");
-			abort();
-		}
-
-		MTL::RenderPipelineReflection* reflection = (MTL::RenderPipelineReflection*)*reflectCb;
 		if (reflection == nullptr) {
 			LOG_ERR("[Metal][Shader] Failed to reflect pipeline state\n");
 			abort();
