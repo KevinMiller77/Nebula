@@ -6,20 +6,17 @@ namespace Nebula
 {
     LogPanel::LogPanel()
     {
-        logFile = nullptr;
-        filePlace = 0;
-        fileSize = 0;
-        Buf.clear();
         AutoScroll = true;
         Clear();
+        SinkID = Log::AddSink([this](LogLevel, const char* msg) {
+            std::lock_guard<std::mutex> lock(PendingMutex);
+            Pending += msg;
+        });
     }
 
     LogPanel::~LogPanel()
     {
-        if (logFile)
-        {
-            fclose(logFile);
-        }
+        Log::RemoveSink(SinkID);
     }
 
     void  LogPanel::Clear()
@@ -52,66 +49,34 @@ namespace Nebula
         ImGui::End();
     }
 
-    //NOTE: Do not print to stdout from this function!! It will infinite loop
     void LogPanel::UpdateBuffer()
     {
-        if (!std::filesystem::exists(s_EditorConfig.installDirectory + "NSAssets/debug/stdout.txt")) return;
-
-        if (logFile)
+        std::string pending;
         {
-            freopen(std::string(s_EditorConfig.installDirectory + "NSAssets/debug/stdout.txt").c_str(), "r", logFile);
-
+            std::lock_guard<std::mutex> lock(PendingMutex);
+            pending.swap(Pending);
         }
+        if (!pending.empty())
+            AddLog("%s", pending.c_str());
+    }
+
+    static void DrawLine(const char* start, const char* end)
+    {
+        std::string_view line(start, end - start);
+        ImVec4 color;
+        bool colored = true;
+        if (line.find("] E: ") != std::string_view::npos)
+            color = ImVec4(1.0f, 0.4f, 0.4f, 1.0f);
+        else if (line.find("] W: ") != std::string_view::npos)
+            color = ImVec4(1.0f, 0.85f, 0.3f, 1.0f);
         else
-        {
-            logFile = fopen(std::string(s_EditorConfig.installDirectory + "NSAssets/debug/stdout.txt").c_str(), "r");
-        }
-        
-        const unsigned int TIMEOUT_TIME = 500; //MS
-        Nebula::Timer timeout;
-        timeout.Reset();
-        
-        fseek(logFile, 0L, SEEK_END);
-        fileSize = ftell(logFile);
+            colored = false;
 
-        if (!logFile)
-        {
-            LOG_ERR("ImGUI Cannot attach to stdout!!!\n");
-            return;
-        }
-        fseek(logFile, filePlace, SEEK_SET);
-        while(filePlace != fileSize)
-        {
-            int oldSize = Buf.size();
-
-            //Grab line
-            char curLine[256];
-            if (fgets(curLine, 256, logFile) == nullptr)
-            {
-                return;
-            }
-
-            Buf.append(curLine);
-            
-            //Increase base read index
-            int new_size = Buf.size();
-            filePlace += new_size - oldSize + 1;
-            
-            for (; oldSize < new_size - 1; oldSize++)
-            {
-                if (Buf[oldSize] == '\n')
-                {
-                    LineOffsets.push_back(oldSize + 1);
-                }
-            }
-            
-            
-            if (timeout.GetTimeMS() > TIMEOUT_TIME)
-            {
-                break;
-            }
-        }
-
+        if (colored)
+            ImGui::PushStyleColor(ImGuiCol_Text, color);
+        ImGui::TextUnformatted(start, end);
+        if (colored)
+            ImGui::PopStyleColor();
     }
 
     void    LogPanel::Draw(const char* title, bool* p_open)
@@ -161,7 +126,7 @@ namespace Nebula
                 const char* line_start = buf + LineOffsets[line_no];
                 const char* line_end = (line_no + 1 < LineOffsets.Size) ? (buf + LineOffsets[line_no + 1] - 1) : buf_end;
                 if (Filter.PassFilter(line_start, line_end))
-                    ImGui::TextUnformatted(line_start, line_end);
+                    DrawLine(line_start, line_end);
             }
         }
         else
@@ -183,7 +148,7 @@ namespace Nebula
                 {
                     const char* line_start = buf + LineOffsets[line_no];
                     const char* line_end = (line_no + 1 < LineOffsets.Size) ? (buf + LineOffsets[line_no + 1] - 1) : buf_end;
-                    ImGui::TextUnformatted(line_start, line_end);
+                    DrawLine(line_start, line_end);
                 }
             }
             clipper.End();

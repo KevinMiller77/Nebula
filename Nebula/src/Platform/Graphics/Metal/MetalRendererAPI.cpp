@@ -24,7 +24,7 @@ namespace Nebula {
 
     MTL::Device* MetalRendererAPI::GetDevice() {
         if (s_Context == nullptr) {
-            LOG_ERR("[Metal][RendererAPI] Attempted to get device without a context [MetalRendererAPI::GetDevice]")
+            LOG_ERR("[Metal][RendererAPI] Attempted to get device without a context [MetalRendererAPI::GetDevice]\n");
             abort();
         }
 
@@ -131,7 +131,7 @@ namespace Nebula {
             }
             case(MTL::CommandBufferStatusCommitted): {
                 // We should never reach this state, but if we do, log it and abort
-                LOG_ERR("[Metal][RendererAPI] Command buffer status committed [MetalRendererAPI::Prepare]")
+                LOG_ERR("[Metal][RendererAPI] Command buffer status committed [MetalRendererAPI::Prepare]\n");
                 abort();
                 break;
             }
@@ -170,7 +170,7 @@ namespace Nebula {
         NEB_PROFILE_FUNCTION();
 
         if (s_Context->m_RenderCommandEncoder == nullptr) {
-            LOG_ERR("[Metal][RendererAPI] Attempted to commit without a render command encoder [MetalRendererAPI::Commit")
+            LOG_ERR("[Metal][RendererAPI] Attempted to commit without a render command encoder [MetalRendererAPI::Commit]\n");
             return;
         }
 

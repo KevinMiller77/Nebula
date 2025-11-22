@@ -18,7 +18,7 @@ namespace Nebula{
 		}
 		else 
 		{
-			printf("Error: %s\n", NFD_GetError() );
+			LOG_ERR("[FileDialog] %s\n", NFD_GetError());
 		}
 
 		return std::string();
@@ -41,7 +41,7 @@ namespace Nebula{
 		}
 		else 
 		{
-			printf("Error: %s\n", NFD_GetError() );
+			LOG_ERR("[FileDialog] %s\n", NFD_GetError());
 		}
 
 		return std::string();
@@ -65,7 +65,7 @@ namespace Nebula{
 		}
 		else 
 		{
-			printf("Error: %s\n", NFD_GetError() );
+			LOG_ERR("[FileDialog] %s\n", NFD_GetError());
 		}
 
 		return std::string();

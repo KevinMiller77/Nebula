@@ -8,16 +8,16 @@
 #include <string>
 #include <fstream>
 #include <iostream>
+#include <mutex>
 
 namespace Nebula
 {
     class LogPanel
     {
-        //Log props
-        int filePlace;
-        uint32_t fileSize;
-        FILE* logFile = nullptr;
-        
+        uint32_t            SinkID = 0;
+        std::mutex          PendingMutex;
+        std::string         Pending;
+
         ImGuiTextBuffer     Buf;
         ImGuiTextFilter     Filter;
         ImVector<int>       LineOffsets;    // Index to lines offset. We maintain this with AddLog() calls, allowing us to have a random access on lines
