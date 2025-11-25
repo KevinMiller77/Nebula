@@ -27,6 +27,7 @@ namespace MTL {
     class Viewport;
     class Buffer;
     class Texture;
+    class DepthStencilState;
 }
 
 namespace Nebula {
@@ -60,6 +61,8 @@ namespace Nebula {
         MTL::Device* m_Device = nullptr;
         MTL::CommandQueue* m_CommandQueue = nullptr;
         MTL::CommandBuffer* m_CommandBuffer = nullptr;
+        MTL::DepthStencilState* m_DepthTestOn = nullptr;
+        MTL::DepthStencilState* m_DepthTestOff = nullptr;
 
         // Bound every frame
         MTL::RenderPipelineState* m_RenderPipelineState = nullptr;

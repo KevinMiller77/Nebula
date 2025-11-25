@@ -33,11 +33,14 @@ namespace Nebula {
         virtual void DrawIndexed(const int numIndices, PrimativeType type, bool depthTest) override;
         virtual void DrawElementsBaseVertex(PrimativeType mode, uint32_t size, PrimativeDataType type, void* indices, uint32_t base) override;
 
+        static constexpr MTL::PixelFormat DepthFormat = MTL::PixelFormatDepth32Float;
+
         static MTL::Device* GetDevice();
         static void InvalidateMainRenderPass();
     private:
         static void BindRenderPass(MTL::RenderPassDescriptor* renderPass, MTL::Viewport viewport);
         static void UnbindRenderPass();
+        static void ApplyDepthState(bool depthTest);
 
         static void BindVertexBuffer(MTL::Buffer* vertextBuffer);
         static void BindIndexBuffer(MTL::Buffer* indexBuffer);

@@ -44,7 +44,7 @@ namespace Nebula {
         FramebufferSpecification m_Specification;
 
         std::vector<MTL::Texture*> m_ColorAttachments;
-        MTL::Texture* m_DepthAttachment;
+        MTL::Texture* m_DepthAttachment = nullptr;
         MTL::Viewport m_Viewport;
 
         MTL::RenderPassDescriptor* m_RenderPassDescriptor;

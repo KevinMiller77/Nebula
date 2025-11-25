@@ -177,6 +177,7 @@ namespace Nebula{
 				LOG_ERR("%s\n", error->localizedDescription()->utf8String());
 			abort();
 		}
+
 		if (error)
 			LOG_WRN("[Metal][Shader] %s: %s\n", m_Name.c_str(), error->localizedDescription()->utf8String());
 
@@ -268,6 +269,7 @@ namespace Nebula{
 		// Reflect on the fragment outputs and set colorAttatchments accordingly
 		pipelineDesc->colorAttachments()->object(0)->setPixelFormat(MTL::PixelFormatBGRA8Unorm);
 		pipelineDesc->colorAttachments()->object(1)->setPixelFormat(MTL::PixelFormatR32Sint);
+		pipelineDesc->setDepthAttachmentPixelFormat(MetalRendererAPI::DepthFormat);
 
 		pipelineDesc->setVertexDescriptor(CastRef<MetalVertexArray>(m_VertexArray)->m_VertexDescriptor);
 
@@ -285,6 +287,7 @@ namespace Nebula{
 				error ? error->localizedDescription()->utf8String() : "unknown error");
 			abort();
 		}
+
 		if (reflection == nullptr) {
 			LOG_ERR("[Metal][Shader] Failed to reflect pipeline state\n");
 			abort();

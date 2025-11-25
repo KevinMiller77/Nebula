@@ -41,9 +41,17 @@ namespace Nebula {
         s_Context->m_CommandBuffer = s_Context->m_CommandQueue->commandBuffer();
         s_Context->m_CommandBuffer->retain();
 
-        // Create a Metal shader library
-        // Create a Metal render pipeline state
-        // Create a Metal depth-stencil state
+        MTL::DepthStencilDescriptor* depthDesc = MTL::DepthStencilDescriptor::alloc()->init();
+
+        depthDesc->setDepthCompareFunction(MTL::CompareFunctionLess);
+        depthDesc->setDepthWriteEnabled(true);
+        s_Context->m_DepthTestOn = s_Context->m_Device->newDepthStencilState(depthDesc);
+
+        depthDesc->setDepthCompareFunction(MTL::CompareFunctionAlways);
+        depthDesc->setDepthWriteEnabled(false);
+        s_Context->m_DepthTestOff = s_Context->m_Device->newDepthStencilState(depthDesc);
+
+        depthDesc->release();
 
         s_Context->m_AlphaBlendEnabled = false;
         s_Context->m_DepthTestEnabled = false;
@@ -225,6 +233,15 @@ namespace Nebula {
         s_Context->m_MSAAEnabled = enabled;
     }
 
+    void MetalRendererAPI::ApplyDepthState(bool depthTest)
+    {
+        MTL::Texture* depthTexture = s_Context->m_RenderPassDescriptor->depthAttachment()->texture();
+        if (!depthTexture)
+            return;
+
+        s_Context->m_RenderCommandEncoder->setDepthStencilState(depthTest ? s_Context->m_DepthTestOn : s_Context->m_DepthTestOff);
+    }
+
     void MetalRendererAPI::DrawIndexed(const int numIndices, PrimativeType type, bool depthTest)
     {
         NEB_PROFILE_FUNCTION();
@@ -233,6 +250,7 @@ namespace Nebula {
         }
 
         s_Context->m_RenderCommandEncoder->setCullMode(MTL::CullModeFront);
+        ApplyDepthState(depthTest);
 
         {
             NEB_PROFILE_SCOPE("MetalRendererAPI::DrawIndexed::SetVertexBuffer");
@@ -262,6 +280,7 @@ namespace Nebula {
         }
 
         s_Context->m_RenderCommandEncoder->setCullMode(MTL::CullModeFront);
+        ApplyDepthState(s_Context->m_DepthTestEnabled);
 
         {
             NEB_PROFILE_SCOPE("MetalRendererAPI::DrawIndexed::SetVertexBuffer");

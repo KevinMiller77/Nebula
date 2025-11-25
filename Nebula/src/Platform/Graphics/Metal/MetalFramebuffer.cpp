@@ -41,6 +41,7 @@ namespace Nebula {
         // Invalidate depth attachment
         if (m_DepthAttachment) {
             m_DepthAttachment->release();
+            m_DepthAttachment = nullptr;
         }
 
         if (m_RenderPassDescriptor) {
@@ -112,29 +113,27 @@ namespace Nebula {
                     m_ColorAttachments.push_back(colorAttachment);
                     break;
                 }
-                // case FramebufferTextureFormat::DEPTH24STENCIL8: {
-                //     MTL::TextureDescriptor* depthTexture = MTL::TextureDescriptor::texture2DDescriptor(
-                //         MTL::PixelFormatDepth24Unorm_Stencil8,
-                //         m_Specification.Width,
-                //         m_Specification.Height,
-                //         false
-                //     );
-                //     depthTexture->setUsage(MTL::TextureUsageRenderTarget | MTL::TextureUsageShaderRead);
-                //     depthTexture->setStorageMode(MTL::StorageModePrivate);
-                //     depthTexture->setTextureType(MTL::TextureType2D);
-                //     depthTexture->setSampleCount(m_Specification.Samples);
+                case FramebufferTextureFormat::DEPTH24STENCIL8: {
+                    MTL::TextureDescriptor* depthTexture = MTL::TextureDescriptor::texture2DDescriptor(
+                        MetalRendererAPI::DepthFormat,
+                        m_Specification.Width,
+                        m_Specification.Height,
+                        false
+                    );
+                    depthTexture->setUsage(MTL::TextureUsageRenderTarget);
+                    depthTexture->setStorageMode(MTL::StorageModePrivate);
+                    depthTexture->setTextureType(MTL::TextureType2D);
+                    depthTexture->setSampleCount(m_Specification.Samples);
 
-                //     m_DepthAttachment = MetalRendererAPI::GetDevice()->newTexture(depthTexture);
+                    m_DepthAttachment = MetalRendererAPI::GetDevice()->newTexture(depthTexture);
 
-                //     MTL::RenderPassDepthAttachmentDescriptor* depthAttachmentDescriptor = MTL::RenderPassDepthAttachmentDescriptor::alloc()->init();
-                //     depthAttachmentDescriptor->setTexture(m_DepthAttachment);
-                //     depthAttachmentDescriptor->setLoadAction(MTL::LoadActionClear);
-                //     depthAttachmentDescriptor->setStoreAction(MTL::StoreActionStore);
-                //     depthAttachmentDescriptor->setClearDepth(1.0f);
-
-                //     m_RenderPassDescriptor->setDepthAttachment(depthAttachmentDescriptor);
-                //     break;
-                // }
+                    MTL::RenderPassDepthAttachmentDescriptor* depthAttachmentDescriptor = m_RenderPassDescriptor->depthAttachment();
+                    depthAttachmentDescriptor->setTexture(m_DepthAttachment);
+                    depthAttachmentDescriptor->setLoadAction(MTL::LoadActionClear);
+                    depthAttachmentDescriptor->setStoreAction(MTL::StoreActionDontCare);
+                    depthAttachmentDescriptor->setClearDepth(1.0f);
+                    break;
+                }
                 case FramebufferTextureFormat::None: {
                     LOG_ERR("[Metal][Framebuffer] FramebufferTextureFormat::NONE is currently not supported");
                     break;
@@ -219,7 +218,7 @@ namespace Nebula {
         return nullptr;
 	};
     void* MetalFramebuffer::GetDepthAttachmentRendererID() const {
-        return nullptr;
+        return m_DepthAttachment;
 	};
     std::vector<void*> MetalFramebuffer::GetColorAttachmentsRendererID() const {
         std::vector<void*> out = {};
