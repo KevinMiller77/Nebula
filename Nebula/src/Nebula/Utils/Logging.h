@@ -6,23 +6,22 @@
 #define DEBUG_LEVEL 5   //(Debugging level; 1) Error  2) Warning 3) Info
 //                  4) Debug 5) Verbose 6)Too Much Info
 
-namespace Nebula
-{
-	enum class LogLevel { Naked, Error, Warning, Info, Debug, Verbose, TMI };
+namespace Nebula {
+    enum class LogLevel { Naked, Error, Warning, Info, Debug, Verbose, TMI };
 
-	using LogSink = std::function<void(LogLevel, const char*)>;
+    using LogSink = std::function<void(LogLevel, const char*)>;
 
-	namespace Log
-	{
-		void Write(LogLevel level, const char* fmt, ...)
+    namespace Log {
+        void Write(LogLevel level, const char* fmt, ...)
 #if defined(__GNUC__) || defined(__clang__)
-			__attribute__((format(printf, 2, 3)))
+            __attribute__((format(printf, 2, 3)))
 #endif
-			;
-		// Replays recent history to the new sink. Sinks run on the logging thread.
-		uint32_t AddSink(const LogSink& sink, bool replayHistory = true);
-		void RemoveSink(uint32_t id);
-	}
+            ;
+
+        // Sinks run on whichever thread logged.
+        uint32_t AddSink(const LogSink& sink, bool replayHistory = true);
+        void RemoveSink(uint32_t id);
+    }
 }
 
 #define NEB_LOG_WRITE(level, ...) ::Nebula::Log::Write(::Nebula::LogLevel::level, __VA_ARGS__)

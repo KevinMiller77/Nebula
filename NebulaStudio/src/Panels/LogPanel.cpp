@@ -56,6 +56,7 @@ namespace Nebula
             std::lock_guard<std::mutex> lock(PendingMutex);
             pending.swap(Pending);
         }
+
         if (!pending.empty())
             AddLog("%s", pending.c_str());
     }
@@ -65,6 +66,7 @@ namespace Nebula
         std::string_view line(start, end - start);
         ImVec4 color;
         bool colored = true;
+
         if (line.find("] E: ") != std::string_view::npos)
             color = ImVec4(1.0f, 0.4f, 0.4f, 1.0f);
         else if (line.find("] W: ") != std::string_view::npos)
