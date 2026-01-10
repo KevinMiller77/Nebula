@@ -42,3 +42,5 @@ Nebula/ext/glslang/*
 NebulaStudio/NebulaEditorSettings.yaml
 NebulaStudio/assets/shaders/cached/
 NebulaStudio/imgui.ini
+settings.local.json
+imgui.ini
