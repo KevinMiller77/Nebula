@@ -41,6 +41,7 @@ namespace Nebula {
         static void BindRenderPass(MTL::RenderPassDescriptor* renderPass, MTL::Viewport viewport);
         static void UnbindRenderPass();
         static void ApplyDepthState(bool depthTest);
+        static bool IsAlphaBlendEnabled();
 
         static void BindVertexBuffer(MTL::Buffer* vertextBuffer);
         static void BindIndexBuffer(MTL::Buffer* indexBuffer);

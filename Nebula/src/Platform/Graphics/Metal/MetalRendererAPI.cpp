@@ -221,6 +221,11 @@ namespace Nebula {
         s_Context->m_AlphaBlendEnabled = enabled;
     }
 
+    bool MetalRendererAPI::IsAlphaBlendEnabled()
+    {
+        return s_Context->m_AlphaBlendEnabled;
+    }
+
     void MetalRendererAPI::SetDepthTest(bool enabled)
     {
         NEB_PROFILE_FUNCTION();

@@ -78,6 +78,7 @@ namespace Nebula{
         Ref<VertexArray> m_VertexArray;
         MTL::Library* m_Library = nullptr;
         MTL::RenderPipelineState* m_RenderPipelineState = nullptr;
+        MTL::RenderPipelineState* m_BlendPipelineState = nullptr;
 
         std::string m_Name, m_AssetPath;
 		bool m_Loaded = false;

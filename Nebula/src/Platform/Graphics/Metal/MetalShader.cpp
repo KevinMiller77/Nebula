@@ -148,7 +148,7 @@ namespace Nebula{
 			LOG_ERR("[Metal][Shader] Attempted to bind a shader with no configured pipeline state!\n");
 			abort();
 		}
-		MetalRendererAPI::BindShader(m_RenderPipelineState);
+		MetalRendererAPI::BindShader(MetalRendererAPI::IsAlphaBlendEnabled() ? m_BlendPipelineState : m_RenderPipelineState);
 	}
 
     void MetalShader::Unbind()
@@ -293,6 +293,22 @@ namespace Nebula{
 			abort();
 		}
 
+		MTL::RenderPipelineColorAttachmentDescriptor* colorAttachment = pipelineDesc->colorAttachments()->object(0);
+		colorAttachment->setBlendingEnabled(true);
+		colorAttachment->setSourceRGBBlendFactor(MTL::BlendFactorSourceAlpha);
+		colorAttachment->setDestinationRGBBlendFactor(MTL::BlendFactorOneMinusSourceAlpha);
+		colorAttachment->setSourceAlphaBlendFactor(MTL::BlendFactorOne);
+		colorAttachment->setDestinationAlphaBlendFactor(MTL::BlendFactorOneMinusSourceAlpha);
+
+		MTL::RenderPipelineState* blendPipelineState = MetalRendererAPI::GetDevice()->newRenderPipelineState(pipelineDesc, &error);
+		if (blendPipelineState == nullptr) {
+			LOG_ERR("[Metal][Shader] Failed to create blend pipeline state for %s: %s\n", m_Name.c_str(),
+				error ? error->localizedDescription()->utf8String() : "unknown error");
+			abort();
+		}
+
+		pipelineDesc->release();
+
 		NS::Array* vertexArguments = reflection->vertexArguments();
 		NS::Array* fragmentArguments = reflection->fragmentArguments();
 
@@ -372,7 +388,13 @@ namespace Nebula{
 			}
 		}
 
+		if (m_RenderPipelineState)
+			m_RenderPipelineState->release();
+		if (m_BlendPipelineState)
+			m_BlendPipelineState->release();
+
 		m_RenderPipelineState = pipelineState;
+		m_BlendPipelineState = blendPipelineState;
 	}
 
 	void MetalShader::SetUniformBuffer(const std::string& name, const void* data, uint32_t size)
