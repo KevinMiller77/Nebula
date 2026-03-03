@@ -71,14 +71,15 @@ namespace Nebula{
         
 		void Load(const std::string& source);
         void Reflect();
+        MTL::RenderPipelineState* GetPipelineState(bool blend, uint32_t samples);
         
         std::string ReadShaderFromFile(const std::string& filepath) const;
 
     private:
         Ref<VertexArray> m_VertexArray;
         MTL::Library* m_Library = nullptr;
-        MTL::RenderPipelineState* m_RenderPipelineState = nullptr;
-        MTL::RenderPipelineState* m_BlendPipelineState = nullptr;
+        MTL::RenderPipelineDescriptor* m_PipelineDescriptor = nullptr;
+        std::unordered_map<uint32_t, MTL::RenderPipelineState*> m_PipelineStates;
 
         std::string m_Name, m_AssetPath;
 		bool m_Loaded = false;

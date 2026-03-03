@@ -42,6 +42,11 @@ namespace Nebula {
         static void UnbindRenderPass();
         static void ApplyDepthState(bool depthTest);
         static bool IsAlphaBlendEnabled();
+        static uint32_t GetRenderPassSampleCount();
+
+        static void CreateIntResolvePipeline();
+        static void QueueIntResolve(MTL::Texture* multisampled, MTL::Texture* resolved);
+        static void EncodeIntResolves();
 
         static void BindVertexBuffer(MTL::Buffer* vertextBuffer);
         static void BindIndexBuffer(MTL::Buffer* indexBuffer);

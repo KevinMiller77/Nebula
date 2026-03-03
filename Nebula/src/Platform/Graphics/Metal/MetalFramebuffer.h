@@ -2,6 +2,8 @@
 
 #include <Graphics/Framebuffer.h>
 #include <Metal/MTLRenderCommandEncoder.hpp>
+#include <Metal/MTLRenderPass.hpp>
+#include <Metal/MTLTexture.hpp>
 
 namespace MTK {
     class View;
@@ -40,13 +42,16 @@ namespace Nebula {
 
     private:
         void Invalidate();
+        MTL::Texture* CreateTexture(MTL::PixelFormat format, uint32 samples, MTL::TextureUsage usage, MTL::StorageMode storage);
+        void AddColorAttachment(MTL::PixelFormat format, MTL::ClearColor clearColor);
 
         FramebufferSpecification m_Specification;
 
         std::vector<MTL::Texture*> m_ColorAttachments;
+        std::vector<MTL::Texture*> m_MultisampledAttachments;
         MTL::Texture* m_DepthAttachment = nullptr;
         MTL::Viewport m_Viewport;
 
-        MTL::RenderPassDescriptor* m_RenderPassDescriptor;
+        MTL::RenderPassDescriptor* m_RenderPassDescriptor = nullptr;
     };
 }

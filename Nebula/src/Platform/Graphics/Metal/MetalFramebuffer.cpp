@@ -32,13 +32,16 @@ namespace Nebula {
             .zfar = 1.0f   // TODO: Add to spec
         };
         
-        // Invalidate all color attachments
-        for (auto& colorAttachment : m_ColorAttachments) {
+        for (auto colorAttachment : m_ColorAttachments)
             colorAttachment->release();
-        }
         m_ColorAttachments.clear();
 
-        // Invalidate depth attachment
+        for (auto multisampled : m_MultisampledAttachments) {
+            if (multisampled)
+                multisampled->release();
+        }
+        m_MultisampledAttachments.clear();
+
         if (m_DepthAttachment) {
             m_DepthAttachment->release();
             m_DepthAttachment = nullptr;
@@ -48,84 +51,20 @@ namespace Nebula {
             m_RenderPassDescriptor->release();
         }
 
-        // Create a new render pass descriptor
         m_RenderPassDescriptor = MTL::RenderPassDescriptor::alloc()->init();
-        m_RenderPassDescriptor->retain();
         for (auto att: m_Specification.Attachments.TextureAttachments) {
             switch (att.TextureFormat) {
-                case FramebufferTextureFormat::RGBA8:
-                {
-                    MTL::TextureDescriptor* colorTexture = MTL::TextureDescriptor::texture2DDescriptor(
-                        MTL::PixelFormatBGRA8Unorm,
-                        m_Specification.Width,
-                        m_Specification.Height,
-                        false
-                    );
-                    colorTexture->setUsage(MTL::TextureUsageRenderTarget | MTL::TextureUsageShaderRead);
-                    colorTexture->setStorageMode(MTL::StorageModeShared);
-                    colorTexture->setTextureType(MTL::TextureType2D);
-                    colorTexture->setSampleCount(m_Specification.Samples);
-
-
-                    MTL::Texture* colorAttachment = MetalRendererAPI::GetDevice()->newTexture(colorTexture);
-
-                    MTL::RenderPassColorAttachmentDescriptor* colorAttachmentDescriptor = MTL::RenderPassColorAttachmentDescriptor::alloc()->init();
-                    colorAttachmentDescriptor->setTexture(colorAttachment);
-                    colorAttachmentDescriptor->setLoadAction(MTL::LoadActionClear);
-                    colorAttachmentDescriptor->setStoreAction(MTL::StoreActionStore);
-                    colorAttachmentDescriptor->setClearColor(
-                        {
-                            m_Specification.ClearColor.X, 
-                            m_Specification.ClearColor.Y, 
-                            m_Specification.ClearColor.Z, 
-                            m_Specification.ClearColor.W
-                        }
-                    );
-
-                    m_RenderPassDescriptor->colorAttachments()->setObject(colorAttachmentDescriptor, m_ColorAttachments.size());
-
-                    colorAttachment->retain();
-                    m_ColorAttachments.push_back(colorAttachment);
+                case FramebufferTextureFormat::RGBA8: {
+                    Vec4f clear = m_Specification.ClearColor;
+                    AddColorAttachment(MTL::PixelFormatBGRA8Unorm, MTL::ClearColor::Make(clear.X, clear.Y, clear.Z, clear.W));
                     break;
                 }
                 case FramebufferTextureFormat::RED_INT: {
-                    MTL::TextureDescriptor* colorTexture = MTL::TextureDescriptor::texture2DDescriptor(
-                        MTL::PixelFormatR32Sint,
-                        m_Specification.Width,
-                        m_Specification.Height,
-                        false
-                    );
-                    colorTexture->setUsage(MTL::TextureUsageRenderTarget | MTL::TextureUsageShaderRead);
-                    colorTexture->setStorageMode(MTL::StorageModeShared);
-                    colorTexture->setTextureType(MTL::TextureType2D);
-                    colorTexture->setSampleCount(m_Specification.Samples);
-
-                    MTL::Texture* colorAttachment = MetalRendererAPI::GetDevice()->newTexture(colorTexture);
-                    MTL::RenderPassColorAttachmentDescriptor* colorAttachmentDescriptor = MTL::RenderPassColorAttachmentDescriptor::alloc()->init();
-                    colorAttachmentDescriptor->setTexture(colorAttachment);
-                    colorAttachmentDescriptor->setLoadAction(MTL::LoadActionClear);
-                    colorAttachmentDescriptor->setStoreAction(MTL::StoreActionStore);
-                    colorAttachmentDescriptor->setClearColor(MTL::ClearColor::Make(-1, 0.0f, 0.0f, 0.0f) );
-
-                    m_RenderPassDescriptor->colorAttachments()->setObject(colorAttachmentDescriptor, m_ColorAttachments.size());
-
-                    colorAttachment->retain();
-                    m_ColorAttachments.push_back(colorAttachment);
+                    AddColorAttachment(MTL::PixelFormatR32Sint, MTL::ClearColor::Make(-1, 0.0f, 0.0f, 0.0f));
                     break;
                 }
                 case FramebufferTextureFormat::DEPTH24STENCIL8: {
-                    MTL::TextureDescriptor* depthTexture = MTL::TextureDescriptor::texture2DDescriptor(
-                        MetalRendererAPI::DepthFormat,
-                        m_Specification.Width,
-                        m_Specification.Height,
-                        false
-                    );
-                    depthTexture->setUsage(MTL::TextureUsageRenderTarget);
-                    depthTexture->setStorageMode(MTL::StorageModePrivate);
-                    depthTexture->setTextureType(MTL::TextureType2D);
-                    depthTexture->setSampleCount(m_Specification.Samples);
-
-                    m_DepthAttachment = MetalRendererAPI::GetDevice()->newTexture(depthTexture);
+                    m_DepthAttachment = CreateTexture(MetalRendererAPI::DepthFormat, m_Specification.Samples, MTL::TextureUsageRenderTarget, MTL::StorageModePrivate);
 
                     MTL::RenderPassDepthAttachmentDescriptor* depthAttachmentDescriptor = m_RenderPassDescriptor->depthAttachment();
                     depthAttachmentDescriptor->setTexture(m_DepthAttachment);
@@ -142,6 +81,53 @@ namespace Nebula {
         }
     }
 
+    MTL::Texture* MetalFramebuffer::CreateTexture(MTL::PixelFormat format, uint32 samples, MTL::TextureUsage usage, MTL::StorageMode storage) {
+        MTL::TextureDescriptor* desc = MTL::TextureDescriptor::texture2DDescriptor(format, m_Specification.Width, m_Specification.Height, false);
+        desc->setTextureType(samples > 1 ? MTL::TextureType2DMultisample : MTL::TextureType2D);
+        desc->setSampleCount(samples);
+        desc->setUsage(usage);
+        desc->setStorageMode(storage);
+
+        return MetalRendererAPI::GetDevice()->newTexture(desc);
+    }
+
+    void MetalFramebuffer::AddColorAttachment(MTL::PixelFormat format, MTL::ClearColor clearColor) {
+        uint32 samples = m_Specification.Samples;
+        bool multisampled = samples > 1;
+        bool isInt = format == MTL::PixelFormatR32Sint;
+
+        MTL::TextureUsage resolvedUsage = MTL::TextureUsageRenderTarget | MTL::TextureUsageShaderRead;
+        if (multisampled && isInt)
+            resolvedUsage = MTL::TextureUsageShaderWrite | MTL::TextureUsageShaderRead;
+
+        MTL::Texture* resolved = CreateTexture(format, 1, resolvedUsage, MTL::StorageModeShared);
+
+        MTL::RenderPassColorAttachmentDescriptor* attachment = m_RenderPassDescriptor->colorAttachments()->object(m_ColorAttachments.size());
+        attachment->setLoadAction(MTL::LoadActionClear);
+        attachment->setClearColor(clearColor);
+
+        if (multisampled) {
+            MTL::Texture* msaa = CreateTexture(format, samples, MTL::TextureUsageRenderTarget | MTL::TextureUsageShaderRead, MTL::StorageModePrivate);
+            attachment->setTexture(msaa);
+
+            if (isInt) {
+                attachment->setStoreAction(MTL::StoreActionStore);
+            } else {
+                attachment->setResolveTexture(resolved);
+                attachment->setStoreAction(MTL::StoreActionMultisampleResolve);
+            }
+
+            m_MultisampledAttachments.push_back(msaa);
+        } else {
+            attachment->setTexture(resolved);
+            attachment->setStoreAction(MTL::StoreActionStore);
+
+            m_MultisampledAttachments.push_back(nullptr);
+        }
+
+        m_ColorAttachments.push_back(resolved);
+    }
+
     void MetalFramebuffer::Bind() {
         auto s_Context = MetalRendererAPI::s_Context;
 
@@ -151,6 +137,11 @@ namespace Nebula {
 	};
 
     void MetalFramebuffer::Unbind() {
+        for (size_t i = 0; i < m_ColorAttachments.size(); i++) {
+            if (m_MultisampledAttachments[i] && m_ColorAttachments[i]->pixelFormat() == MTL::PixelFormatR32Sint)
+                MetalRendererAPI::QueueIntResolve(m_MultisampledAttachments[i], m_ColorAttachments[i]);
+        }
+
         RendererConfig::Commit();
         MetalRendererAPI::UnbindRenderPass();
 	};

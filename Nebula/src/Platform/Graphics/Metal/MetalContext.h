@@ -5,6 +5,8 @@
 #include <Platform/Graphics/Metal/MetalRendererAPI.h>
 
 #include <Metal/Metal.hpp>
+#include <utility>
+#include <vector>
 #include <Platform/OS/MacOS/MacImGuiLayer.h>
 
 namespace MTK {
@@ -28,6 +30,7 @@ namespace MTL {
     class Buffer;
     class Texture;
     class DepthStencilState;
+    class ComputePipelineState;
 }
 
 namespace Nebula {
@@ -63,6 +66,10 @@ namespace Nebula {
         MTL::CommandBuffer* m_CommandBuffer = nullptr;
         MTL::DepthStencilState* m_DepthTestOn = nullptr;
         MTL::DepthStencilState* m_DepthTestOff = nullptr;
+        MTL::ComputePipelineState* m_ResolveIntPipeline = nullptr;
+
+        // MSAA int targets can't be resolved by Metal; copied by compute before commit
+        std::vector<std::pair<MTL::Texture*, MTL::Texture*>> m_PendingIntResolves;
 
         // Bound every frame
         MTL::RenderPipelineState* m_RenderPipelineState = nullptr;

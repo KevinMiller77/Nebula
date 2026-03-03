@@ -14,7 +14,7 @@ namespace Nebula
         fbSpec.Attachments = {FramebufferTextureFormat::RGBA8, FramebufferTextureFormat::RED_INT, FramebufferTextureFormat::Depth };
         fbSpec.Width = 16 * 100;
         fbSpec.Height = 9 * 100;
-        fbSpec.Samples = 1;
+        fbSpec.Samples = 4;
         fbSpec.ClearColor = {0.1f, 0.1f, 0.1f, 1.0f};
         RendererConfig::SetClearColor({0.1f, 0.1f, 0.1f, 1.0f});
         RenderPassSpecification rpSpec;

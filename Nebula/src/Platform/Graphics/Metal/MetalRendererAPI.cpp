@@ -18,6 +18,9 @@
 #include <Metal/Metal.hpp>
 #include <objc/NSObjCRuntime.h>
 
+#include <fstream>
+#include <sstream>
+
 namespace Nebula {
 
     Ref<MetalContext> MetalRendererAPI::s_Context = nullptr;
@@ -53,9 +56,64 @@ namespace Nebula {
 
         depthDesc->release();
 
+        CreateIntResolvePipeline();
+
         s_Context->m_AlphaBlendEnabled = false;
         s_Context->m_DepthTestEnabled = false;
         s_Context->m_MSAAEnabled = false;
+    }
+
+    void MetalRendererAPI::CreateIntResolvePipeline()
+    {
+        std::ifstream file("assets/shaders/ResolveInt.metal");
+        if (!file) {
+            LOG_ERR("[Metal][RendererAPI] Could not open assets/shaders/ResolveInt.metal\n");
+            abort();
+        }
+
+        std::stringstream source;
+        source << file.rdbuf();
+
+        NS::Error* error = nullptr;
+        MTL::Library* library = s_Context->m_Device->newLibrary(NS::String::string(source.str().c_str(), NS::UTF8StringEncoding), nullptr, &error);
+        if (!library) {
+            LOG_ERR("[Metal][RendererAPI] Failed to compile int resolve kernel: %s\n", error ? error->localizedDescription()->utf8String() : "unknown error");
+            abort();
+        }
+
+        MTL::Function* function = library->newFunction(NS::String::string("resolveSample0", NS::UTF8StringEncoding));
+        s_Context->m_ResolveIntPipeline = s_Context->m_Device->newComputePipelineState(function, &error);
+        if (!s_Context->m_ResolveIntPipeline) {
+            LOG_ERR("[Metal][RendererAPI] Failed to create int resolve pipeline: %s\n", error ? error->localizedDescription()->utf8String() : "unknown error");
+            abort();
+        }
+
+        function->release();
+        library->release();
+    }
+
+    void MetalRendererAPI::QueueIntResolve(MTL::Texture* multisampled, MTL::Texture* resolved)
+    {
+        s_Context->m_PendingIntResolves.emplace_back(multisampled, resolved);
+    }
+
+    void MetalRendererAPI::EncodeIntResolves()
+    {
+        NEB_PROFILE_FUNCTION();
+        MTL::ComputeCommandEncoder* encoder = s_Context->m_CommandBuffer->computeCommandEncoder();
+        encoder->setComputePipelineState(s_Context->m_ResolveIntPipeline);
+
+        for (auto& [src, dst] : s_Context->m_PendingIntResolves) {
+            encoder->setTexture(src, 0);
+            encoder->setTexture(dst, 1);
+
+            MTL::Size threadgroup = MTL::Size::Make(16, 16, 1);
+            MTL::Size groups = MTL::Size::Make((dst->width() + 15) / 16, (dst->height() + 15) / 16, 1);
+            encoder->dispatchThreadgroups(groups, threadgroup);
+        }
+
+        encoder->endEncoding();
+        s_Context->m_PendingIntResolves.clear();
     }
 
     void MetalRendererAPI::SetViewport(uint32_t x, uint32_t y, uint32_t width, uint32_t height)
@@ -100,7 +158,6 @@ namespace Nebula {
         // frameRenderColorAttatchment->setTexture(nullptr);
         frameRenderColorAttatchment->setLoadAction(MTL::LoadActionClear);
         frameRenderColorAttatchment->setClearColor(s_Context->m_ClearColor);
-        frameRenderColorAttatchment->setStoreAction(MTL::StoreActionStore);
     }
 
     void MetalRendererAPI::Clear(Vec4f color)
@@ -191,6 +248,9 @@ namespace Nebula {
             s_Context->m_RenderCommandEncoder = nullptr;
         }
 
+        if (!s_Context->m_PendingIntResolves.empty())
+            EncodeIntResolves();
+
         bool presented = false;
         {
             NEB_PROFILE_SCOPE("MetalRendererAPI::Commit::PresentDrawable");
@@ -224,6 +284,12 @@ namespace Nebula {
     bool MetalRendererAPI::IsAlphaBlendEnabled()
     {
         return s_Context->m_AlphaBlendEnabled;
+    }
+
+    uint32_t MetalRendererAPI::GetRenderPassSampleCount()
+    {
+        MTL::Texture* target = s_Context->m_RenderPassDescriptor->colorAttachments()->object(0)->texture();
+        return target ? (uint32_t)target->sampleCount() : 1;
     }
 
     void MetalRendererAPI::SetDepthTest(bool enabled)
