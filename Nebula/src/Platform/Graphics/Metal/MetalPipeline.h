@@ -1,3 +1,5 @@
+#pragma once
+
 #include <Graphics/Pipeline.h>
 #include <Graphics/VertexArray.h>
 
