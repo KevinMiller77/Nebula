@@ -507,7 +507,10 @@ namespace Nebula {
 
     void MacWindow::SetVSync(bool enabled) {
         m_Data.vsync = enabled;
-        // Also update the actual window property
+
+        MTK::View* view = (MTK::View*)m_Window->contentView();
+        if (view)
+            view->metalLayer()->setDisplaySyncEnabled(enabled);
     }
 
     bool MacWindow::IsVSync() const {

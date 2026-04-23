@@ -223,6 +223,11 @@ namespace Nebula
         }
         ImGui::Text("FPS            : %.0f", s_ShownFPS);
         ImGui::Text("UPS            : %.0f", s_ShownUPS);
+
+        bool vsync = Application::Get()->GetWindow()->IsVSync();
+        if (ImGui::Checkbox("VSync", &vsync))
+            Application::Get()->GetWindow()->SetVSync(vsync);
+
         ImGui::Separator();
         ImGui::Text("Draw Calls     : %d", stats.DrawCalls);    
         ImGui::Text("Quad Count     : %d", stats.QuadCount);    

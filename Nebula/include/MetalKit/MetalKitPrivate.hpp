@@ -94,6 +94,9 @@ _MTK_PRIVATE_DEF_SEL( colorspace,
 _MTK_PRIVATE_DEF_SEL( currentDrawable,
 					 "currentDrawable" );
 
+_MTK_PRIVATE_DEF_SEL( layer,
+					 "layer" );
+
 _MTK_PRIVATE_DEF_SEL( currentRenderPassDescriptor,
 					 "currentRenderPassDescriptor" );
 

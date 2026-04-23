@@ -59,6 +59,7 @@ namespace MTK
 			ViewDelegate*				delegate() const;
 
 			CA::MetalDrawable*			currentDrawable() const;
+			CA::MetalLayer*				metalLayer() const;
 
 			void						setFramebufferOnly( bool framebufferOnly );
 			bool						framebufferOnly() const;
@@ -199,6 +200,11 @@ _NS_INLINE MTK::ViewDelegate* MTK::View::delegate() const
 _NS_INLINE CA::MetalDrawable* MTK::View::currentDrawable() const
 {
 	return NS::Object::sendMessage< CA::MetalDrawable* >( this, _MTK_PRIVATE_SEL( currentDrawable ) );
+}
+
+_NS_INLINE CA::MetalLayer* MTK::View::metalLayer() const
+{
+	return NS::Object::sendMessage< CA::MetalLayer* >( this, _MTK_PRIVATE_SEL( layer ) );
 }
 
 _NS_INLINE void MTK::View::setFramebufferOnly( bool framebufferOnly )

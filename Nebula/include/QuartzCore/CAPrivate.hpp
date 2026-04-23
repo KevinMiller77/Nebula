@@ -99,6 +99,10 @@ namespace Private
 
         _CA_PRIVATE_DEF_SEL(layer,
             "layer");
+        _CA_PRIVATE_DEF_SEL(displaySyncEnabled,
+            "displaySyncEnabled");
+        _CA_PRIVATE_DEF_SEL(setDisplaySyncEnabled_,
+            "setDisplaySyncEnabled:");
         _CA_PRIVATE_DEF_SEL(texture,
             "texture");
 
