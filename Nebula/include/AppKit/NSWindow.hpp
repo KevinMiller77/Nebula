@@ -115,6 +115,46 @@ namespace NS::Private::Selector {
 		ns_window_convertPointFromScreen_,
 		"convertPointFromScreen:"
 	)
+
+	_APPKIT_PRIVATE_DEF_SEL(
+		ns_window_miniaturize_,
+		"miniaturize:"
+	)
+
+	_APPKIT_PRIVATE_DEF_SEL(
+		ns_window_deminiaturize_,
+		"deminiaturize:"
+	)
+
+	_APPKIT_PRIVATE_DEF_SEL(
+		ns_window_zoom_,
+		"zoom:"
+	)
+
+	_APPKIT_PRIVATE_DEF_SEL(
+		ns_window_isZoomed,
+		"isZoomed"
+	)
+
+	_APPKIT_PRIVATE_DEF_SEL(
+		ns_window_isMiniaturized,
+		"isMiniaturized"
+	)
+
+	_APPKIT_PRIVATE_DEF_SEL(
+		ns_window_toggleFullScreen_,
+		"toggleFullScreen:"
+	)
+
+	_APPKIT_PRIVATE_DEF_SEL(
+		ns_window_styleMask,
+		"styleMask"
+	)
+
+	_APPKIT_PRIVATE_DEF_SEL(
+		ns_window_setStyleMask_,
+		"setStyleMask:"
+	)
 }
 namespace NS
 {
@@ -162,6 +202,18 @@ namespace NS
 			NS::Point			convertPointFromScreen( NS::Point point ) const;
 
 			void				close();
+
+			void				miniaturize( const Object* pSender );
+			void				deminiaturize( const Object* pSender );
+			bool				isMiniaturized() const;
+
+			void				zoom( const Object* pSender );
+			bool				isZoomed() const;
+
+			void				toggleFullScreen( const Object* pSender );
+
+			WindowStyleMask		styleMask() const;
+			void				setStyleMask( WindowStyleMask styleMask );
 	};
 
 }
@@ -243,6 +295,46 @@ _NS_INLINE void NS::Window::setTitle( const String* pTitle )
 _NS_INLINE void NS::Window::close()
 {
 	_OBJ_C_SEND( void, this, ns_window_close_ );
+}
+
+_NS_INLINE void NS::Window::miniaturize( const Object* pSender )
+{
+	_OBJ_C_SEND_V( void, this, ns_window_miniaturize_, pSender );
+}
+
+_NS_INLINE void NS::Window::deminiaturize( const Object* pSender )
+{
+	_OBJ_C_SEND_V( void, this, ns_window_deminiaturize_, pSender );
+}
+
+_NS_INLINE bool NS::Window::isMiniaturized() const
+{
+	return _OBJ_C_SEND( bool, this, ns_window_isMiniaturized );
+}
+
+_NS_INLINE void NS::Window::zoom( const Object* pSender )
+{
+	_OBJ_C_SEND_V( void, this, ns_window_zoom_, pSender );
+}
+
+_NS_INLINE bool NS::Window::isZoomed() const
+{
+	return _OBJ_C_SEND( bool, this, ns_window_isZoomed );
+}
+
+_NS_INLINE void NS::Window::toggleFullScreen( const Object* pSender )
+{
+	_OBJ_C_SEND_V( void, this, ns_window_toggleFullScreen_, pSender );
+}
+
+_NS_INLINE NS::WindowStyleMask NS::Window::styleMask() const
+{
+	return _OBJ_C_SEND( NS::WindowStyleMask, this, ns_window_styleMask );
+}
+
+_NS_INLINE void NS::Window::setStyleMask( WindowStyleMask styleMask )
+{
+	_OBJ_C_SEND_V( void, this, ns_window_setStyleMask_, styleMask );
 }
 
 _NS_INLINE NS::Rect NS::Window::frame()

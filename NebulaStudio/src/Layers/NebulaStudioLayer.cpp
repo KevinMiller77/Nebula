@@ -595,6 +595,16 @@ namespace Nebula
             }
             if (ImGui::BeginMenu("View"))
             {
+                Ref<Window> window = Application::Get()->GetWindow();
+
+                if (ImGui::MenuItem("Fullscreen", nullptr, !window->IsWindowed()))
+                    window->ToggleFullscreen();
+                if (ImGui::MenuItem("Maximize", nullptr, window->IsMaximized()))
+                    window->MaximizeWindow();
+                if (ImGui::MenuItem("Minimize"))
+                    window->MinimizeWindow();
+                if (ImGui::MenuItem("Restore"))
+                    window->RestoreWindow();
 
                 ImGui::EndMenu();
             }

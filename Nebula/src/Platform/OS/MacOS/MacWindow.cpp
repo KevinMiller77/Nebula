@@ -67,8 +67,6 @@ namespace Nebula {
 
         // Window changed size
         if (name == "NSWindowDidResizeNotification") {
-            LOG_INF("[MacOS] Window resized\n");
-
             NS::Rect frame = m_Window->frame();
 
             m_PendingWidth  = (uint32)frame.size.width;
@@ -97,6 +95,23 @@ namespace Nebula {
             // to call currentRenderPassDescriptor() on the new drawable.
             MetalRendererAPI::InvalidateMainRenderPass();
         }
+
+        if (name == "NSWindowDidMiniaturizeNotification")
+            m_Data.minimized = true;
+
+        if (name == "NSWindowDidDeminiaturizeNotification") {
+            m_Data.minimized = false;
+            m_Data.wasMinimized = true;
+        }
+
+        if (name == "NSWindowDidEnterFullScreenNotification")
+            m_Data.fullscreen = true;
+
+        if (name == "NSWindowDidExitFullScreenNotification")
+            m_Data.fullscreen = false;
+
+        if (name == "NSWindowDidZoomNotification" || name == "NSWindowDidResizeNotification")
+            m_Data.maximized = m_Window->isZoomed();
 
         // TODO (Kevin): Support more notification types
         // LOG_INF("[MacOS] Notification: %s\n", pNotification->name()->utf8String());
@@ -390,14 +405,21 @@ namespace Nebula {
             m_Data.EventCallback(event);
         }
 
+        m_Data.wasMinimized = false;
+
+        // While minimized nothing renders, so block on events instead of spinning
+        NS::Date* waitUntil = m_Data.minimized ? NS::Date::dateWithTimeIntervalSinceNow(0.1) : nullptr;
+
         NS::String* runLoopMode = NS::String::string("kCFRunLoopDefaultMode", NS::StringEncoding::UTF8StringEncoding);
         bool forwardedAny = false;
         while (NS::Event* evt = m_Application->nextEventMatchingMask(
             NS::EventMaskAny,
-            nullptr,
+            waitUntil,
             runLoopMode,
             true
         )) {
+            waitUntil = nullptr;
+
             // Handle event in Nebula, if return is null do not pass back to Apple
             if (HandleEvent_Int(evt)) {
                 m_Application->sendEvent( evt );
@@ -457,7 +479,14 @@ namespace Nebula {
 
     void MacWindow::SetResizeable(bool resizeable) {
         m_Data.resizable = resizeable;
-        // Also update the actual window property
+
+        NS::WindowStyleMask mask = m_Window->styleMask();
+        if (resizeable)
+            mask |= NS::WindowStyleMaskResizable;
+        else
+            mask &= ~NS::WindowStyleMaskResizable;
+
+        m_Window->setStyleMask(mask);
     }
 
     void MacWindow::SetIcon(std::string filepath) {
@@ -465,19 +494,19 @@ namespace Nebula {
     }
 
     void MacWindow::MaximizeWindow() {
-        m_Data.maximized = true;
-        // Also update the actual window state
+        if (!m_Window->isZoomed())
+            m_Window->zoom(nullptr);
     }
 
     void MacWindow::RestoreWindow() {
-        m_Data.maximized = false;
-        m_Data.minimized = false;
-        // Also update the actual window state
+        if (m_Window->isMiniaturized())
+            m_Window->deminiaturize(nullptr);
+        else if (m_Window->isZoomed())
+            m_Window->zoom(nullptr);
     }
 
     void MacWindow::MinimizeWindow() {
-        m_Data.minimized = true;
-        // Also update the actual window state
+        m_Window->miniaturize(nullptr);
     }
 
     Vec2u MacWindow::GetMaxWindowSize() {
@@ -538,8 +567,7 @@ namespace Nebula {
     }
 
     void MacWindow::ToggleFullscreen() {
-        m_Data.fullscreen = !m_Data.fullscreen;
-        // Also update the actual window state
+        m_Window->toggleFullScreen(nullptr);
     }
 
     uint32* MacWindow::GetWidthPtr() const {
