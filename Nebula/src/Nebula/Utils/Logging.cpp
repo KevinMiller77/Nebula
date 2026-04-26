@@ -12,10 +12,18 @@ namespace Nebula {
     namespace {
         constexpr size_t MaxHistory = 2000;
 
-        std::mutex s_Mutex;
-        std::vector<std::pair<uint32_t, LogSink>> s_Sinks;
-        std::deque<std::pair<LogLevel, std::string>> s_History;
-        uint32_t s_NextSinkID = 1;
+        struct LogState {
+            std::mutex Mutex;
+            std::vector<std::pair<uint32_t, LogSink>> Sinks;
+            std::deque<std::pair<LogLevel, std::string>> History;
+            uint32_t NextSinkID = 1;
+        };
+
+        // Never freed: static destructors log during exit, after normal statics are gone
+        LogState& State() {
+            static LogState* state = new LogState();
+            return *state;
+        }
     }
 
     namespace Log {
@@ -47,15 +55,17 @@ namespace Nebula {
             if (level == LogLevel::Error)
                 fflush(stdout);
 
+            LogState& state = State();
+
             std::vector<std::pair<uint32_t, LogSink>> sinks;
             {
-                std::lock_guard<std::mutex> lock(s_Mutex);
+                std::lock_guard<std::mutex> lock(state.Mutex);
 
-                s_History.emplace_back(level, msg);
-                if (s_History.size() > MaxHistory)
-                    s_History.pop_front();
+                state.History.emplace_back(level, msg);
+                if (state.History.size() > MaxHistory)
+                    state.History.pop_front();
 
-                sinks = s_Sinks;
+                sinks = state.Sinks;
             }
 
             for (auto& [id, sink] : sinks)
@@ -63,16 +73,18 @@ namespace Nebula {
         }
 
         uint32_t AddSink(const LogSink& sink, bool replayHistory) {
+            LogState& state = State();
+
             std::deque<std::pair<LogLevel, std::string>> history;
             uint32_t id;
             {
-                std::lock_guard<std::mutex> lock(s_Mutex);
+                std::lock_guard<std::mutex> lock(state.Mutex);
 
-                id = s_NextSinkID++;
-                s_Sinks.emplace_back(id, sink);
+                id = state.NextSinkID++;
+                state.Sinks.emplace_back(id, sink);
 
                 if (replayHistory)
-                    history = s_History;
+                    history = state.History;
             }
 
             for (auto& [level, msg] : history)
@@ -82,11 +94,12 @@ namespace Nebula {
         }
 
         void RemoveSink(uint32_t id) {
-            std::lock_guard<std::mutex> lock(s_Mutex);
+            LogState& state = State();
+            std::lock_guard<std::mutex> lock(state.Mutex);
 
-            for (auto it = s_Sinks.begin(); it != s_Sinks.end(); ++it) {
+            for (auto it = state.Sinks.begin(); it != state.Sinks.end(); ++it) {
                 if (it->first == id) {
-                    s_Sinks.erase(it);
+                    state.Sinks.erase(it);
                     return;
                 }
             }
