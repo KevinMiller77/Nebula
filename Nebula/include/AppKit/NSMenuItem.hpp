@@ -52,6 +52,11 @@ namespace NS::Private::Selector {
 		ns_menuItem__setSubmenu_,
 		"setSubmenu:" 
 	);
+
+	_APPKIT_PRIVATE_DEF_SEL( 
+		ns_menuItem_separatorItem,
+		"separatorItem" 
+	);
 }
 
 namespace NS
@@ -64,6 +69,7 @@ namespace NS
 		public:
 			static SEL						registerActionCallback( const char* name, MenuItemCallback callback );
 			static MenuItem*				alloc();
+			static MenuItem*				separatorItem();
 			MenuItem*						init();
 
 			void							setKeyEquivalentModifierMask( NS::EventModifierFlags modifierMask );
@@ -100,6 +106,11 @@ _NS_INLINE SEL NS::MenuItem::registerActionCallback( const char* name, NS::MenuI
 _NS_INLINE NS::MenuItem* NS::MenuItem::alloc()
 {
 	return _OBJ_C_ALLOC_NAME( NS::MenuItem, NSMenuItem );
+}
+
+_NS_INLINE NS::MenuItem* NS::MenuItem::separatorItem()
+{
+	return _OBJ_C_SEND_S( NS::MenuItem*, NSMenuItem, ns_menuItem_separatorItem );
 }
 
 _NS_INLINE NS::MenuItem* NS::MenuItem::init()

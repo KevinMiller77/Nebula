@@ -112,6 +112,7 @@ namespace Nebula{
 
         NS::Event* HandleEvent_Int(NS::Event* event);
         void CreateWindow_Int();
+        void CreateAppMenu_Int();
 
         NS::Menu* CreateMenuBar();
 

@@ -371,9 +371,55 @@ namespace Nebula {
         // When application does run, we immediately stop it
         // This is a hack to get all of the benefits of the default
         // App delegate but we have our own event loop
+        CreateAppMenu_Int();
         m_Application->finishLaunching();
 
         CreateWindow_Int();
+    }
+
+    void MacWindow::CreateAppMenu_Int() {
+        auto str = [](const char* s) { return NS::String::string(s, NS::UTF8StringEncoding); };
+        NS::String* appName = NS::RunningApplication::currentApplication()->localizedName();
+
+        NS::Menu* mainMenu = NS::Menu::alloc()->init();
+
+        NS::Menu* appMenu = NS::Menu::alloc()->initWithTitle(appName);
+        appMenu->addItemWithTitle(str("Hide ")->stringByAppendingString(appName), sel_registerName("hide:"), str("h"));
+
+        NS::MenuItem* hideOthers = appMenu->addItemWithTitle(str("Hide Others"), sel_registerName("hideOtherApplications:"), str("h"));
+        hideOthers->setKeyEquivalentModifierMask(NS::EventModifierFlagCommand | NS::EventModifierFlagOption);
+
+        appMenu->addItemWithTitle(str("Show All"), sel_registerName("unhideAllApplications:"), str(""));
+        appMenu->addItem(NS::MenuItem::separatorItem());
+
+        SEL quit = NS::MenuItem::registerActionCallback("nebulaQuit", [](void*, SEL, const NS::Object*) {
+            WindowCloseEvent event;
+            m_Data.EventCallback(event);
+        });
+        appMenu->addItemWithTitle(str("Quit ")->stringByAppendingString(appName), quit, str("q"));
+
+        NS::MenuItem* appMenuItem = NS::MenuItem::alloc()->init();
+        appMenuItem->setSubmenu(appMenu);
+        mainMenu->addItem(appMenuItem);
+
+        NS::Menu* windowMenu = NS::Menu::alloc()->initWithTitle(str("Window"));
+        windowMenu->addItemWithTitle(str("Minimize"), sel_registerName("performMiniaturize:"), str("m"));
+        windowMenu->addItemWithTitle(str("Zoom"), sel_registerName("performZoom:"), str(""));
+
+        NS::MenuItem* fullscreen = windowMenu->addItemWithTitle(str("Toggle Full Screen"), sel_registerName("toggleFullScreen:"), str("f"));
+        fullscreen->setKeyEquivalentModifierMask(NS::EventModifierFlagCommand | NS::EventModifierFlagControl);
+
+        NS::MenuItem* windowMenuItem = NS::MenuItem::alloc()->init();
+        windowMenuItem->setSubmenu(windowMenu);
+        mainMenu->addItem(windowMenuItem);
+
+        m_Application->setMainMenu(mainMenu);
+
+        appMenuItem->release();
+        windowMenuItem->release();
+        appMenu->release();
+        windowMenu->release();
+        mainMenu->release();
     }
 
     void MacWindow::WindowDidCreateCB (NS::Window* window) {
