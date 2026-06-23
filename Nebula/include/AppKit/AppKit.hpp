@@ -33,5 +33,7 @@
 #include "NSWindow.hpp"
 #include "NSMenu.hpp"
 #include "NSMenuItem.hpp"
+#include "NSImage.hpp"
+#include "NSColor.hpp"
 
 //-------------------------------------------------------------------------------------------------------------------------------------------------------------

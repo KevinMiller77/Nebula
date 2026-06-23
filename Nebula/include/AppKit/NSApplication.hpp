@@ -77,6 +77,11 @@ namespace NS::Private::Selector {
 	);
 
 	_APPKIT_PRIVATE_DEF_SEL( 
+		ns_application_setApplicationIconImage_,
+		"setApplicationIconImage:" 
+	);
+
+	_APPKIT_PRIVATE_DEF_SEL( 
 		ns_application_windows_,
 		"windows" 
 	);
@@ -150,6 +155,7 @@ namespace NS
 			void		activateIgnoringOtherApps( bool ignoreOtherApps );
 			
 			void		setMainMenu( const class Menu* pMenu );
+			void		setApplicationIconImage( const class Image* pImage );
 
 			void 		finishLaunching();
 			
@@ -209,6 +215,11 @@ _NS_INLINE bool NS::Application::setActivationPolicy( ActivationPolicy activatio
 _NS_INLINE void NS::Application::activateIgnoringOtherApps( bool ignoreOtherApps )
 {
 	_OBJ_C_SEND_V( void, this, ns_application_activateIgnoringOtherApps_, (ignoreOtherApps ? YES : NO) );
+}
+
+_NS_INLINE void NS::Application::setApplicationIconImage( const class Image* pImage )
+{
+	_OBJ_C_SEND_V( void, this, ns_application_setApplicationIconImage_, pImage );
 }
 
 _NS_INLINE void NS::Application::setMainMenu( const class Menu* pMenu )

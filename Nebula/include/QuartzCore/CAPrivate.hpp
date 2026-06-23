@@ -103,6 +103,8 @@ namespace Private
             "displaySyncEnabled");
         _CA_PRIVATE_DEF_SEL(setDisplaySyncEnabled_,
             "setDisplaySyncEnabled:");
+        _CA_PRIVATE_DEF_SEL(setOpaque_,
+            "setOpaque:");
         _CA_PRIVATE_DEF_SEL(texture,
             "texture");
 

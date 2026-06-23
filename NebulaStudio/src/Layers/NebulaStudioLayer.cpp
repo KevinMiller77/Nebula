@@ -122,9 +122,18 @@ namespace Nebula
         }
     }
 
+    static float s_PassthroughTimer = 0.0f;
+
     void NebulaStudioLayer::OnImGuiRender()
     {
         NEB_PROFILE_FUNCTION();
+
+        if (s_PassthroughTimer > 0.0f) {
+            s_PassthroughTimer -= ImGui::GetIO().DeltaTime;
+            if (s_PassthroughTimer <= 0.0f)
+                Application::Get()->GetWindow()->SetPassthrough(false);
+        }
+
         ImGui::Begin("Controls");
         
         ImGui::PushStyleColor(ImGuiCol_Button, {0, 0, 0, 0});
@@ -605,6 +614,20 @@ namespace Nebula
                     window->MinimizeWindow();
                 if (ImGui::MenuItem("Restore"))
                     window->RestoreWindow();
+
+                ImGui::Separator();
+
+                static bool s_Floating = false, s_Borderless = false, s_Transparent = false;
+                if (ImGui::MenuItem("Floating", nullptr, &s_Floating))
+                    window->SetFloating(s_Floating);
+                if (ImGui::MenuItem("Borderless", nullptr, &s_Borderless))
+                    window->SetDecorated(!s_Borderless);
+                if (ImGui::MenuItem("Transparent", nullptr, &s_Transparent))
+                    window->SetTransparentFramebuffer(s_Transparent);
+                if (ImGui::MenuItem("Click-through for 5 s")) {
+                    window->SetPassthrough(true);
+                    s_PassthroughTimer = 5.0f;
+                }
 
                 ImGui::EndMenu();
             }

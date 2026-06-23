@@ -155,6 +155,26 @@ namespace NS::Private::Selector {
 		ns_window_setStyleMask_,
 		"setStyleMask:"
 	)
+
+	_APPKIT_PRIVATE_DEF_SEL(
+		ns_window_setLevel_,
+		"setLevel:"
+	)
+
+	_APPKIT_PRIVATE_DEF_SEL(
+		ns_window_setIgnoresMouseEvents_,
+		"setIgnoresMouseEvents:"
+	)
+
+	_APPKIT_PRIVATE_DEF_SEL(
+		ns_window_setOpaque_,
+		"setOpaque:"
+	)
+
+	_APPKIT_PRIVATE_DEF_SEL(
+		ns_window_setBackgroundColor_,
+		"setBackgroundColor:"
+	)
 }
 namespace NS
 {
@@ -214,6 +234,11 @@ namespace NS
 
 			WindowStyleMask		styleMask() const;
 			void				setStyleMask( WindowStyleMask styleMask );
+
+			void				setLevel( NS::Integer level );
+			void				setIgnoresMouseEvents( bool ignores );
+			void				setOpaque( bool opaque );
+			void				setBackgroundColor( const class Color* pColor );
 	};
 
 }
@@ -335,6 +360,26 @@ _NS_INLINE NS::WindowStyleMask NS::Window::styleMask() const
 _NS_INLINE void NS::Window::setStyleMask( WindowStyleMask styleMask )
 {
 	_OBJ_C_SEND_V( void, this, ns_window_setStyleMask_, styleMask );
+}
+
+_NS_INLINE void NS::Window::setLevel( NS::Integer level )
+{
+	_OBJ_C_SEND_V( void, this, ns_window_setLevel_, level );
+}
+
+_NS_INLINE void NS::Window::setIgnoresMouseEvents( bool ignores )
+{
+	_OBJ_C_SEND_V( void, this, ns_window_setIgnoresMouseEvents_, ignores ? YES : NO );
+}
+
+_NS_INLINE void NS::Window::setOpaque( bool opaque )
+{
+	_OBJ_C_SEND_V( void, this, ns_window_setOpaque_, opaque ? YES : NO );
+}
+
+_NS_INLINE void NS::Window::setBackgroundColor( const class Color* pColor )
+{
+	_OBJ_C_SEND_V( void, this, ns_window_setBackgroundColor_, pColor );
 }
 
 _NS_INLINE NS::Rect NS::Window::frame()

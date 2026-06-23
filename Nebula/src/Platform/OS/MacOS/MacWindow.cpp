@@ -536,7 +536,15 @@ namespace Nebula {
     }
 
     void MacWindow::SetIcon(std::string filepath) {
-        // Fill in with your window icon setting code
+        NS::String* path = NS::String::string(filepath.c_str(), NS::UTF8StringEncoding);
+        NS::Image* icon = NS::Image::alloc()->initWithContentsOfFile(path);
+        if (!icon) {
+            LOG_ERR("[MacOS] Could not load icon %s\n", filepath.c_str());
+            return;
+        }
+
+        m_Application->setApplicationIconImage(icon);
+        icon->release();
     }
 
     void MacWindow::MaximizeWindow() {
@@ -562,22 +570,38 @@ namespace Nebula {
 
     void MacWindow::SetPassthrough(bool enabled) {
         m_Data.mousePassthrough = enabled;
-        // Also update the actual window property
+        m_Window->setIgnoresMouseEvents(enabled);
     }
 
     void MacWindow::SetFloating(bool enabled) {
+        constexpr NS::Integer NormalWindowLevel = 0;
+        constexpr NS::Integer FloatingWindowLevel = 3;
+
         m_Data.floating = enabled;
-        // Also update the actual window property
+        m_Window->setLevel(enabled ? FloatingWindowLevel : NormalWindowLevel);
     }
 
     void MacWindow::SetTransparentFramebuffer(bool enabled) {
         m_Data.transparent = enabled;
-        // Also update the actual window property
+
+        m_Window->setOpaque(!enabled);
+        m_Window->setBackgroundColor(enabled ? NS::Color::clearColor() : NS::Color::windowBackgroundColor());
+
+        MTK::View* view = (MTK::View*)m_Window->contentView();
+        if (view)
+            view->metalLayer()->setOpaque(!enabled);
     }
 
     void MacWindow::SetDecorated(bool enabled) {
         m_Data.decorated = enabled;
-        // Also update the actual window property
+
+        NS::WindowStyleMask mask = NS::WindowStyleMaskBorderless;
+        if (enabled)
+            mask = NS::WindowStyleMaskTitled | NS::WindowStyleMaskClosable | NS::WindowStyleMaskMiniaturizable;
+        if (m_Data.resizable)
+            mask |= NS::WindowStyleMaskResizable;
+
+        m_Window->setStyleMask(mask);
     }
 
     void MacWindow::SetVSync(bool enabled) {
