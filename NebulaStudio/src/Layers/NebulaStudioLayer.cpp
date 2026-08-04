@@ -9,6 +9,7 @@ namespace Nebula
 
     void NebulaStudioLayer::OnAttach()
     {
+        Application::Get()->GetImGuiLayer()->ShowMenuBar(true);
 
         FramebufferSpecification fbSpec;
         fbSpec.Attachments = {FramebufferTextureFormat::RGBA8, FramebufferTextureFormat::RED_INT, FramebufferTextureFormat::Depth };
