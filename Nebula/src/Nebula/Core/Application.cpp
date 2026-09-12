@@ -28,7 +28,7 @@ namespace Nebula{
         
         VFS::Init();
 
-        // Audio::Init();
+        Audio::Init();
 
         Renderer::Init(window->GetContext());
 
@@ -218,5 +218,7 @@ namespace Nebula{
                 }
             }
         }
+
+        Audio::Shutdown();
     }
 }

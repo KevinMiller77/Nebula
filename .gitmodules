@@ -32,3 +32,6 @@
 [submodule "Nebula/ext/yaml-cpp"]
 	path = Nebula/ext/yaml-cpp
 	url = https://github.com/jbeder/yaml-cpp.git
+[submodule "Nebula/ext/miniaudio"]
+	path = Nebula/ext/miniaudio
+	url = https://github.com/mackron/miniaudio.git

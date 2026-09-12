@@ -48,6 +48,12 @@ namespace Nebula{
 				nsc.Instance->OnCreate();
 			}
 		});
+
+		Registry.view<AudioSourceComponent>().each([](auto entity, auto& asc)
+		{
+			if (asc.PlayOnStart)
+				asc.Source->Play();
+		});
 	}
 
 	
@@ -60,6 +66,11 @@ namespace Nebula{
 				nsc.Instance->OnDestroy();
 				nsc.DestroyScript(&nsc);
 			}
+		});
+
+		Registry.view<AudioSourceComponent>().each([](auto entity, auto& asc)
+		{
+			asc.Source->Stop();
 		});
 	}
 	
@@ -310,37 +321,28 @@ namespace Nebula{
 			});
 		}
 
-        // //Update Sound Info
-        // {
+		// Update audio
+		{
+			NEB_PROFILE_SCOPE("Update audio");
+			auto listeners = Registry.view<TransformComponent, AudioListenerComponent>();
+			for (auto entity : listeners)
+			{
+				auto [transform, listener] = listeners.get<TransformComponent, AudioListenerComponent>(entity);
+				if (!listener.IsActiveListener)
+					continue;
 
-        //     auto alcView = Registry.view<TransformComponent, AudioListenerComponent>();
-                    
-        //     bool hadListener = false;
-        //     for (auto entity : alcView) {
-        //         auto& [transform, audio] = alcView.get<TransformComponent, AudioListenerComponent>(entity);
-        //         if (!audio.IsActiveListener) {
-        //             continue;
-        //         }
-        //         Audio::SetListenerPos(transform.Translation);
+				Quat rotation = Quat(transform.Rotation);
+				Audio::SetListener(transform.Translation, rotation.GetForwardVec(), rotation.GetUpVec());
+				break;
+			}
 
-        //         Quat viewing = Quat(transform.Rotation);
-        //         Audio::SetListenerOrientation(viewing.GetForwardVec(), viewing.GetUpVec());
-
-        //         //TODO: When physics system exists, use it
-        //         // Audio::SetListenerVelocity();
-
-        //         hadListener = true;
-        //     }
-        //     auto ascView = Registry.view<TransformComponent, AudioSourceComponent>();
-        //     for (auto entity : ascView) {
-        //         auto& [transform, audio] = ascView.get<TransformComponent, AudioSourceComponent>(entity);
-        //         audio.Source->SetPosition(transform.Translation);
-        //         if (!hadListener && audio.Source->IsPlaying()) {
-        //             audio.Source->Stop();
-        //         }
-        //     }
-
-        // }
+			auto sources = Registry.view<TransformComponent, AudioSourceComponent>();
+			for (auto entity : sources)
+			{
+				auto [transform, source] = sources.get<TransformComponent, AudioSourceComponent>(entity);
+				source.Source->SetPosition(transform.Translation);
+			}
+		}
 	
 		// Check for a new main camera in the scene
 		auto view = Registry.view<TransformComponent, CameraComponent>();
