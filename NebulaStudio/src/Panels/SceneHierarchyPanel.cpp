@@ -603,147 +603,119 @@ namespace Nebula {
             }
 		}
 
-        // if (entity.HasComponent<AudioSourceComponent>()) {
-        //     ImGui::Separator();
+		if (entity.HasComponent<AudioSourceComponent>())
+		{
+			ImGui::Separator();
 
-        //     if (ImGui::TreeNodeEx((void*)typeid(AudioSourceComponent).hash_code(), ImGuiTreeNodeFlags_DefaultOpen, "Audio Source" )) {
-        //         auto& audioSrc = entity.GetComponent<AudioSourceComponent>();
+			if (ImGui::TreeNodeEx((void*)typeid(AudioSourceComponent).hash_code(), ImGuiTreeNodeFlags_DefaultOpen, "Audio Source"))
+			{
+				auto& asc = entity.GetComponent<AudioSourceComponent>();
+				Ref<AudioSource>& source = asc.Source;
+				bool deleteAudioSource = false;
 
-        //         bool deleteAudioSource = false;
-        //         ImGui::SameLine(ImGui::GetWindowWidth()-30);
-		// 		if (ImGui::Button("..."))
-		// 		{
-		// 			ImGui::OpenPopup("edit_cam_comp");
-		// 		}
+				ImGui::SameLine(ImGui::GetWindowWidth() - 30);
+				if (ImGui::Button("..."))
+					ImGui::OpenPopup("edit_audio_source_comp");
 
-		// 		if (ImGui::BeginPopup("edit_cam_comp"))
-		// 		{
-		// 			if (ImGui::MenuItem("Delete Component"))
-		// 			{
-        //                 deleteAudioSource = true;
-    	// 			}
-		// 			ImGui::EndPopup();
-		// 		}
-                
+				if (ImGui::BeginPopup("edit_audio_source_comp"))
+				{
+					if (ImGui::MenuItem("Delete Component"))
+						deleteAudioSource = true;
+					ImGui::EndPopup();
+				}
 
-        //         ImGui::Text("Audio File : "); ImGui::SameLine();
+				ImGui::Text("Audio File : "); ImGui::SameLine();
 
-                
-        //         bool hasAudioFile = audioSrc.Source->IsLoaded() && audioSrc.Source->GetFilePath() != "";
-        //         bool currentlyLoading = audioSrc.Source->GetFilePath() != "" && !audioSrc.Source->IsLoaded();
+				std::string currentPath = VFS::Path(source->GetFilePath());
+				ImGui::PushItemWidth(ImGui::GetWindowContentRegionWidth() * 0.5f);
+				ImGui::InputText("##AudioPath", currentPath.data(), currentPath.size() + 1, ImGuiInputTextFlags_ReadOnly);
+				ImGui::PopItemWidth();
 
-		// 		std::string currentPath = VFS::Path(audioSrc.Source->GetFilePath());
-		// 		ImGui::PushItemWidth(ImGui::GetWindowContentRegionWidth()  * 0.5f);
-		// 		ImGui::InputText("", currentPath.data(), currentPath.size() + 1);
+				ImGui::SameLine();
+				if (ImGui::Button(" Set... ##Audio"))
+				{
+					std::string newPath = FileDialogs::OpenFile("wav,mp3,flac,ogg");
+					if (VFS::Exists(newPath, true))
+						source = AudioSource::LoadFromFile(newPath, source->GetSpatial(), source->GetLoop(), source->GetGain(), source->GetPitch());
+				}
 
-        //         ImGui::SameLine();
-        //         if (ImGui::Button(" Set... "))
-		// 		{
-        //             std::string NewPath = FileDialogs::OpenFile("ogg,mp3");
-        //             if (VFS::Exists(NewPath, true))
-        //             {
-        //                 audioSrc.Source->Invalidate();
-        //                 audioSrc.Source = AudioSource::LoadFromFile(NewPath, audioSrc.Source->GetSpatial());
-        //             }
-		// 		}
+				if (source->IsLoaded())
+				{
+					uint32_t seconds = (uint32_t)source->GetLengthSeconds();
+					ImGui::Text("Duration : %d:%02d", seconds / 60, seconds % 60);
 
-        //         if (currentlyLoading) {
-        //             ImGui::NewLine(); 
-        //             ImGui::Text("    AUDIO FILE LOADING...   ");
-        //             ImGui::NewLine();
-        //         }
+					bool loop = source->GetLoop();
+					if (ImGui::Checkbox("Loop", &loop))
+						source->SetLoop(loop);
 
-        //         if (hasAudioFile) {
-        //             std::pair<uint32_t, uint32_t> duration = audioSrc.Source->GetLengthMinutesAndSeconds();
-        //             ImGui::Text("Duration   : %d:%02d", duration.first, duration.second);
-        //             ImGui::NewLine();
+					bool spatial = source->GetSpatial();
+					if (ImGui::Checkbox("Spatial", &spatial))
+						source->SetSpatial(spatial);
 
-        //             bool modifyingB = audioSrc.Source->GetLoop();
-        //             ImGui::Text("Loop?      : "); ImGui::SameLine();
-        //             ImGui::PushID(duration.first + 0);
-        //             if(ImGui::Checkbox("", &modifyingB)) {
-        //                 audioSrc.Source->SetLoop(modifyingB);
-        //             }
-        //             ImGui::PopID();
-                    
-        //             modifyingB = audioSrc.Source->GetSpatial();
-        //             ImGui::PushID(duration.first + 1);
-        //             ImGui::Text("Spatial?   : "); ImGui::SameLine();
-        //             if(ImGui::Checkbox("", &modifyingB)) {
-        //                 audioSrc.Source->SetSpatial(modifyingB);
-        //             }
-        //             ImGui::PopID();
-                    
+					ImGui::Checkbox("Play On Start", &asc.PlayOnStart);
 
-        //             float modifyingF = audioSrc.Source->GetGain();
-        //             ImGui::Text("Gain       : "); ImGui::SameLine();
-        //             ImGui::PushID(duration.first + 2);
-        //             if(ImGui::DragFloat("", &modifyingF, 0.005f, 0.0f, 1.0f)) {
-        //                 audioSrc.Source->SetGain(modifyingF);
-        //             }
-        //             ImGui::PopID();
+					float gain = source->GetGain();
+					if (ImGui::DragFloat("Gain", &gain, 0.005f, 0.0f, 1.0f))
+						source->SetGain(gain);
 
+					float pitch = source->GetPitch();
+					if (ImGui::DragFloat("Pitch", &pitch, 0.02f, 0.1f, 4.0f))
+						source->SetPitch(pitch);
 
-        //             modifyingF = audioSrc.Source->GetPitch();
-        //             ImGui::Text("Pitch      : "); ImGui::SameLine();
-        //             ImGui::PushID(duration.first + 3);
-        //             if(ImGui::DragFloat("", &modifyingF, 0.02f, 0.0f, 10.0f)) {
-        //                 audioSrc.Source->SetPitch(modifyingF);
-        //             }
-        //             ImGui::PopID();
-        //         }
-                
-        //         ImGui::TreePop();
+					if (source->IsPlaying())
+					{
+						if (ImGui::Button("Stop##Audio"))
+							source->Stop();
+					}
+					else if (ImGui::Button("Play##Audio"))
+					{
+						source->Play();
+					}
+				}
 
-        //         if (deleteAudioSource) {
-        //             audioSrc.Source->Invalidate();        
-        //             entity.RemoveComponent<AudioSourceComponent>();
-        //         }
+				ImGui::TreePop();
 
-        //     }
-        // }
+				if (deleteAudioSource)
+					entity.RemoveComponent<AudioSourceComponent>();
+			}
+		}
 
-        // if (entity.HasComponent<AudioListenerComponent>()) {
-        //     ImGui::Separator();
+		if (entity.HasComponent<AudioListenerComponent>())
+		{
+			ImGui::Separator();
 
-        //     if (ImGui::TreeNodeEx((void*)typeid(AudioListenerComponent).hash_code(), ImGuiTreeNodeFlags_DefaultOpen, "Audio Listener")) {
-        //         auto& audioListener = entity.GetComponent<AudioListenerComponent>();
-        //         bool deleteAudioListener = false;
+			if (ImGui::TreeNodeEx((void*)typeid(AudioListenerComponent).hash_code(), ImGuiTreeNodeFlags_DefaultOpen, "Audio Listener"))
+			{
+				auto& listener = entity.GetComponent<AudioListenerComponent>();
+				bool deleteAudioListener = false;
 
-        //         ImGui::Text("Active Listener? :"); ImGui::SameLine();
-        //         if(ImGui::Checkbox(" ", &audioListener.IsActiveListener)) {
-        //             auto& view = Context->GetView<AudioListenerComponent>();
-        //             for (auto entityID : view) {
-        //                 if (entity == entityID) {
-        //                     continue;
-        //                 }
-        //                 auto& e = view.get(entityID);
-        //                 e.IsActiveListener = false;
-        //             }
-        //         }
+				ImGui::SameLine(ImGui::GetWindowWidth() - 30);
+				if (ImGui::Button("..."))
+					ImGui::OpenPopup("edit_audio_listener_comp");
 
-        //         ImGui::SameLine(ImGui::GetWindowWidth()-30);
-		// 		if (ImGui::Button("..."))
-		// 		{
-		// 			ImGui::OpenPopup("edit_cam_comp");
-		// 		}
+				if (ImGui::BeginPopup("edit_audio_listener_comp"))
+				{
+					if (ImGui::MenuItem("Delete Component"))
+						deleteAudioListener = true;
+					ImGui::EndPopup();
+				}
 
-		// 		if (ImGui::BeginPopup("edit_cam_comp"))
-		// 		{
-		// 			if (ImGui::MenuItem("Delete Entity"))
-		// 			{
-        //                 deleteAudioListener = true;
-    	// 			}
-		// 			ImGui::EndPopup();
-		// 		}
+				if (ImGui::Checkbox("Active Listener", &listener.IsActiveListener) && listener.IsActiveListener)
+				{
+					auto view = Context->GetView<AudioListenerComponent>();
+					for (auto other : view)
+					{
+						if (other != (entt::entity)entity)
+							view.get<AudioListenerComponent>(other).IsActiveListener = false;
+					}
+				}
 
-        //         ImGui::TreePop();
+				ImGui::TreePop();
 
-        //         if (deleteAudioListener) {        
-        //             entity.RemoveComponent<AudioSourceComponent>();
-        //         }
-        //     }
-        // }
+				if (deleteAudioListener)
+					entity.RemoveComponent<AudioListenerComponent>();
+			}
+		}
 
 
 		ImGui::Separator();
@@ -773,22 +745,22 @@ namespace Nebula {
 				}
 				popupUsed = true;
 			}
-            // if(ImGui::Button("Audio Source Component"))
-			// {	
-			// 	if(!entity.HasComponent<AudioSourceComponent>())
-			// 	{
-			// 		entity.AddComponent<AudioSourceComponent>();
-			// 	}
-			// 	popupUsed = true;
-			// }
-            // if(ImGui::Button("Audio Listener Component"))
-			// {	
-			// 	if(!entity.HasComponent<AudioListenerComponent>())
-			// 	{
-			// 		entity.AddComponent<AudioListenerComponent>();
-			// 	}
-			// 	popupUsed = true;
-			// }
+			if(ImGui::Button("Audio Source Component"))
+			{
+				if(!entity.HasComponent<AudioSourceComponent>())
+				{
+					entity.AddComponent<AudioSourceComponent>();
+				}
+				popupUsed = true;
+			}
+			if(ImGui::Button("Audio Listener Component"))
+			{
+				if(!entity.HasComponent<AudioListenerComponent>())
+				{
+					entity.AddComponent<AudioListenerComponent>();
+				}
+				popupUsed = true;
+			}
 			if(ImGui::Button("Mesh Component"))
 			{	
 				if(!entity.HasComponent<MeshComponent>())

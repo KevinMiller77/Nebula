@@ -66,16 +66,6 @@ namespace Nebula
         // RendererConfig::SetAlphaBlend(true);
         if(PlayStatus == SceneStatus::NOT_STARTED)
         {
-            // auto v = ActiveScene->GetView<AudioSourceComponent>();
-            // for (auto entityHandle : v) {
-            //     Entity e = { entityHandle, ActiveScene.get() };
-            //     auto& asc = e.GetComponent<AudioSourceComponent>();
-
-            //     if (asc.Source->IsPlaying()) {
-            //         asc.Source->Stop();
-            //     }
-            // }
-
             {
                 NEB_PROFILE_SCOPE("Camera Update");
                 m_EditorCamera.OnUpdate(ts, ViewportFocused || ViewportHovered);
@@ -898,18 +888,22 @@ namespace Nebula
             auto& pecNew = newEntity.AddComponent<ParentEntityComponent>(pec);
             pecNew = ParentEntityComponent(pec);
         }
-        // if (Clipboard.HasComponent<AudioListenerComponent>())
-        // {
-        //     auto pec = Clipboard.GetComponent<AudioListenerComponent>();
-        //     auto& pecNew = newEntity.AddComponent<AudioListenerComponent>(pec);
-        //     pecNew = AudioListenerComponent(pec);
-        // }
-        // if (Clipboard.HasComponent<AudioSourceComponent>())
-        // {
-        //     auto pec = Clipboard.GetComponent<AudioSourceComponent>();
-        //     auto& pecNew = newEntity.AddComponent<AudioSourceComponent>(pec);
-        //     pecNew.Source = AudioSource::LoadFromFile(pec.Source->GetFilePath(), false);
-        // }
+
+        if (Clipboard.HasComponent<AudioListenerComponent>())
+        {
+            newEntity.AddComponent<AudioListenerComponent>();
+        }
+
+        if (Clipboard.HasComponent<AudioSourceComponent>())
+        {
+            auto& asc = Clipboard.GetComponent<AudioSourceComponent>();
+            auto& ascNew = newEntity.AddComponent<AudioSourceComponent>();
+            ascNew.PlayOnStart = asc.PlayOnStart;
+
+            Ref<AudioSource>& source = asc.Source;
+            if (!source->GetFilePath().empty())
+                ascNew.Source = AudioSource::LoadFromFile(source->GetFilePath(), source->GetSpatial(), source->GetLoop(), source->GetGain(), source->GetPitch());
+        }
 
         bool pastingAsChild = SceneHierarchy.GetSelection().IsValid(); 
         if (pastingAsChild)
