@@ -27,6 +27,7 @@
 
 #include "AppKitPrivate.hpp"
 #include "NSView.hpp"
+#include "NSScreen.hpp"
 #include <AppKit/NSEvent.hpp>
 #include <Foundation/NSObject.hpp>
 #include <Foundation/NSTypes.hpp>
@@ -99,6 +100,11 @@ namespace NS::Private::Selector {
 	_APPKIT_PRIVATE_DEF_SEL(
 		ns_window_frame, 
 		"frame"
+	)
+
+	_APPKIT_PRIVATE_DEF_SEL(
+		ns_window_screen,
+		"screen"
 	)
 
 	_APPKIT_PRIVATE_DEF_SEL(
@@ -217,6 +223,7 @@ namespace NS
 
 			NS::Rect			frame();
 			void 				setFrame( NS::Rect frame, bool display = true);
+			Screen*				screen();
 
 			NS::Float			backingScaleFactor() const;
 			NS::Point			convertPointFromScreen( NS::Point point ) const;
@@ -385,6 +392,11 @@ _NS_INLINE void NS::Window::setBackgroundColor( const class Color* pColor )
 _NS_INLINE NS::Rect NS::Window::frame()
 {
 	return _OBJ_C_SEND( NS::Rect, this, ns_window_frame );
+}
+
+_NS_INLINE NS::Screen* NS::Window::screen()
+{
+	return _OBJ_C_SEND( NS::Screen*, this, ns_window_screen );
 }
 
 _NS_INLINE void NS::Window::setFrame( NS::Rect frame, bool display)

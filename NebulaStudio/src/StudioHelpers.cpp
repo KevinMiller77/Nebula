@@ -5,6 +5,12 @@
 
 #include <ext/yaml-cpp/include/yaml-cpp/yaml.h>
 
+#ifdef NEB_PLATFORM_WINDOWS
+#include <io.h>
+#else
+#include <unistd.h>
+#endif
+
 
 namespace Nebula
 {
@@ -124,6 +130,15 @@ namespace Nebula
         }
     }
     
+    static bool StdoutIsTerminal()
+    {
+#ifdef NEB_PLATFORM_WINDOWS
+        return _isatty(_fileno(stdout));
+#else
+        return isatty(fileno(stdout));
+#endif
+    }
+
     void WorkingDirSet()
     {
         std::filesystem::create_directory(s_EditorConfig.installDirectory + "NSAssets/");
@@ -134,7 +149,9 @@ namespace Nebula
         std::string out = (s_EditorConfig.installDirectory + "NSAssets/debug/stdout.txt");
         std::string err = (s_EditorConfig.installDirectory + "NSAssets/debug/stderr.txt");
 
-        Application::Get()->GetWindow()->SwapIO(in, out, err);
+        if (!StdoutIsTerminal())
+            Application::Get()->GetWindow()->SwapIO(in, out, err);
+
         Application::Get()->GetWindow()->SetIcon(s_EditorConfig.installDirectory + "NSAssets/textures/icon.png");
         
         InitInternalTextures();

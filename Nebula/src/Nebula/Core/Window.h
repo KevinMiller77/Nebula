@@ -79,7 +79,7 @@ namespace Nebula{
 		virtual Ref<GraphicsContext> GetContext() = 0;
 		
 
-		virtual void SwapIO(std::string in, std::string out, std::string err) = 0;
+		virtual void SwapIO(std::string in, std::string out, std::string err);
 
 		virtual void EnableConsole() = 0;
 		virtual void DisableConsole() = 0;

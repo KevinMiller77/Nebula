@@ -564,8 +564,12 @@ namespace Nebula {
     }
 
     Vec2u MacWindow::GetMaxWindowSize() {
-        // Fill in with your maximum window size calculation
-        return Vec2u();
+        NS::Screen* screen = m_Window->screen();
+        if (!screen)
+            screen = NS::Screen::mainScreen();
+
+        NS::Rect area = screen->visibleFrame();
+        return Vec2u((uint32_t)area.size.width, (uint32_t)area.size.height);
     }
 
     void MacWindow::SetPassthrough(bool enabled) {
@@ -620,16 +624,10 @@ namespace Nebula {
         return m_Window;
     }
 
-    void MacWindow::SwapIO(std::string in, std::string out, std::string err) {
-        // Fill in with your IO swapping code
-    }
-
     void MacWindow::EnableConsole() {
-        // Fill in with your console enabling code
     }
 
     void MacWindow::DisableConsole() {
-        // Fill in with your console disabling code
     }
 
     void MacWindow::ShutDown() {
