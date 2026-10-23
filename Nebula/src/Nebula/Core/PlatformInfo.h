@@ -61,6 +61,10 @@
 	#error "Unknown platform!"
 #endif // End of platform detection
 
-#define NEB_GAPI_OPENGL
+#ifdef NEB_PLATFORM_MACOS
+	#define NEB_GAPI_METAL
+#else
+	#define NEB_GAPI_OPENGL
+#endif
 
 #define BIT(x) (1 << x)

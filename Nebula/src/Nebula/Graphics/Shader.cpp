@@ -2,8 +2,13 @@
 #include <Graphics/RendererConfig.h>
 
 #include <Graphics/VertexArray.h>
+#include <Core/PlatformInfo.h>
+#ifdef NEB_GAPI_OPENGL
 #include <Platform/Graphics/GL/GLShader.h>
+#endif
+#ifdef NEB_GAPI_METAL
 #include <Platform/Graphics/Metal/MetalShader.h>
+#endif
 
 namespace Nebula{
 
@@ -12,8 +17,12 @@ namespace Nebula{
         switch (RendererAPI::GetAPI())
 		{
 			case RendererAPI::API::None:    LOG_ERR("RendererAPI::None is currently not supported!\n"); return nullptr;
+#ifdef NEB_GAPI_OPENGL
 			case RendererAPI::API::OpenGL:  return CreateRef<GLShader>(shaderSrc, vertexArray);
+#endif
+#ifdef NEB_GAPI_METAL
 			case RendererAPI::API::Metal:   return CreateRef<MetalShader>(shaderSrc, vertexArray);
+#endif
             default:                        return nullptr;
 		}
 
@@ -26,8 +35,12 @@ namespace Nebula{
         switch (RendererAPI::GetAPI())
 		{
 			case RendererAPI::API::None:    LOG_ERR("RendererAPI::None is currently not supported!\n"); return nullptr;
+#ifdef NEB_GAPI_OPENGL
 			case RendererAPI::API::OpenGL:  return CreateRef<GLShader>(shaderSrc, vertexArray);
+#endif
+#ifdef NEB_GAPI_METAL
 			case RendererAPI::API::Metal:   return CreateRef<MetalShader>(shaderSrc, vertexArray);
+#endif
             default:                        return nullptr;
 		}
 
