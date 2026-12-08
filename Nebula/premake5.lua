@@ -106,7 +106,10 @@ project "NebulaEngine"
         "src/Platform/**.cpp",
     }
 
-    defines { "_CRT_SECURE_NO_WARNINGS" }
+    defines {
+        "_CRT_SECURE_NO_WARNINGS",
+        'NEB_ENGINE_ASSET_DIR="' .. NebulaDir .. '/assets"',
+    }
 
     externalincludedirs (NebulaIncludeDirs)
 

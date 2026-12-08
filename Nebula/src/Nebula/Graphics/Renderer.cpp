@@ -1,6 +1,7 @@
 #include "Renderer.h"
 #include "RendererAPI.h"
 #include <Graphics/VertexArray.h>
+#include <Core/EngineAssets.h>
 
 namespace Nebula{
     Renderer::SceneData_t* Renderer::SceneData = new Renderer::SceneData_t;
@@ -40,7 +41,7 @@ namespace Nebula{
 		);
 		referenceArray->AddVertexBuffer(referenceVertexBuffer);
 		
-        s_ShaderLibrary->Load(VFS::AbsolutePath("assets/shaders/PBR_Static.metal"), referenceArray);
+        s_ShaderLibrary->Load(EngineAssets::ShaderPath("shaders/PBR_Static"), referenceArray);
 
 		Renderer2D::Init();
     }

@@ -1,5 +1,6 @@
 #include "MetalRendererAPI.h"
 
+#include <Core/EngineAssets.h>
 #include <Debugging/Instrumentor.h>
 #include <AppKit/NSView.hpp>
 #include <AppKit/NSWindow.hpp>
@@ -65,9 +66,10 @@ namespace Nebula {
 
     void MetalRendererAPI::CreateIntResolvePipeline()
     {
-        std::ifstream file("assets/shaders/ResolveInt.metal");
+        std::string path = EngineAssets::ShaderPath("shaders/ResolveInt");
+        std::ifstream file(path);
         if (!file) {
-            LOG_ERR("[Metal][RendererAPI] Could not open assets/shaders/ResolveInt.metal\n");
+            LOG_ERR("[Metal][RendererAPI] Could not open %s\n", path.c_str());
             abort();
         }
 

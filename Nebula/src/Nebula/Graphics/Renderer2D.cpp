@@ -1,5 +1,6 @@
 #include "Renderer2D.h"
 #include "BuiltinShaders.h"
+#include <Core/EngineAssets.h>
 namespace Nebula{
 	static Renderer2DData s_2DData;
 
@@ -66,7 +67,7 @@ namespace Nebula{
 
 		// Create or get the TexQuad shader for rendering Quads
 		if (s_2DData.TextureShader == nullptr) {
-			s_2DData.TextureShader = Shader::Create("assets/shaders/TexQuad.metal", s_2DData.QuadVertexArray);
+			s_2DData.TextureShader = Shader::Create(EngineAssets::ShaderPath("shaders/TexQuad"), s_2DData.QuadVertexArray);
 		} else {
 			s_2DData.TextureShader = Renderer::GetShaderLibrary()->Get("TexQuad");
 		}
@@ -124,7 +125,7 @@ namespace Nebula{
 		delete[] lineIndicies;
 
 		if (s_2DData.LineShader == nullptr) {
-			s_2DData.LineShader = Shader::Create("assets/shaders/Line.metal", s_2DData.LineVertexArray);
+			s_2DData.LineShader = Shader::Create(EngineAssets::ShaderPath("shaders/Line"), s_2DData.LineVertexArray);
 		} else {
 			s_2DData.LineShader = Renderer::GetShaderLibrary()->Get("Line");
 		}
