@@ -191,33 +191,6 @@ namespace Nebula{
     void* WindowsWindow::GetNativeWindow() {
         return s_WindowHandle;
     }
-    void WindowsWindow::SwapIO(std::string in, std::string out, std::string err)
-    {
-        if (!std::filesystem::exists(in))
-        {
-            fclose(fopen(in.c_str(), "w"));
-        }
-        if (!freopen(in.c_str(), "r+", stdin))
-        {
-            LOG_ERR("Could not open stdin\n");
-        }
-        if (!freopen(out.c_str(), "w", stdout))
-        {
-            LOG_ERR("Could not open stdout\n");
-        }
-        if (!freopen(err.c_str(), "w", stderr))
-        {
-            LOG_ERR("Could not open stderr\n");
-        }
-
-        std::ifstream t("tmpout.txt");
-        if (t.is_open())
-        {
-            std::string str((std::istreambuf_iterator<char>(t)), std::istreambuf_iterator<char>());
-            printf("%s", str.c_str());
-        }
-    }
-
     void WindowsWindow::EnableConsole()
     {
         ::ShowWindow(::GetConsoleWindow(), SW_SHOW);
@@ -760,7 +733,6 @@ namespace Nebula{
     void WindowsWindow::SetVSync(bool enabled) {}
     bool WindowsWindow::IsVSync() const { return true; }
     void* WindowsWindow::GetNativeWindow() { return nullptr; }
-    void WindowsWindow::SwapIO(std::string in, std::string out, std::string err) {}
     void WindowsWindow::EnableConsole()  {}
     void WindowsWindow::DisableConsole() {}
     void WindowsWindow::ShutDown() {}

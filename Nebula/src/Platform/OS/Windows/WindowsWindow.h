@@ -85,7 +85,6 @@ namespace Nebula{
         void* GetNativeWindow() override;
         Ref<GraphicsContext> GetContext() override { return m_Context; }
 
-		virtual void SwapIO(std::string in, std::string out, std::string err) override;
 
 		virtual void EnableConsole()  override;
 		virtual void DisableConsole() override;
