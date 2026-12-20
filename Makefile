@@ -14,7 +14,6 @@ ifeq ($(config),debug)
   yaml_cpp_config = debug
   nfd_config = debug
   NebulaEngine_config = debug
-  NebulaStudio_config = debug
   CallOfTheForest_config = debug
 
 else ifeq ($(config),release)
@@ -23,14 +22,13 @@ else ifeq ($(config),release)
   yaml_cpp_config = release
   nfd_config = release
   NebulaEngine_config = release
-  NebulaStudio_config = release
   CallOfTheForest_config = release
 
 else
   $(error "invalid configuration $(config)")
 endif
 
-PROJECTS := imgui imguizmo yaml-cpp nfd NebulaEngine NebulaStudio CallOfTheForest
+PROJECTS := imgui imguizmo yaml-cpp nfd NebulaEngine CallOfTheForest
 
 .PHONY: all clean help $(PROJECTS) Dependencies
 
@@ -68,12 +66,6 @@ ifneq (,$(NebulaEngine_config))
 	@${MAKE} --no-print-directory -C build -f NebulaEngine.make config=$(NebulaEngine_config)
 endif
 
-NebulaStudio: NebulaEngine imgui imguizmo yaml-cpp nfd
-ifneq (,$(NebulaStudio_config))
-	@echo "==== Building NebulaStudio ($(NebulaStudio_config)) ===="
-	@${MAKE} --no-print-directory -C build -f NebulaStudio.make config=$(NebulaStudio_config)
-endif
-
 CallOfTheForest: NebulaEngine imgui imguizmo yaml-cpp nfd
 ifneq (,$(CallOfTheForest_config))
 	@echo "==== Building CallOfTheForest ($(CallOfTheForest_config)) ===="
@@ -86,7 +78,6 @@ clean:
 	@${MAKE} --no-print-directory -C build/yaml-cpp -f Makefile clean
 	@${MAKE} --no-print-directory -C build/nfd -f Makefile clean
 	@${MAKE} --no-print-directory -C build -f NebulaEngine.make clean
-	@${MAKE} --no-print-directory -C build -f NebulaStudio.make clean
 	@${MAKE} --no-print-directory -C build -f CallOfTheForest.make clean
 
 help:
@@ -104,7 +95,6 @@ help:
 	@echo "   yaml-cpp"
 	@echo "   nfd"
 	@echo "   NebulaEngine"
-	@echo "   NebulaStudio"
 	@echo "   CallOfTheForest"
 	@echo ""
 	@echo "For more information, see https://github.com/premake/premake-core/wiki"

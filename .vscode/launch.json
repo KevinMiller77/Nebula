@@ -5,10 +5,10 @@
             "name": "(Windows) Launch",
             "type": "cppvsdbg",
             "request": "launch",
-            "program": "${workspaceFolder}/bin/Debug/windowsx86_64/NebulaStudio/NebulaStudio.exe",
+            "program": "${workspaceFolder}/bin/Debug/windowsx86_64/CallOfTheForest/CallOfTheForest.exe",
             "args": [],
             "stopAtEntry": false,
-            "cwd": "${workspaceFolder}/NebulaStudio",
+            "cwd": "${workspaceFolder}/CallOfTheForest",
             "environment": [],
             "externalConsole": false
         },
@@ -16,10 +16,10 @@
             "name": "(Linux) Launch",
             "type": "cppdbg",
             "request": "launch",
-            "program": "${workspaceFolder}/bin/Debug/linuxx86_64/NebulaStudio/NebulaStudio",
+            "program": "${workspaceFolder}/bin/Debug/linuxx86_64/CallOfTheForest/CallOfTheForest",
             "args": [],
             "stopAtEntry": false,
-            "cwd": "${workspaceFolder}/NebulaStudio",
+            "cwd": "${workspaceFolder}/CallOfTheForest",
             "environment": [],
             "externalConsole": false,
             "MIMode": "gdb"
@@ -28,9 +28,9 @@
             "name": "(Mac) Debug",
             "type": "lldb-dap",
             "request": "launch",
-            "program": "${workspaceFolder}/bin/Debug/macosxARM64/NebulaStudio/NebulaStudio",
+            "program": "${workspaceFolder}/bin/Debug/macosxARM64/CallOfTheForest/CallOfTheForest",
             "args": [],
-            "cwd": "${workspaceFolder}/NebulaStudio",
+            "cwd": "${workspaceFolder}/CallOfTheForest",
             "env": {
                 "MTL_DEBUG_LAYER": "1"
             }

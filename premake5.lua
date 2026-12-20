@@ -1,5 +1,5 @@
 workspace "Nebula"
-    startproject "NebulaStudio"
+    startproject "CallOfTheForest"
     configurations 
     { 
         "Debug",
@@ -22,46 +22,6 @@ workspace "Nebula"
     outputdir = "%{cfg.buildcfg}/%{cfg.system}%{cfg.architecture}"
 
 include "Nebula"
-
-project "NebulaStudio"
-    kind "ConsoleApp"
-    NebulaApp()
-
-    targetname("NebulaStudio")
-    targetdir ("bin/" .. outputdir .. "/%{prj.name}")
-    objdir ("bin-int/" .. outputdir .. "/%{prj.name}")
-    location ("build")
-
-    debugdir("./NebulaStudio")
-
-    files
-    {
-        "NebulaStudio/src/**.h",
-        "NebulaStudio/src/**.cpp"
-    }
-
-    externalincludedirs
-    {
-        "NebulaStudio/src",
-        "NebulaStudio/include"
-    }
-
-    filter "system:windows"
-        ignoredefaultlibraries
-        {
-            "user32", 
-            "gdi32", 
-            "shell32",
-            "msvcrtd"
-        }
-
-    filter "system:macosx"
-        externalincludedirs
-        {
-            "NebulaStudio/src/Platform/MacOS",
-        }
-
-    filter {}
 
 project "CallOfTheForest"
     kind "ConsoleApp"

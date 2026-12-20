@@ -1,16 +1,16 @@
 # Nebula
 
-Nebula is a C++17 game engine and editor built from scratch to learn rendering,
-engine architecture and tooling. It has its own math library, an entity-component
-scene system, a batched 2D renderer, the start of a PBR 3D renderer, and **Nebula
-Studio**, a Dear ImGui editor for building scenes.
+Nebula is a C++17 game engine built from scratch to learn rendering, engine
+architecture and tooling. It has its own math library, an entity-component scene system,
+a batched 2D renderer, the start of a PBR 3D renderer and audio. **Nebula Studio**, its
+Dear ImGui editor, lives in its own repository with this one as a submodule.
 
-The current focus is **macOS on Apple Silicon with a native Metal backend**, written in
-pure C++ through Apple's metal-cpp, with no hand-written Objective-C.
+It runs on **macOS with a native Metal backend**, written in pure C++ through Apple's
+metal-cpp with no hand-written Objective-C, and on **Windows with OpenGL**.
 
-> **Status: work in progress.** Development happens on the `mac` branch. The 2D editor
-> workflow runs on Metal. Play mode, depth testing and audio are being ported or fixed.
-> See [`docs/MACOS_STATUS.md`](docs/MACOS_STATUS.md) for the detailed list.
+> **Status: work in progress.** macOS is feature complete for the current scope. The
+> Windows build is being brought back up. The goal is a 2D RPG built on the engine; see
+> [`docs/ENGINE_ROADMAP.md`](docs/ENGINE_ROADMAP.md).
 
 ![Nebula Studio](screenshots/mainEditor.png)
 <sub>Screenshot from the 2020 OpenGL build.</sub>
@@ -46,35 +46,31 @@ pure C++ through Apple's metal-cpp, with no hand-written Objective-C.
 - **Hand-written math library:** `Vec2/3/4`, `Mat3/4`, `Quat`, `AABB`
 - **Virtual file system** for project-relative asset paths
 - **Profiling:** Chrome-trace instrumentation (`NEB_PROFILE_*`) and Metal GPU capture
-- **Nebula Studio editor:** project picker, scene hierarchy, component inspector,
-  ImGuizmo transform gizmos, editor camera, copy/paste entities, autosave, log panel,
-  shader hot-reload (Shift+F5)
+- **Metal rendering:** depth testing, alpha blending, MSAA, entity picking
+- **Audio** (miniaudio): wav, mp3, flac and ogg, spatial sources and a listener
+- **Window management on macOS:** resize, fullscreen, minimize/maximize, VSync, icon,
+  borderless, floating, click-through, app menu with standard shortcuts
+- **Logging** with history and sinks (the editor shows it live)
 
 ### Partial
 
-- **3D meshes on Metal:** they render, but there's no depth testing yet
-- **Play mode:** scripts run, but runtime scene rendering is broken
-- **Window management on macOS:** resize, zoom and fullscreen work. Maximize, minimize,
-  vsync, icon and window style setters are stubs
-- **Scene serialization:** meshes and scripts aren't saved yet
+- **3D meshes:** OBJ only, static
+- **Scene serialization:** scripts aren't saved yet
 
 ### Not yet implemented
 
-- Depth/stencil, alpha blending and MSAA on Metal
-- Skeletal animation on Metal (GLSL version exists), cube maps on Metal
-- FBX import
-- Audio (the old OpenAL system is disabled)
+- Skeletal animation, glTF/FBX import, cube maps (planned for later, after the 2D work)
 - Physics, particles, text rendering, multithreaded rendering
-- Asset browser and asset pipeline. Engine shaders currently live with the editor's assets
+- Asset browser and asset pipeline
 
 ## Platform support
 
 | Platform | Graphics | Status |
 |---|---|---|
-| macOS (Apple Silicon) | Metal | **Active.** Builds and runs the editor |
+| macOS (Apple Silicon) | Metal | **Active.** Builds and runs the demo and the editor |
+| Windows | OpenGL | Being brought back up. CI builds it on every push |
 | macOS (Intel) | Metal | Untested. The build is configured for `arm64` only |
-| Linux | OpenGL | Code present, not functional on the `mac` branch |
-| Windows | OpenGL | Last maintained on `master` (2022) |
+| Linux | OpenGL | Code present, not maintained |
 
 ## Getting started
 
@@ -98,25 +94,20 @@ make -j16                          # Debug build
 make -j16 config=release           # Release build
 ```
 
-The first build compiles all dependencies from source (glslang, SPIRV-Tools, shaderc and
-others), so it takes a while.
+On Windows, the OpenGL path also compiles glslang, SPIRV-Tools and shaderc from source,
+so the first build takes a while.
 
-### Run Nebula Studio
-
-The editor **must be started from the `NebulaStudio/` directory**, because the engine
-loads its shaders from `assets/shaders/` relative to the working directory.
+### Run the demo
 
 ```sh
-cd NebulaStudio
-../bin/Debug/macosxARM64/NebulaStudio/NebulaStudio
+bin/Debug/macosxARM64/CallOfTheForest/CallOfTheForest
 ```
 
-On first launch, Studio asks for an install directory and creates
-`NSAssets/textures/` there. Copy `NebulaStudio/assets/internal/*.png` into that folder so
-the toolbar icons appear. Then create or open a project (`.nsp`).
+CallOfTheForest is a small 2D platformer that shows the engine's features. VS Code users
+can use the bundled tasks (`build`, `run`, `run mtl dbg`) and the `(Mac) Debug` launch
+configuration (lldb-dap with the Metal validation layer).
 
-VS Code users can use the bundled tasks (`build`, `run`, `run mtl dbg`) and the
-`(Mac) Debug` launch configuration (lldb-dap with the Metal validation layer).
+The editor is built from the NebulaStudio repository.
 
 ## Using the engine without the editor
 
@@ -136,8 +127,7 @@ public:
 Nebula::Application* CreateApplication() { return new MyGame(); }
 ```
 
-For the full walkthrough (premake project, required shader assets, rendering through a
-framebuffer), see [`docs/NEW_HEADLESS_PROJECT.md`](docs/NEW_HEADLESS_PROJECT.md).
+For the full walkthrough (premake project, rendering through a framebuffer), see [`docs/NEW_HEADLESS_PROJECT.md`](docs/NEW_HEADLESS_PROJECT.md).
 
 ## Repository layout
 
@@ -147,24 +137,20 @@ Nebula/                 Engine static library (NebulaEngine)
   src/Platform/         Metal + OpenGL backends, macOS/Linux/Windows windowing
   include/              metal-cpp, AppKit/MetalKit C++ bindings, EnTT, yaml-cpp headers
   ext/                  Dependencies (git submodules) + premake scripts
-NebulaStudio/           Editor application and the engine's runtime assets (shaders)
+  assets/               Built-in engine assets (shaders)
+  premake5.lua          Engine build module: dependencies, NebulaEngine, NebulaApp()
+CallOfTheForest/        2D tech demo
 docs/                   Architecture, conventions, status and guides
 scripts/                premake binaries and setup scripts
-premake5.lua            Workspace definition
+premake5.lua            Workspace: the engine module plus CallOfTheForest
 ```
 
 ## Roadmap
 
-Near-term, in order:
-
-1. Fix play-mode rendering and Metal frame robustness (resize, minimize)
-2. Depth testing, blending and MSAA on Metal
-3. Finish the macOS window and input layer (event pump, window setters, Cmd shortcuts)
-4. Give the engine its own asset root so games don't depend on Studio's folder
-5. Serialize meshes and scripts. Restore audio with a modern backend
-6. Merge `mac` into `master`
-
-The full backlog with file references is in [`docs/MACOS_STATUS.md`](docs/MACOS_STATUS.md).
+Milestones, from [`docs/ENGINE_ROADMAP.md`](docs/ENGINE_ROADMAP.md): a shared macOS +
+Windows base, then a render core for 2D, 2D game systems (physics, sprites, tilemaps,
+lighting), hot reload, UI, RPG systems (stats, dice, inventory, dialogue, save/load) and
+shipping. Bugs and platform gaps are in [`docs/MACOS_STATUS.md`](docs/MACOS_STATUS.md).
 
 ## Documentation
 
