@@ -9,8 +9,7 @@ It runs on **macOS with a native Metal backend**, written in pure C++ through Ap
 metal-cpp with no hand-written Objective-C, and on **Windows with OpenGL**.
 
 > **Status: work in progress.** macOS is feature complete for the current scope. The
-> Windows build is being brought back up. The goal is a 2D RPG built on the engine; see
-> [`docs/ENGINE_ROADMAP.md`](docs/ENGINE_ROADMAP.md).
+> Windows build is being brought back up. The goal is a 2D RPG built on the engine.
 
 ![Nebula Studio](screenshots/mainEditor.png)
 <sub>Screenshot from the 2020 OpenGL build.</sub>
@@ -127,8 +126,6 @@ public:
 Nebula::Application* CreateApplication() { return new MyGame(); }
 ```
 
-For the full walkthrough (premake project, rendering through a framebuffer), see [`docs/NEW_HEADLESS_PROJECT.md`](docs/NEW_HEADLESS_PROJECT.md).
-
 ## Repository layout
 
 ```
@@ -140,27 +137,15 @@ Nebula/                 Engine static library (NebulaEngine)
   assets/               Built-in engine assets (shaders)
   premake5.lua          Engine build module: dependencies, NebulaEngine, NebulaApp()
 CallOfTheForest/        2D tech demo
-docs/                   Architecture, conventions, status and guides
 scripts/                premake binaries and setup scripts
 premake5.lua            Workspace: the engine module plus CallOfTheForest
 ```
 
 ## Roadmap
 
-Milestones, from [`docs/ENGINE_ROADMAP.md`](docs/ENGINE_ROADMAP.md): a shared macOS +
-Windows base, then a render core for 2D, 2D game systems (physics, sprites, tilemaps,
-lighting), hot reload, UI, RPG systems (stats, dice, inventory, dialogue, save/load) and
-shipping. Bugs and platform gaps are in [`docs/MACOS_STATUS.md`](docs/MACOS_STATUS.md).
-
-## Documentation
-
-| Document | Contents |
-|---|---|
-| [`docs/MACOS_STATUS.md`](docs/MACOS_STATUS.md) | What works, what's broken, prioritized backlog |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Subsystem reference |
-| [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md) | Code style and patterns to follow |
-| [`docs/NEW_HEADLESS_PROJECT.md`](docs/NEW_HEADLESS_PROJECT.md) | Building a standalone app on the engine |
-| [`docs/OBJC_RUNTIME_LAYER.md`](docs/OBJC_RUNTIME_LAYER.md) | How Cocoa is called from pure C++ |
+Milestones: a shared macOS + Windows base, then a render core for 2D, 2D game systems
+(physics, sprites, tilemaps, lighting), hot reload, UI, RPG systems (stats, dice,
+inventory, dialogue, save/load) and shipping.
 
 ## Dependencies
 
