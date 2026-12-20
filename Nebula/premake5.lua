@@ -108,6 +108,7 @@ project "NebulaEngine"
 
     defines {
         "_CRT_SECURE_NO_WARNINGS",
+        "YAML_CPP_STATIC_DEFINE",
         'NEB_ENGINE_ASSET_DIR="' .. NebulaDir .. '/assets"',
     }
 
@@ -131,6 +132,7 @@ project "NebulaEngine"
         }
 
     filter "system:windows"
+        defines { "NOMINMAX" }
         files { "ext/imgui/backends/imgui_impl_win32.cpp" }
         removefiles {
             "src/Platform/Graphics/Metal/**",
@@ -163,6 +165,7 @@ function NebulaApp()
     cppdialect "C++17"
     staticruntime "on"
 
+    defines { "YAML_CPP_STATIC_DEFINE" }
     externalincludedirs (NebulaIncludeDirs)
     links { "NebulaEngine" }
     links (NebulaDependencies)
@@ -177,7 +180,7 @@ function NebulaApp()
         links { "pthread" }
 
     filter "system:windows"
-        defines { "_CRT_SECURE_NO_WARNINGS" }
+        defines { "_CRT_SECURE_NO_WARNINGS", "NOMINMAX" }
         links { "opengl32", "dwmapi", "user32", "gdi32", "shell32", "ole32", "uuid" }
 
     filter "system:linux"
