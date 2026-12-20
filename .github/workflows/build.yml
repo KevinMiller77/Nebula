@@ -1,0 +1,53 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+
+env:
+  PREMAKE_URL: https://github.com/premake/premake-core/releases/download/v5.0.0-beta2
+
+jobs:
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      # The premake release binary is x86_64
+      - name: Install Rosetta
+        run: softwareupdate --install-rosetta --agree-to-license
+
+      - name: Get premake
+        run: |
+          curl -sL "$PREMAKE_URL/premake-5.0.0-beta2-macosx.tar.gz" | tar -xz
+          ./premake5 gmake2
+
+      - name: Build Debug
+        run: make -j"$(sysctl -n hw.ncpu)" config=debug
+
+      - name: Build Release
+        run: make -j"$(sysctl -n hw.ncpu)" config=release
+
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: Get premake
+        shell: pwsh
+        run: |
+          Invoke-WebRequest "$env:PREMAKE_URL/premake-5.0.0-beta2-windows.zip" -OutFile premake.zip
+          Expand-Archive premake.zip -DestinationPath .
+          ./premake5.exe vs2022
+
+      - name: Build Debug
+        run: msbuild Nebula.sln -m -p:Configuration=Debug
+
+      - name: Build Release
+        run: msbuild Nebula.sln -m -p:Configuration=Release
