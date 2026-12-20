@@ -44,3 +44,4 @@ NebulaStudio/assets/shaders/cached/
 NebulaStudio/imgui.ini
 settings.local.json
 imgui.ini
+Makefile
