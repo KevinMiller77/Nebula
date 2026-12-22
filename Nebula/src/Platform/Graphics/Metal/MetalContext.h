@@ -52,8 +52,6 @@ namespace Nebula {
         void SetVSync_Int(bool vsync);
         /////////////////////////////////////////////////////////////////////////////////////
         
-        bool m_AlphaBlendEnabled = false;
-        bool m_DepthTestEnabled = false;
         bool m_MSAAEnabled = false;
 
         NS::Window* m_Window = nullptr;
@@ -64,8 +62,6 @@ namespace Nebula {
         MTL::Device* m_Device = nullptr;
         MTL::CommandQueue* m_CommandQueue = nullptr;
         MTL::CommandBuffer* m_CommandBuffer = nullptr;
-        MTL::DepthStencilState* m_DepthTestOn = nullptr;
-        MTL::DepthStencilState* m_DepthTestOff = nullptr;
         MTL::ComputePipelineState* m_ResolveIntPipeline = nullptr;
 
         // MSAA int targets can't be resolved by Metal; copied by compute before commit

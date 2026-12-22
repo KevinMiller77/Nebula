@@ -2,16 +2,30 @@
 
 #include <Core/Ref.h>
 
+#include <vector>
+
 #include "Shader.h"
 #include "Buffer.h"
-#include "RenderPass.h"
+#include "Framebuffer.h"
 
 namespace Nebula{
+    enum class BlendMode {
+        None,
+        Alpha,
+    };
+
     struct PipelineSpecification
     {
-        Ref<Shader>     m_Shader;
-        BufferLayout    m_Layout;
-        Ref<RenderPass> m_RenderPass;
+        Ref<Nebula::Shader> Shader;
+        BufferLayout        Layout;
+        BlendMode           Blend = BlendMode::None;
+        bool                DepthTest = true;
+        bool                DepthWrite = true;
+        std::vector<FramebufferTextureFormat> Targets = {
+            FramebufferTextureFormat::RGBA8,
+            FramebufferTextureFormat::RED_INT,
+            FramebufferTextureFormat::Depth,
+        };
     };
 
     class Pipeline
@@ -19,10 +33,7 @@ namespace Nebula{
     public:
         virtual ~Pipeline() = default;
 
-        virtual PipelineSpecification& GetSpec() = 0;
-        virtual void SetSpec(const PipelineSpecification& spec) = 0;
-
-        virtual void Invalidate() = 0;
+        virtual const PipelineSpecification& GetSpec() const = 0;
 
         virtual void Bind() = 0;
 

@@ -1,23 +1,34 @@
 #pragma once
 
 #include <Graphics/Pipeline.h>
-#include <Graphics/VertexArray.h>
+
+#include <unordered_map>
+
+namespace MTL {
+    class RenderPipelineDescriptor;
+    class RenderPipelineState;
+    class DepthStencilState;
+}
 
 namespace Nebula {
-    class MetalPipeline : public Pipeline{
+    class MetalPipeline : public Pipeline {
     public:
         MetalPipeline(const PipelineSpecification& spec);
         virtual ~MetalPipeline() override;
 
-        virtual PipelineSpecification& GetSpec() override { return m_Specification; }
-        virtual void SetSpec(const PipelineSpecification& spec) override { m_Specification = spec; Invalidate(); }
-
-        virtual void Invalidate() override;
+        virtual const PipelineSpecification& GetSpec() const override { return m_Specification; }
 
         virtual void Bind() override;
 
     private:
-		PipelineSpecification m_Specification;
-		Ref<VertexArray> m_VertexArray;
+        void Invalidate();
+        void ReleaseStates();
+        MTL::RenderPipelineState* GetState(uint32_t samples);
+
+        PipelineSpecification m_Specification;
+        MTL::RenderPipelineDescriptor* m_Descriptor = nullptr;
+        MTL::DepthStencilState* m_DepthState = nullptr;
+        std::unordered_map<uint32_t, MTL::RenderPipelineState*> m_States;
+        uint32_t m_ShaderVersion = 0;
     };
 }

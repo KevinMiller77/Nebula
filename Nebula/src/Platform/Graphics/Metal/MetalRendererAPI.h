@@ -26,11 +26,9 @@ namespace Nebula {
         virtual void Prepare() override;
         virtual void Commit() override;
         
-        virtual void SetAlphaBlend(bool enabled) override;
-        virtual void SetDepthTest(bool enabled) override;
         virtual void SetMSAA(bool enabled) override;
         
-        virtual void DrawIndexed(const int numIndices, PrimativeType type, bool depthTest) override;
+        virtual void DrawIndexed(const int numIndices, PrimativeType type) override;
         virtual void DrawElementsBaseVertex(PrimativeType mode, uint32_t size, PrimativeDataType type, void* indices, uint32_t base) override;
 
         static constexpr MTL::PixelFormat DepthFormat = MTL::PixelFormatDepth32Float;
@@ -40,8 +38,6 @@ namespace Nebula {
     private:
         static void BindRenderPass(MTL::RenderPassDescriptor* renderPass, MTL::Viewport viewport);
         static void UnbindRenderPass();
-        static void ApplyDepthState(bool depthTest);
-        static bool IsAlphaBlendEnabled();
         static uint32_t GetRenderPassSampleCount();
 
         static void CreateIntResolvePipeline();
@@ -52,7 +48,7 @@ namespace Nebula {
         static void BindIndexBuffer(MTL::Buffer* indexBuffer);
         static void BindTexture2D(MTL::Texture* texture, uint32_t slot);
 
-        static void BindShader(MTL::RenderPipelineState* shader);
+        static void BindPipeline(MTL::RenderPipelineState* state, MTL::DepthStencilState* depthState);
         static void BindShaderVertexBuffer(MTL::Buffer* buffer, uint32_t offset, uint32_t index);
         static void BindShaderFragmentBuffer(MTL::Buffer* buffer, uint32_t offset, uint32_t index);
         // Copied at encode time, max 4 KB
@@ -66,6 +62,7 @@ namespace Nebula {
         friend class MetalVertexBuffer;
         friend class MetalVertexArray;
         friend class MetalShader;
+        friend class MetalPipeline;
         friend class MetalTexture2D;
         friend class MetalImGuiRenderer;
         friend class MacImGuiLayer;

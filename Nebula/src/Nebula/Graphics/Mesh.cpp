@@ -138,9 +138,6 @@ namespace Nebula {
 
 		TraverseNodes();
 
-		PipelineSpecification pipelineSpecification;
-		auto shader = m_MeshShader;
-		pipelineSpecification.m_Shader = shader;
 
 		// Bones
 		// if (m_IsAnimated)
@@ -293,12 +290,11 @@ namespace Nebula {
 			};
 			m_VertexBuffer->SetLayout(m_VertexBufferLayout);
 		}
-		pipelineSpecification.m_Layout = m_VertexBufferLayout;
-				
-		m_Pipeline = Pipeline::Create(pipelineSpecification);
-
-
 		m_IndexBuffer = IndexBuffer::Create((uint32_t*)m_Indices.data(), m_Indices.size() * 3);
+
+		m_VertexArray = VertexArray::Create();
+		m_VertexArray->AddVertexBuffer(m_VertexBuffer);
+		m_VertexArray->SetIndexBuffer(m_IndexBuffer);
 
 		m_IsLoaded = true;
 	}

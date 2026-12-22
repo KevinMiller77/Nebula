@@ -45,25 +45,15 @@ namespace Nebula{
             m_API->Commit();
         }
 
-        static void DrawIndexed(const int numVertices, PrimativeType type, bool depthTest)
+        static void DrawIndexed(const int numVertices, PrimativeType type)
         {
-            m_API->DrawIndexed(numVertices, type, depthTest);
+            m_API->DrawIndexed(numVertices, type);
         }
 
 
         static void DrawElementsBaseVertex(PrimativeType mode, uint32_t size, PrimativeDataType type, void* indices, uint32_t base)
         {
             m_API->DrawElementsBaseVertex(mode, size, type, indices, base);
-        }
-
-        static void SetAlphaBlend(bool enabled)
-        {
-            m_API->SetAlphaBlend(enabled);
-        }
-
-        static void SetDepthTest(bool enabled)
-        {
-            m_API->SetDepthTest(enabled);
         }
 
         static void SetMSAA(bool enabled)

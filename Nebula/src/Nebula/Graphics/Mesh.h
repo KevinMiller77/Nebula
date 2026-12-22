@@ -2,8 +2,8 @@
 
 #include <Math/Math.h>
 
-#include "Pipeline.h"
 #include "Buffer.h"
+#include "VertexArray.h"
 #include "Shader.h"
 #include "Texture.h"
 #include "Material.h"
@@ -147,7 +147,7 @@ namespace Nebula {
         uint32_t m_BoneCount = 0;
         std::vector<BoneInfo> m_BoneInfo;
 
-        Ref<Pipeline> m_Pipeline;
+        Ref<VertexArray> m_VertexArray;
         Ref<VertexBuffer> m_VertexBuffer;
         Ref<IndexBuffer> m_IndexBuffer;
         BufferLayout m_VertexBufferLayout;

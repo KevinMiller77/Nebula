@@ -7,6 +7,7 @@
 #include <Core/VFS.h>
 #include <Core/Ref.h>
 #include "EditorCamera.h"
+#include "Pipeline.h"
 
 
 namespace Nebula{
@@ -60,6 +61,7 @@ namespace Nebula{
 		Ref<IndexBuffer>	QuadIndexBuffer;
 
 		Ref<Shader> 		TextureShader;
+		Ref<Pipeline>		QuadPipelines[2];
 		Ref<Texture2D> 		WhiteTexture;
 
 		uint32_t QuadIndexCount = 0;
@@ -76,6 +78,7 @@ namespace Nebula{
 		Ref<IndexBuffer> 	LineIndexBuffer;
 
 		Ref<Shader> LineShader;
+		Ref<Pipeline> LinePipelines[2];
 
 		uint32_t LineIndexCount = 0;
 		LineVertex* LineVertexBufferBase = nullptr;

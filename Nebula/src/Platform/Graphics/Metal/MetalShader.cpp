@@ -11,6 +11,7 @@
 #include <Platform/Graphics/Metal/MetalContext.h>
 
 #include <Utils/Logging.h>
+#include <algorithm>
 #include <cstddef>
 #include <cstring>
 #include <fstream>
@@ -88,15 +89,9 @@ namespace Nebula{
 		abort();
 	}
 
-	MetalShader::MetalShader(const std::string& shaderSrc, Ref<VertexArray> vertexArray)
+	MetalShader::MetalShader(const std::string& shaderSrc)
 	{
 		m_AssetPath = shaderSrc;
-		m_VertexArray = vertexArray;
-
-		if (m_VertexArray == nullptr) {
-			LOG_ERR("[Metal][Shader] Attempted to create a shader with null vertex array!\n");
-			abort();
-		}
 
         size_t found = shaderSrc.find_last_of("/\\");
 		m_Name = found != std::string::npos ? shaderSrc.substr(found + 1) : shaderSrc;
@@ -107,14 +102,8 @@ namespace Nebula{
 	}
 
     
-    MetalShader::MetalShader(const Builtin::BuiltInShader& shaderSrc, Ref<VertexArray> vertexArray)
-		: m_VertexArray(vertexArray) 
+    MetalShader::MetalShader(const Builtin::BuiltInShader& shaderSrc)
 	{
-		if (m_VertexArray == nullptr) {
-			LOG_ERR("[Metal][Shader] Attempted to create a shader with null vertex array!\n");
-			abort();
-		}
-
         std::string hiddenSrcDir = "./.builtinshadersrc/";
         m_Name = shaderSrc.name;
 
@@ -134,7 +123,15 @@ namespace Nebula{
         }
     }
 
-    MetalShader::~MetalShader() {}
+    MetalShader::~MetalShader()
+	{
+		if (m_VertexFunction)
+			m_VertexFunction->release();
+		if (m_FragmentFunction)
+			m_FragmentFunction->release();
+		if (m_Library)
+			m_Library->release();
+	}
 
     void MetalShader::Reload(bool forceRecompile)
 	{
@@ -143,44 +140,7 @@ namespace Nebula{
 	}
 
     void MetalShader::Bind()
-	{ 
-		if (m_PipelineDescriptor == nullptr) {
-			LOG_ERR("[Metal][Shader] Attempted to bind a shader with no configured pipeline state!\n");
-			abort();
-		}
-
-		bool blend = MetalRendererAPI::IsAlphaBlendEnabled();
-		uint32_t samples = MetalRendererAPI::GetRenderPassSampleCount();
-		MetalRendererAPI::BindShader(GetPipelineState(blend, samples));
-	}
-
-	MTL::RenderPipelineState* MetalShader::GetPipelineState(bool blend, uint32_t samples)
 	{
-		uint32_t key = (samples << 1) | (blend ? 1 : 0);
-
-		auto it = m_PipelineStates.find(key);
-		if (it != m_PipelineStates.end())
-			return it->second;
-
-		MTL::RenderPipelineColorAttachmentDescriptor* colorAttachment = m_PipelineDescriptor->colorAttachments()->object(0);
-		colorAttachment->setBlendingEnabled(blend);
-		colorAttachment->setSourceRGBBlendFactor(MTL::BlendFactorSourceAlpha);
-		colorAttachment->setDestinationRGBBlendFactor(MTL::BlendFactorOneMinusSourceAlpha);
-		colorAttachment->setSourceAlphaBlendFactor(MTL::BlendFactorOne);
-		colorAttachment->setDestinationAlphaBlendFactor(MTL::BlendFactorOneMinusSourceAlpha);
-
-		m_PipelineDescriptor->setRasterSampleCount(samples);
-
-		NS::Error* error = nullptr;
-		MTL::RenderPipelineState* state = MetalRendererAPI::GetDevice()->newRenderPipelineState(m_PipelineDescriptor, &error);
-		if (state == nullptr) {
-			LOG_ERR("[Metal][Shader] Failed to create pipeline state for %s (blend %d, %u samples): %s\n", m_Name.c_str(), blend, samples,
-				error ? error->localizedDescription()->utf8String() : "unknown error");
-			abort();
-		}
-
-		m_PipelineStates[key] = state;
-		return state;
 	}
 
     void MetalShader::Unbind()
@@ -192,6 +152,7 @@ namespace Nebula{
 	{
 		if (m_Library) {
 			LOG_INF("[Metal][Shader] Reloading shader: %s\n", m_Name.c_str());
+			m_Library->release();
 			m_Library = nullptr;
 		}
 
@@ -241,6 +202,48 @@ namespace Nebula{
 		return result;
 	}
 
+	// Reflection only: real pipelines take their layout from PipelineSpecification
+	static MTL::VertexDescriptor* ReflectionVertexDescriptor(MTL::Function* vertexFunction) {
+		MTL::VertexDescriptor* descriptor = MTL::VertexDescriptor::alloc()->init();
+
+		NS::Array* attributes = vertexFunction->vertexAttributes();
+		std::vector<MTL::VertexAttribute*> sorted;
+		for (NS::UInteger i = 0; attributes && i < attributes->count(); i++)
+			sorted.push_back((MTL::VertexAttribute*)attributes->object(i));
+
+		std::sort(sorted.begin(), sorted.end(), [](MTL::VertexAttribute* a, MTL::VertexAttribute* b) {
+			return a->attributeIndex() < b->attributeIndex();
+		});
+
+		NS::UInteger offset = 0;
+		for (MTL::VertexAttribute* attribute : sorted) {
+			MTL::VertexFormat format = MTL::VertexFormatInvalid;
+			NS::UInteger size = 0;
+			switch (attribute->attributeType()) {
+				case MTL::DataTypeFloat:  format = MTL::VertexFormatFloat;  size = 4;  break;
+				case MTL::DataTypeFloat2: format = MTL::VertexFormatFloat2; size = 8;  break;
+				case MTL::DataTypeFloat3: format = MTL::VertexFormatFloat3; size = 12; break;
+				case MTL::DataTypeFloat4: format = MTL::VertexFormatFloat4; size = 16; break;
+				case MTL::DataTypeInt:    format = MTL::VertexFormatInt;    size = 4;  break;
+				case MTL::DataTypeInt2:   format = MTL::VertexFormatInt2;   size = 8;  break;
+				case MTL::DataTypeInt3:   format = MTL::VertexFormatInt3;   size = 12; break;
+				case MTL::DataTypeInt4:   format = MTL::VertexFormatInt4;   size = 16; break;
+				default:
+					LOG_ERR("[Metal][Shader] Unsupported vertex attribute type %lu\n", attribute->attributeType());
+					abort();
+			}
+
+			MTL::VertexAttributeDescriptor* attributeDesc = descriptor->attributes()->object(attribute->attributeIndex());
+			attributeDesc->setFormat(format);
+			attributeDesc->setOffset(offset);
+			attributeDesc->setBufferIndex(0);
+			offset += size;
+		}
+
+		descriptor->layouts()->object(0)->setStride(offset ? offset : 4);
+		return descriptor;
+	}
+
 	void MetalShader::Reflect() {
 		if (!m_Library) {
 			LOG_ERR("[Metal][Shader] Attmepted to perform reflection on an unloaded shader\n");
@@ -260,10 +263,6 @@ namespace Nebula{
 
 			functions.push_back(function);
 		}
-
-		MTL::VertexDescriptor* vertexDescriptor = MTL::VertexDescriptor::alloc()->init();
-		MTL::VertexAttributeDescriptorArray* descriptorAttributeArray =  vertexDescriptor->attributes();
-		MTL::VertexBufferLayoutDescriptorArray* descriptorLayoutArray = vertexDescriptor->layouts();
 
 		MTL::Function* vertexFunction = nullptr;
 		MTL::Function* fragmentFunction = nullptr;
@@ -303,7 +302,8 @@ namespace Nebula{
 		pipelineDesc->colorAttachments()->object(1)->setPixelFormat(MTL::PixelFormatR32Sint);
 		pipelineDesc->setDepthAttachmentPixelFormat(MetalRendererAPI::DepthFormat);
 
-		pipelineDesc->setVertexDescriptor(CastRef<MetalVertexArray>(m_VertexArray)->m_VertexDescriptor);
+		MTL::VertexDescriptor* vertexDescriptor = vertexFunction ? ReflectionVertexDescriptor(vertexFunction) : nullptr;
+		pipelineDesc->setVertexDescriptor(vertexDescriptor);
 
 		NS::Error* error = nullptr;
 		MTL::AutoreleasedRenderPipelineReflection reflection = nullptr;
@@ -404,15 +404,24 @@ namespace Nebula{
 			}
 		}
 
-		for (auto& [key, state] : m_PipelineStates)
-			state->release();
-		m_PipelineStates.clear();
+		pipelineState->release();
+		pipelineDesc->release();
+		if (vertexDescriptor)
+			vertexDescriptor->release();
 
-		if (m_PipelineDescriptor)
-			m_PipelineDescriptor->release();
+		for (MTL::Function* function : functions) {
+			if (function != vertexFunction && function != fragmentFunction)
+				function->release();
+		}
 
-		m_PipelineDescriptor = pipelineDesc;
-		m_PipelineStates[1 << 1] = pipelineState;
+		if (m_VertexFunction)
+			m_VertexFunction->release();
+		if (m_FragmentFunction)
+			m_FragmentFunction->release();
+
+		m_VertexFunction = vertexFunction;
+		m_FragmentFunction = fragmentFunction;
+		m_Version++;
 	}
 
 	void MetalShader::SetUniformBuffer(const std::string& name, const void* data, uint32_t size)

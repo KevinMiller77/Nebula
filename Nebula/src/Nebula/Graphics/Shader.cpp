@@ -1,7 +1,6 @@
 #include "Shader.h"
 #include <Graphics/RendererConfig.h>
 
-#include <Graphics/VertexArray.h>
 #include <Core/PlatformInfo.h>
 #ifdef NEB_GAPI_OPENGL
 #include <Platform/Graphics/GL/GLShader.h>
@@ -12,16 +11,16 @@
 
 namespace Nebula{
 
-    Ref<Shader> Shader::Create(const std::string& shaderSrc, Ref<VertexArray> vertexArray)
+    Ref<Shader> Shader::Create(const std::string& shaderSrc)
     {
         switch (RendererAPI::GetAPI())
 		{
 			case RendererAPI::API::None:    LOG_ERR("RendererAPI::None is currently not supported!\n"); return nullptr;
 #ifdef NEB_GAPI_OPENGL
-			case RendererAPI::API::OpenGL:  return CreateRef<GLShader>(shaderSrc, vertexArray);
+			case RendererAPI::API::OpenGL:  return CreateRef<GLShader>(shaderSrc);
 #endif
 #ifdef NEB_GAPI_METAL
-			case RendererAPI::API::Metal:   return CreateRef<MetalShader>(shaderSrc, vertexArray);
+			case RendererAPI::API::Metal:   return CreateRef<MetalShader>(shaderSrc);
 #endif
             default:                        return nullptr;
 		}
@@ -30,16 +29,16 @@ namespace Nebula{
 		return nullptr;
     }   
 
-    Ref<Shader> Shader::Create(const Builtin::BuiltInShader& shaderSrc, Ref<VertexArray> vertexArray)
+    Ref<Shader> Shader::Create(const Builtin::BuiltInShader& shaderSrc)
     {
         switch (RendererAPI::GetAPI())
 		{
 			case RendererAPI::API::None:    LOG_ERR("RendererAPI::None is currently not supported!\n"); return nullptr;
 #ifdef NEB_GAPI_OPENGL
-			case RendererAPI::API::OpenGL:  return CreateRef<GLShader>(shaderSrc, vertexArray);
+			case RendererAPI::API::OpenGL:  return CreateRef<GLShader>(shaderSrc);
 #endif
 #ifdef NEB_GAPI_METAL
-			case RendererAPI::API::Metal:   return CreateRef<MetalShader>(shaderSrc, vertexArray);
+			case RendererAPI::API::Metal:   return CreateRef<MetalShader>(shaderSrc);
 #endif
             default:                        return nullptr;
 		}
@@ -60,12 +59,9 @@ namespace Nebula{
         shaders[name] = shader;
     }
 
-    Ref<Shader> ShaderLibrary::Load(const std::string& filepath, Ref<VertexArray> vertexArray)
+    Ref<Shader> ShaderLibrary::Load(const std::string& filepath)
     {
-        // Get file name without extension
-        std::string fileName = std::filesystem::u8path(filepath).stem().string();
-
-        auto shader = Shader::Create(filepath, vertexArray);
+        auto shader = Shader::Create(filepath);
         
         Add(shader);
         

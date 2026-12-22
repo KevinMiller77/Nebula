@@ -160,8 +160,8 @@ namespace Nebula{
         virtual const std::string& GetName() const = 0;
 
         // static Ref<Shader> Create(const std::string name, const std::string& vertexSrc, const std::string& fragmentSrc);
-        static Ref<Shader> Create(const std::string& shaderSrc, Ref<VertexArray> vertexArray);
-        static Ref<Shader> Create(const Builtin::BuiltInShader& shaderSrc, Ref<VertexArray> vertexArray);
+        static Ref<Shader> Create(const std::string& shaderSrc);
+        static Ref<Shader> Create(const Builtin::BuiltInShader& shaderSrc);
         
 		virtual const std::unordered_map<std::string, ShaderBuffer>& GetShaderBuffers() const = 0;
 		virtual const std::unordered_map<std::string, ShaderResourceDeclaration>& GetResources() const = 0;
@@ -172,7 +172,7 @@ namespace Nebula{
     public:
 
         void Add(Ref<Shader> shader);
-        Ref<Shader> Load(const std::string& filepath, Ref<VertexArray> vertexArray);
+        Ref<Shader> Load(const std::string& filepath);
 
         Ref<Shader> Get(const std::string& name);
 		std::unordered_map<std::string, Ref<Shader>> GetAll() { return shaders; }

@@ -67,11 +67,21 @@ namespace Nebula{
 
 		// Create or get the TexQuad shader for rendering Quads
 		if (s_2DData.TextureShader == nullptr) {
-			s_2DData.TextureShader = Shader::Create(EngineAssets::ShaderPath("shaders/TexQuad"), s_2DData.QuadVertexArray);
+			s_2DData.TextureShader = Shader::Create(EngineAssets::ShaderPath("shaders/TexQuad"));
 		} else {
 			s_2DData.TextureShader = Renderer::GetShaderLibrary()->Get("TexQuad");
 		}
 		assert((s_2DData.TextureShader));
+
+		for (int depthTest = 0; depthTest < 2; depthTest++) {
+			PipelineSpecification spec;
+			spec.Shader = s_2DData.TextureShader;
+			spec.Layout = s_2DData.QuadVertexBuffer->GetLayout();
+			spec.Blend = BlendMode::Alpha;
+			spec.DepthTest = depthTest;
+			spec.DepthWrite = depthTest;
+			s_2DData.QuadPipelines[depthTest] = Pipeline::Create(spec);
+		}
 
 		// Setup a blank white texture to be used with flat color quads
 		s_2DData.WhiteTexture = Texture2D::Create(1, 1);
@@ -125,9 +135,19 @@ namespace Nebula{
 		delete[] lineIndicies;
 
 		if (s_2DData.LineShader == nullptr) {
-			s_2DData.LineShader = Shader::Create(EngineAssets::ShaderPath("shaders/Line"), s_2DData.LineVertexArray);
+			s_2DData.LineShader = Shader::Create(EngineAssets::ShaderPath("shaders/Line"));
 		} else {
 			s_2DData.LineShader = Renderer::GetShaderLibrary()->Get("Line");
+		}
+
+		for (int depthTest = 0; depthTest < 2; depthTest++) {
+			PipelineSpecification spec;
+			spec.Shader = s_2DData.LineShader;
+			spec.Layout = s_2DData.LineVertexBuffer->GetLayout();
+			spec.Blend = BlendMode::Alpha;
+			spec.DepthTest = depthTest;
+			spec.DepthWrite = depthTest;
+			s_2DData.LinePipelines[depthTest] = Pipeline::Create(spec);
 		}
 	}
 
@@ -212,7 +232,7 @@ namespace Nebula{
 		{
 			s_2DData.QuadVertexBuffer->SetData(s_2DData.QuadVertexBufferBase, data);
 			
-			s_2DData.TextureShader->Bind();
+			s_2DData.QuadPipelines[s_2DData.DepthTest]->Bind();
 
 			// Bind textures
 			for (uint32_t i = 0; i < s_2DData.TextureSlotIndex; i++)
@@ -223,7 +243,7 @@ namespace Nebula{
 		
 			s_2DData.QuadVertexArray->Bind();
             
-			RendererConfig::DrawIndexed(s_2DData.QuadIndexCount, PrimativeType::TRIANGLES, s_2DData.DepthTest);
+			RendererConfig::DrawIndexed(s_2DData.QuadIndexCount, PrimativeType::TRIANGLES);
 			s_2DData.Stats.DrawCalls++;
 		}
 		//Lines
@@ -232,11 +252,11 @@ namespace Nebula{
 		{
 			s_2DData.LineVertexBuffer->SetData(s_2DData.LineVertexBufferBase, data);
 
-			s_2DData.LineShader->Bind();
+			s_2DData.LinePipelines[s_2DData.DepthTest]->Bind();
 
 			s_2DData.LineVertexArray->Bind();
-			
-			RendererConfig::DrawIndexed(s_2DData.LineIndexCount, PrimativeType::LINES, s_2DData.DepthTest);
+
+			RendererConfig::DrawIndexed(s_2DData.LineIndexCount, PrimativeType::LINES);
 			s_2DData.Stats.DrawCalls++;
 		}
 	}

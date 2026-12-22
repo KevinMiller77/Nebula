@@ -44,8 +44,6 @@ namespace Nebula{
         static void BeginRenderPass(Ref<RenderPass> renderPass, bool clear);
         static void EndRenderPass();
 
-        static void SubmitQuad(Ref<MaterialInstance> material, const Mat4f& transform = Mat4f(1.0f));
-		static void SubmitFullscreenQuad(Ref<MaterialInstance> material);
 		static void SubmitMesh(Ref<Mesh> mesh, const Mat4f& transform, Ref<MaterialInstance> overrideMaterial = nullptr);
     
 		static void DrawAABB(const AABB& aabb, const Mat4f& transform, const Vec4f& color = Vec4f(1.0f));

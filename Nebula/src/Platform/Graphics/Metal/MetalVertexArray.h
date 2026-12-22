@@ -4,10 +4,6 @@
 #include <Core/NebulaCommon.h>
 #include <Platform/Graphics/Metal/MetalShader.h>
 
-namespace MTL {
-    class VertexDescriptor;
-}
-
 namespace Nebula{
     class MetalVertexArray : public VertexArray
     {
@@ -25,12 +21,9 @@ namespace Nebula{
         virtual const Ref<IndexBuffer> GetIndexBuffer() const override { return m_IndexBuffer; }
         
     private:
-        uint32 m_IndexPosition = 0;
-        MTL::VertexDescriptor* m_VertexDescriptor = nullptr;
         std::vector<Ref<VertexBuffer>> m_VertexBuffers;
         Ref<IndexBuffer> m_IndexBuffer;
 
         friend class MetalRendererAPI;
-        friend class MetalShader;
     };
 }

@@ -36,9 +36,9 @@ namespace Nebula{
         glDebugMessageCallback(GLMessageCallback, nullptr);        
         glDebugMessageControl(GL_DONT_CARE, GL_DONT_CARE, GL_DEBUG_SEVERITY_NOTIFICATION, 0, NULL, GL_FALSE);
 
-        SetDepthTest(false);
+        glDisable(GL_DEPTH_TEST);
         SetMSAA(false);
-        SetAlphaBlend(false);
+        glDisable(GL_BLEND);
 
         glHint(GL_LINE_SMOOTH_HINT, GL_NICEST);
         glHint(GL_POLYGON_SMOOTH_HINT, GL_NICEST);
@@ -52,29 +52,6 @@ namespace Nebula{
     void GLRendererAPI::SetClearColor(const Vec4f& color)
     {
         glClearColor(color.X, color.Y, color.Z, color.W);
-    }
-    
-    void GLRendererAPI::SetAlphaBlend(bool enabled)
-    {
-        if (enabled)
-        {
-            glEnable(GL_BLEND);
-            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); 
-            return;
-        }
-        
-        glDisable(GL_BLEND);
-    }
-
-    void GLRendererAPI::SetDepthTest(bool enabled)
-    {
-        if (enabled)
-        {
-            glEnable(GL_DEPTH_TEST);
-            return;
-        }
-
-        glDisable(GL_DEPTH_TEST);
     }
     
     void GLRendererAPI::SetMSAA(bool enabled)
@@ -98,10 +75,8 @@ namespace Nebula{
     }
 
     
-    void GLRendererAPI::DrawIndexed(const int numIndices, PrimativeType type, bool depthTest) { 
+    void GLRendererAPI::DrawIndexed(const int numIndices, PrimativeType type) { 
 
-        SetDepthTest(depthTest);
-        
         switch(type)
         {
             case(PrimativeType::TRIANGLES):

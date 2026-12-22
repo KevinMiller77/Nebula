@@ -3,6 +3,8 @@
 #include <Graphics/VertexArray.h>
 #include <Core/EngineAssets.h>
 
+#include <map>
+
 namespace Nebula{
     Renderer::SceneData_t* Renderer::SceneData = new Renderer::SceneData_t;
     Ref<ShaderLibrary> Renderer::s_ShaderLibrary = nullptr;
@@ -12,12 +14,29 @@ namespace Nebula{
 		RenderCommandQueue m_CommandQueue;
 		// Ref<ShaderLibrary> m_ShaderLibrary;
 
-		Ref<VertexBuffer> m_FullscreenQuadVertexBuffer;
-		Ref<IndexBuffer> m_FullscreenQuadIndexBuffer;
-		Ref<Pipeline> m_FullscreenQuadPipeline;
+		std::map<std::pair<Shader*, bool>, Ref<Pipeline>> m_MeshPipelines;
 	};
 
 	static RendererData s_Data;
+
+	// Every mesh shares one vertex layout, so pipelines are keyed by shader and depth test
+	static Ref<Pipeline> GetMeshPipeline(Ref<Shader> shader, const BufferLayout& layout, bool depthTest)
+	{
+		auto key = std::make_pair(shader.get(), depthTest);
+		auto it = s_Data.m_MeshPipelines.find(key);
+		if (it != s_Data.m_MeshPipelines.end())
+			return it->second;
+
+		PipelineSpecification spec;
+		spec.Shader = shader;
+		spec.Layout = layout;
+		spec.DepthTest = depthTest;
+		spec.DepthWrite = depthTest;
+
+		Ref<Pipeline> pipeline = Pipeline::Create(spec);
+		s_Data.m_MeshPipelines[key] = pipeline;
+		return pipeline;
+	}
 
 	std::vector<std::string> Renderer2DShaders = {"TexQuad", "Line"};
     void Renderer::Init(Ref<GraphicsContext> context)
@@ -26,61 +45,14 @@ namespace Nebula{
 
         s_ShaderLibrary = CreateRef<ShaderLibrary>();
 
-        // Add all shaders to the renderer lib here
-		Ref<VertexArray> referenceArray = VertexArray::Create();
-        float x = 0.0f;
-		Ref<VertexBuffer> referenceVertexBuffer = VertexBuffer::Create(&x, 1);
-		referenceVertexBuffer->SetLayout(
-			{
-				{ ShaderDataType::Float3, "Position" },
-				{ ShaderDataType::Float3, "Normal" },
-				{ ShaderDataType::Float3, "Tangent" },
-				{ ShaderDataType::Float3, "Binormal" },
-				{ ShaderDataType::Float2, "TexCoord" },
-			}
-		);
-		referenceArray->AddVertexBuffer(referenceVertexBuffer);
-		
-        s_ShaderLibrary->Load(EngineAssets::ShaderPath("shaders/PBR_Static"), referenceArray);
+        s_ShaderLibrary->Load(EngineAssets::ShaderPath("shaders/PBR_Static"));
 
 		Renderer2D::Init();
     }
     void Renderer::Shutdown()
 	{
         Renderer2D::Shutdown();
-	}
-
-    void Renderer::SubmitQuad(Ref<MaterialInstance> material, const Mat4f& transform)
-	{
-		bool depthTest = true;
-		if (material)
-		{
-			material->Bind();
-			depthTest = material->GetFlag(MaterialFlag::DepthTest);
-
-			auto shader = material->GetShader();
-			shader->SetUniformBuffer("Transform", &transform, sizeof(Vec4f) * 4);
-		}
-
-		s_Data.m_FullscreenQuadVertexBuffer->Bind();
-		s_Data.m_FullscreenQuadPipeline->Bind();
-		s_Data.m_FullscreenQuadIndexBuffer->Bind();
-		RendererConfig::DrawIndexed(6, PrimativeType::TRIANGLES, depthTest);
-	}
-
-	void Renderer::SubmitFullscreenQuad(Ref<MaterialInstance> material)
-	{
-		bool depthTest = true;
-		if (material)
-		{
-			material->Bind();
-			depthTest = material->GetFlag(MaterialFlag::DepthTest);
-		}
-
-		s_Data.m_FullscreenQuadVertexBuffer->Bind();
-		s_Data.m_FullscreenQuadPipeline->Bind();
-		s_Data.m_FullscreenQuadIndexBuffer->Bind();
-		RendererConfig::DrawIndexed(6, PrimativeType::TRIANGLES, depthTest);
+		s_Data.m_MeshPipelines.clear();
 	}
 
 	void Renderer::SubmitMesh(Ref<Mesh> mesh, const Mat4f& transform, Ref<MaterialInstance> overrideMaterial)
@@ -91,9 +63,7 @@ namespace Nebula{
 
 		int entityID = mesh->GetEntityID();
 
-		mesh->m_VertexBuffer->Bind();
-		// mesh->m_Pipeline->Bind();
-		mesh->m_IndexBuffer->Bind();
+		mesh->m_VertexArray->Bind();
 
 		auto materials = mesh->GetMaterials();
 		for (Submesh submesh : mesh->m_Submeshes)
@@ -109,6 +79,8 @@ namespace Nebula{
 			}
 			
 			Ref<Shader> shader = material->GetShader();
+			bool depthTest = material->GetFlag(MaterialFlag::DepthTest);
+			GetMeshPipeline(shader, mesh->m_VertexBufferLayout, depthTest)->Bind();
 			material->Bind();
 
 			if (false && mesh->m_IsAnimated)
@@ -124,11 +96,6 @@ namespace Nebula{
 			
 			auto transformUniform = transform * submesh.Transform;
 			shader->SetUniformBuffer("Transform", &transformUniform, sizeof(Vec4f) * 4);
-
-            if (material->GetFlag(MaterialFlag::DepthTest))	
-                RendererConfig::SetDepthTest(true);
-            else
-                RendererConfig::SetDepthTest(false);
 
             RendererConfig::DrawElementsBaseVertex(PrimativeType::TRIANGLES, submesh.IndexCount, PrimativeDataType::UNSIGNED_INT, 0, submesh.BaseVertex);
 		}

@@ -36,11 +36,9 @@ namespace Nebula{
         virtual void Prepare() = 0;
         virtual void Commit() = 0;
 
-        virtual void SetAlphaBlend(bool enabled) = 0;
-        virtual void SetDepthTest(bool enabled) = 0;
         virtual void SetMSAA(bool enabled) = 0;
 
-        virtual void DrawIndexed(const int numVertices, PrimativeType type, bool depthTest) = 0;
+        virtual void DrawIndexed(const int numVertices, PrimativeType type) = 0;
         virtual void DrawElementsBaseVertex(PrimativeType mode, uint32_t size, PrimativeDataType type, void* indices, uint32_t base) = 0;
 
         static API GetAPI() { return NebAPI; }

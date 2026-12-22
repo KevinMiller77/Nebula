@@ -1,7 +1,7 @@
 #pragma once
 
 #include <Graphics/Shader.h>
-#include <Metal/MTLRenderPipeline.hpp>
+#include <Metal/MTLLibrary.hpp>
 #include <unordered_map>
 #include <vector>
 
@@ -33,8 +33,8 @@ namespace Nebula{
 
         MetalShader() = default;
         // MetalShader(const std::string filepath);
-        MetalShader(const std::string& shaderSrc, Ref<VertexArray> vertexArray);
-        MetalShader(const Builtin::BuiltInShader& shaderSrc, Ref<VertexArray> vertexArray);
+        MetalShader(const std::string& shaderSrc);
+        MetalShader(const Builtin::BuiltInShader& shaderSrc);
         virtual ~MetalShader() override;
 
         virtual void Bind() override;
@@ -67,19 +67,23 @@ namespace Nebula{
 
 		virtual const std::unordered_map<std::string, ShaderBuffer>& GetShaderBuffers() const override { return m_Buffers; }
 		virtual const std::unordered_map<std::string, ShaderResourceDeclaration>& GetResources() const override { return m_Resources; }
+
+        MTL::Function* GetVertexFunction() const { return m_VertexFunction; }
+        MTL::Function* GetFragmentFunction() const { return m_FragmentFunction; }
+        // Bumped on every reload so pipelines know to rebuild
+        uint32_t GetVersion() const { return m_Version; }
     private:
         
 		void Load(const std::string& source);
         void Reflect();
-        MTL::RenderPipelineState* GetPipelineState(bool blend, uint32_t samples);
         
         std::string ReadShaderFromFile(const std::string& filepath) const;
 
     private:
-        Ref<VertexArray> m_VertexArray;
         MTL::Library* m_Library = nullptr;
-        MTL::RenderPipelineDescriptor* m_PipelineDescriptor = nullptr;
-        std::unordered_map<uint32_t, MTL::RenderPipelineState*> m_PipelineStates;
+        MTL::Function* m_VertexFunction = nullptr;
+        MTL::Function* m_FragmentFunction = nullptr;
+        uint32_t m_Version = 0;
 
         std::string m_Name, m_AssetPath;
 		bool m_Loaded = false;

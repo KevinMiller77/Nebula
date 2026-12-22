@@ -45,22 +45,8 @@ namespace Nebula {
         s_Context->m_CommandBuffer = s_Context->m_CommandQueue->commandBuffer();
         s_Context->m_CommandBuffer->retain();
 
-        MTL::DepthStencilDescriptor* depthDesc = MTL::DepthStencilDescriptor::alloc()->init();
-
-        depthDesc->setDepthCompareFunction(MTL::CompareFunctionLess);
-        depthDesc->setDepthWriteEnabled(true);
-        s_Context->m_DepthTestOn = s_Context->m_Device->newDepthStencilState(depthDesc);
-
-        depthDesc->setDepthCompareFunction(MTL::CompareFunctionAlways);
-        depthDesc->setDepthWriteEnabled(false);
-        s_Context->m_DepthTestOff = s_Context->m_Device->newDepthStencilState(depthDesc);
-
-        depthDesc->release();
-
         CreateIntResolvePipeline();
 
-        s_Context->m_AlphaBlendEnabled = false;
-        s_Context->m_DepthTestEnabled = false;
         s_Context->m_MSAAEnabled = false;
     }
 
@@ -277,27 +263,10 @@ namespace Nebula {
         }
     }
 
-    void MetalRendererAPI::SetAlphaBlend(bool enabled)
-    {
-        NEB_PROFILE_FUNCTION();
-        s_Context->m_AlphaBlendEnabled = enabled;
-    }
-
-    bool MetalRendererAPI::IsAlphaBlendEnabled()
-    {
-        return s_Context->m_AlphaBlendEnabled;
-    }
-
     uint32_t MetalRendererAPI::GetRenderPassSampleCount()
     {
         MTL::Texture* target = s_Context->m_RenderPassDescriptor->colorAttachments()->object(0)->texture();
         return target ? (uint32_t)target->sampleCount() : 1;
-    }
-
-    void MetalRendererAPI::SetDepthTest(bool enabled)
-    {
-        NEB_PROFILE_FUNCTION();
-        s_Context->m_DepthTestEnabled = enabled;
     }
 
     void MetalRendererAPI::SetMSAA(bool enabled)
@@ -306,24 +275,12 @@ namespace Nebula {
         s_Context->m_MSAAEnabled = enabled;
     }
 
-    void MetalRendererAPI::ApplyDepthState(bool depthTest)
-    {
-        MTL::Texture* depthTexture = s_Context->m_RenderPassDescriptor->depthAttachment()->texture();
-        if (!depthTexture)
-            return;
-
-        s_Context->m_RenderCommandEncoder->setDepthStencilState(depthTest ? s_Context->m_DepthTestOn : s_Context->m_DepthTestOff);
-    }
-
-    void MetalRendererAPI::DrawIndexed(const int numIndices, PrimativeType type, bool depthTest)
+    void MetalRendererAPI::DrawIndexed(const int numIndices, PrimativeType type)
     {
         NEB_PROFILE_FUNCTION();
         if (s_Context->m_RenderCommandEncoder == nullptr) {
             Prepare();
         }
-
-        s_Context->m_RenderCommandEncoder->setCullMode(MTL::CullModeFront);
-        ApplyDepthState(depthTest);
 
         {
             NEB_PROFILE_SCOPE("MetalRendererAPI::DrawIndexed::SetVertexBuffer");
@@ -351,9 +308,6 @@ namespace Nebula {
         if (s_Context->m_RenderCommandEncoder == nullptr) {
             Prepare();
         }
-
-        s_Context->m_RenderCommandEncoder->setCullMode(MTL::CullModeFront);
-        ApplyDepthState(s_Context->m_DepthTestEnabled);
 
         {
             NEB_PROFILE_SCOPE("MetalRendererAPI::DrawIndexed::SetVertexBuffer");
@@ -438,9 +392,13 @@ namespace Nebula {
         s_Context->m_IndexBuffer = indexBuffer;
     }
 
-    void MetalRendererAPI::BindShader(MTL::RenderPipelineState* shader) {
+    void MetalRendererAPI::BindPipeline(MTL::RenderPipelineState* state, MTL::DepthStencilState* depthState) {
         NEB_PROFILE_FUNCTION();
-        s_Context->m_RenderCommandEncoder->setRenderPipelineState(shader);
+        s_Context->m_RenderCommandEncoder->setRenderPipelineState(state);
+        s_Context->m_RenderCommandEncoder->setCullMode(MTL::CullModeFront);
+
+        if (s_Context->m_RenderPassDescriptor->depthAttachment()->texture())
+            s_Context->m_RenderCommandEncoder->setDepthStencilState(depthState);
     }
 
     void MetalRendererAPI::BindShaderVertexBuffer(MTL::Buffer* buffer, uint32_t offset, uint32_t index) {
