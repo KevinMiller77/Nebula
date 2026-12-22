@@ -33,6 +33,8 @@ project "CallOfTheForest"
 
     debugdir("./CallOfTheForest")
 
+    defines { 'COTF_ASSET_DIR="' .. path.getabsolute("CallOfTheForest/assets") .. '"' }
+
     files
     {
         "CallOfTheForest/src/**.h",
