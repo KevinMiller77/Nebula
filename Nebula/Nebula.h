@@ -41,6 +41,8 @@
 #include <Graphics/Framebuffer.h>
 #include <Graphics/TileSet.h>
 
+#include <Animation/Flipbook.h>
+
 #include <Scene/Scene.h>
 #include <Scene/SceneSerializer.h>
 #include <Scene/Scriptable.h>
