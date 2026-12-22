@@ -154,7 +154,7 @@ namespace Nebula{
 
 	void Scene::BeginScene(Mat4f viewProj)
 	{
-		Renderer::BeginRenderPass(m_RenderPass, true);
+		Renderer::BeginRenderPass(m_WorldPass ? m_WorldPass : m_RenderPass, true);
 		Renderer2D::BeginScene(viewProj, false);
 	}
 	
@@ -521,10 +521,78 @@ namespace Nebula{
 		if (!Registry.valid(SceneMainCameraEntity) || !Registry.has<CameraComponent>(SceneMainCameraEntity))
 			return;
 
+		PreparePostPasses();
+		m_WorldPass = m_PostEffects.empty() ? nullptr : m_PostPasses[0];
+
 		BeginScene();
 		Render();
 		EndScene();
+
+		m_WorldPass = nullptr;
+		RenderPostEffects();
     }
+
+	void Scene::AddPostEffect(const Ref<Material>& effect)
+	{
+		m_PostEffects.push_back(effect);
+	}
+
+	void Scene::RemovePostEffect(const Ref<Material>& effect)
+	{
+		m_PostEffects.erase(std::remove(m_PostEffects.begin(), m_PostEffects.end(), effect), m_PostEffects.end());
+	}
+
+	void Scene::PreparePostPasses()
+	{
+		if (m_PostEffects.empty() || ViewportWidth == 0 || ViewportHeight == 0)
+			return;
+
+		uint32_t needed = m_PostEffects.size() > 1 ? 2 : 1;
+		for (uint32_t i = 0; i < needed; i++)
+		{
+			if (!m_PostPasses[i])
+			{
+				FramebufferSpecification fbSpec;
+				fbSpec.Width = ViewportWidth;
+				fbSpec.Height = ViewportHeight;
+				fbSpec.Attachments = { FramebufferTextureFormat::RGBA8 };
+				fbSpec.ClearColor = m_RenderPass->GetSpecification().ClearColor;
+
+				RenderPassSpecification passSpec;
+				passSpec.TargetFramebuffer = Framebuffer::Create(fbSpec);
+				m_PostPasses[i] = RenderPass::Create(passSpec);
+				continue;
+			}
+
+			Ref<Framebuffer> fb = m_PostPasses[i]->GetSpecification().TargetFramebuffer;
+			if (fb->GetSpecification().Width != ViewportWidth || fb->GetSpecification().Height != ViewportHeight)
+				fb->Resize(ViewportWidth, ViewportHeight);
+		}
+	}
+
+	// Ping-pongs between the two offscreen passes; the last effect draws into the scene's own pass
+	void Scene::RenderPostEffects()
+	{
+		if (m_PostEffects.empty() || !m_PostPasses[0])
+			return;
+
+		Vec3f position = { 0.0f, 0.0f, 0.0f };
+		Vec3f fullScreen = { 2.0f, 2.0f, 1.0f };
+		Vec3f rotation = { 0.0f, 0.0f, 0.0f };
+
+		for (size_t i = 0; i < m_PostEffects.size(); i++)
+		{
+			bool last = i + 1 == m_PostEffects.size();
+			Ref<Texture2D> source = m_PostPasses[i % 2]->GetSpecification().TargetFramebuffer->GetColorTexture();
+
+			Renderer::BeginRenderPass(last ? m_RenderPass : m_PostPasses[(i + 1) % 2], true);
+			Renderer2D::BeginScene(Mat4f(1.0f), false);
+			Renderer2D::SetMaterial(m_PostEffects[i]);
+			Renderer2D::DrawQuad(Mat4f(1.0f), -1, position, fullScreen, rotation, source);
+			Renderer2D::EndScene();
+			Renderer::EndRenderPass();
+		}
+	}
 
 	void Scene::EvaluateChildren()
 	{

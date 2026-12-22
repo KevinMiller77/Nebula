@@ -9,6 +9,7 @@
 #include <Core/Window.h>
 #include <Core/VFS.h>
 #include <Core/Ref.h>
+#include <Core/EngineAssets.h>
 
 #include <Debugging/Instrumentor.h>
 

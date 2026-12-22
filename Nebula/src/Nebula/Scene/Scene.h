@@ -14,6 +14,7 @@
 
 namespace Nebula{
     class Entity;
+    class Material;
 
 
     enum class SceneStatus
@@ -83,6 +84,10 @@ namespace Nebula{
 
         Ref<Framebuffer> GetFrameBuffer() { return m_RenderPass->GetSpecification().TargetFramebuffer; }
 
+        // Sprite materials drawn over the whole runtime view in order. Each samples the previous image as its quad texture
+        void AddPostEffect(const Ref<Material>& effect);
+        void RemovePostEffect(const Ref<Material>& effect);
+
     private:
         struct QueuedSprite {
             int Layer;
@@ -97,6 +102,8 @@ namespace Nebula{
         void DrawSprite(Entity entity, const Mat4f& modelMat);
         void SubmitTileMapLayer(Entity entity, size_t layerIndex);
         void UpdateAnimators(float ts);
+        void PreparePostPasses();
+        void RenderPostEffects();
 
         std::vector<QueuedSprite> m_SpriteQueue;
 
@@ -110,6 +117,11 @@ namespace Nebula{
         Mat4f SceneCameraTransform = Mat4f(1.0f);
 
         Ref<RenderPass> m_RenderPass = nullptr;
+
+        std::vector<Ref<Material>> m_PostEffects;
+        Ref<RenderPass> m_PostPasses[2];
+        // Where BeginScene draws; null means m_RenderPass
+        Ref<RenderPass> m_WorldPass = nullptr;
     
         friend class Entity;
         friend class SceneSerializer;
