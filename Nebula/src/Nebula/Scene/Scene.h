@@ -84,8 +84,21 @@ namespace Nebula{
         Ref<Framebuffer> GetFrameBuffer() { return m_RenderPass->GetSpecification().TargetFramebuffer; }
 
     private:
-        void SubmitTileMap(Entity entity);
+        struct QueuedSprite {
+            int Layer;
+            float SortY;
+            entt::entity Source;
+            Mat4f Model;
+            int TileLayer;
+        };
+
+        float SpriteSortY(Entity entity, const Mat4f& modelMat);
+        void FlushSprites();
+        void DrawSprite(Entity entity, const Mat4f& modelMat);
+        void SubmitTileMapLayer(Entity entity, size_t layerIndex);
         void UpdateAnimators(float ts);
+
+        std::vector<QueuedSprite> m_SpriteQueue;
 
         entt::registry Registry;
         std::string AssociatedFilePath = std::string();

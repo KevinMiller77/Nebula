@@ -83,6 +83,11 @@ namespace Nebula{
         bool FlipX = false;
         bool FlipY = false;
 
+        // Lower layers draw first. In a layer, Y-sorted sprites draw back to front by their bottom edge plus SortOffset
+        int SortLayer = 0;
+        bool YSort = true;
+        float SortOffset = 0.0f;
+
 		// Tilemap entrance info
 		bool IsTileMap = false;
 		Ref<TileMap> ParentTileMap = nullptr;
@@ -125,6 +130,9 @@ namespace Nebula{
 		std::vector<int32_t> Tiles;
 		Vec4f Tint { 1.0f, 1.0f, 1.0f, 1.0f };
 		bool Visible = true;
+
+		// Drawn flat, under the Y-sorted sprites of the same layer
+		int SortLayer = 0;
 	};
 
 	// A grid of TileSet tiles. Row 0 is the top row; the entity's translation is the map's top-left corner.

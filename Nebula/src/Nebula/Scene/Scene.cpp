@@ -1,5 +1,7 @@
 
 #include "Scene.h"
+#include <algorithm>
+#include <limits>
 #include <numeric>
 #include <string_view>
 #include <vector>
@@ -167,6 +169,8 @@ namespace Nebula{
 				SubmitEntity(toSubmit);
 			}
 		}
+
+		FlushSprites();
 	}
 
 	void Scene::EndScene() {
@@ -196,15 +200,8 @@ namespace Nebula{
                 {
                     case(SpriteRendererComponent::RenderType::QUAD):
                     {
-                        Renderer2D::SetMaterial(sprite.Material);
-                        if (sprite.Texture)
-                        {
-                            Renderer2D::DrawQuad(modelMat, (int)entity.GetID(), transform.Translation, transform.Scale, transform.Rotation, sprite.Texture, sprite.TilingFactor, sprite.Color, sprite.FlipX, sprite.FlipY);
-                        }
-                        else
-                        {
-                            Renderer2D::DrawQuad(modelMat, (int)entity.GetID(), transform.Translation, transform.Scale, transform.Rotation, sprite.Color);
-                        }
+                        float sortY = sprite.YSort ? SpriteSortY(entity, modelMat) + sprite.SortOffset : std::numeric_limits<float>::max();
+                        m_SpriteQueue.push_back({ sprite.SortLayer, sortY, entity, modelMat, -1 });
                         break;
                     }
                     case(SpriteRendererComponent::RenderType::LINE):
@@ -221,7 +218,14 @@ namespace Nebula{
 		}
 
 		if (entity.HasComponent<TileMapComponent>())
-			SubmitTileMap(entity);
+		{
+			const auto& layers = entity.GetComponent<TileMapComponent>().Layers;
+			for (size_t i = 0; i < layers.size(); i++)
+			{
+				if (layers[i].Visible)
+					m_SpriteQueue.push_back({ layers[i].SortLayer, std::numeric_limits<float>::max(), entity, modelMat, (int)i });
+			}
+		}
 
 		if(entity.HasComponent<MeshComponent>()) {
 			Ref<Mesh> mesh = entity.GetComponent<MeshComponent>().m_Mesh;
@@ -254,7 +258,54 @@ namespace Nebula{
 		}
 	}
 
-	void Scene::SubmitTileMap(Entity entity)
+	// The sprite's bottom edge in world space: where it touches the ground in a top-down view
+	float Scene::SpriteSortY(Entity entity, const Mat4f& modelMat)
+	{
+		const auto& transform = entity.GetComponent<TransformComponent>();
+		if (entity.HasComponent<RootEntityComponent>())
+			return transform.Translation.Y - transform.Scale.Y * 0.5f;
+
+		Vec3f position, rotation, scale;
+		DecomposeTransform(transform.GetTransformation() * modelMat, position, rotation, scale);
+
+		return position.Y - scale.Y * 0.5f;
+	}
+
+	void Scene::FlushSprites()
+	{
+		NEB_PROFILE_FUNCTION();
+		std::stable_sort(m_SpriteQueue.begin(), m_SpriteQueue.end(), [](const QueuedSprite& a, const QueuedSprite& b) {
+			if (a.Layer != b.Layer)
+				return a.Layer < b.Layer;
+
+			return a.SortY > b.SortY;
+		});
+
+		for (const QueuedSprite& queued : m_SpriteQueue)
+		{
+			Entity entity { queued.Source, this };
+			if (queued.TileLayer >= 0)
+				SubmitTileMapLayer(entity, (size_t)queued.TileLayer);
+			else
+				DrawSprite(entity, queued.Model);
+		}
+
+		m_SpriteQueue.clear();
+	}
+
+	void Scene::DrawSprite(Entity entity, const Mat4f& modelMat)
+	{
+		auto& transform = entity.GetComponent<TransformComponent>();
+		auto& sprite = entity.GetComponent<SpriteRendererComponent>();
+
+		Renderer2D::SetMaterial(sprite.Material);
+		if (sprite.Texture)
+			Renderer2D::DrawQuad(modelMat, (int)entity.GetID(), transform.Translation, transform.Scale, transform.Rotation, sprite.Texture, sprite.TilingFactor, sprite.Color, sprite.FlipX, sprite.FlipY);
+		else
+			Renderer2D::DrawQuad(modelMat, (int)entity.GetID(), transform.Translation, transform.Scale, transform.Rotation, sprite.Color);
+	}
+
+	void Scene::SubmitTileMapLayer(Entity entity, size_t layerIndex)
 	{
 		NEB_PROFILE_FUNCTION();
 		const auto& map = entity.GetComponent<TileMapComponent>();
@@ -269,30 +320,26 @@ namespace Nebula{
 		Vec3f tileScale = { tileWidth, tileHeight, 1.0f };
 		Vec3f noRotation = { 0.0f, 0.0f, 0.0f };
 
-		for (const TileMapLayer& layer : map.Layers)
+		const TileMapLayer& layer = map.Layers[layerIndex];
+
+		for (uint32_t y = 0; y < map.Height; y++)
 		{
-			if (!layer.Visible)
-				continue;
-
-			for (uint32_t y = 0; y < map.Height; y++)
+			for (uint32_t x = 0; x < map.Width; x++)
 			{
-				for (uint32_t x = 0; x < map.Width; x++)
-				{
-					int32_t tile = layer.Tiles[y * map.Width + x];
-					if (tile < 0)
-						continue;
+				int32_t tile = layer.Tiles[y * map.Width + x];
+				if (tile < 0)
+					continue;
 
-					const Ref<Texture2D>& texture = map.Tiles->GetTile((uint32_t)tile);
-					if (!texture)
-						continue;
+				const Ref<Texture2D>& texture = map.Tiles->GetTile((uint32_t)tile);
+				if (!texture)
+					continue;
 
-					Vec3f position = {
-						transform.Translation.X + (x + 0.5f) * tileWidth,
-						transform.Translation.Y - (y + 0.5f) * tileHeight,
-						transform.Translation.Z
-					};
-					Renderer2D::DrawQuad(Mat4f(1.0f), (int)entity.GetID(), position, tileScale, noRotation, texture, 1.0f, layer.Tint);
-				}
+				Vec3f position = {
+					transform.Translation.X + (x + 0.5f) * tileWidth,
+					transform.Translation.Y - (y + 0.5f) * tileHeight,
+					transform.Translation.Z
+				};
+				Renderer2D::DrawQuad(Mat4f(1.0f), (int)entity.GetID(), position, tileScale, noRotation, texture, 1.0f, layer.Tint);
 			}
 		}
 	}
@@ -522,6 +569,8 @@ namespace Nebula{
 				SubmitEntity(toSubmit);
 			}
 		}
+
+		FlushSprites();
 
 		Renderer2D::EndScene();
     }
