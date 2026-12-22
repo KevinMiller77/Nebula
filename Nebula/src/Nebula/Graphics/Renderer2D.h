@@ -99,6 +99,7 @@ namespace Nebula{
 	public:
 		static void Init();
 		static void Shutdown();
+		static void BeginFrame();
 		static void BeginScene(Camera& camera, const Mat4f transform, bool depthTest);
         static void BeginScene(EditorCamera& camera, bool depthTest);
 		static void BeginScene(Mat4f viewProj, bool depthTest);

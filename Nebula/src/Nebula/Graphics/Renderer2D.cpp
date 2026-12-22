@@ -160,6 +160,14 @@ namespace Nebula{
 		delete[] s_2DData.LineVertexBufferBase;
 	}
 
+	// Scenes in one frame keep appending, so a later pass can't overwrite vertices the GPU hasn't read
+	void Renderer2D::BeginFrame()
+	{
+		s_2DData.QuadIndexCount = 0;
+		s_2DData.QuadBatchStart = 0;
+		s_2DData.QuadVertexBufferPtr = s_2DData.QuadVertexBufferBase;
+	}
+
 	void Renderer2D::BeginScene(Camera& camera, Mat4f transform, bool depthTest)
 	{
 		ResetStats();
@@ -173,10 +181,6 @@ namespace Nebula{
 			s_2DData.TextureShader.get()->Bind();
 			s_2DData.TextureShader->SetUniformBuffer("Camera", s_2DData.viewProj.elements, sizeof(Vec4f) * 4);
 		}
-
-		s_2DData.QuadIndexCount = 0;
-		s_2DData.QuadBatchStart = 0;
-		s_2DData.QuadVertexBufferPtr = s_2DData.QuadVertexBufferBase;
 
 		s_2DData.LineIndexCount = 0;
 		s_2DData.LineVertexBufferPtr = s_2DData.LineVertexBufferBase;
@@ -201,10 +205,6 @@ namespace Nebula{
 			s_2DData.TextureShader->SetUniformBuffer("Camera", s_2DData.viewProj.elements, sizeof(Vec4f) * 4);
 		}
 
-		s_2DData.QuadIndexCount = 0;
-		s_2DData.QuadBatchStart = 0;
-		s_2DData.QuadVertexBufferPtr = s_2DData.QuadVertexBufferBase;
-
 		s_2DData.LineIndexCount = 0;
 		s_2DData.LineVertexBufferPtr = s_2DData.LineVertexBufferBase;
 
@@ -222,10 +222,6 @@ namespace Nebula{
         
         s_2DData.TextureShader->SetUniformBuffer("Camera", s_2DData.viewProj.elements, sizeof(Vec4f) * 4);
         s_2DData.LineShader->SetUniformBuffer("Camera", s_2DData.viewProj.elements, sizeof(Vec4f) * 4);
-
-		s_2DData.QuadIndexCount = 0;
-		s_2DData.QuadBatchStart = 0;
-		s_2DData.QuadVertexBufferPtr = s_2DData.QuadVertexBufferBase;
 
 		s_2DData.LineIndexCount = 0;
 		s_2DData.LineVertexBufferPtr = s_2DData.LineVertexBufferBase;

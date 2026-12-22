@@ -204,6 +204,7 @@ namespace Nebula{
                 {
                     {
                         NEB_PROFILE_SCOPE("Update");
+                        Renderer2D::BeginFrame();
                         OnUpdate(ts);
                     }
                     {
