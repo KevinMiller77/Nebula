@@ -17,7 +17,7 @@ namespace Nebula{
 		MetalTexture2D(const std::string& path, bool child = false);
 
 		// Reserved for MetalTileMap, textureCoords MUST already be normalize
-		MetalTexture2D(MetalTexture2D* parent, int width, int height, Mat42f textureCoords, bool child = true) { LOG_ERR("Metal Tile Map not implemented yet!"); abort(); };
+		MetalTexture2D(MetalTexture2D* parent, int width, int height, Mat42f textureCoords, bool child = true);
 
 		virtual ~MetalTexture2D();
 
