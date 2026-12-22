@@ -140,7 +140,7 @@ project "spirv-tools"
         prebuildcommands { 
             "xcopy /Q /E /Y /I \"" .. p .. "/SPIRV-Headers\" \"" .. p .. "/SPIRV-Tools/external/SPIRV-Headers\"",
             "{MKDIR} ".. p .. "/SPIRV-Tools/build",
-            "cmake -D SKIP_SPIRV_TOOLS_INSTALL=ON -S " .. p .. "/SPIRV-Tools -B " .. p .. "/SPIRV-Tools/build",
+            "cmake -D SKIP_SPIRV_TOOLS_INSTALL=ON -D CMAKE_POLICY_VERSION_MINIMUM=3.5 -S " .. p .. "/SPIRV-Tools -B " .. p .. "/SPIRV-Tools/build",
             "cmake --build " .. p .. "/SPIRV-Tools/build --target SPIRV-Tools-static -j6"
         }
 
@@ -159,7 +159,7 @@ project "spirv-tools"
             "{RMDIR} " .. p .. "/SPIRV-Tools/external/SPIRV-Headers",
             "ln -s -f " .. p .. "/SPIRV-Headers " .. p .. "/SPIRV-Tools/external/SPIRV-Headers",
             "{MKDIR} " .. p .. "/SPIRV-Tools/build",
-            "/opt/homebrew/bin/cmake -D SKIP_SPIRV_TOOLS_INSTALL=ON -S " .. p .. "/SPIRV-Tools -B " .. p .. "/SPIRV-Tools/build",
+            "/opt/homebrew/bin/cmake -D SKIP_SPIRV_TOOLS_INSTALL=ON -D CMAKE_POLICY_VERSION_MINIMUM=3.5 -S " .. p .. "/SPIRV-Tools -B " .. p .. "/SPIRV-Tools/build",
             "/opt/homebrew/bin/cmake --build " .. p .. "/SPIRV-Tools/build --target SPIRV-Tools-static -j6"
         }
         
