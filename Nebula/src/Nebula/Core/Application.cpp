@@ -141,6 +141,7 @@ namespace Nebula{
 
     void Application::ProcessEvent(Event& e)
     {
+        Autopilot::Record(e);
         OnAppEvent(e);
 
         EventDispatcher dispatch(e);
@@ -216,7 +217,7 @@ namespace Nebula{
         {
             {
                 NEB_PROFILE_SCOPE("RunLoop");
-                float ts = Autopilot::BeginFrame(window->GetTime());
+                float ts = Autopilot::BeginFrame(window->GetTime(), window->IsMinimized());
                 if (Autopilot::ShouldQuit())
                 {
                     running = false;
@@ -227,7 +228,7 @@ namespace Nebula{
                 fpsNumber = avg;
                 upsNumber = avg;
 
-                if (!window->IsMinimized())
+                if (Autopilot::ShouldUpdate())
                 {
                     {
                         NEB_PROFILE_SCOPE("Update");

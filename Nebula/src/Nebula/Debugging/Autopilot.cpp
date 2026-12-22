@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <sstream>
@@ -14,7 +15,9 @@
 #include <Debugging/FrameCapture.h>
 #include <Events/KeyEvent.h>
 #include <Events/MouseEvent.h>
+#include <Events/WindowEvent.h>
 #include <Utils/Logging.h>
+#include <Utils/Random.h>
 
 #define NEB_KEY(name) { #name, KeyCode::name }
 
@@ -24,7 +27,7 @@ namespace Nebula {
             Frame, Frames, Wait,
             KeyDown, KeyUp, MouseMove, MouseDown, MouseUp, Scroll,
             Resize, Fullscreen, Maximize, Minimize, Restore,
-            Capture, Quit
+            Capture, Quit, Seed
         };
 
         struct Command {
@@ -63,6 +66,9 @@ namespace Nebula {
         float s_FixedDt = 0.0f;
         bool s_Quit = false;
         int s_ExitCode = 0;
+        std::ofstream s_Record;
+        bool s_RecordedMinimized = false;
+        bool s_Updating = true;
 
         std::string Lower(std::string text) {
             std::transform(text.begin(), text.end(), text.begin(), [](unsigned char c) { return (char)std::tolower(c); });
@@ -80,6 +86,14 @@ namespace Nebula {
             char* end = nullptr;
             code = (int)std::strtol(name.c_str(), &end, 10);
             return !name.empty() && *end == '\0';
+        }
+
+        std::string KeyName(int code) {
+            for (const auto& [keyName, key] : s_KeyNames) {
+                if ((int)key == code)
+                    return keyName;
+            }
+            return std::to_string(code);
         }
 
         bool ParseButton(const std::string& name, int& code) {
@@ -100,9 +114,16 @@ namespace Nebula {
             word = Lower(word);
 
             if (word == "frame") {
-                float dt = 0.0f;
+                float dt = -1.0f;
                 in >> dt;
                 out.push_back({ Op::Frame, 0, dt });
+                return true;
+            }
+            if (word == "seed") {
+                long long seed = 0;
+                if (!(in >> seed))
+                    return false;
+                out.push_back({ Op::Seed, (int)(uint32_t)seed });
                 return true;
             }
             if (word == "frames" || word == "quit") {
@@ -256,6 +277,48 @@ namespace Nebula {
             }
         }
 
+        float Step(float ts) {
+            if (s_FramesLeft > 0) {
+                s_FramesLeft--;
+                return ts;
+            }
+
+            if (s_TimeLeft > 0.0f) {
+                s_TimeLeft -= ts;
+                return ts;
+            }
+
+            while (s_Next < s_Commands.size()) {
+                const Command& command = s_Commands[s_Next++];
+
+                switch (command.Type) {
+                    case Op::Frame:
+                        return command.A >= 0.0f ? command.A : ts;
+                    case Op::Frames:
+                        s_FramesLeft = command.Code - 1;
+                        return ts;
+                    case Op::Wait:
+                        if (command.A <= 0.0f)
+                            break;
+                        s_TimeLeft = command.A - ts;
+                        return ts;
+                    case Op::Capture:
+                        Run(command);
+                        return ts;
+                    case Op::Quit:
+                        s_Quit = true;
+                        s_ExitCode = command.Code;
+                        return ts;
+                    case Op::Seed:
+                        break;
+                    default:
+                        Run(command);
+                        break;
+                }
+            }
+            return ts;
+        }
+
         void Finish() {
             s_Playing = false;
             Input::SetScripted(false);
@@ -269,62 +332,113 @@ namespace Nebula {
             LOG_INF("[Autopilot] Fixed time step %f\n", s_FixedDt);
         }
 
-        const char* path = std::getenv("NEBULA_DEBUG_SCRIPT");
-        if (!path || !Load(path))
-            return;
+        if (const char* value = std::getenv("NEBULA_DEBUG_SEED"))
+            Random::Seed((uint32_t)std::strtoul(value, nullptr, 10));
 
-        s_Playing = true;
-        Input::SetScripted(true);
-        LOG_INF("[Autopilot] Playing %s (%zu commands)\n", path, s_Commands.size());
+        const char* path = std::getenv("NEBULA_DEBUG_SCRIPT");
+        if (path && Load(path)) {
+            for (const Command& command : s_Commands) {
+                if (command.Type == Op::Seed)
+                    Random::Seed((uint32_t)command.Code);
+            }
+
+            s_Playing = true;
+            Input::SetScripted(true);
+            LOG_INF("[Autopilot] Playing %s (%zu commands)\n", path, s_Commands.size());
+        }
+
+        if (const char* recordPath = std::getenv("NEBULA_DEBUG_RECORD")) {
+            s_Record.open(recordPath);
+            if (!s_Record) {
+                LOG_ERR("[Autopilot] Could not write %s\n", recordPath);
+                return;
+            }
+
+            s_Record << "# Nebula input recording\n";
+            s_Record << "seed " << Random::GetSeed() << "\n";
+            LOG_INF("[Autopilot] Recording to %s\n", recordPath);
+        }
     }
 
-    float Autopilot::BeginFrame(float ts) {
+    float Autopilot::BeginFrame(float ts, bool minimized) {
         if (s_FixedDt > 0.0f)
             ts = s_FixedDt;
 
-        if (!s_Playing)
-            return ts;
+        // A script's frames must all run, or a minimized window would make a replay skip some
+        s_Updating = s_Playing || !minimized;
 
-        if (s_FramesLeft > 0) {
-            s_FramesLeft--;
-            return ts;
+        if (s_Playing) {
+            ts = Step(ts);
+            if (s_Quit || s_Next >= s_Commands.size() && s_FramesLeft <= 0 && s_TimeLeft <= 0.0f)
+                Finish();
         }
 
-        if (s_TimeLeft > 0.0f) {
-            s_TimeLeft -= ts;
-            return ts;
-        }
-
-        while (s_Next < s_Commands.size()) {
-            const Command& command = s_Commands[s_Next++];
-
-            switch (command.Type) {
-                case Op::Frame:
-                    return command.A > 0.0f ? command.A : ts;
-                case Op::Frames:
-                    s_FramesLeft = command.Code - 1;
-                    return ts;
-                case Op::Wait:
-                    if (command.A <= 0.0f)
-                        break;
-                    s_TimeLeft = command.A - ts;
-                    return ts;
-                case Op::Capture:
-                    Run(command);
-                    return ts;
-                case Op::Quit:
-                    s_Quit = true;
-                    s_ExitCode = command.Code;
-                    Finish();
-                    return ts;
-                default:
-                    Run(command);
-                    break;
+        // Events recorded after this line happen during the frame, so replay sends them before the next one
+        if (s_Record.is_open()) {
+            if (minimized != s_RecordedMinimized) {
+                s_Record << (minimized ? "minimize\n" : "restore\n");
+                s_RecordedMinimized = minimized;
             }
+
+            char line[48];
+            if (s_Quit)
+                std::snprintf(line, sizeof(line), "quit %d\n", s_ExitCode);
+            else
+                std::snprintf(line, sizeof(line), "frame %.9g\n", ts);
+            if (s_Quit || s_Updating)
+                s_Record << line;
         }
 
-        Finish();
         return ts;
+    }
+
+    void Autopilot::Record(Event& event) {
+        if (!s_Record.is_open())
+            return;
+
+        char line[96];
+        switch (event.GetEventType()) {
+            case EventType::KeyPressed:
+                s_Record << "key down " << KeyName(((KeyEvent&)event).GetKeyCode()) << "\n";
+                return;
+            case EventType::KeyReleased:
+                s_Record << "key up " << KeyName(((KeyEvent&)event).GetKeyCode()) << "\n";
+                return;
+            case EventType::MouseButtonPressed:
+                s_Record << "mouse down " << (int)((MouseButtonEvent&)event).getButton() << "\n";
+                return;
+            case EventType::MouseButtonReleased:
+                s_Record << "mouse up " << (int)((MouseButtonEvent&)event).getButton() << "\n";
+                return;
+            case EventType::MouseMoved: {
+                Vec2f pos = ((MouseMovedEvent&)event).getPos();
+                std::snprintf(line, sizeof(line), "mouse move %.9g %.9g\n", pos.X, pos.Y);
+                break;
+            }
+            case EventType::MouseScrolled: {
+                MouseScrolledEvent& scroll = (MouseScrolledEvent&)event;
+                std::snprintf(line, sizeof(line), "scroll %.9g %.9g\n", scroll.GetXOffset(), scroll.GetYOffset());
+                break;
+            }
+            case EventType::WindowResize: {
+                Vec2u size = ((WindowResizeEvent&)event).GetScreenSize();
+                if (size.X == 0 || size.Y == 0)
+                    return;
+                std::snprintf(line, sizeof(line), "resize %u %u\n", size.X, size.Y);
+                break;
+            }
+            case EventType::WindowClose:
+                s_Record << "quit\n";
+                s_Record.flush();
+                return;
+            default:
+                return;
+        }
+        s_Record << line;
+    }
+
+    bool Autopilot::ShouldUpdate() {
+        return s_Updating;
     }
 
     bool Autopilot::IsPlaying() {

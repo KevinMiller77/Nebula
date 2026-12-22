@@ -23,6 +23,7 @@
 #include <Utils/Logging.h>
 #include <Utils/Timer.h>
 #include <Utils/StringOps.h>
+#include <Utils/Random.h>
 
 // #include <Audio/AudioCore.h>
 
