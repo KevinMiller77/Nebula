@@ -124,6 +124,21 @@ namespace Nebula{
 
     void Application::OnEvent(Event& e)
     {
+        if (Input::IsScripted() && e.IsInCategory(EventCategoryInput))
+        {
+            return;
+        }
+
+        ProcessEvent(e);
+    }
+
+    void Application::InjectEvent(Event& e)
+    {
+        ProcessEvent(e);
+    }
+
+    void Application::ProcessEvent(Event& e)
+    {
         OnAppEvent(e);
 
         EventDispatcher dispatch(e);

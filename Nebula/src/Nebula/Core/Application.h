@@ -59,6 +59,8 @@ namespace Nebula{
         //60 times a second
         void OnUpdate(float ts);
         void OnEvent(Event& e);
+        // Skips the scripted-input filter in OnEvent
+        void InjectEvent(Event& e);
         void OnImGuiRender();
 
         virtual void OnAppUpdate(float ts) {};
@@ -88,6 +90,7 @@ namespace Nebula{
         static std::thread* thr_EngineThreadProc;
 
         static void EngineSwap();
+        void ProcessEvent(Event& e);
         friend int ::main(int argv, char** argc);
     };
 }

@@ -28,20 +28,28 @@ namespace Nebula{
 
         static void Init();       
 
-        inline static bool IsKeyPressedAsync(KeyCode key) {return s_Input->IsKeyPressedAsyncInt(key); }
-        inline static bool IsMouseButtonPressedAsync(MouseCode key) { return s_Input->IsMouseButtonPressedAsyncInt(key); }
+        inline static bool IsKeyPressedAsync(KeyCode key) { return s_Scripted ? s_Input->IsKeyPressedInt(key) : s_Input->IsKeyPressedAsyncInt(key); }
+        inline static bool IsMouseButtonPressedAsync(MouseCode key) { return s_Scripted ? s_Input->IsMouseButtonPressedInt(key) : s_Input->IsMouseButtonPressedAsyncInt(key); }
 
         inline static bool IsKeyPressed(KeyCode key) {return s_Input->IsKeyPressedInt(key); }
         inline static bool IsMouseButtonPressed(MouseCode key) { return s_Input->IsMouseButtonPressedInt(key); }
 
-        inline static void SetKeyPressed(KeyCode key) { s_Input->SetKeyPressedInt(key); }    
-        inline static void SetKeyReleased(KeyCode key) { s_Input->SetKeyReleasedInt(key); }
+        inline static void SetKeyPressed(KeyCode key) { if (!s_Scripted) s_Input->SetKeyPressedInt(key); }
+        inline static void SetKeyReleased(KeyCode key) { if (!s_Scripted) s_Input->SetKeyReleasedInt(key); }
 
-        inline static void SetMouseButtonPressed(MouseCode key) { s_Input->SetMouseButtonPressedInt(key); }    
-        inline static void SetMouseButtonReleased(MouseCode key) { s_Input->SetMouseButtonReleasedInt(key); }
+        inline static void SetMouseButtonPressed(MouseCode key) { if (!s_Scripted) s_Input->SetMouseButtonPressedInt(key); }
+        inline static void SetMouseButtonReleased(MouseCode key) { if (!s_Scripted) s_Input->SetMouseButtonReleasedInt(key); }
         
-        inline static Vec2f GetMousePos() { return s_Input->GetMousePosInt(); }
-        inline static void SetMousePos(Vec2f newPos) { s_Input->SetMousePosInt(newPos); }
+        inline static Vec2f GetMousePos() { return s_Scripted ? s_ScriptedMousePos : s_Input->GetMousePosInt(); }
+        inline static void SetMousePos(Vec2f newPos) { if (!s_Scripted) s_Input->SetMousePosInt(newPos); }
+
+        // While scripted, the setters above ignore the OS and only Inject* changes the state
+        static void SetScripted(bool scripted);
+        inline static bool IsScripted() { return s_Scripted; }
+
+        static void InjectKey(KeyCode key, bool pressed);
+        static void InjectMouseButton(MouseCode button, bool pressed);
+        static void InjectMousePos(Vec2f pos);
 
 
         void SetKeyPressedInt(KeyCode key)              { keys[key] = true; }    
@@ -60,6 +68,8 @@ namespace Nebula{
 
     private:
         static Ref<Input> s_Input;
+        static bool s_Scripted;
+        static Vec2f s_ScriptedMousePos;
 
     };
 }
