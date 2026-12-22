@@ -396,8 +396,8 @@ namespace Nebula{
             return;
         }
 
-        if (NEB_IsWindows8OrGreater() ||
-            (SUCCEEDED(DwmGetColorizationColor(&color, &opaque)) && !opaque))
+        if (enabled && (NEB_IsWindows8OrGreater() ||
+            (SUCCEEDED(DwmGetColorizationColor(&color, &opaque)) && !opaque)))
         {
             HRGN region = CreateRectRgn(0, 0, -1, -1);
             DWM_BLURBEHIND bb = {0};
