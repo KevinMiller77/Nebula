@@ -53,7 +53,7 @@ namespace Player {
 
     Ref<AnimStateMachine> EPlayer::BuildPlayerAnimations()
     {
-        std::string mc = std::string(COTF_ASSET_DIR) + "/" + "textures/MC/";
+        std::string mc = CotF::AssetPath("textures/MC/");
         Ref<AnimSource> source = CreateRef<AnimSource>();
 
         Ref<AnimSequence> idle = source->AddSequence("Idle", 4);

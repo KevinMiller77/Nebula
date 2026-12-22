@@ -1,6 +1,6 @@
 #pragma once
 
-#include <Nebula.h>
+#include <cotf_common.h>
 
 namespace Player {
     // The MC's art is 80x80 per frame; a tile is 32 px and one world unit
@@ -25,7 +25,8 @@ namespace Player {
     
     class Animation : public Nebula::ScriptableEntity
     { 
-        protected: void OnUpdate(float ts) override; 
+    protected: 
+        void OnUpdate(float ts) override; 
     };
     
     class Footsteps : public Nebula::ScriptableEntity

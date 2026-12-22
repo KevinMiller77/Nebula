@@ -1,12 +1,8 @@
-#include <Nebula.h>
-
+#include <cotf_common.h>
 #include <player.h>
 
 using namespace Nebula;
-
-static std::string AssetPath(std::string relative) {
-    return std::string(COTF_ASSET_DIR) + "/" + relative;
-}
+using CotF::AssetPath;
 
 class GameLayer : public Layer
 {
