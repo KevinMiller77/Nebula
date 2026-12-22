@@ -18,6 +18,7 @@
 #include <Platform/Graphics/Metal/MetalRendererAPI.h>
 #include <Platform/Graphics/Metal/MetalContext.h>
 #include <Debugging/Instrumentor.h>
+#include <Debugging/FrameCapture.h>
 
 #include <vector>
 
@@ -328,6 +329,10 @@ namespace Nebula {
         view->setPaused( true );
         view->setEnableSetNeedsDisplay( false );
         view->setDepthStencilPixelFormat( MetalRendererAPI::DepthFormat );
+
+        // Frame capture copies out of the drawable
+        if (FrameCapture::IsEnabled())
+            view->setFramebufferOnly( false );
 
         // Set the view as the main window content
         m_Window->setContentView( view );

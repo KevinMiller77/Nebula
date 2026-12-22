@@ -2,6 +2,7 @@
 
 #include <Core/EngineAssets.h>
 #include <Debugging/Instrumentor.h>
+#include <Debugging/FrameCapture.h>
 #include <AppKit/NSView.hpp>
 #include <AppKit/NSWindow.hpp>
 #include <Foundation/NSTypes.hpp>
@@ -232,6 +233,24 @@ namespace Nebula {
         }
     }
     
+    void MetalRendererAPI::EncodeFrameCapture(MTL::Texture* texture) {
+        uint32_t width = (uint32_t)texture->width();
+        uint32_t height = (uint32_t)texture->height();
+        size_t rowBytes = (size_t)width * 4;
+
+        MTL::Buffer* buffer = GetDevice()->newBuffer(rowBytes * height, MTL::ResourceStorageModeShared);
+
+        MTL::BlitCommandEncoder* blit = s_Context->m_CommandBuffer->blitCommandEncoder();
+        blit->copyFromTexture(texture, 0, 0, MTL::Origin(0, 0, 0), MTL::Size(width, height, 1), buffer, 0, rowBytes, rowBytes * height);
+        blit->endEncoding();
+
+        FrameCapture::Layout layout = texture->pixelFormat() == MTL::PixelFormatRGBA8Unorm ? FrameCapture::Layout::RGBA : FrameCapture::Layout::BGRA;
+        // Metal runs completion handlers one at a time, and a slow one holds up later frames, so only hand off here
+        s_Context->m_CommandBuffer->addCompletedHandler([buffer, width, height, layout](MTL::CommandBuffer*) {
+            FrameCapture::Submit((uint8_t*)buffer->contents(), width, height, layout, false, [buffer] { buffer->release(); });
+        });
+    }
+
     void MetalRendererAPI::Commit() {
         NEB_PROFILE_FUNCTION();
 
@@ -258,6 +277,9 @@ namespace Nebula {
             if (s_Context->m_RenderPassDescriptor == s_Context->m_MainRenderPassDescriptor) {
                 CA::MetalDrawable* drawable = s_Context->m_MainView->currentDrawable();
                 if (drawable) {
+                    if (FrameCapture::ShouldCapture())
+                        EncodeFrameCapture(drawable->texture());
+
                     s_Context->m_CommandBuffer->presentDrawable(drawable);
                     presented = true;
                 }

@@ -15,6 +15,10 @@ namespace Nebula {
         return true;
     }
 
+    bool GLContext::GetDrawableSize_Int(uint32_t& width, uint32_t& height) {
+        return false;
+    }
+
     void GLContext::SetVSync_Int(bool vsync) {}
 #endif
 }

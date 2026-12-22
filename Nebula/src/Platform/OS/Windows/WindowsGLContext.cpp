@@ -195,6 +195,16 @@ namespace Nebula {
         return ::SwapBuffers((HDC)s_DeviceContext);
     }
 
+    bool GLContext::GetDrawableSize_Int(uint32_t& width, uint32_t& height) {
+        RECT client;
+        if (!GetClientRect(WindowFromDC((HDC)s_DeviceContext), &client))
+            return false;
+
+        width = (uint32_t)(client.right - client.left);
+        height = (uint32_t)(client.bottom - client.top);
+        return true;
+    }
+
     void GLContext::SetVSync_Int(bool vsync) {
         assert((wglSwapIntervalEXT != NULL));
 

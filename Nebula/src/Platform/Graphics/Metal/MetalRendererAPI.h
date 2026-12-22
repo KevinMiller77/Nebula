@@ -48,6 +48,7 @@ namespace Nebula {
         static void CreateIntResolvePipeline();
         static void QueueIntResolve(MTL::Texture* multisampled, MTL::Texture* resolved);
         static void EncodeIntResolves();
+        static void EncodeFrameCapture(MTL::Texture* texture);
 
         static void BindVertexBuffer(MTL::Buffer* vertextBuffer);
         static void BindIndexBuffer(MTL::Buffer* indexBuffer);
