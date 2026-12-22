@@ -393,11 +393,11 @@ namespace Nebula {
         switch (mode)
         {
             case PrimativeType::TRIANGLES:
-                s_Context->m_RenderCommandEncoder->drawIndexedPrimitives(MTL::PrimitiveTypeTriangle, size, indexType, s_Context->m_IndexBuffer, base * 4, 3);
+                s_Context->m_RenderCommandEncoder->drawIndexedPrimitives(MTL::PrimitiveTypeTriangle, size, indexType, s_Context->m_IndexBuffer, (NS::UInteger)indices, 1, base, 0);
                 break;
 
             case PrimativeType::LINES:
-                s_Context->m_RenderCommandEncoder->drawIndexedPrimitives(MTL::PrimitiveTypeLine, size, indexType, s_Context->m_IndexBuffer, base * 4, 2);
+                s_Context->m_RenderCommandEncoder->drawIndexedPrimitives(MTL::PrimitiveTypeLine, size, indexType, s_Context->m_IndexBuffer, (NS::UInteger)indices, 1, base, 0);
                 break;
 
             default:
