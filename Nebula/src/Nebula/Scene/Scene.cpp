@@ -147,9 +147,10 @@ namespace Nebula{
 		auto view = Registry.view<RootEntityComponent>();
 		if (!view.empty())
 		{
-			for (entt::entity entity : view)
+			// The view lists newest first; draw in creation order
+			for (auto it = view.rbegin(); it != view.rend(); ++it)
 			{
-				Entity toSubmit { entity, this };
+				Entity toSubmit { *it, this };
 				SubmitEntity(toSubmit);
 			}
 		}
