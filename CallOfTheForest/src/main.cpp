@@ -25,7 +25,6 @@ public:
         m_Sway->Set("Strength", 0.05f);
         m_Sway->Set("Speed", 1.8f);
 
-        // Draw order is creation order: ground, trees, player
         BuildMap();
 
         AddSprite("Pine", { -12.0f, 6.5f }, 2.0f, Tile(2, 4), m_Sway);
