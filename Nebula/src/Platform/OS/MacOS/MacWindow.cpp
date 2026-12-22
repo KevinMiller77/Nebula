@@ -499,6 +499,11 @@ namespace Nebula {
             }
         }
         #endif
+
+        // Drawables, command buffers and events are autoreleased: drain them every frame
+        m_Pool->release();
+        m_Pool = NS::AutoreleasePool::alloc()->init();
+        MetalRendererAPI::InvalidateMainRenderPass();
     }
 
     float MacWindow::GetTime() {
