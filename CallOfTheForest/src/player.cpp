@@ -3,8 +3,7 @@
 using namespace Nebula;
 
 namespace Player {
-    void Movement::OnUpdate(float ts)
-    {
+    void Movement::OnUpdate(float ts) {
         Vec2f input = { 0.0f, 0.0f };
         if (Input::IsKeyPressed(KeyCode::A) || Input::IsKeyPressed(KeyCode::Left))  input.X -= 1.0f;
         if (Input::IsKeyPressed(KeyCode::D) || Input::IsKeyPressed(KeyCode::Right)) input.X += 1.0f;
@@ -51,8 +50,7 @@ namespace Player {
             .Bind<Footsteps>();
     }
 
-    Ref<AnimStateMachine> EPlayer::BuildPlayerAnimations()
-    {
+    Ref<AnimStateMachine> EPlayer::BuildPlayerAnimations() {
         std::string mc = CotF::AssetPath("textures/MC/");
         Ref<AnimSource> source = CreateRef<AnimSource>();
 

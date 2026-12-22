@@ -7,39 +7,34 @@ namespace Player {
     constexpr float MCScale = 80.0f / 32.0f;
 
     // Data components
-    struct MovementInfo
-    {
+    struct MovementInfo {
         Nebula::Vec2f Direction = { 0.0f, 0.0f };
         float Speed = 0.0f;
     };
 
     // Script components
-    class Movement : public Nebula::ScriptableEntity
-    { 
-    protected: 
-        void OnUpdate(float ts) override; 
+    class Movement : public Nebula::ScriptableEntity {
+    protected:
+        void OnUpdate(float ts) override;
 
-    private: 
+    private:
         float m_WalkSpeed = 3.5f;
     };
-    
-    class Animation : public Nebula::ScriptableEntity
-    { 
-    protected: 
-        void OnUpdate(float ts) override; 
+
+    class Animation : public Nebula::ScriptableEntity {
+    protected:
+        void OnUpdate(float ts) override;
     };
-    
-    class Footsteps : public Nebula::ScriptableEntity
-    {
-    protected: 
+
+    class Footsteps : public Nebula::ScriptableEntity {
+    protected:
         void OnCreate() override;
 
-    private: 
+    private:
         uint32_t m_Steps = 0;
     };
 
-    struct EPlayer : Nebula::Entity
-    {
+    struct EPlayer : Nebula::Entity {
         EPlayer() = default;
         EPlayer(Nebula::Entity entity);
 

@@ -4,13 +4,11 @@
 using namespace Nebula;
 using CotF::AssetPath;
 
-class GameLayer : public Layer
-{
+class GameLayer : public Layer {
 public:
     GameLayer() : Layer("GameLayer") {}
 
-    void OnAttach() override
-    {
+    void OnAttach() override {
         RenderPassSpecification passSpec;
         passSpec.ClearColor = { 0.1f, 0.14f, 0.1f, 1.0f };
         m_Scene = CreateRef<Scene>(passSpec);
@@ -42,18 +40,15 @@ public:
         m_Scene->OnPlay();
     }
 
-    void OnDetach() override
-    {
+    void OnDetach() override {
         m_Scene->OnStop();
     }
 
-    void OnUpdate(float ts) override
-    {
+    void OnUpdate(float ts) override {
         Ref<Window> window = Application::Get()->GetWindow();
         uint32_t width = window->GetWidth();
         uint32_t height = window->GetHeight();
-        if (width > 0 && height > 0 && (width != m_ViewportWidth || height != m_ViewportHeight))
-        {
+        if (width > 0 && height > 0 && (width != m_ViewportWidth || height != m_ViewportHeight)) {
             m_ViewportWidth = width;
             m_ViewportHeight = height;
             m_Scene->OnViewportResize(width, height);
@@ -70,13 +65,12 @@ public:
 
 private:
 
-    void BuildMap()
-    {
+    void BuildMap() {
         constexpr uint32_t width = 32;
         constexpr uint32_t height = 20;
 
         Entity mapEntity = m_Scene->CreateEntity("Map");
-        
+
         mapEntity.GetComponent<TransformComponent>().Translation = { -(float)width / 2.0f, (float)height / 2.0f, 0.0f };
 
         auto& map = mapEntity.AddComponent<TileMapComponent>(m_Tiles, width, height);
@@ -86,10 +80,8 @@ private:
         // Fixed seed so the meadow looks the same every run
         uint32_t seed = 1337;
         auto random = [&seed]() { seed = seed * 1664525u + 1013904223u; return (seed >> 16) % 100; };
-        for (uint32_t y = 0; y < height; y++)
-        {
-            for (uint32_t x = 0; x < width; x++)
-            {
+        for (uint32_t y = 0; y < height; y++) {
+            for (uint32_t x = 0; x < width; x++) {
                 uint32_t roll = random();
                 if (roll < 8)       map.SetTile(0, x, y, TileIndex(1, 0));
                 else if (roll < 16) map.SetTile(0, x, y, TileIndex(2, 0));
@@ -124,8 +116,7 @@ private:
     Ref<Texture2D> Tile(uint32_t column, uint32_t row) { return m_Tiles->GetTile(column, row); }
 
     void AddSprite(const std::string& name, const Vec2f& position, float size, const Ref<Texture2D>& texture,
-                   const Ref<Material>& material = nullptr)
-    {
+                   const Ref<Material>& material = nullptr) {
         Entity entity = m_Scene->CreateEntity(name);
 
         auto& transform = entity.GetComponent<TransformComponent>();
@@ -147,16 +138,13 @@ private:
     uint32_t m_ViewportHeight = 0;
 };
 
-class CallOfTheForest : public Application
-{
+class CallOfTheForest : public Application {
 public:
-    CallOfTheForest() : Application(this, WindowInfo("Call of the Forest", 1280, 720))
-    {
+    CallOfTheForest() : Application(this, WindowInfo("Call of the Forest", 1280, 720)) {
         PushLayer(CreateRef<GameLayer>());
     }
 };
 
-Nebula::Application* CreateApplication()
-{
+Nebula::Application* CreateApplication() {
     return new CallOfTheForest();
 }
