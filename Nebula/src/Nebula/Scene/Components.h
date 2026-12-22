@@ -189,18 +189,59 @@ namespace Nebula{
 
 	struct NativeScriptComponent
 	{
-		ScriptableEntity* Instance = nullptr;
+		struct Slot
+		{
+			ScriptableEntity* Instance = nullptr;
+			ScriptableEntity*(*InstantiateScript)() = nullptr;
+		};
 
-		ScriptableEntity*(*InstantiateScript)();
-		void (*DestroyScript)(NativeScriptComponent*);
+		std::vector<Slot> Scripts;
+
+		NativeScriptComponent() = default;
+		NativeScriptComponent(NativeScriptComponent&&) = default;
+		NativeScriptComponent& operator=(NativeScriptComponent&&) = default;
+
+		// A copy gets the same scripts, not the running instances
+		NativeScriptComponent(const NativeScriptComponent& other)
+		{
+			for (const Slot& slot : other.Scripts)
+				Scripts.push_back({ nullptr, slot.InstantiateScript });
+		}
+
+		NativeScriptComponent& operator=(const NativeScriptComponent& other)
+		{
+			if (this != &other)
+				*this = NativeScriptComponent(other);
+
+			return *this;
+		}
 
 		template<typename T>
-		void Bind()
+		NativeScriptComponent& Bind()
 		{
-			InstantiateScript = []() { return static_cast<ScriptableEntity*>(new T()); };
-			DestroyScript = [](NativeScriptComponent* nsc) { delete nsc->Instance; nsc->Instance = nullptr; };
+			Scripts.push_back({ nullptr, []() { return static_cast<ScriptableEntity*>(new T()); } });
+
+			return *this;
+		}
+
+		template<typename T>
+		T* Get()
+		{
+			for (Slot& slot : Scripts)
+			{
+				if (T* script = dynamic_cast<T*>(slot.Instance))
+					return script;
+			}
+
+			return nullptr;
 		}
 	};
+
+	template<typename T>
+	T* ScriptableEntity::GetScript()
+	{
+		return GetComponent<NativeScriptComponent>().Get<T>();
+	}
 
 	struct ParentEntityComponent
 	{

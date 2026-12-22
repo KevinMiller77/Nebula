@@ -39,15 +39,23 @@ namespace Nebula{
 
 	void Scene::OnPlay()
 	{
-		Registry.view<NativeScriptComponent>().each([=](auto entity, auto& nsc)
+		std::vector<ScriptableEntity*> created;
+		Registry.view<NativeScriptComponent>().each([&](auto entity, auto& nsc)
 		{
-			if (!nsc.Instance)
+			for (NativeScriptComponent::Slot& slot : nsc.Scripts)
 			{
-				nsc.Instance = nsc.InstantiateScript();
-				nsc.Instance->AttachedEntity = Entity{ entity, this };
-				nsc.Instance->OnCreate();
+				if (slot.Instance)
+					continue;
+
+				slot.Instance = slot.InstantiateScript();
+				slot.Instance->AttachedEntity = Entity{ entity, this };
+				created.push_back(slot.Instance);
 			}
 		});
+
+		// Every script exists before any OnCreate, so they can find each other there
+		for (ScriptableEntity* script : created)
+			script->OnCreate();
 
 		Registry.view<AudioSourceComponent>().each([](auto entity, auto& asc)
 		{
@@ -61,10 +69,14 @@ namespace Nebula{
 	{
 		Registry.view<NativeScriptComponent>().each([=](auto entity, auto& nsc)
 		{
-			if (nsc.Instance)
+			for (NativeScriptComponent::Slot& slot : nsc.Scripts)
 			{
-				nsc.Instance->OnDestroy();
-				nsc.DestroyScript(&nsc);
+				if (!slot.Instance)
+					continue;
+
+				slot.Instance->OnDestroy();
+				delete slot.Instance;
+				slot.Instance = nullptr;
 			}
 		});
 
@@ -384,8 +396,11 @@ namespace Nebula{
 			NEB_PROFILE_SCOPE("Update scripts");
 			Registry.view<NativeScriptComponent>().each([=](auto entity, auto& nsc)
 			{
-				if (nsc.Instance)
-					nsc.Instance->OnUpdate(ts);
+				for (NativeScriptComponent::Slot& slot : nsc.Scripts)
+				{
+					if (slot.Instance)
+						slot.Instance->OnUpdate(ts);
+				}
 			});
 		}
 

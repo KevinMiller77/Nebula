@@ -14,6 +14,10 @@ namespace Nebula {
 		{
 			return AttachedEntity.GetComponent<T>();
 		}
+
+		// Defined in Components.h, after NativeScriptComponent
+		template<typename T>
+		T* GetScript();
 	protected:
 		virtual void OnCreate() {}
 		virtual void OnDestroy() {}
