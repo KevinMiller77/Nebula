@@ -224,13 +224,38 @@ namespace Nebula{
 			auto& bufferType = comp.get_type(resource.base_type_id);
 			int memberCount = bufferType.member_types.size();
 			uint32_t bindingPoint = comp.get_decoration(resource.id, spv::DecorationBinding);
+			uint32_t bufferSize = comp.get_declared_struct_size(bufferType);
+			m_UniformBufferBindings[resource.name] = bindingPoint;
+
+			if (resource.name == Material::BufferName)
+			{
+				ShaderBuffer& materialBuffer = m_Buffers[resource.name];
+				materialBuffer.Name = resource.name;
+				materialBuffer.Size = bufferSize;
+				for (int i = 0; i < memberCount; i++)
+				{
+					auto type = comp.get_type(bufferType.member_types[i]);
+					const auto& memberName = comp.get_member_name(bufferType.self, i);
+					auto size = comp.get_declared_struct_member_size(bufferType, i);
+					auto offset = comp.type_struct_member_offset(bufferType, i);
+					materialBuffer.Uniforms[memberName] = ShaderUniform(memberName, SPIRTypeToShaderUniformType(type), size, offset);
+				}
+			}
+
+			// Binding points are shared by every shader, so a bigger block replaces a smaller one
+			auto existing = s_UniformBuffers.find(bindingPoint);
+			if (existing != s_UniformBuffers.end() && existing->second.Size < bufferSize)
+			{
+				glDeleteBuffers(1, &existing->second.RendererID);
+				s_UniformBuffers.erase(existing);
+			}
 
 			if (s_UniformBuffers.find(bindingPoint) == s_UniformBuffers.end())
 			{
 				ShaderUniformBuffer& buffer = s_UniformBuffers[bindingPoint];
 				buffer.Name = resource.name;
 				buffer.BindingPoint = bindingPoint;
-				buffer.Size = comp.get_declared_struct_size(bufferType);
+				buffer.Size = bufferSize;
 			 
 #if 0
 				buffer.Uniforms.reserve(memberCount);
@@ -891,14 +916,19 @@ namespace Nebula{
 
 		// Renderer::Submit([=]()
 		// {
+			// Several shaders can name a block the same at different bindings, so prefer this shader's own
 			ShaderUniformBuffer* uniformBuffer = nullptr;
+			auto binding = m_UniformBufferBindings.find(name);
+			if (binding != m_UniformBufferBindings.end() && s_UniformBuffers.find(binding->second) != s_UniformBuffers.end())
+				uniformBuffer = &s_UniformBuffers[binding->second];
+
 			for (auto& [bindingPoint, ub] : s_UniformBuffers)
 			{
-				if (ub.Name == name)
-				{
-					uniformBuffer = &ub;
+				if (uniformBuffer)
 					break;
-				}
+
+				if (ub.Name == name)
+					uniformBuffer = &ub;
 			}
 
 			assert((uniformBuffer));

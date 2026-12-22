@@ -75,6 +75,9 @@ namespace Nebula{
 
         float TilingFactor = 1.0f;
 
+        // Null draws with the default sprite shader
+        Ref<Nebula::Material> Material = nullptr;
+
 		// Tilemap entrance info
 		bool IsTileMap = false;
 		Ref<TileMap> ParentTileMap = nullptr;

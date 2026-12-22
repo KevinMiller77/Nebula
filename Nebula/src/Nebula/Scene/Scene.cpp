@@ -182,6 +182,7 @@ namespace Nebula{
                 {
                     case(SpriteRendererComponent::RenderType::QUAD):
                     {
+                        Renderer2D::SetMaterial(sprite.Material);
                         if (sprite.Texture)
                         {
                             Renderer2D::DrawQuad(modelMat, (int)entity.GetID(), transform.Translation, transform.Scale, transform.Rotation, sprite.Texture, sprite.TilingFactor, sprite.Color);
@@ -280,6 +281,7 @@ namespace Nebula{
 		if (entity.HasComponent<SpriteRendererComponent>())
 		{
 			auto sprite = entity.GetComponent<SpriteRendererComponent>();
+			Renderer2D::SetMaterial(sprite.Material);
 			if (sprite.Texture)
 			{
 				Renderer2D::DrawQuad(modelMat, (int)entity.GetID(), transform.Translation, transform.Scale, transform.Rotation, sprite.Texture, sprite.TilingFactor, sprite.Color);

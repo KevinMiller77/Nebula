@@ -24,18 +24,18 @@ namespace Nebula{
 	ShaderUniformType MetalToNebula(MTL::DataType type) {
 		switch (type) {
 			case MTL::DataTypeFloat: return ShaderUniformType::Float;
-			case MTL::DataTypeFloat2: return ShaderUniformType::Float;
-			case MTL::DataTypeFloat3: return ShaderUniformType::Float;
-			case MTL::DataTypeFloat4: return ShaderUniformType::Float;
+			case MTL::DataTypeFloat2: return ShaderUniformType::Vec2;
+			case MTL::DataTypeFloat3: return ShaderUniformType::Vec3;
+			case MTL::DataTypeFloat4: return ShaderUniformType::Vec4;
 			case MTL::DataTypeFloat2x2: return ShaderUniformType::Float;
 			case MTL::DataTypeFloat2x3: return ShaderUniformType::Float;
 			case MTL::DataTypeFloat2x4: return ShaderUniformType::Float;
 			case MTL::DataTypeFloat3x2: return ShaderUniformType::Float;
-			case MTL::DataTypeFloat3x3: return ShaderUniformType::Float;
+			case MTL::DataTypeFloat3x3: return ShaderUniformType::Mat3;
 			case MTL::DataTypeFloat3x4: return ShaderUniformType::Float;
 			case MTL::DataTypeFloat4x2: return ShaderUniformType::Float;
 			case MTL::DataTypeFloat4x3: return ShaderUniformType::Float;
-			case MTL::DataTypeFloat4x4: return ShaderUniformType::Float;
+			case MTL::DataTypeFloat4x4: return ShaderUniformType::Mat4;
 
 			// case MTL::DataTypeHalf: 	return ShaderUniformType::Int ;
 			// case MTL::DataTypeHalf2: 	return ShaderUniformType::Int ;
@@ -85,8 +85,31 @@ namespace Nebula{
 			default: break;
 		}
 
-		LOG_ERR("[Metal][Shader] Unknown data type\n"); 
-		abort();
+		return ShaderUniformType::None;
+	}
+
+	static ShaderBuffer ReflectBuffer(MTL::Argument* arg) {
+		std::string name = arg->name()->utf8String();
+		ShaderBuffer buffer = { name, (uint32_t)arg->bufferDataSize(), {} };
+
+		MTL::StructType* structType = arg->bufferDataType() == MTL::DataTypeStruct ? arg->bufferStructType() : nullptr;
+		if (!structType) {
+			buffer.Uniforms[name] = ShaderUniform(name, MetalToNebula(arg->bufferDataType()), buffer.Size, 0);
+			return buffer;
+		}
+
+		NS::Array* members = structType->members();
+		for (size_t i = 0; i < members->count(); i++) {
+			MTL::StructMember* member = (MTL::StructMember*)members->object(i);
+			std::string memberName = member->name()->utf8String();
+
+			size_t next = i + 1 < members->count() ? ((MTL::StructMember*)members->object(i + 1))->offset() : buffer.Size;
+			uint32_t size = (uint32_t)(next - member->offset());
+
+			buffer.Uniforms[memberName] = ShaderUniform(memberName, MetalToNebula(member->dataType()), size, (uint32_t)member->offset());
+		}
+
+		return buffer;
 	}
 
 	MetalShader::MetalShader(const std::string& shaderSrc)
@@ -328,6 +351,9 @@ namespace Nebula{
 		NS::Array* vertexArguments = reflection->vertexArguments();
 		NS::Array* fragmentArguments = reflection->fragmentArguments();
 
+		m_Buffers.clear();
+		m_Resources.clear();
+
 		if (vertexArguments) {
 			for (size_t i = 0; i < vertexArguments->count(); i++) {
 				MTL::Argument* arg = (MTL::Argument*)vertexArguments->object(i);
@@ -349,20 +375,7 @@ namespace Nebula{
 						nullptr
 					);
 
-					ShaderUniform uniform = ShaderUniform{
-						std::string(arg->name()->utf8String()),
-						MetalToNebula(arg->bufferDataType()),
-						(uint32_t)arg->bufferDataSize(),
-						0
-					};
-
-					m_Buffers[std::string(arg->name()->utf8String())] = ShaderBuffer{
-						std::string(arg->name()->utf8String()),
-						(uint32_t)arg->bufferDataSize(),
-						{ 
-							{ std::string(arg->name()->utf8String()), uniform } 
-						}
-					};
+					m_Buffers[std::string(arg->name()->utf8String())] = ReflectBuffer(arg);
 				}
 			}
 		
@@ -377,6 +390,16 @@ namespace Nebula{
 				}
 
 				LOG_INF("[Metal][Shader] Fragment Argument: %s\n", arg->name()->utf8String());
+				if (arg->type() == MTL::ArgumentTypeBuffer) {
+					m_FragmentUniforms[std::string(arg->name()->utf8String())] = MetalUniformData(
+						(uint32_t)arg->index(),
+						MetalUniformLocationEnum::FRAGMENT,
+						nullptr
+					);
+
+					m_Buffers[std::string(arg->name()->utf8String())] = ReflectBuffer(arg);
+				}
+
 				if (arg->type() == MTL::ArgumentTypeTexture) {
 					LOG_INF("\t\t Texture Data: %lu\n", arg->textureDataType());
 					LOG_INF("\t\t Texture Type: %lu\n", arg->textureType());
@@ -429,60 +452,44 @@ namespace Nebula{
 		// Copied per draw; a shared MTLBuffer would only hold the last draw's value
 		constexpr uint32_t kMaxInlineBytes = 4096;
 
-		if (m_VertexUniforms.find(name) != m_VertexUniforms.end()) {
-			MetalUniformData& uniform = m_VertexUniforms[name];
+		auto vertexIt = m_VertexUniforms.find(name);
+		auto fragmentIt = m_FragmentUniforms.find(name);
 
-			if (size <= kMaxInlineBytes) {
-				MetalRendererAPI::BindShaderVertexBytes(data, size, uniform.Index);
-				return;
-			}
-
-			// If uniform buffer exists but size is incorrect, release it
-			if (uniform.Buffer != nullptr && uniform.Buffer->length() < size) {
-				uniform.Buffer->release();
-				uniform.Buffer = nullptr;
-			}
-			
-			// If uniform buffer does not exist, create it
-			if (uniform.Buffer == nullptr) {
-				uniform.Buffer = MetalRendererAPI::GetDevice()->newBuffer(data, size, MTL::ResourceOptionCPUCacheModeDefault);
-				uniform.Buffer->retain();
-			} else {
-				memcpy(uniform.Buffer->contents(), data, size);
-			}
-
-			MetalRendererAPI::BindShaderVertexBuffer(uniform.Buffer, 0, uniform.Index);
-			return;
-		} 
-		
-		if (m_FragmentUniforms.find(name) != m_FragmentUniforms.end()) {
-			MetalUniformData& uniform = m_FragmentUniforms[name];
-
-			if (size <= kMaxInlineBytes) {
-				MetalRendererAPI::BindShaderFragmentBytes(data, size, uniform.Index);
-				return;
-			}
-
-			// If uniform buffer exists but size is incorrect, release it
-			if (uniform.Buffer != nullptr && uniform.Buffer->length() < size) {
-				uniform.Buffer->release();
-				uniform.Buffer = nullptr;
-			}
-			
-			// If uniform buffer does not exist, create it
-			if (uniform.Buffer == nullptr) {
-				uniform.Buffer = MetalRendererAPI::GetDevice()->newBuffer(data, size, MTL::ResourceOptionCPUCacheModeDefault);
-				uniform.Buffer->retain();
-			} else {
-				memcpy(uniform.Buffer->contents(), data, size);
-			}
-
-			MetalRendererAPI::BindShaderFragmentBuffer(uniform.Buffer, 0, uniform.Index);
-			return;
+		if (vertexIt == m_VertexUniforms.end() && fragmentIt == m_FragmentUniforms.end()) {
+			LOG_ERR("[Metal][Shader] Uniform buffer %s not found in shader\n", name.c_str());
+			abort();
 		}
 
-		LOG_ERR("[Metal][Shader] Uniform buffer %s not found in shader\n", name.c_str());
-		abort();
+		for (MetalUniformData* uniform : { vertexIt != m_VertexUniforms.end() ? &vertexIt->second : nullptr,
+										   fragmentIt != m_FragmentUniforms.end() ? &fragmentIt->second : nullptr }) {
+			if (!uniform)
+				continue;
+
+			bool vertex = uniform->Type == MetalUniformLocationEnum::VERTEX;
+
+			if (size <= kMaxInlineBytes) {
+				if (vertex)
+					MetalRendererAPI::BindShaderVertexBytes(data, size, uniform->Index);
+				else
+					MetalRendererAPI::BindShaderFragmentBytes(data, size, uniform->Index);
+				continue;
+			}
+
+			if (uniform->Buffer != nullptr && uniform->Buffer->length() < size) {
+				uniform->Buffer->release();
+				uniform->Buffer = nullptr;
+			}
+
+			if (uniform->Buffer == nullptr)
+				uniform->Buffer = MetalRendererAPI::GetDevice()->newBuffer(data, size, MTL::ResourceOptionCPUCacheModeDefault);
+			else
+				memcpy(uniform->Buffer->contents(), data, size);
+
+			if (vertex)
+				MetalRendererAPI::BindShaderVertexBuffer(uniform->Buffer, 0, uniform->Index);
+			else
+				MetalRendererAPI::BindShaderFragmentBuffer(uniform->Buffer, 0, uniform->Index);
+		}
 	}
 
     void MetalShader::SetUniform(const std::string name, const int& value)

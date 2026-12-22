@@ -4,6 +4,7 @@
 #include "Texture.h"
 #include "Buffer.h"
 
+#include <algorithm>
 #include <unordered_set>
 
 namespace Nebula {
@@ -84,9 +85,13 @@ namespace Nebula {
 		void Set(const std::string& name, const T& value)
 		{
 			auto decl = FindUniformDeclaration(name);
-			assert((decl != nullptr && "Could not find uniform with name 'x'"));
+			if (!decl) {
+				LOG_ERR("[Material] %s has no Material.%s\n", m_Shader->GetName().c_str(), name.c_str());
+				return;
+			}
+
 			auto& buffer = m_UniformStorageBuffer;
-			buffer.Write((uint8_t*)&value, decl->GetSize(), decl->GetOffset());
+			buffer.Write((uint8_t*)&value, std::min((uint32_t)sizeof(T), decl->GetSize()), decl->GetOffset());
 			
 			for (auto mi : m_MaterialInstances)
 				mi->OnMaterialValueUpdated(*decl);
@@ -132,8 +137,13 @@ namespace Nebula {
 		}
 
 		Ref<Shader> GetShader() { return m_Shader; }
+		const ShaderBuffer* GetBuffer() const { return FindBuffer(m_Shader); }
 	public:
 		static Ref<Material> Create(const Ref<Shader>& shader);
+
+		// Material parameters live in one struct argument with this name; other buffers belong to the renderer
+		static constexpr const char* BufferName = "Material";
+		static const ShaderBuffer* FindBuffer(const Ref<Shader>& shader);
 	private:
 		void AllocateStorage();
 		void OnShaderReloaded();
@@ -148,6 +158,6 @@ namespace Nebula {
 		Buffer m_UniformStorageBuffer;
 		std::vector<Ref<Texture>> m_Textures;
 
-		uint32_t m_MaterialFlags;
+		uint32_t m_MaterialFlags = 0;
 	};
 }

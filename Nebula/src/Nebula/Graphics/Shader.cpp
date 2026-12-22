@@ -29,6 +29,16 @@ namespace Nebula{
 		return nullptr;
     }   
 
+    std::string Shader::FileExtension()
+    {
+        switch (RendererAPI::GetAPI())
+		{
+			case RendererAPI::API::Metal:   return ".metal";
+			case RendererAPI::API::OpenGL:  return ".glsl";
+            default:                        return "";
+		}
+    }
+
     Ref<Shader> Shader::Create(const Builtin::BuiltInShader& shaderSrc)
     {
         switch (RendererAPI::GetAPI())

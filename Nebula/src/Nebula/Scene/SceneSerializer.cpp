@@ -125,6 +125,94 @@ namespace Nebula{
 		return out;
 	}
 
+	// Sprites refer to materials by index so shared materials stay shared (and batched) after a load
+	static std::vector<Ref<Material>> s_SerializedMaterials;
+	static std::vector<Ref<Material>> s_DeserializedMaterials;
+
+	static int SerializedMaterialIndex(const Ref<Material>& material)
+	{
+		auto it = std::find(s_SerializedMaterials.begin(), s_SerializedMaterials.end(), material);
+		if (it != s_SerializedMaterials.end())
+			return (int)(it - s_SerializedMaterials.begin());
+
+		s_SerializedMaterials.push_back(material);
+		return (int)s_SerializedMaterials.size() - 1;
+	}
+
+	static void SerializeMaterial(YAML::Emitter& out, const Ref<Material>& material)
+	{
+		std::string shaderPath = VFS::Path(material->GetShader()->GetPath());
+		std::string extension = Shader::FileExtension();
+		if (shaderPath.size() > extension.size() && shaderPath.substr(shaderPath.size() - extension.size()) == extension)
+			shaderPath = shaderPath.substr(0, shaderPath.size() - extension.size());
+
+		out << YAML::BeginMap;
+		out << YAML::Key << "Shader" << YAML::Value << shaderPath;
+
+		const ShaderBuffer* buffer = material->GetBuffer();
+		if (buffer)
+		{
+			out << YAML::Key << "Values" << YAML::Value << YAML::BeginMap;
+			for (auto& [name, uniform] : buffer->Uniforms)
+			{
+				switch (uniform.GetType())
+				{
+					case ShaderUniformType::Bool:	out << YAML::Key << name << YAML::Value << material->Get<bool>(name); break;
+					case ShaderUniformType::Int:	out << YAML::Key << name << YAML::Value << material->Get<int>(name); break;
+					case ShaderUniformType::Float:	out << YAML::Key << name << YAML::Value << material->Get<float>(name); break;
+					case ShaderUniformType::Vec2:	out << YAML::Key << name << YAML::Value << material->Get<Vec2f>(name); break;
+					case ShaderUniformType::Vec3:	out << YAML::Key << name << YAML::Value << material->Get<Vec3f>(name); break;
+					case ShaderUniformType::Vec4:	out << YAML::Key << name << YAML::Value << material->Get<Vec4f>(name); break;
+					default: break;
+				}
+			}
+			out << YAML::EndMap;
+		}
+
+		out << YAML::EndMap;
+	}
+
+	static Ref<Material> DeserializeMaterial(const YAML::Node& node, std::unordered_map<std::string, Ref<Shader>>& shaders)
+	{
+		std::string shaderPath = node["Shader"].as<std::string>();
+		std::string absolutePath = VFS::AbsolutePath(shaderPath + Shader::FileExtension());
+		if (!VFS::Exists(absolutePath, true))
+		{
+			LOG_ERR("While loading a material, the following shader was unable to be loaded ..\n %s\n", absolutePath.c_str());
+			return nullptr;
+		}
+
+		Ref<Shader>& shader = shaders[shaderPath];
+		if (!shader)
+			shader = Shader::Create(absolutePath);
+
+		Ref<Material> material = Material::Create(shader);
+		const ShaderBuffer* buffer = material->GetBuffer();
+		if (!buffer || !node["Values"])
+			return material;
+
+		for (auto value : node["Values"])
+		{
+			std::string name = value.first.as<std::string>();
+			auto uniform = buffer->Uniforms.find(name);
+			if (uniform == buffer->Uniforms.end())
+				continue;
+
+			switch (uniform->second.GetType())
+			{
+				case ShaderUniformType::Bool:	material->Set(name, value.second.as<bool>()); break;
+				case ShaderUniformType::Int:	material->Set(name, value.second.as<int>()); break;
+				case ShaderUniformType::Float:	material->Set(name, value.second.as<float>()); break;
+				case ShaderUniformType::Vec2:	material->Set(name, value.second.as<Vec2f>()); break;
+				case ShaderUniformType::Vec3:	material->Set(name, value.second.as<Vec3f>()); break;
+				case ShaderUniformType::Vec4:	material->Set(name, value.second.as<Vec4f>()); break;
+				default: break;
+			}
+		}
+
+		return material;
+	}
+
 	static void SerializeEntity(YAML::Emitter& out, Entity entity)
 	{
 		out << YAML::BeginMap; // Entity
@@ -204,6 +292,9 @@ namespace Nebula{
 					out << YAML::Value << "None";
 				}
 			}
+
+			if (spriteRendererComponent.Material)
+				out << YAML::Key << "Material" << YAML::Value << SerializedMaterialIndex(spriteRendererComponent.Material);
 
 			Ref<Texture2D> tex = spriteRendererComponent.Texture;
 
@@ -298,6 +389,7 @@ namespace Nebula{
 		out << YAML::BeginMap;
 		out << YAML::Key << "Scene" << YAML::Value << "Untitled";
 		out << YAML::Key << "Entities" << YAML::Value << YAML::BeginSeq;
+		s_SerializedMaterials.clear();
 		SceneAttached->Registry.each([&](auto entityID)
 		{
 			Entity entity = { entityID, SceneAttached.get() };
@@ -313,6 +405,13 @@ namespace Nebula{
 			}
 		});
 		out << YAML::EndSeq;
+
+		out << YAML::Key << "Materials" << YAML::Value << YAML::BeginSeq;
+		for (const Ref<Material>& material : s_SerializedMaterials)
+			SerializeMaterial(out, material);
+		out << YAML::EndSeq;
+		s_SerializedMaterials.clear();
+
 		out << YAML::EndMap;
 
 		std::ofstream fout(path);
@@ -339,6 +438,14 @@ namespace Nebula{
 
 		std::string sceneName = data["Scene"].as<std::string>();
 
+		std::unordered_map<std::string, Ref<Shader>> shaders;
+		s_DeserializedMaterials.clear();
+		if (auto materials = data["Materials"])
+		{
+			for (auto material : materials)
+				s_DeserializedMaterials.push_back(DeserializeMaterial(material, shaders));
+		}
+
 		deserializeTileMaps.clear();
 		auto entities = data["Entities"];
 		if (entities)
@@ -349,6 +456,7 @@ namespace Nebula{
 			}
 		}
 		deserializeTileMaps.clear();
+		s_DeserializedMaterials.clear();
 
 		return true;
 	}	
@@ -414,6 +522,13 @@ namespace Nebula{
 			else if(t == "Line") 	{ src.Type = SpriteRendererComponent::RenderType::LINE; }
 			else 					{ src.Type = SpriteRendererComponent::RenderType::NONE; }
 			//
+
+			if (spriteRendererComponent["Material"])
+			{
+				int index = spriteRendererComponent["Material"].as<int>();
+				if (index >= 0 && index < (int)s_DeserializedMaterials.size())
+					src.Material = s_DeserializedMaterials[index];
+			}
 
 			if (spriteRendererComponent["Has Tex"].as<bool>())
 			{

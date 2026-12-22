@@ -158,10 +158,14 @@ namespace Nebula{
         virtual void SetUniform(const std::string name, const Mat4f& value) = 0;
 
         virtual const std::string& GetName() const = 0;
+        virtual const std::string& GetPath() const = 0;
 
         // static Ref<Shader> Create(const std::string name, const std::string& vertexSrc, const std::string& fragmentSrc);
         static Ref<Shader> Create(const std::string& shaderSrc);
         static Ref<Shader> Create(const Builtin::BuiltInShader& shaderSrc);
+
+        // Shader files are named without it; the active API picks .metal or .glsl
+        static std::string FileExtension();
         
 		virtual const std::unordered_map<std::string, ShaderBuffer>& GetShaderBuffers() const = 0;
 		virtual const std::unordered_map<std::string, ShaderResourceDeclaration>& GetResources() const = 0;

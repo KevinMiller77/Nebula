@@ -22,24 +22,24 @@ namespace Nebula {
 
 	Material::~Material()
 	{
+		delete[] m_UniformStorageBuffer.Data;
+	}
+
+	const ShaderBuffer* Material::FindBuffer(const Ref<Shader>& shader)
+	{
+		const auto& shaderBuffers = shader->GetShaderBuffers();
+		auto it = shaderBuffers.find(BufferName);
+		return it != shaderBuffers.end() ? &it->second : nullptr;
 	}
 
 	void Material::AllocateStorage()
 	{
+		const ShaderBuffer* buffer = FindBuffer(m_Shader);
+		if (!buffer)
+			return;
 
-		const auto& shaderBuffers = m_Shader->GetShaderBuffers();
-
-        if (shaderBuffers.size() > 1) {
-            LOG_ERR("We currently only support ONE material buffer!\n");
-            return;
-        }
-
-		if (shaderBuffers.size() > 0)
-		{
-			const ShaderBuffer& buffer = (*shaderBuffers.begin()).second;
-			m_UniformStorageBuffer.Allocate(buffer.Size);
-			m_UniformStorageBuffer.ZeroInitialize();
-		}
+		m_UniformStorageBuffer.Allocate(buffer->Size);
+		m_UniformStorageBuffer.ZeroInitialize();
 	}
 
 	void Material::OnShaderReloaded()
@@ -52,21 +52,12 @@ namespace Nebula {
 
 	const ShaderUniform* Material::FindUniformDeclaration(const std::string& name)
 	{
-		const auto& shaderBuffers = m_Shader->GetShaderBuffers();
+		const ShaderBuffer* buffer = FindBuffer(m_Shader);
+		if (!buffer)
+			return nullptr;
 
-		if (shaderBuffers.size() > 1) {
-            LOG_ERR("We currently only support ONE material buffer!\n");
-            return nullptr;
-        }
-		if (shaderBuffers.size() > 0)
-		{
-			const ShaderBuffer& buffer = (*shaderBuffers.begin()).second;
-			if (buffer.Uniforms.find(name) == buffer.Uniforms.end())
-				return nullptr;
-
-			return &buffer.Uniforms.at(name);
-		}
-		return nullptr;
+		auto it = buffer->Uniforms.find(name);
+		return it != buffer->Uniforms.end() ? &it->second : nullptr;
 	}
 
 	const ShaderResourceDeclaration* Material::FindResourceDeclaration(const std::string& name)
@@ -82,79 +73,9 @@ namespace Nebula {
 
 	void Material::Bind()
 	{
-		auto& shader = m_Shader;
-		shader->Bind();
-		const auto& shaderBuffers = GetShader()->GetShaderBuffers();
-		if (shaderBuffers.size() > 1) {
-            LOG_ERR("We currently only support ONE material buffer!\n");
-            return;
-        }
+		if (m_UniformStorageBuffer)
+			m_Shader->SetUniformBuffer(BufferName, m_UniformStorageBuffer.Data, m_UniformStorageBuffer.Size);
 
-		if (shaderBuffers.size() > 0)
-		{
-			const ShaderBuffer& buffer = (*shaderBuffers.begin()).second;
-
-			for (auto& [name, uniform] : buffer.Uniforms)
-			{
-				switch (uniform.GetType())
-				{
-					//	None = 0, Bool, Int, Float, Vec2, Vec3, Vec4, Mat3, Mat4
-					case ShaderUniformType::Bool:
-					{
-						bool value = m_UniformStorageBuffer.Read<bool>(uniform.GetOffset());
-						shader->SetUniform(name, value);
-						break;
-					}
-					case ShaderUniformType::Int:
-					{
-						int value = m_UniformStorageBuffer.Read<int>(uniform.GetOffset());
-						shader->SetUniform(name, value);
-						break;
-					}
-					case ShaderUniformType::Float:
-					{
-						float value = m_UniformStorageBuffer.Read<float>(uniform.GetOffset());
-						shader->SetUniform(name, value);
-						break;
-					}
-					case ShaderUniformType::Vec2:
-					{
-						const Vec2f& value = m_UniformStorageBuffer.Read<Vec2f>(uniform.GetOffset());
-						shader->SetUniform(name, value);
-						break;
-					}
-					case ShaderUniformType::Vec3:
-					{
-						const Vec3f& value = m_UniformStorageBuffer.Read<Vec3f>(uniform.GetOffset());
-						shader->SetUniform(name, value);
-						break;
-					}
-					case ShaderUniformType::Vec4:
-					{
-						const Vec4f& value = m_UniformStorageBuffer.Read<Vec4f>(uniform.GetOffset());
-						shader->SetUniform(name, value);
-						break;
-					}
-					case ShaderUniformType::Mat3:
-					{
-						const Mat3f& value = m_UniformStorageBuffer.Read<Mat3f>(uniform.GetOffset());
-						shader->SetUniform(name, value);
-						break;
-					}
-					case ShaderUniformType::Mat4:
-					{
-						const Mat4f& value = m_UniformStorageBuffer.Read<Mat4f>(uniform.GetOffset());
-						shader->SetUniform(name, value);
-						break;
-					}
-					default:
-					{
-						LOG_ERR("[Material][Bind] Unknown ShaderUniformType!");
-						break;
-					}
-				}
-			}
-		}
 		BindTextures();
 	}
 
@@ -187,6 +108,7 @@ namespace Nebula {
 	MaterialInstance::~MaterialInstance()
 	{
 		m_Material->m_MaterialInstances.erase(this);
+		delete[] m_UniformStorageBuffer.Data;
 	}
 
 	void MaterialInstance::OnShaderReloaded()
@@ -197,19 +119,12 @@ namespace Nebula {
 
 	void MaterialInstance::AllocateStorage()
 	{
-		const auto& shaderBuffers = GetShader()->GetShaderBuffers();
+		const ShaderBuffer* buffer = Material::FindBuffer(GetShader());
+		if (!buffer)
+			return;
 
-        if (shaderBuffers.size() < 1) {
-		    LOG_ERR("We currently only support ONE material buffer!\n");
-            return;
-        }
-
-		if (shaderBuffers.size() > 0)
-		{
-			const ShaderBuffer& buffer = (*shaderBuffers.begin()).second;
-			m_UniformStorageBuffer.Allocate(buffer.Size);
-			m_UniformStorageBuffer.ZeroInitialize();
-		}
+		m_UniformStorageBuffer.Allocate(buffer->Size);
+		memcpy(m_UniformStorageBuffer.Data, m_Material->m_UniformStorageBuffer.Data, buffer->Size);
 	}
 
 	void MaterialInstance::SetFlag(MaterialFlag flag, bool value)
@@ -236,80 +151,8 @@ namespace Nebula {
 
 	void MaterialInstance::Bind()
 	{
-		auto& shader = m_Material->m_Shader;
-		shader->Bind();
-
-		const auto& shaderBuffers = GetShader()->GetShaderBuffers();
-		if (shaderBuffers.size() < 1) {
-		    LOG_ERR("We currently only support ONE material buffer!\n");
-            return;
-        }
-
-		if (shaderBuffers.size() > 0)
-		{
-			const ShaderBuffer& buffer = (*shaderBuffers.begin()).second;
-
-			for (auto& [name, uniform] : buffer.Uniforms)
-			{
-				switch (uniform.GetType())
-				{
-					//	None = 0, Bool, Int, Float, Vec2, Vec3, Vec4, Mat3, Mat4
-					case ShaderUniformType::Bool:
-					{
-						bool value = m_UniformStorageBuffer.Read<bool>(uniform.GetOffset());
-						shader->SetUniform(name, value);
-						break;
-					}
-					case ShaderUniformType::Int:
-					{
-						int value = m_UniformStorageBuffer.Read<int>(uniform.GetOffset());
-						shader->SetUniform(name, value);
-						break;
-					}
-					case ShaderUniformType::Float:
-					{
-						float value = m_UniformStorageBuffer.Read<float>(uniform.GetOffset());
-						shader->SetUniform(name, value);
-						break;
-					}
-					case ShaderUniformType::Vec2:
-					{
-						const Vec2f& value = m_UniformStorageBuffer.Read<Vec2f>(uniform.GetOffset());
-						shader->SetUniform(name, value);
-						break;
-					}
-					case ShaderUniformType::Vec3:
-					{
-						const Vec3f& value = m_UniformStorageBuffer.Read<Vec3f>(uniform.GetOffset());
-						shader->SetUniform(name, value);
-						break;
-					}
-					case ShaderUniformType::Vec4:
-					{
-						const Vec4f& value = m_UniformStorageBuffer.Read<Vec4f>(uniform.GetOffset());
-						shader->SetUniform(name, value);
-						break;
-					}
-					case ShaderUniformType::Mat3:
-					{
-						const Mat3f& value = m_UniformStorageBuffer.Read<Mat3f>(uniform.GetOffset());
-						shader->SetUniform(name, value);
-						break;
-					}
-					case ShaderUniformType::Mat4:
-					{
-						const Mat4f& value = m_UniformStorageBuffer.Read<Mat4f>(uniform.GetOffset());
-						shader->SetUniform(name, value);
-						break;
-					}
-					default: 
-					{
-						LOG_ERR("[Material Instance][Bind] Unknown ShaderUniformType!");
-						break;
-					}
-				}
-			}
-		}
+		if (m_UniformStorageBuffer)
+			GetShader()->SetUniformBuffer(Material::BufferName, m_UniformStorageBuffer.Data, m_UniformStorageBuffer.Size);
 
 		m_Material->BindTextures();
 		for (size_t i = 0; i < m_Textures.size(); i++)
@@ -331,7 +174,7 @@ namespace Nebula {
 				return;
 
 			auto& buffer = m_UniformStorageBuffer;
-			buffer.Write((uint8_t*)& value, decl->GetSize(), decl->GetOffset());
+			buffer.Write((uint8_t*)& value, std::min((uint32_t)sizeof(T), decl->GetSize()), decl->GetOffset());
 
 			m_OverriddenValues.insert(name);
 		}

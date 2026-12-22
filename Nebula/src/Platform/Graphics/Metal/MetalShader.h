@@ -53,6 +53,7 @@ namespace Nebula{
         virtual void SetUniform(const std::string name, const Mat4f& value) override;
 
         virtual const std::string& GetName() const override;
+        virtual const std::string& GetPath() const override { return m_AssetPath; }
 
         void UploadUniformInt(const std::string& name, int value);
 		void UploadUniformIntArray(const std::string& name, int* values, uint32_t count);

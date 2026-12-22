@@ -8,6 +8,8 @@
 #include <Core/Ref.h>
 #include "EditorCamera.h"
 #include "Pipeline.h"
+#include "Material.h"
+#include <map>
 
 
 namespace Nebula{
@@ -65,6 +67,7 @@ namespace Nebula{
 		Ref<Texture2D> 		WhiteTexture;
 
 		uint32_t QuadIndexCount = 0;
+		uint32_t QuadBatchStart = 0;
 		QuadVertex* QuadVertexBufferBase = nullptr;
 		QuadVertex* QuadVertexBufferPtr = nullptr;
 
@@ -85,6 +88,9 @@ namespace Nebula{
 		LineVertex* LineVertexBufferPtr = nullptr;
 
         bool DepthTest = true;
+
+		Ref<Material> CurrentMaterial;
+		std::map<std::pair<Shader*, bool>, Ref<Pipeline>> MaterialPipelines;
 
 		Renderer2DStatistics Stats;
 	};
@@ -119,11 +125,16 @@ namespace Nebula{
 
 		static void DrawLine(const Vec3f& p0, const Vec3f& p1, const Vec4f& color = Vec4f(1.0f));
 
+		// Quads drawn after this use the material's shader; null goes back to the default
+		static void SetMaterial(const Ref<Material>& material);
+
 		// Stats
 		static void ResetStats();
 		static Renderer2DStatistics GetStats();
 	private:
 		static void FlushAndReset();
 		static void FlushAndResetLines();
+		static void FlushQuads();
+		static Ref<Pipeline> GetMaterialPipeline(const Ref<Shader>& shader);
 	};
 }

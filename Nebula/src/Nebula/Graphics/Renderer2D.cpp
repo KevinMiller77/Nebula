@@ -153,6 +153,9 @@ namespace Nebula{
 
 	void Renderer2D::Shutdown()
 	{
+		s_2DData.CurrentMaterial = nullptr;
+		s_2DData.MaterialPipelines.clear();
+
 		delete[] s_2DData.QuadVertexBufferBase;
 		delete[] s_2DData.LineVertexBufferBase;
 	}
@@ -160,6 +163,7 @@ namespace Nebula{
 	void Renderer2D::BeginScene(Camera& camera, Mat4f transform, bool depthTest)
 	{
 		ResetStats();
+		s_2DData.CurrentMaterial = nullptr;
 
         s_2DData.DepthTest = depthTest;
 		s_2DData.viewProj = camera.GetProjection() * transform.invertMatrix();
@@ -171,6 +175,7 @@ namespace Nebula{
 		}
 
 		s_2DData.QuadIndexCount = 0;
+		s_2DData.QuadBatchStart = 0;
 		s_2DData.QuadVertexBufferPtr = s_2DData.QuadVertexBufferBase;
 
 		s_2DData.LineIndexCount = 0;
@@ -182,6 +187,7 @@ namespace Nebula{
     void Renderer2D::BeginScene(EditorCamera& camera, bool depthTest)
 	{
 		ResetStats();
+		s_2DData.CurrentMaterial = nullptr;
 
         s_2DData.DepthTest = depthTest;
         
@@ -196,6 +202,7 @@ namespace Nebula{
 		}
 
 		s_2DData.QuadIndexCount = 0;
+		s_2DData.QuadBatchStart = 0;
 		s_2DData.QuadVertexBufferPtr = s_2DData.QuadVertexBufferBase;
 
 		s_2DData.LineIndexCount = 0;
@@ -207,6 +214,7 @@ namespace Nebula{
 	void Renderer2D::BeginScene(Mat4f viewProj, bool depthTest)
 	{
 		ResetStats();
+		s_2DData.CurrentMaterial = nullptr;
 
         s_2DData.DepthTest = depthTest;
         
@@ -216,6 +224,7 @@ namespace Nebula{
         s_2DData.LineShader->SetUniformBuffer("Camera", s_2DData.viewProj.elements, sizeof(Vec4f) * 4);
 
 		s_2DData.QuadIndexCount = 0;
+		s_2DData.QuadBatchStart = 0;
 		s_2DData.QuadVertexBufferPtr = s_2DData.QuadVertexBufferBase;
 
 		s_2DData.LineIndexCount = 0;
@@ -226,28 +235,10 @@ namespace Nebula{
 
 	void Renderer2D::EndScene()
 	{
-		// Quads
-		uint32_t data = (uint8_t*)s_2DData.QuadVertexBufferPtr - (uint8_t*)s_2DData.QuadVertexBufferBase;
-		if (data)
-		{
-			s_2DData.QuadVertexBuffer->SetData(s_2DData.QuadVertexBufferBase, data);
-			
-			s_2DData.QuadPipelines[s_2DData.DepthTest]->Bind();
+		FlushQuads();
 
-			// Bind textures
-			for (uint32_t i = 0; i < s_2DData.TextureSlotIndex; i++)
-				s_2DData.TextureSlots[i]->Bind(i);
-
-			for (uint32_t i = s_2DData.TextureSlotIndex; i < s_2DData.MaxTextureSlots; i++)
-				s_2DData.WhiteTexture->Bind(i);
-		
-			s_2DData.QuadVertexArray->Bind();
-            
-			RendererConfig::DrawIndexed(s_2DData.QuadIndexCount, PrimativeType::TRIANGLES);
-			s_2DData.Stats.DrawCalls++;
-		}
 		//Lines
-		data = (uint8_t*)s_2DData.LineVertexBufferPtr - (uint8_t*)s_2DData.LineVertexBufferBase;
+		uint32_t data = (uint8_t*)s_2DData.LineVertexBufferPtr - (uint8_t*)s_2DData.LineVertexBufferBase;
 		if (data)
 		{
 			s_2DData.LineVertexBuffer->SetData(s_2DData.LineVertexBufferBase, data);
@@ -264,11 +255,80 @@ namespace Nebula{
 	void Renderer2D::Flush()
 	{}
 
+	// Batches within a frame append to the vertex buffer, so draws the GPU hasn't run yet keep their vertices
+	void Renderer2D::FlushQuads()
+	{
+		uint32_t vertexCount = (uint32_t)(s_2DData.QuadVertexBufferPtr - s_2DData.QuadVertexBufferBase);
+		uint32_t batchVertexCount = vertexCount - s_2DData.QuadBatchStart;
+		if (batchVertexCount == 0)
+			return;
+
+		s_2DData.QuadVertexBuffer->SetData(s_2DData.QuadVertexBufferBase, vertexCount * sizeof(QuadVertex));
+
+		Ref<Shader> shader = s_2DData.TextureShader;
+		if (s_2DData.CurrentMaterial) {
+			shader = s_2DData.CurrentMaterial->GetShader();
+			GetMaterialPipeline(shader)->Bind();
+		} else {
+			s_2DData.QuadPipelines[s_2DData.DepthTest]->Bind();
+		}
+
+		// A material shader may have reused the camera's slot
+		if (shader->GetShaderBuffers().count("Camera"))
+			shader->SetUniformBuffer("Camera", s_2DData.viewProj.elements, sizeof(Vec4f) * 4);
+
+		if (s_2DData.CurrentMaterial)
+			s_2DData.CurrentMaterial->Bind();
+
+		for (uint32_t i = 0; i < s_2DData.TextureSlotIndex; i++)
+			s_2DData.TextureSlots[i]->Bind(i);
+
+		for (uint32_t i = s_2DData.TextureSlotIndex; i < s_2DData.MaxTextureSlots; i++)
+			s_2DData.WhiteTexture->Bind(i);
+
+		s_2DData.QuadVertexArray->Bind();
+
+		RendererConfig::DrawElementsBaseVertex(PrimativeType::TRIANGLES, batchVertexCount / 4 * 6, PrimativeDataType::UNSIGNED_INT, 0, s_2DData.QuadBatchStart);
+		s_2DData.Stats.DrawCalls++;
+
+		s_2DData.QuadBatchStart = vertexCount;
+		s_2DData.TextureSlotIndex = 1;
+	}
+
+	void Renderer2D::SetMaterial(const Ref<Material>& material)
+	{
+		if (material == s_2DData.CurrentMaterial)
+			return;
+
+		FlushQuads();
+		s_2DData.CurrentMaterial = material;
+	}
+
+	Ref<Pipeline> Renderer2D::GetMaterialPipeline(const Ref<Shader>& shader)
+	{
+		auto key = std::make_pair(shader.get(), s_2DData.DepthTest);
+		auto it = s_2DData.MaterialPipelines.find(key);
+		if (it != s_2DData.MaterialPipelines.end())
+			return it->second;
+
+		PipelineSpecification spec;
+		spec.Shader = shader;
+		spec.Layout = s_2DData.QuadVertexBuffer->GetLayout();
+		spec.Blend = BlendMode::Alpha;
+		spec.DepthTest = s_2DData.DepthTest;
+		spec.DepthWrite = s_2DData.DepthTest;
+
+		Ref<Pipeline> pipeline = Pipeline::Create(spec);
+		s_2DData.MaterialPipelines[key] = pipeline;
+		return pipeline;
+	}
+
 	void Renderer2D::FlushAndReset()
 	{
 		EndScene();
 
 		s_2DData.QuadIndexCount = 0;
+		s_2DData.QuadBatchStart = 0;
 		s_2DData.QuadVertexBufferPtr = s_2DData.QuadVertexBufferBase;
 
 		s_2DData.LineIndexCount = 0;
@@ -344,7 +404,7 @@ namespace Nebula{
 		if (textureIndex == 0.0f)
 		{
 			if (s_2DData.TextureSlotIndex >= Renderer2DData::MaxTextureSlots)
-				FlushAndReset();
+				FlushQuads();
 
 			textureIndex = (float)s_2DData.TextureSlotIndex;
 			s_2DData.TextureSlots[s_2DData.TextureSlotIndex] = texture;
