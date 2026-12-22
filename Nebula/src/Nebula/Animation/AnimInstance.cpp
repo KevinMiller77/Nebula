@@ -1,0 +1,212 @@
+#include "AnimInstance.h"
+
+#include <cmath>
+
+#include <Debugging/Instrumentor.h>
+#include <Utils/Logging.h>
+
+namespace Nebula {
+    AnimInstance::AnimInstance(const Ref<AnimStateMachine>& stateMachine)
+        : m_StateMachine(stateMachine) {
+        if (m_StateMachine && m_StateMachine->GetStateCount() > 0)
+            EnterState(m_StateMachine->GetEntryState());
+    }
+
+    float AnimInstance::GetFloat(const std::string& name) const {
+        auto it = m_Floats.find(name);
+
+        return it == m_Floats.end() ? 0.0f : it->second;
+    }
+
+    bool AnimInstance::GetBool(const std::string& name) const {
+        auto it = m_Bools.find(name);
+
+        return it != m_Bools.end() && it->second;
+    }
+
+    void AnimInstance::SetFacing(const Vec2f& direction) {
+        if (direction.X == 0.0f && direction.Y == 0.0f)
+            return;
+
+        m_FacingAngle = Direction::FromVector(direction);
+    }
+
+    void AnimInstance::JumpToState(const std::string& name) {
+        uint32_t state = m_StateMachine->FindState(name);
+        if (state == AnimStateMachine::NoState) {
+            LOG_ERR("[AnimInstance] No state named %s\n", name.c_str());
+            return;
+        }
+
+        EnterState(state);
+    }
+
+    void AnimInstance::PlayOverride(const Ref<AnimSequence>& sequence, float playRate) {
+        m_Override = sequence;
+        m_OverrideRate = playRate;
+        m_OverrideTime = 0.0f;
+
+        if (m_Override)
+            FireNotifies(*m_Override, -1.0f, 0.0f);
+    }
+
+    void AnimInstance::EnterState(uint32_t state) {
+        m_State = state;
+        m_StateTime = 0.0f;
+
+        const AnimSequence* sequence = GetActiveSequence();
+        if (sequence && !m_Override)
+            FireNotifies(*sequence, -1.0f, 0.0f);
+    }
+
+    bool AnimInstance::ConditionHolds(const AnimCondition& condition) const {
+        switch (condition.Type) {
+            case AnimCondition::Kind::Bool:
+                return GetBool(condition.Param) == condition.BoolValue;
+            case AnimCondition::Kind::Trigger:
+                return m_Triggers.count(condition.Param) > 0;
+            case AnimCondition::Kind::SequenceEnded: {
+                const AnimSequence* sequence = m_StateMachine->GetState(m_State).Sequence.get();
+                return !sequence || m_StateTime >= sequence->GetLength(m_FacingAngle);
+            }
+            case AnimCondition::Kind::Float: {
+                float value = GetFloat(condition.Param);
+                switch (condition.Op) {
+                    case AnimCompare::Greater:      return value > condition.Value;
+                    case AnimCompare::GreaterEqual: return value >= condition.Value;
+                    case AnimCompare::Less:         return value < condition.Value;
+                    case AnimCompare::LessEqual:    return value <= condition.Value;
+                    case AnimCompare::Equal:        return value == condition.Value;
+                    case AnimCompare::NotEqual:     return value != condition.Value;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    void AnimInstance::EvaluateTransitions() {
+        for (const AnimTransition& transition : m_StateMachine->GetTransitions()) {
+            bool fromHere = transition.From == m_State
+                || (transition.From == AnimStateMachine::AnyState && transition.To != m_State);
+            if (!fromHere || transition.To == AnimStateMachine::NoState)
+                continue;
+
+            bool allHold = true;
+            for (const AnimCondition& condition : transition.Conditions)
+                allHold = allHold && ConditionHolds(condition);
+
+            if (!allHold)
+                continue;
+
+            for (const AnimCondition& condition : transition.Conditions) {
+                if (condition.Type == AnimCondition::Kind::Trigger)
+                    m_Triggers.erase(condition.Param);
+            }
+
+            EnterState(transition.To);
+            return;
+        }
+    }
+
+    void AnimInstance::FireNotifies(const AnimSequence& sequence, float previousTime, float time) {
+        if (!OnNotify || sequence.GetNotifies().empty())
+            return;
+
+        const Ref<Flipbook>& book = sequence.GetFlipbook(m_FacingAngle);
+        if (!book || book->GetFrameCount() == 0)
+            return;
+
+        float step = 1.0f / book->GetFramesPerSecond();
+        int64_t firstTick = previousTime < 0.0f ? 0 : (int64_t)std::floor(previousTime / step) + 1;
+        int64_t lastTick = (int64_t)std::floor(time / step);
+
+        // At most one pass over the flipbook per update
+        int64_t ticksPerLoop = (int64_t)std::lround(book->GetLength() / step);
+        if (lastTick - firstTick >= ticksPerLoop)
+            firstTick = lastTick - ticksPerLoop + 1;
+
+        int64_t previousFrame = firstTick == 0 ? -1 : (int64_t)book->GetFrameIndexAt((firstTick - 1) * step, sequence.IsLooping());
+        for (int64_t tick = firstTick; tick <= lastTick; tick++) {
+            int64_t frame = (int64_t)book->GetFrameIndexAt(tick * step, sequence.IsLooping());
+            if (frame == previousFrame)
+                continue;
+
+            for (const AnimNotify& notify : sequence.GetNotifies()) {
+                if ((int64_t)notify.Frame == frame)
+                    OnNotify(notify.Name);
+            }
+
+            previousFrame = frame;
+        }
+    }
+
+    void AnimInstance::Update(float ts) {
+        NEB_PROFILE_FUNCTION();
+        if (!m_StateMachine || m_State == AnimStateMachine::NoState)
+            return;
+
+        if (m_Override) {
+            float previous = m_OverrideTime;
+            m_OverrideTime += ts * PlayRate * m_OverrideRate;
+            FireNotifies(*m_Override, previous, m_OverrideTime);
+
+            if (m_OverrideTime >= m_Override->GetLength(m_FacingAngle))
+                m_Override = nullptr;
+        }
+
+        EvaluateTransitions();
+
+        float previous = m_StateTime;
+        m_StateTime += ts * PlayRate * m_StateMachine->GetState(m_State).PlayRate;
+
+        const AnimSequence* sequence = m_StateMachine->GetState(m_State).Sequence.get();
+        if (sequence && !m_Override)
+            FireNotifies(*sequence, previous, m_StateTime);
+
+        m_Triggers.clear();
+    }
+
+    const AnimSequence* AnimInstance::GetActiveSequence() const {
+        if (m_Override)
+            return m_Override.get();
+
+        if (m_State == AnimStateMachine::NoState)
+            return nullptr;
+
+        return m_StateMachine->GetState(m_State).Sequence.get();
+    }
+
+    Ref<Texture2D> AnimInstance::GetSprite() const {
+        const AnimSequence* sequence = GetActiveSequence();
+        if (!sequence)
+            return nullptr;
+
+        const Ref<Flipbook>& book = sequence->GetFlipbook(m_FacingAngle);
+        if (!book)
+            return nullptr;
+
+        float time = m_Override ? m_OverrideTime : m_StateTime;
+
+        return book->GetSpriteAt(time, sequence->IsLooping() && !m_Override);
+    }
+
+    bool AnimInstance::IsFlippedX() const {
+        const AnimSequence* sequence = GetActiveSequence();
+        if (!sequence)
+            return false;
+
+        bool flipX = false;
+        sequence->GetFlipbook(m_FacingAngle, &flipX);
+
+        return flipX;
+    }
+
+    const std::string& AnimInstance::GetStateName() const {
+        static const std::string s_None;
+        if (m_State == AnimStateMachine::NoState)
+            return s_None;
+
+        return m_StateMachine->GetState(m_State).Name;
+    }
+}

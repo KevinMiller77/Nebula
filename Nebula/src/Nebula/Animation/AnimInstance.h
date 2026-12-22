@@ -1,0 +1,61 @@
+#pragma once
+
+#include <functional>
+#include <string>
+#include <unordered_map>
+#include <unordered_set>
+
+#include <Core/Ref.h>
+#include "AnimStateMachine.h"
+
+namespace Nebula {
+    class AnimInstance {
+    public:
+        AnimInstance(const Ref<AnimStateMachine>& stateMachine);
+
+        void SetFloat(const std::string& name, float value) { m_Floats[name] = value; }
+        void SetBool(const std::string& name, bool value) { m_Bools[name] = value; }
+        void SetTrigger(const std::string& name) { m_Triggers.insert(name); }
+        float GetFloat(const std::string& name) const;
+        bool GetBool(const std::string& name) const;
+
+        // A zero vector keeps the last facing
+        void SetFacing(const Vec2f& direction);
+        void SetFacingAngle(float angle) { m_FacingAngle = angle; }
+        float GetFacingAngle() const { return m_FacingAngle; }
+
+        void JumpToState(const std::string& name);
+        // Plays the sequence once over the state machine, then hands back
+        void PlayOverride(const Ref<AnimSequence>& sequence, float playRate = 1.0f);
+        bool IsOverridePlaying() const { return m_Override != nullptr; }
+
+        void Update(float ts);
+
+        Ref<Texture2D> GetSprite() const;
+        bool IsFlippedX() const;
+        const std::string& GetStateName() const;
+
+        float PlayRate = 1.0f;
+        std::function<void(const std::string&)> OnNotify;
+
+    private:
+        bool ConditionHolds(const AnimCondition& condition) const;
+        void EvaluateTransitions();
+        void EnterState(uint32_t state);
+        void FireNotifies(const AnimSequence& sequence, float previousTime, float time);
+        const AnimSequence* GetActiveSequence() const;
+
+        Ref<AnimStateMachine> m_StateMachine;
+        uint32_t m_State = AnimStateMachine::NoState;
+        float m_StateTime = 0.0f;
+
+        Ref<AnimSequence> m_Override;
+        float m_OverrideRate = 1.0f;
+        float m_OverrideTime = 0.0f;
+
+        std::unordered_map<std::string, float> m_Floats;
+        std::unordered_map<std::string, bool> m_Bools;
+        std::unordered_set<std::string> m_Triggers;
+        float m_FacingAngle = Direction::South;
+    };
+}
