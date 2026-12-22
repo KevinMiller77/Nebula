@@ -42,6 +42,7 @@
 #include <Graphics/TileSet.h>
 
 #include <Animation/Flipbook.h>
+#include <Animation/AnimSequence.h>
 
 #include <Scene/Scene.h>
 #include <Scene/SceneSerializer.h>
