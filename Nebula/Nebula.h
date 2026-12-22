@@ -43,6 +43,7 @@
 
 #include <Animation/Flipbook.h>
 #include <Animation/AnimSequence.h>
+#include <Animation/AnimStateMachine.h>
 
 #include <Scene/Scene.h>
 #include <Scene/SceneSerializer.h>
