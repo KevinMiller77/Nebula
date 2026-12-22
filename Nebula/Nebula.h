@@ -39,6 +39,7 @@
 #include <Graphics/OrthographicCamera.h>
 #include <Graphics/OrthographicCameraController.h>
 #include <Graphics/Framebuffer.h>
+#include <Graphics/TileSet.h>
 
 #include <Scene/Scene.h>
 #include <Scene/SceneSerializer.h>
