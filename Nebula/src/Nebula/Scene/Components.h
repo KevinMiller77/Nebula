@@ -78,6 +78,9 @@ namespace Nebula{
         // Null draws with the default sprite shader
         Ref<Nebula::Material> Material = nullptr;
 
+        bool FlipX = false;
+        bool FlipY = false;
+
 		// Tilemap entrance info
 		bool IsTileMap = false;
 		Ref<TileMap> ParentTileMap = nullptr;

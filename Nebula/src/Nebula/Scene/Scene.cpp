@@ -186,7 +186,7 @@ namespace Nebula{
                         Renderer2D::SetMaterial(sprite.Material);
                         if (sprite.Texture)
                         {
-                            Renderer2D::DrawQuad(modelMat, (int)entity.GetID(), transform.Translation, transform.Scale, transform.Rotation, sprite.Texture, sprite.TilingFactor, sprite.Color);
+                            Renderer2D::DrawQuad(modelMat, (int)entity.GetID(), transform.Translation, transform.Scale, transform.Rotation, sprite.Texture, sprite.TilingFactor, sprite.Color, sprite.FlipX, sprite.FlipY);
                         }
                         else
                         {

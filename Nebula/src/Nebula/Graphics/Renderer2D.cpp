@@ -379,14 +379,25 @@ namespace Nebula{
 		s_2DData.Stats.QuadCount++;
 	}
 
-	void Renderer2D::DrawQuad(const Mat4f& modelMat, const int entityID, const Vec2f& position, const Vec3f& scale, Vec3f& rotation, const Ref<Texture2D>& texture, float tilingFactor, const Vec4f& tintColor)
+	void Renderer2D::DrawQuad(const Mat4f& modelMat, const int entityID, const Vec2f& position, const Vec3f& scale, Vec3f& rotation, const Ref<Texture2D>& texture, float tilingFactor, const Vec4f& tintColor, bool flipX, bool flipY)
 	{
-		DrawQuad(modelMat, entityID, { position.X, position.Y, 0.0f }, scale, rotation, texture, tilingFactor, tintColor);
+		DrawQuad(modelMat, entityID, { position.X, position.Y, 0.0f }, scale, rotation, texture, tilingFactor, tintColor, flipX, flipY);
 	}
 
-	void Renderer2D::DrawQuad(const Mat4f& modelMat, const int entityID,  const Vec3f& position, const Vec3f& scale, Vec3f& rotation, const Ref<Texture2D>& texture, float tilingFactor, const Vec4f& tintColor)
+	void Renderer2D::DrawQuad(const Mat4f& modelMat, const int entityID,  const Vec3f& position, const Vec3f& scale, Vec3f& rotation, const Ref<Texture2D>& texture, float tilingFactor, const Vec4f& tintColor, bool flipX, bool flipY)
 	{
 		constexpr size_t quadVertexCount = 4;
+
+		// Corners run bottom-left, bottom-right, top-right, top-left
+		Mat42f texCoords = texture->GetTexCoords();
+		if (flipX) {
+			std::swap(texCoords[0], texCoords[1]);
+			std::swap(texCoords[2], texCoords[3]);
+		}
+		if (flipY) {
+			std::swap(texCoords[0], texCoords[3]);
+			std::swap(texCoords[1], texCoords[2]);
+		}
 
 		if (s_2DData.QuadIndexCount >= Renderer2DData::MaxQuadIndices)
 			FlushAndReset();
@@ -418,7 +429,7 @@ namespace Nebula{
             s_2DData.QuadVertexBufferPtr->Rotation = rotation;
             s_2DData.QuadVertexBufferPtr->Scale = scale;
 			s_2DData.QuadVertexBufferPtr->Color = tintColor;
-			s_2DData.QuadVertexBufferPtr->TexCoord = texture->GetTexCoords()[i];
+			s_2DData.QuadVertexBufferPtr->TexCoord = texCoords[i];
 			s_2DData.QuadVertexBufferPtr->TexIndex = textureIndex;
 			s_2DData.QuadVertexBufferPtr->TilingFactor = tilingFactor;
             s_2DData.QuadVertexBufferPtr->QuadIndexPos = s_2DData.QuadVertexPositions[i];
