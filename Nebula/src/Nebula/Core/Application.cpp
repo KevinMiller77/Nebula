@@ -1,6 +1,7 @@
 #include "EntryPoint.h"
 
 #include <Nebula.h>
+#include <Debugging/Autopilot.h>
 #include <Debugging/FrameCapture.h>
 
 namespace Nebula{
@@ -30,6 +31,7 @@ namespace Nebula{
         window->DisableConsole();
 
         Input::Init();
+        Autopilot::Init();
         
         VFS::Init();
 
@@ -214,7 +216,12 @@ namespace Nebula{
         {
             {
                 NEB_PROFILE_SCOPE("RunLoop");
-                float ts = window->GetTime();
+                float ts = Autopilot::BeginFrame(window->GetTime());
+                if (Autopilot::ShouldQuit())
+                {
+                    running = false;
+                    break;
+                }
 
                 float avg = FPSTick(ts);
                 fpsNumber = avg;

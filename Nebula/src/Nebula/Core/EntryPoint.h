@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Core/Application.h>
+#include <Debugging/Autopilot.h>
 #include <Debugging/Instrumentor.h>
 #include <Core/Ref.h>
 // #include <Nebula_pch.h>
@@ -22,5 +23,5 @@ int main(int argv, char** argc){
     app = nullptr;
     NEB_PROFILE_END_SESSION();
 
-    return 0;
+    return Nebula::Autopilot::GetExitCode();
 }
