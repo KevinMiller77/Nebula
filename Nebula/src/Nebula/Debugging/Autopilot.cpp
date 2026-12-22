@@ -65,6 +65,7 @@ namespace Nebula {
         float s_TimeLeft = 0.0f;
         float s_FixedDt = 0.0f;
         bool s_Quit = false;
+        int s_QuitDelay = -1;
         int s_ExitCode = 0;
         std::ofstream s_Record;
         bool s_RecordedMinimized = false;
@@ -306,7 +307,8 @@ namespace Nebula {
                         Run(command);
                         return ts;
                     case Op::Quit:
-                        s_Quit = true;
+                        // GL hands captures to the writer a few frames late
+                        s_QuitDelay = FrameCapture::IsEnabled() ? 3 : 0;
                         s_ExitCode = command.Code;
                         return ts;
                     case Op::Seed:
@@ -367,7 +369,10 @@ namespace Nebula {
         // A script's frames must all run, or a minimized window would make a replay skip some
         s_Updating = s_Playing || !minimized;
 
-        if (s_Playing) {
+        if (s_QuitDelay >= 0 && s_QuitDelay-- == 0)
+            s_Quit = true;
+
+        if (s_Playing && s_QuitDelay < 0 && !s_Quit) {
             ts = Step(ts);
             if (s_Quit || s_Next >= s_Commands.size() && s_FramesLeft <= 0 && s_TimeLeft <= 0.0f)
                 Finish();
