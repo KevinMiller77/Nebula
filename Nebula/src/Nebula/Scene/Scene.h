@@ -79,6 +79,8 @@ namespace Nebula{
         Ref<Framebuffer> GetFrameBuffer() { return m_RenderPass->GetSpecification().TargetFramebuffer; }
 
     private:
+        void SubmitTileMap(Entity entity);
+
         entt::registry Registry;
         std::string AssociatedFilePath = std::string();
         

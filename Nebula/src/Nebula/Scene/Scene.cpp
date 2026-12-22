@@ -207,6 +207,9 @@ namespace Nebula{
             }
 		}
 
+		if (entity.HasComponent<TileMapComponent>())
+			SubmitTileMap(entity);
+
 		if(entity.HasComponent<MeshComponent>()) {
 			Ref<Mesh> mesh = entity.GetComponent<MeshComponent>().m_Mesh;
 			if (mesh) {
@@ -234,6 +237,49 @@ namespace Nebula{
 				}
 				else
 					SubmitEntity(toSubmit, newModel);
+			}
+		}
+	}
+
+	void Scene::SubmitTileMap(Entity entity)
+	{
+		NEB_PROFILE_FUNCTION();
+		const auto& map = entity.GetComponent<TileMapComponent>();
+		const auto& transform = entity.GetComponent<TransformComponent>();
+		if (!map.Tiles)
+			return;
+
+		Renderer2D::SetMaterial(nullptr);
+
+		float tileWidth = map.TileSize * transform.Scale.X;
+		float tileHeight = map.TileSize * transform.Scale.Y;
+		Vec3f tileScale = { tileWidth, tileHeight, 1.0f };
+		Vec3f noRotation = { 0.0f, 0.0f, 0.0f };
+
+		for (const TileMapLayer& layer : map.Layers)
+		{
+			if (!layer.Visible)
+				continue;
+
+			for (uint32_t y = 0; y < map.Height; y++)
+			{
+				for (uint32_t x = 0; x < map.Width; x++)
+				{
+					int32_t tile = layer.Tiles[y * map.Width + x];
+					if (tile < 0)
+						continue;
+
+					const Ref<Texture2D>& texture = map.Tiles->GetTile((uint32_t)tile);
+					if (!texture)
+						continue;
+
+					Vec3f position = {
+						transform.Translation.X + (x + 0.5f) * tileWidth,
+						transform.Translation.Y - (y + 0.5f) * tileHeight,
+						transform.Translation.Z
+					};
+					Renderer2D::DrawQuad(Mat4f(1.0f), (int)entity.GetID(), position, tileScale, noRotation, texture, 1.0f, layer.Tint);
+				}
 			}
 		}
 	}
