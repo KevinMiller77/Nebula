@@ -36,6 +36,18 @@ public:
         AddSprite("Pine", { -4.0f, -7.0f }, 2.0f, Tile(2, 4), m_Sway);
 
         m_Player = m_Scene->CreateEntity<Player::EPlayer>("Player");
+
+        m_Vignette = Material::Create(Shader::Create(EngineAssets::ShaderPath("shaders/post/Vignette")));
+        m_Vignette->Set("Color", Vec4f(0.0f, 0.0f, 0.0f, 0.6f));
+        m_Vignette->Set("Radius", 0.7f);
+        m_Vignette->Set("Softness", 0.45f);
+        m_Scene->AddPostEffect(m_Vignette);
+
+        m_Fade = Material::Create(Shader::Create(EngineAssets::ShaderPath("shaders/post/Fade")));
+        m_Fade->Set("Color", Vec4f(0.0f, 0.0f, 0.0f, 1.0f));
+        m_Fade->Set("Amount", 1.0f);
+        m_Scene->AddPostEffect(m_Fade);
+
         m_Scene->OnPlay();
     }
 
@@ -55,6 +67,14 @@ public:
 
         m_Time += ts;
         m_Sway->Set("Time", m_Time);
+
+        if (m_Fade) {
+            m_Fade->Set("Amount", 1.0f - m_Time / FadeInSeconds);
+            if (m_Time >= FadeInSeconds) {
+                m_Scene->RemovePostEffect(m_Fade);
+                m_Fade = nullptr;
+            }
+        }
 
         Vec3f playerPosition = m_Player.GetComponent<TransformComponent>().Translation;
         m_Camera.GetComponent<TransformComponent>().Translation = { playerPosition.X, playerPosition.Y, 0.0f };
@@ -132,6 +152,9 @@ private:
     Player::EPlayer m_Player;
     Ref<TileSet> m_Tiles;
     Ref<Material> m_Sway;
+    Ref<Material> m_Vignette;
+    Ref<Material> m_Fade;
+    static constexpr float FadeInSeconds = 1.5f;
     float m_Time = 0.0f;
     uint32_t m_ViewportWidth = 0;
     uint32_t m_ViewportHeight = 0;
