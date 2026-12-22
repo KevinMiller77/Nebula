@@ -86,8 +86,8 @@ fragment FragmentOutput fragmentMain(VertexOutput input [[stage_in]], array<text
     float tilingFactor = input.TilingFactor;
     int entityID = input.EntityID;
 
-    constexpr sampler linearSampler(coord::normalized, min_filter::linear, mag_filter::linear, mip_filter::linear);
-    float4 texColor = textures[int(texIndex)].sample(linearSampler, texCoord * tilingFactor);
+    constexpr sampler spriteSampler(coord::normalized, min_filter::linear, mag_filter::nearest, mip_filter::linear);
+    float4 texColor = textures[int(texIndex)].sample(spriteSampler, texCoord * tilingFactor);
 
     FragmentOutput Output = {0};
     Output.Color = color * texColor;
