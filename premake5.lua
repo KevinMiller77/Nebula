@@ -37,11 +37,12 @@ project "CallOfTheForest"
 
     files
     {
-        "CallOfTheForest/src/**.h",
+        "CallOfTheForest/include/**.h",
         "CallOfTheForest/src/**.cpp"
     }
 
     externalincludedirs
     {
+        "CallOfTheForest/include",
         "CallOfTheForest/src"
     }
