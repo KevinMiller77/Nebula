@@ -699,7 +699,7 @@ namespace Nebula{
 		while (pos != std::string::npos)
 		{
 			size_t eol = source.find_first_of("\r\n", pos);
-			assert((eol |= std::string::npos, "Syntax error"));
+			assert(eol != std::string::npos && "Syntax error");
 			size_t begin = pos + typeTokenLength + 1;
 			std::string type = source.substr(begin, eol - begin);
 			if (!(type == "vertex" || type == "fragment" || type == "pixel" || type == "compute")) {
