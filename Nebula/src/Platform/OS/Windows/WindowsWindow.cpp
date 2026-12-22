@@ -468,11 +468,14 @@ namespace Nebula{
         }
         m_Context->SwapBuffers();
 
-        currentFrameTime = std::chrono::high_resolution_clock::now();
-        float diff = (float)std::chrono::duration_cast<std::chrono::milliseconds>(currentFrameTime - lastFrameTime).count();
+        currentFrameTime = std::chrono::steady_clock::now();
+        if (lastFrameTime == std::chrono::steady_clock::time_point()) {
+            lastFrameTime = currentFrameTime;
+        }
+        float diff = std::chrono::duration<float>(currentFrameTime - lastFrameTime).count();
         lastFrameTime = currentFrameTime;
         
-        frameTime = diff / 1000.0f;
+        frameTime = diff;
     }
 
     
