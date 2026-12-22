@@ -284,6 +284,25 @@ namespace Nebula{
 		}
 	}
 
+	void Scene::UpdateAnimators(float ts)
+	{
+		NEB_PROFILE_FUNCTION();
+		auto view = Registry.view<SpriteAnimatorComponent, SpriteRendererComponent>();
+		for (auto entity : view)
+		{
+			auto [animator, sprite] = view.get<SpriteAnimatorComponent, SpriteRendererComponent>(entity);
+			if (!animator.Animator)
+				continue;
+
+			animator.Animator->Update(ts);
+
+			Ref<Texture2D> frame = animator.Animator->GetSprite();
+			if (frame)
+				sprite.Texture = frame;
+			sprite.FlipX = animator.Animator->IsFlippedX();
+		}
+	}
+
 	void Scene::RenderWide(Mat4f transform)
 	{
 		WideRenderLayer nextLayer = WideRenderLayer();
@@ -369,6 +388,8 @@ namespace Nebula{
 					nsc.Instance->OnUpdate(ts);
 			});
 		}
+
+		UpdateAnimators(ts);
 
 		// Update audio
 		{

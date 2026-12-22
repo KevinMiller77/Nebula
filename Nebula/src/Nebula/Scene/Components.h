@@ -3,6 +3,7 @@
 
 #include <Graphics/Texture.h>
 #include <Graphics/TileSet.h>
+#include <Animation/AnimInstance.h>
 #include <Graphics/Mesh.h>
 #include <Audio/AudioCore.h>
 
@@ -105,6 +106,17 @@ namespace Nebula{
 			if (!ParentTileMap) LOG_ERR("Tilemap was invalid in Sprite Rendering Tile Load\n");
 			Texture = ParentTileMap->GetTileAt(TilePos.X, TilePos.Y, TileSize.X, TileSize.Y);
 		}
+	};
+
+	// Drives the entity's SpriteRendererComponent texture and flip every runtime update
+	struct SpriteAnimatorComponent
+	{
+		Ref<AnimInstance> Animator = nullptr;
+
+		SpriteAnimatorComponent() = default;
+		SpriteAnimatorComponent(const SpriteAnimatorComponent&) = default;
+		SpriteAnimatorComponent(const Ref<AnimStateMachine>& stateMachine)
+			: Animator(CreateRef<AnimInstance>(stateMachine)) {}
 	};
 
 	struct TileMapLayer

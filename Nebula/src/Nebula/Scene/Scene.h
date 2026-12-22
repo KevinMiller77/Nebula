@@ -80,6 +80,7 @@ namespace Nebula{
 
     private:
         void SubmitTileMap(Entity entity);
+        void UpdateAnimators(float ts);
 
         entt::registry Registry;
         std::string AssociatedFilePath = std::string();
