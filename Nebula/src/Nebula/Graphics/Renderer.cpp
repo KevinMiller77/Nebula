@@ -149,7 +149,13 @@ namespace Nebula{
 		NEB_PROFILE_FUNCTION();
         s_Data.m_ActiveRenderPass = renderPass;
 
-        renderPass->GetSpecification().TargetFramebuffer->Bind();
+        const RenderPassSpecification& spec = renderPass->GetSpecification();
+        if (!spec.TargetFramebuffer) {
+            RendererConfig::BeginMainPass(clear, spec.ClearColor);
+            return;
+        }
+
+        spec.TargetFramebuffer->Bind();
         if (clear) {
             Vec4f clearColor = renderPass->GetSpecification().TargetFramebuffer->GetSpecification().ClearColor;
             //Renderer::Submit([=]() {
@@ -163,7 +169,11 @@ namespace Nebula{
 		NEB_PROFILE_FUNCTION();
 		assert(s_Data.m_ActiveRenderPass != nullptr && "No active render pass! Have you called Renderer::EndRenderPass twice?");
 
-		s_Data.m_ActiveRenderPass->GetSpecification().TargetFramebuffer->Unbind();
+		Ref<Framebuffer> target = s_Data.m_ActiveRenderPass->GetSpecification().TargetFramebuffer;
+		if (target)
+			target->Unbind();
+		else
+			RendererConfig::EndMainPass();
 		s_Data.m_ActiveRenderPass = nullptr;
 	}
 

@@ -43,16 +43,8 @@ public:
 
     void OnAttach() override
     {
-        FramebufferSpecification fbSpec;
-        fbSpec.Attachments = { FramebufferTextureFormat::RGBA8,
-                               FramebufferTextureFormat::RED_INT,
-                               FramebufferTextureFormat::Depth };
-        fbSpec.Width = 1280;
-        fbSpec.Height = 720;
-        fbSpec.ClearColor = { 0.53f, 0.75f, 0.92f, 1.0f };
-
         RenderPassSpecification passSpec;
-        passSpec.TargetFramebuffer = Framebuffer::Create(fbSpec);
+        passSpec.ClearColor = { 0.53f, 0.75f, 0.92f, 1.0f };
         m_Scene = CreateRef<Scene>(passSpec);
 
         Entity camera = m_Scene->CreateEntity("Camera");
@@ -84,43 +76,23 @@ public:
 
     void OnUpdate(float ts) override
     {
-        Ref<Framebuffer> framebuffer = m_Scene->GetFrameBuffer();
-        float scale = ImGui::GetIO().DisplayFramebufferScale.x;
-        uint32_t width = (uint32_t)(m_ViewSize.X * scale);
-        uint32_t height = (uint32_t)(m_ViewSize.Y * scale);
-        const auto& spec = framebuffer->GetSpecification();
-        if (width > 0 && height > 0 && (spec.Width != width || spec.Height != height))
+        Ref<Window> window = Application::Get()->GetWindow();
+        uint32_t width = window->GetWidth();
+        uint32_t height = window->GetHeight();
+        if (width > 0 && height > 0 && (width != m_ViewportWidth || height != m_ViewportHeight))
         {
-            framebuffer->Resize(width, height);
+            m_ViewportWidth = width;
+            m_ViewportHeight = height;
             m_Scene->OnViewportResize(width, height);
         }
 
         m_Scene->OnUpdateRuntime(ts);
     }
 
-    void OnImGuiRender() override
-    {
-        ImGuiViewport* viewport = ImGui::GetMainViewport();
-        ImGui::SetNextWindowPos(viewport->WorkPos);
-        ImGui::SetNextWindowSize(viewport->WorkSize);
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
-        ImGui::Begin("Game", nullptr,
-                     ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
-                     ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoSavedSettings);
-
-        ImVec2 avail = ImGui::GetContentRegionAvail();
-        m_ViewSize = { avail.x, avail.y };
-        void* texture = m_Scene->GetFrameBuffer()->GetColorAttachmentsRendererID()[0];
-        ImGui::Image(texture, avail, ImVec2(0, 0), ImVec2(1, 1));
-
-        ImGui::End();
-        ImGui::PopStyleVar(2);
-    }
-
 private:
     Ref<Scene> m_Scene;
-    Vec2f m_ViewSize = { 0.0f, 0.0f };
+    uint32_t m_ViewportWidth = 0;
+    uint32_t m_ViewportHeight = 0;
 };
 
 class CallOfTheForest : public Application

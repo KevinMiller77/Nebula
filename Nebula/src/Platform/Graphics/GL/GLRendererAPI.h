@@ -19,6 +19,9 @@ namespace Nebula{
 
         virtual void SetMSAA(bool enabled) override;
 
+        virtual void BeginMainPass(bool clear, const Vec4f& color) override;
+        virtual void EndMainPass() override {}
+
 		virtual void DrawIndexed(const int numIndices, PrimativeType type) override;
         virtual void DrawElementsBaseVertex(PrimativeType mode, uint32_t size, PrimativeDataType type, void* indices, uint32_t base) override;
 	

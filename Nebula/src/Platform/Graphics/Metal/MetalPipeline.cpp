@@ -6,6 +6,8 @@
 #include <Metal/Metal.hpp>
 
 namespace Nebula {
+    static constexpr uint32_t MaxColorAttachments = 4;
+
     static MTL::VertexFormat ToMetalVertexFormat(ShaderDataType type) {
         switch (type) {
             case ShaderDataType::Float:    return MTL::VertexFormatFloat;
@@ -71,7 +73,7 @@ namespace Nebula {
     }
 
     void MetalPipeline::ReleaseStates() {
-        for (auto& [samples, state] : m_States)
+        for (auto& [key, state] : m_States)
             state->release();
         m_States.clear();
 
@@ -93,52 +95,52 @@ namespace Nebula {
         MTL::VertexDescriptor* vertexDescriptor = CreateVertexDescriptor(m_Specification.Layout);
         m_Descriptor->setVertexDescriptor(vertexDescriptor);
         vertexDescriptor->release();
-
-        bool blend = m_Specification.Blend == BlendMode::Alpha;
-        uint32_t colorIndex = 0;
-        for (FramebufferTextureFormat format : m_Specification.Targets) {
-            switch (format) {
-                case FramebufferTextureFormat::RGBA8: {
-                    MTL::RenderPipelineColorAttachmentDescriptor* color = m_Descriptor->colorAttachments()->object(colorIndex++);
-                    color->setPixelFormat(MTL::PixelFormatBGRA8Unorm);
-                    color->setBlendingEnabled(blend);
-                    color->setSourceRGBBlendFactor(MTL::BlendFactorSourceAlpha);
-                    color->setDestinationRGBBlendFactor(MTL::BlendFactorOneMinusSourceAlpha);
-                    color->setSourceAlphaBlendFactor(MTL::BlendFactorOne);
-                    color->setDestinationAlphaBlendFactor(MTL::BlendFactorOneMinusSourceAlpha);
-                } break;
-
-                case FramebufferTextureFormat::RED_INT:
-                    m_Descriptor->colorAttachments()->object(colorIndex++)->setPixelFormat(MTL::PixelFormatR32Sint);
-                    break;
-
-                case FramebufferTextureFormat::Depth:
-                    m_Descriptor->setDepthAttachmentPixelFormat(MetalRendererAPI::DepthFormat);
-                    break;
-
-                default:
-                    break;
-            }
-        }
     }
 
-    MTL::RenderPipelineState* MetalPipeline::GetState(uint32_t samples) {
-        auto it = m_States.find(samples);
+    MTL::RenderPipelineState* MetalPipeline::GetState() {
+        MTL::RenderPassDescriptor* pass = MetalRendererAPI::GetCurrentRenderPass();
+
+        MTL::Texture* depthTexture = pass->depthAttachment()->texture();
+        MTL::PixelFormat depthFormat = depthTexture ? depthTexture->pixelFormat() : MTL::PixelFormatInvalid;
+
+        std::vector<uint64_t> key = { MetalRendererAPI::GetRenderPassSampleCount(), (uint64_t)depthFormat };
+        MTL::PixelFormat colorFormats[MaxColorAttachments];
+        for (uint32_t i = 0; i < MaxColorAttachments; i++) {
+            MTL::Texture* texture = pass->colorAttachments()->object(i)->texture();
+            colorFormats[i] = texture ? texture->pixelFormat() : MTL::PixelFormatInvalid;
+            key.push_back((uint64_t)colorFormats[i]);
+        }
+
+        auto it = m_States.find(key);
         if (it != m_States.end())
             return it->second;
 
-        m_Descriptor->setRasterSampleCount(samples);
+        bool blend = m_Specification.Blend == BlendMode::Alpha;
+        for (uint32_t i = 0; i < MaxColorAttachments; i++) {
+            bool isInt = colorFormats[i] == MTL::PixelFormatR32Sint;
+
+            MTL::RenderPipelineColorAttachmentDescriptor* color = m_Descriptor->colorAttachments()->object(i);
+            color->setPixelFormat(colorFormats[i]);
+            color->setBlendingEnabled(blend && !isInt && colorFormats[i] != MTL::PixelFormatInvalid);
+            color->setSourceRGBBlendFactor(MTL::BlendFactorSourceAlpha);
+            color->setDestinationRGBBlendFactor(MTL::BlendFactorOneMinusSourceAlpha);
+            color->setSourceAlphaBlendFactor(MTL::BlendFactorOne);
+            color->setDestinationAlphaBlendFactor(MTL::BlendFactorOneMinusSourceAlpha);
+        }
+
+        m_Descriptor->setDepthAttachmentPixelFormat(depthFormat);
+        m_Descriptor->setRasterSampleCount(key[0]);
 
         NS::Error* error = nullptr;
         MTL::RenderPipelineState* state = MetalRendererAPI::GetDevice()->newRenderPipelineState(m_Descriptor, &error);
         if (!state) {
-            LOG_ERR("[Metal][Pipeline] Failed to create pipeline state for %s (%u samples): %s\n",
-                m_Specification.Shader->GetName().c_str(), samples,
+            LOG_ERR("[Metal][Pipeline] Failed to create pipeline state for %s (%llu samples): %s\n",
+                m_Specification.Shader->GetName().c_str(), key[0],
                 error ? error->localizedDescription()->utf8String() : "unknown error");
             abort();
         }
 
-        m_States[samples] = state;
+        m_States[key] = state;
         return state;
     }
 
@@ -146,7 +148,9 @@ namespace Nebula {
         if (CastRef<MetalShader>(m_Specification.Shader)->GetVersion() != m_ShaderVersion)
             Invalidate();
 
-        uint32_t samples = MetalRendererAPI::GetRenderPassSampleCount();
-        MetalRendererAPI::BindPipeline(GetState(samples), m_DepthState);
+        if (!MetalRendererAPI::IsEncoding())
+            return;
+
+        MetalRendererAPI::BindPipeline(GetState(), m_DepthState);
     }
 }

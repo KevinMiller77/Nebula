@@ -45,6 +45,16 @@ namespace Nebula{
             m_API->Commit();
         }
 
+        static void BeginMainPass(bool clear, const Vec4f& color)
+        {
+            m_API->BeginMainPass(clear, color);
+        }
+
+        static void EndMainPass()
+        {
+            m_API->EndMainPass();
+        }
+
         static void DrawIndexed(const int numVertices, PrimativeType type)
         {
             m_API->DrawIndexed(numVertices, type);

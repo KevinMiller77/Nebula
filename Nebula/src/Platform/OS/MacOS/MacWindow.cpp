@@ -327,6 +327,7 @@ namespace Nebula {
         // Application::Run drives frames
         view->setPaused( true );
         view->setEnableSetNeedsDisplay( false );
+        view->setDepthStencilPixelFormat( MetalRendererAPI::DepthFormat );
 
         // Set the view as the main window content
         m_Window->setContentView( view );

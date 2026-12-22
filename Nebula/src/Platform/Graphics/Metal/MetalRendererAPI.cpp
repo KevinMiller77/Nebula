@@ -208,6 +208,19 @@ namespace Nebula {
             s_Context->m_MainRenderPassDescriptor = newDescriptor;
             s_Context->m_RenderPassDescriptor = s_Context->m_MainRenderPassDescriptor;
 
+            MTL::RenderPassColorAttachmentDescriptor* color = newDescriptor->colorAttachments()->object(0);
+            if (s_Context->m_MainPassClear) {
+                color->setLoadAction(MTL::LoadActionClear);
+                color->setClearColor(s_Context->m_MainPassClearColor);
+            } else if (s_Context->m_MainPassFresh) {
+                color->setLoadAction(MTL::LoadActionClear);
+                color->setClearColor(MTL::ClearColor::Make(0.0, 0.0, 0.0, 1.0));
+            } else {
+                color->setLoadAction(MTL::LoadActionLoad);
+            }
+            s_Context->m_MainPassFresh = false;
+            s_Context->m_MainPassClear = false;
+
             NS::Size drawableSize = s_Context->m_MainView->drawableSize();
             RendererConfig::SetViewport(0, 0, drawableSize.width, drawableSize.height);
         }
@@ -260,7 +273,43 @@ namespace Nebula {
         // MTKView only releases currentDrawable in draw()
         if (presented) {
             s_Context->m_MainView->draw();
+            s_Context->m_MainPassFresh = true;
         }
+    }
+
+    void MetalRendererAPI::BeginMainPass(bool clear, const Vec4f& color)
+    {
+        NEB_PROFILE_FUNCTION();
+        if (s_Context->m_RenderCommandEncoder) {
+            LOG_ERR("[Metal][RendererAPI] BeginMainPass while another pass is encoding\n");
+            abort();
+        }
+
+        s_Context->m_MainPassClear = clear;
+        s_Context->m_MainPassClearColor = MTL::ClearColor::Make(color.X, color.Y, color.Z, color.W);
+        s_Context->m_RenderPassDescriptor = s_Context->m_MainRenderPassDescriptor;
+        Prepare();
+    }
+
+    void MetalRendererAPI::EndMainPass()
+    {
+        NEB_PROFILE_FUNCTION();
+        if (!s_Context->m_RenderCommandEncoder)
+            return;
+
+        s_Context->m_RenderCommandEncoder->endEncoding();
+        s_Context->m_RenderCommandEncoder->release();
+        s_Context->m_RenderCommandEncoder = nullptr;
+    }
+
+    MTL::RenderPassDescriptor* MetalRendererAPI::GetCurrentRenderPass()
+    {
+        return s_Context->m_RenderPassDescriptor;
+    }
+
+    bool MetalRendererAPI::IsEncoding()
+    {
+        return s_Context->m_RenderCommandEncoder != nullptr;
     }
 
     uint32_t MetalRendererAPI::GetRenderPassSampleCount()
@@ -281,6 +330,10 @@ namespace Nebula {
         if (s_Context->m_RenderCommandEncoder == nullptr) {
             Prepare();
         }
+
+        // No drawable yet (mid-resize): skip the draw
+        if (s_Context->m_RenderCommandEncoder == nullptr)
+            return;
 
         {
             NEB_PROFILE_SCOPE("MetalRendererAPI::DrawIndexed::SetVertexBuffer");
@@ -308,6 +361,10 @@ namespace Nebula {
         if (s_Context->m_RenderCommandEncoder == nullptr) {
             Prepare();
         }
+
+        // No drawable yet (mid-resize): skip the draw
+        if (s_Context->m_RenderCommandEncoder == nullptr)
+            return;
 
         {
             NEB_PROFILE_SCOPE("MetalRendererAPI::DrawIndexed::SetVertexBuffer");
@@ -394,6 +451,9 @@ namespace Nebula {
 
     void MetalRendererAPI::BindPipeline(MTL::RenderPipelineState* state, MTL::DepthStencilState* depthState) {
         NEB_PROFILE_FUNCTION();
+        if (!s_Context->m_RenderCommandEncoder)
+            return;
+
         s_Context->m_RenderCommandEncoder->setRenderPipelineState(state);
         s_Context->m_RenderCommandEncoder->setCullMode(MTL::CullModeFront);
 
@@ -403,31 +463,49 @@ namespace Nebula {
 
     void MetalRendererAPI::BindShaderVertexBuffer(MTL::Buffer* buffer, uint32_t offset, uint32_t index) {
         NEB_PROFILE_FUNCTION();
+        if (!s_Context->m_RenderCommandEncoder)
+            return;
+
         s_Context->m_RenderCommandEncoder->setVertexBuffer(buffer, offset, index);
     }
 
     void MetalRendererAPI::BindShaderFragmentBuffer(MTL::Buffer* buffer, uint32_t offset, uint32_t index) {
         NEB_PROFILE_FUNCTION();
+        if (!s_Context->m_RenderCommandEncoder)
+            return;
+
         s_Context->m_RenderCommandEncoder->setFragmentBuffer(buffer, offset, index);
     }
 
     void MetalRendererAPI::BindShaderVertexBytes(const void* data, uint32_t size, uint32_t index) {
         NEB_PROFILE_FUNCTION();
+        if (!s_Context->m_RenderCommandEncoder)
+            return;
+
         s_Context->m_RenderCommandEncoder->setVertexBytes(data, size, index);
     }
 
     void MetalRendererAPI::BindShaderFragmentBytes(const void* data, uint32_t size, uint32_t index) {
         NEB_PROFILE_FUNCTION();
+        if (!s_Context->m_RenderCommandEncoder)
+            return;
+
         s_Context->m_RenderCommandEncoder->setFragmentBytes(data, size, index);
     }
 
     void MetalRendererAPI::BindTexture2D(MTL::Texture* texture, uint32_t slot) {
         NEB_PROFILE_FUNCTION();
+        if (!s_Context->m_RenderCommandEncoder)
+            return;
+
         s_Context->m_RenderCommandEncoder->setFragmentTexture(texture, slot);
     }
 
     void MetalRendererAPI::BindShaderFragmentTexture(MTL::Texture* texture, uint32_t slot) {
         NEB_PROFILE_FUNCTION();
+        if (!s_Context->m_RenderCommandEncoder)
+            return;
+
         s_Context->m_RenderCommandEncoder->setFragmentTexture(texture, slot);
     }
 

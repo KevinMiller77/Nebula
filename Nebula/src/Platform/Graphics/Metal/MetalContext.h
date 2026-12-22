@@ -54,6 +54,11 @@ namespace Nebula {
         
         bool m_MSAAEnabled = false;
 
+        // Main pass: the first encoder each frame clears, later ones load
+        bool m_MainPassFresh = true;
+        bool m_MainPassClear = false;
+        MTL::ClearColor m_MainPassClearColor;
+
         NS::Window* m_Window = nullptr;
         MTK::View* m_MainView = nullptr;
         MTL::RenderPassDescriptor* m_MainRenderPassDescriptor = nullptr;

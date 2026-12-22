@@ -2,7 +2,8 @@
 
 #include <Graphics/Pipeline.h>
 
-#include <unordered_map>
+#include <map>
+#include <vector>
 
 namespace MTL {
     class RenderPipelineDescriptor;
@@ -23,12 +24,13 @@ namespace Nebula {
     private:
         void Invalidate();
         void ReleaseStates();
-        MTL::RenderPipelineState* GetState(uint32_t samples);
+        MTL::RenderPipelineState* GetState();
 
         PipelineSpecification m_Specification;
         MTL::RenderPipelineDescriptor* m_Descriptor = nullptr;
         MTL::DepthStencilState* m_DepthState = nullptr;
-        std::unordered_map<uint32_t, MTL::RenderPipelineState*> m_States;
+        // Keyed by the bound pass: sample count, depth format, then each color format
+        std::map<std::vector<uint64_t>, MTL::RenderPipelineState*> m_States;
         uint32_t m_ShaderVersion = 0;
     };
 }

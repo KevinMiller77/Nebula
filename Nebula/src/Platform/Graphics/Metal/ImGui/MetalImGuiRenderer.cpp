@@ -29,8 +29,7 @@ namespace Nebula{
     }
 
     void MetalImGuiRenderer::NewFrame() { 
-        RendererConfig::Prepare();
-        RendererConfig::Clear();
+        RendererConfig::BeginMainPass(false, {});
         
         Ref<MetalContext> s_Context = MetalRendererAPI::s_Context;
         ImGui_ImplMetal_NewFrame_CPP(

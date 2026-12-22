@@ -6,7 +6,9 @@ namespace Nebula {
 
 	struct RenderPassSpecification
 	{
+		// Null draws to the window
 		Ref<Framebuffer> TargetFramebuffer;
+		Vec4f ClearColor = { 0.1f, 0.1f, 0.1f, 1.0f };
 	};
 
 	class RenderPass

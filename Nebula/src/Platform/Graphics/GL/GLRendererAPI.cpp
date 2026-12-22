@@ -64,6 +64,13 @@ namespace Nebula{
         glDisable(GL_MULTISAMPLE);
     }
 
+    void GLRendererAPI::BeginMainPass(bool clear, const Vec4f& color)
+    {
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        if (clear)
+            Clear(color);
+    }
+
     void GLRendererAPI::Clear()
     {
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -93,9 +100,6 @@ namespace Nebula{
                 break;
         }
 
-        if (!depthTest)
-			glEnable(GL_DEPTH_TEST);
-        
         glBindTexture(GL_TEXTURE_2D, 0);
     }
 

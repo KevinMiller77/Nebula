@@ -2,11 +2,8 @@
 
 #include <Core/Ref.h>
 
-#include <vector>
-
 #include "Shader.h"
 #include "Buffer.h"
-#include "Framebuffer.h"
 
 namespace Nebula{
     enum class BlendMode {
@@ -21,11 +18,6 @@ namespace Nebula{
         BlendMode           Blend = BlendMode::None;
         bool                DepthTest = true;
         bool                DepthWrite = true;
-        std::vector<FramebufferTextureFormat> Targets = {
-            FramebufferTextureFormat::RGBA8,
-            FramebufferTextureFormat::RED_INT,
-            FramebufferTextureFormat::Depth,
-        };
     };
 
     class Pipeline

@@ -27,6 +27,9 @@ namespace Nebula {
         virtual void Commit() override;
         
         virtual void SetMSAA(bool enabled) override;
+
+        virtual void BeginMainPass(bool clear, const Vec4f& color) override;
+        virtual void EndMainPass() override;
         
         virtual void DrawIndexed(const int numIndices, PrimativeType type) override;
         virtual void DrawElementsBaseVertex(PrimativeType mode, uint32_t size, PrimativeDataType type, void* indices, uint32_t base) override;
@@ -39,6 +42,8 @@ namespace Nebula {
         static void BindRenderPass(MTL::RenderPassDescriptor* renderPass, MTL::Viewport viewport);
         static void UnbindRenderPass();
         static uint32_t GetRenderPassSampleCount();
+        static MTL::RenderPassDescriptor* GetCurrentRenderPass();
+        static bool IsEncoding();
 
         static void CreateIntResolvePipeline();
         static void QueueIntResolve(MTL::Texture* multisampled, MTL::Texture* resolved);
