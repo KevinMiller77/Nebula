@@ -57,7 +57,7 @@ namespace Nebula{
 
 		void Write(void* data, uint32_t size, uint32_t offset = 0)
 		{
-            if (offset + size < Size) {
+            if (offset + size > Size) {
                 LOG_ERR("Buffer overflow!\n");
                 return;
             }
