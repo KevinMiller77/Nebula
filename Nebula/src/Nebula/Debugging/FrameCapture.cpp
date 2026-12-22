@@ -134,6 +134,7 @@ namespace Nebula {
         std::chrono::steady_clock::duration s_Interval;
         std::chrono::steady_clock::time_point s_LastCapture;
         std::atomic<uint64_t> s_NextIndex = 0;
+        bool s_Requested = false;
 
         Writer& GetWriter() {
             static Writer writer;
@@ -155,8 +156,9 @@ namespace Nebula {
 
         double fps = 10.0;
         if (const char* value = std::getenv("NEBULA_DEBUG_CAP_FPS")) {
-            double parsed = std::atof(value);
-            if (parsed > 0.0)
+            char* end = nullptr;
+            double parsed = std::strtod(value, &end);
+            if (end != value && parsed >= 0.0)
                 fps = parsed;
             else
                 LOG_WRN("[FrameCapture] Ignoring NEBULA_DEBUG_CAP_FPS=%s, using 10\n", value);
@@ -172,8 +174,10 @@ namespace Nebula {
             return;
         }
 
-        s_Interval = std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double>(1.0 / fps));
-        s_LastCapture = std::chrono::steady_clock::now() - s_Interval;
+        s_Interval = fps > 0.0
+            ? std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double>(1.0 / fps))
+            : std::chrono::steady_clock::duration::max();
+        s_LastCapture = fps > 0.0 ? std::chrono::steady_clock::now() - s_Interval : std::chrono::steady_clock::time_point();
         s_Enabled = true;
 
         GetWriter().Start(dir);
@@ -189,11 +193,17 @@ namespace Nebula {
             return false;
 
         auto now = std::chrono::steady_clock::now();
-        if (now - s_LastCapture < s_Interval)
+        if (!s_Requested && now - s_LastCapture < s_Interval)
             return false;
+
+        s_Requested = false;
 
         s_LastCapture = now;
         return true;
+    }
+
+    void FrameCapture::RequestCapture() {
+        s_Requested = true;
     }
 
     void FrameCapture::Submit(uint8_t* pixels, uint32_t width, uint32_t height, Layout layout, bool flipY, std::function<void()> release) {
