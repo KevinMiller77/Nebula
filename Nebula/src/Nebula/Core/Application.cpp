@@ -1,6 +1,7 @@
 #include "EntryPoint.h"
 
 #include <Nebula.h>
+#include <Debugging/FrameCapture.h>
 
 namespace Nebula{
     Application* Application::curEngine = nullptr;
@@ -21,6 +22,10 @@ namespace Nebula{
         }
         curEngine = this;
         winf.EventCallback = NEB_BIND_EVENT_FN(Application::OnEvent);
+
+        // Before the window, which needs to know whether frames will be read back
+        FrameCapture::Init();
+
         window = Window::Create(winf);
         window->DisableConsole();
 
