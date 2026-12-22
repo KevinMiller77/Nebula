@@ -36,7 +36,9 @@ _NS_INLINE NS::NotificationCenter* NS::NotificationCenter::defaultCenter() {
 }
 
 _NS_INLINE void NS::NotificationCenter::addObserver(NS::NotificationObserver* pNotificationObserver, NS::String* name, NS::Object* object) {
+    // The center doesn't retain observers, and the wrapper is autoreleased
     NS::Value* pWrapper = NS::Value::value(pNotificationObserver);
+    pWrapper->retain();
 
     typedef void (*DispatchFunction)( NS::Value*, SEL, void* pNotification );
     DispatchFunction handleNotification = []( Value* pSelf, SEL, void* pNotification ){

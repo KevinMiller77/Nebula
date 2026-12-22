@@ -58,7 +58,7 @@ namespace Nebula {
         }
 
         // Window closed, we should likely terminate.
-        if (name == "NSWindowDidCloseNotification") {
+        if (name == "NSWindowWillCloseNotification") {
             LOG_INF("[MacOS] App terminating\n");
             // Window closed, we should likely close the app
             WindowCloseEvent event = WindowCloseEvent();
@@ -332,6 +332,9 @@ namespace Nebula {
         // Set the view as the main window content
         m_Window->setContentView( view );
 
+        // AppKit frees a window on close by default; the engine still draws the rest of that frame
+        m_Window->setReleasedWhenClosed( false );
+
         m_Context->Init();
         
         // Do all window metadata setup here - there is probably more than title
@@ -430,6 +433,10 @@ namespace Nebula {
     MacWindow::~MacWindow() {
         if (m_Pool) {
             m_Pool->release();
+        }
+
+        if (m_Window) {
+            m_Window->release();
         }
     }
 
