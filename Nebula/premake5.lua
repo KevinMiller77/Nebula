@@ -11,6 +11,14 @@ local function UsesOpenGL()
     return _TARGET_OS ~= "macosx"
 end
 
+-- Workspace-wide, so the engine, its dependencies and every app agree
+filter "system:macosx"
+    systemversion "14.0"
+    linkoptions { "-mmacosx-version-min=14.0" }
+    makesettings { "CC = /usr/bin/clang", "CXX = /usr/bin/clang++", "AR = /usr/bin/ar" }
+
+filter {}
+
 group "Dependencies"
     include "ext/imgui"
     include "ext/imguizmo"
