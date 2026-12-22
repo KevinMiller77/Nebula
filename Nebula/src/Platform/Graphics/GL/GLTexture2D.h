@@ -15,6 +15,9 @@ namespace Nebula{
 		// Reserved for GLTileMap, textureCoords MUST already be normalize
 		GLTexture2D(GLTexture2D* parent, int width, int height, Mat42f textureCoords, bool child = true);
 
+		// Doesn't own the texture
+		GLTexture2D(uint32_t id, uint32_t width, uint32_t height);
+
 		virtual ~GLTexture2D();
 
 		virtual uint32_t GetWidth() const override { return Width;  }

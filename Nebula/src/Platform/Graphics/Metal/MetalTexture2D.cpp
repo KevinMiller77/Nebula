@@ -153,6 +153,13 @@ namespace Nebula{
 	{
 	}
 
+	MetalTexture2D::MetalTexture2D(MTL::Texture* texture, Mat42f textureCoords)
+		: m_Width((uint32_t)texture->width()), m_Height((uint32_t)texture->height()), m_Texture(texture),
+		  m_IntFormat(texture->pixelFormat()), m_TextureCoords(textureCoords), m_ChildTexture(true)
+	{
+		m_Valid = true;
+	}
+
 	MetalTexture2D::~MetalTexture2D()
 	{
 		if(!m_ChildTexture)

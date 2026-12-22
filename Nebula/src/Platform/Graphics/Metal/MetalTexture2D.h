@@ -19,6 +19,9 @@ namespace Nebula{
 		// Reserved for MetalTileMap, textureCoords MUST already be normalize
 		MetalTexture2D(MetalTexture2D* parent, int width, int height, Mat42f textureCoords, bool child = true);
 
+		// Doesn't own the texture
+		MetalTexture2D(MTL::Texture* texture, Mat42f textureCoords);
+
 		virtual ~MetalTexture2D();
 
 		virtual uint32_t GetWidth() const override { return m_Width;  }

@@ -98,6 +98,12 @@ namespace Nebula{
 	}
 
 	
+	GLTexture2D::GLTexture2D(uint32_t id, uint32_t width, uint32_t height)
+		: Width(width), Height(height), ID(id), IntFormat(GL_RGBA8), DataFormat(GL_RGBA), ChildTexture(true)
+	{
+		m_Valid = true;
+	}
+
 	GLTexture2D::~GLTexture2D()
 	{
 		if(!ChildTexture)

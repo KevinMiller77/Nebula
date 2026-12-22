@@ -12,6 +12,7 @@
 
 #include <Platform/Graphics/Metal/MetalRendererAPI.h>
 #include <Platform/Graphics/Metal/MetalContext.h>
+#include <Platform/Graphics/Metal/MetalTexture2D.h>
 #include <cstddef>
 #include <objc/NSObjCRuntime.h>
 
@@ -218,6 +219,17 @@ namespace Nebula {
         }
         return out;
 	};
+    Ref<Texture2D> MetalFramebuffer::GetColorTexture(uint32 index) const {
+        if (index >= m_ColorAttachments.size()) {
+            LOG_ERR("[Metal][Framebuffer] Color attachment index is out of bounds\n");
+            return nullptr;
+        }
+
+        // Render targets start at the top row; loaded textures are flipped to start at the bottom
+        Mat42f texCoords = { { 0.0f, 1.0f }, { 1.0f, 1.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f } };
+        return CreateRef<MetalTexture2D>(m_ColorAttachments[index], texCoords);
+    }
+
     const FramebufferSpecification& MetalFramebuffer::GetSpecification() const {
         return m_Specification;
 	};

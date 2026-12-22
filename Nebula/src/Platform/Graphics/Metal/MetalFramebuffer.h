@@ -37,6 +37,7 @@ namespace Nebula {
         void* GetRendererID() const override;
 		void* GetDepthAttachmentRendererID() const override;
 		std::vector<void*> GetColorAttachmentsRendererID() const override;
+		Ref<Texture2D> GetColorTexture(uint32 index = 0) const override;
 		
         const FramebufferSpecification& GetSpecification() const override;
 

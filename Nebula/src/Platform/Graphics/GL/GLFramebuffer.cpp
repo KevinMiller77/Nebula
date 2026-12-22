@@ -1,4 +1,5 @@
 #include "GLFramebuffer.h"
+#include "GLTexture2D.h"
 
 #include <Nebula_pch.h>
 #include <Utils/Logging.h>
@@ -154,6 +155,16 @@ namespace Nebula{
         FramebufferTextureFormat format = m_ColorAttachmentSpecs[attachmentID].TextureFormat;
         uint32_t att = ((uint32_t*)m_ColorAttachments.data())[attachmentID];
         glClearTexImage(att, 0, Utils::FBTextureFormatToGL(format), GL_FLOAT, &value);
+    }
+
+    Ref<Texture2D> GLFramebuffer::GetColorTexture(uint32 index) const {
+        if (index >= m_ColorAttachments.size()) {
+            LOG_ERR("[GL][Framebuffer] Color attachment index is out of bounds\n");
+            return nullptr;
+        }
+
+        uint32_t id = ((const uint32_t*)m_ColorAttachments.data())[index];
+        return CreateRef<GLTexture2D>(id, Spec.Width, Spec.Height);
     }
 
     void GLFramebuffer::Invalidate() 
