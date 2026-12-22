@@ -10,18 +10,15 @@ static std::string AssetPath(const std::string& relative)
 // The MC's art is 80x80 per frame; a tile is 32 px and one world unit
 constexpr float MCScale = 80.0f / 32.0f;
 
-class PlayerController : public ScriptableEntity
+struct MovementComponent
+{
+    Vec2f Direction = { 0.0f, 0.0f };
+    float Speed = 0.0f;
+};
+
+class PlayerMovement : public ScriptableEntity
 {
 protected:
-    void OnCreate() override
-    {
-        auto& animator = GetComponent<SpriteAnimatorComponent>();
-        animator.Animator->OnNotify = [this](const std::string& name) {
-            if (name == "Step")
-                LOG_INF("[CotF] Step %u\n", ++m_Steps);
-        };
-    }
-
     void OnUpdate(float ts) override
     {
         Vec2f input = { 0.0f, 0.0f };
@@ -38,13 +35,40 @@ protected:
         transform.Translation.X += input.X * m_WalkSpeed * ts;
         transform.Translation.Y += input.Y * m_WalkSpeed * ts;
 
-        auto& animator = GetComponent<SpriteAnimatorComponent>();
-        animator.Animator->SetFloat("Speed", length);
-        animator.Animator->SetFacing(input);
+        auto& movement = GetComponent<MovementComponent>();
+        movement.Direction = input;
+        movement.Speed = length;
     }
 
 private:
     float m_WalkSpeed = 3.5f;
+};
+
+class PlayerAnimation : public ScriptableEntity
+{
+protected:
+    void OnUpdate(float ts) override
+    {
+        auto& movement = GetComponent<MovementComponent>();
+        auto& animator = GetComponent<SpriteAnimatorComponent>();
+        animator.Animator->SetFloat("Speed", movement.Speed);
+        animator.Animator->SetFacing(movement.Direction);
+    }
+};
+
+class Footsteps : public ScriptableEntity
+{
+protected:
+    void OnCreate() override
+    {
+        auto& animator = GetComponent<SpriteAnimatorComponent>();
+        animator.Animator->OnNotify = [this](const std::string& name) {
+            if (name == "Step")
+                LOG_INF("[CotF] Step %u\n", ++m_Steps);
+        };
+    }
+
+private:
     uint32_t m_Steps = 0;
 };
 
@@ -87,7 +111,11 @@ public:
         m_Player.GetComponent<TransformComponent>().Scale = { MCScale, MCScale, 1.0f };
         m_Player.AddComponent<SpriteRendererComponent>();
         m_Player.AddComponent<SpriteAnimatorComponent>(BuildPlayerAnimations());
-        m_Player.AddComponent<NativeScriptComponent>().Bind<PlayerController>();
+        m_Player.AddComponent<MovementComponent>();
+        m_Player.AddComponent<NativeScriptComponent>()
+            .Bind<PlayerMovement>()
+            .Bind<PlayerAnimation>()
+            .Bind<Footsteps>();
 
         m_Scene->OnPlay();
     }
