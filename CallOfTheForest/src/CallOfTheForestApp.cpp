@@ -7,38 +7,45 @@ static std::string AssetPath(const std::string& relative)
     return std::string(COTF_ASSET_DIR) + "/" + relative;
 }
 
+// The MC's art is 80x80 per frame; a tile is 32 px and one world unit
+constexpr float MCScale = 80.0f / 32.0f;
+
 class PlayerController : public ScriptableEntity
 {
 protected:
+    void OnCreate() override
+    {
+        auto& animator = GetComponent<SpriteAnimatorComponent>();
+        animator.Animator->OnNotify = [this](const std::string& name) {
+            if (name == "Step")
+                LOG_INF("[CotF] Step %u\n", ++m_Steps);
+        };
+    }
+
     void OnUpdate(float ts) override
     {
+        Vec2f input = { 0.0f, 0.0f };
+        if (Input::IsKeyPressed(KeyCode::A) || Input::IsKeyPressed(KeyCode::Left))  input.X -= 1.0f;
+        if (Input::IsKeyPressed(KeyCode::D) || Input::IsKeyPressed(KeyCode::Right)) input.X += 1.0f;
+        if (Input::IsKeyPressed(KeyCode::S) || Input::IsKeyPressed(KeyCode::Down))  input.Y -= 1.0f;
+        if (Input::IsKeyPressed(KeyCode::W) || Input::IsKeyPressed(KeyCode::Up))    input.Y += 1.0f;
+
+        float length = std::sqrt(input.X * input.X + input.Y * input.Y);
+        if (length > 0.0f)
+            input = { input.X / length, input.Y / length };
+
         auto& transform = GetComponent<TransformComponent>();
+        transform.Translation.X += input.X * m_WalkSpeed * ts;
+        transform.Translation.Y += input.Y * m_WalkSpeed * ts;
 
-        float move = 0.0f;
-        if (Input::IsKeyPressed(KeyCode::A) || Input::IsKeyPressed(KeyCode::Left))  move -= 1.0f;
-        if (Input::IsKeyPressed(KeyCode::D) || Input::IsKeyPressed(KeyCode::Right)) move += 1.0f;
-        transform.Translation.X += move * m_RunSpeed * ts;
-
-        bool grounded = transform.Translation.Y <= m_GroundY;
-        if (grounded && Input::IsKeyPressed(KeyCode::Space))
-            m_VelocityY = m_JumpSpeed;
-
-        m_VelocityY -= m_Gravity * ts;
-        transform.Translation.Y += m_VelocityY * ts;
-
-        if (transform.Translation.Y < m_GroundY)
-        {
-            transform.Translation.Y = m_GroundY;
-            m_VelocityY = 0.0f;
-        }
+        auto& animator = GetComponent<SpriteAnimatorComponent>();
+        animator.Animator->SetFloat("Speed", length);
+        animator.Animator->SetFacing(input);
     }
 
 private:
-    float m_RunSpeed = 6.0f;
-    float m_JumpSpeed = 9.0f;
-    float m_Gravity = 25.0f;
-    float m_GroundY = -2.5f;
-    float m_VelocityY = 0.0f;
+    float m_WalkSpeed = 3.5f;
+    uint32_t m_Steps = 0;
 };
 
 class GameLayer : public Layer
@@ -49,51 +56,38 @@ public:
     void OnAttach() override
     {
         RenderPassSpecification passSpec;
-        passSpec.ClearColor = { 0.53f, 0.75f, 0.92f, 1.0f };
+        passSpec.ClearColor = { 0.1f, 0.14f, 0.1f, 1.0f };
         m_Scene = CreateRef<Scene>(passSpec);
 
-        Entity camera = m_Scene->CreateEntity("Camera");
-        camera.AddComponent<RootEntityComponent>();
-        auto& cc = camera.AddComponent<CameraComponent>();
+        m_Camera = m_Scene->CreateEntity("Camera");
+        m_Camera.AddComponent<RootEntityComponent>();
+        auto& cc = m_Camera.AddComponent<CameraComponent>();
         cc.Camera.SetProjectionType(SceneCamera::ProjectionType::Orthographic);
-        cc.Camera.SetOrthographic(8.0f, -1.0f, 1.0f);
-        camera.GetComponent<TransformComponent>().Translation = { 0.0f, -1.0f, 0.0f };
+        cc.Camera.SetOrthographic(11.25f, -1.0f, 1.0f);
 
-        m_Tiles = CreateRef<TileMap>(AssetPath("textures/Tileset.png"), 32, 32);
+        m_Tiles = CreateRef<TileSet>(AssetPath("textures/Tileset.png"), 32, 32);
 
         m_Sway = Material::Create(Shader::Create(AssetPath("shaders/Sway") + Shader::FileExtension()));
-        m_Sway->Set("Strength", 0.08f);
+        m_Sway->Set("Strength", 0.05f);
         m_Sway->Set("Speed", 1.8f);
 
-        // Sprites draw in the order they are created: far trees, ground, props, player
-        Vec4f farTint = { 0.35f, 0.5f, 0.55f, 1.0f };
-        for (float x = -11.0f; x <= 11.0f; x += 1.6f)
-            AddSprite("Far Pine", { x, -2.0f }, 2.0f, Tile(2, 4), farTint, m_Sway);
+        // Draw order is creation order: ground, trees, player
+        BuildMap();
 
-        for (float x = -12.0f; x <= 12.0f; x += 1.0f)
-        {
-            AddSprite("Grass", { x, -3.5f }, 1.0f, Tile(0, 1));
-            AddSprite("Dirt", { x, -4.5f }, 1.0f, Tile(4, 0));
-        }
+        AddSprite("Pine", { -12.0f, 6.5f }, 2.0f, Tile(2, 4), m_Sway);
+        AddSprite("Pine", { -10.5f, 7.0f }, 2.0f, Tile(2, 4), m_Sway);
+        AddSprite("Pine", { -13.0f, -5.0f }, 2.0f, Tile(2, 4), m_Sway);
+        AddSprite("Pine", { 11.0f, 6.0f }, 2.0f, Tile(2, 4), m_Sway);
+        AddSprite("Pine", { 12.5f, 5.0f }, 2.0f, Tile(2, 4), m_Sway);
+        AddSprite("Pine", { 10.0f, -6.0f }, 2.0f, Tile(2, 4), m_Sway);
+        AddSprite("Pine", { -4.0f, -7.0f }, 2.0f, Tile(2, 4), m_Sway);
 
-        AddSprite("Pine", { -6.6f, -2.0f }, 2.0f, Tile(2, 4), Vec4f(1.0f), m_Sway);
-        AddSprite("Hay", { -5.2f, -2.5f }, 1.0f, Tile(7, 5));
-        AddSprite("Fence", { -4.2f, -2.5f }, 1.0f, Tile(0, 5));
-        AddSprite("Fence", { -3.2f, -2.5f }, 1.0f, Tile(1, 5));
-        AddSprite("Sign", { -2.0f, -2.5f }, 1.0f, Tile(3, 5));
-        AddSprite("Bush", { -0.9f, -2.5f }, 1.0f, Tile(3, 4), Vec4f(1.0f), m_Sway);
-        AddSprite("Campfire", { 1.6f, -2.5f }, 1.0f, Tile(2, 6));
-        AddSprite("Barrel", { 2.7f, -2.5f }, 1.0f, Tile(5, 5));
-        AddSprite("Crate", { 3.6f, -2.5f }, 1.0f, Tile(6, 5));
-        AddSprite("Bush", { 4.6f, -2.5f }, 1.0f, Tile(4, 4), Vec4f(1.0f), m_Sway);
-        AddSprite("Well", { 5.6f, -2.5f }, 1.0f, Tile(4, 5));
-        AddSprite("Pine", { 6.8f, -2.0f }, 2.0f, Tile(2, 4), Vec4f(1.0f), m_Sway);
-
-        Entity player = m_Scene->CreateEntity("Player");
-        player.AddComponent<RootEntityComponent>();
-        player.GetComponent<TransformComponent>().Translation = { 0.0f, -2.5f, 0.0f };
-        player.AddComponent<SpriteRendererComponent>().Color = { 0.85f, 0.55f, 0.2f, 1.0f };
-        player.AddComponent<NativeScriptComponent>().Bind<PlayerController>();
+        m_Player = m_Scene->CreateEntity("Player");
+        m_Player.AddComponent<RootEntityComponent>();
+        m_Player.GetComponent<TransformComponent>().Scale = { MCScale, MCScale, 1.0f };
+        m_Player.AddComponent<SpriteRendererComponent>();
+        m_Player.AddComponent<SpriteAnimatorComponent>(BuildPlayerAnimations());
+        m_Player.AddComponent<NativeScriptComponent>().Bind<PlayerController>();
 
         m_Scene->OnPlay();
     }
@@ -118,18 +112,98 @@ public:
         m_Time += ts;
         m_Sway->Set("Time", m_Time);
 
+        Vec3f playerPosition = m_Player.GetComponent<TransformComponent>().Translation;
+        m_Camera.GetComponent<TransformComponent>().Translation = { playerPosition.X, playerPosition.Y, 0.0f };
+
         m_Scene->OnUpdateRuntime(ts);
     }
 
 private:
-    // Rows count from the top of the PNG; the texture is flipped on load
-    Ref<Texture2D> Tile(int column, int row)
+    Ref<AnimStateMachine> BuildPlayerAnimations()
     {
-        return m_Tiles->GetTileAt(column, 7 - row);
+        std::string mc = AssetPath("textures/MC/");
+        Ref<AnimSource> source = CreateRef<AnimSource>();
+
+        Ref<AnimSequence> idle = source->AddSequence("Idle", 4);
+        Ref<Flipbook> idleWest = Flipbook::FromFolder(mc + "Idle/west", 5.0f);
+        idle->SetDirection(Direction::South, Flipbook::FromFolder(mc + "Idle/south", 5.0f));
+        idle->SetDirection(Direction::North, Flipbook::FromFolder(mc + "Idle/north", 5.0f));
+        idle->SetDirection(Direction::West, idleWest);
+        idle->SetDirection(Direction::East, idleWest, true);
+
+        Ref<AnimSequence> walk = source->AddSequence("Walk", 4);
+        Ref<Flipbook> walkWest = Flipbook::FromFolder(mc + "Walk/west", 10.0f);
+        walk->SetDirection(Direction::South, Flipbook::FromFolder(mc + "Walk/south", 10.0f));
+        walk->SetDirection(Direction::North, Flipbook::FromFolder(mc + "Walk/north", 10.0f));
+        walk->SetDirection(Direction::West, walkWest);
+        walk->SetDirection(Direction::East, walkWest, true);
+        walk->AddNotify(1, "Step");
+        walk->AddNotify(4, "Step");
+
+        Ref<AnimStateMachine> stateMachine = CreateRef<AnimStateMachine>(source);
+        stateMachine->AddState("Idle", "Idle");
+        stateMachine->AddState("Walk", "Walk");
+        stateMachine->AddTransition("Idle", "Walk").When("Speed", AnimCompare::Greater, 0.1f);
+        stateMachine->AddTransition("Walk", "Idle").When("Speed", AnimCompare::LessEqual, 0.1f);
+
+        return stateMachine;
     }
 
+    void BuildMap()
+    {
+        constexpr uint32_t width = 32;
+        constexpr uint32_t height = 20;
+
+        Entity mapEntity = m_Scene->CreateEntity("Map");
+        mapEntity.AddComponent<RootEntityComponent>();
+        mapEntity.GetComponent<TransformComponent>().Translation = { -(float)width / 2.0f, (float)height / 2.0f, 0.0f };
+
+        auto& map = mapEntity.AddComponent<TileMapComponent>(m_Tiles, width, height);
+        map.AddLayer("Ground", TileIndex(0, 0));
+        map.AddLayer("Decor");
+
+        // Fixed seed so the meadow looks the same every run
+        uint32_t seed = 1337;
+        auto random = [&seed]() { seed = seed * 1664525u + 1013904223u; return (seed >> 16) % 100; };
+        for (uint32_t y = 0; y < height; y++)
+        {
+            for (uint32_t x = 0; x < width; x++)
+            {
+                uint32_t roll = random();
+                if (roll < 8)       map.SetTile(0, x, y, TileIndex(1, 0));
+                else if (roll < 16) map.SetTile(0, x, y, TileIndex(2, 0));
+                else if (roll < 20) map.SetTile(0, x, y, TileIndex(3, 0));
+            }
+        }
+
+        map.Fill(0, 0, 10, width, 2, TileIndex(6, 0));
+        map.Fill(0, 15, 0, 2, height, TileIndex(6, 0));
+        map.Fill(0, 20, 2, 6, 4, TileIndex(1, 2));
+        map.Fill(0, 5, 14, 5, 3, TileIndex(4, 0));
+
+        for (uint32_t x = 4; x < 12; x++)
+            map.SetTile(1, x, 8, TileIndex(x % 2, 5));
+        map.SetTile(1, 13, 8, TileIndex(3, 5));
+        map.SetTile(1, 18, 7, TileIndex(4, 5));
+        map.SetTile(1, 6, 15, TileIndex(2, 6));
+        map.SetTile(1, 9, 14, TileIndex(5, 5));
+        map.SetTile(1, 9, 15, TileIndex(6, 5));
+        map.SetTile(1, 5, 14, TileIndex(7, 5));
+        map.SetTile(1, 19, 13, TileIndex(3, 4));
+        map.SetTile(1, 22, 13, TileIndex(4, 4));
+        map.SetTile(1, 26, 7, TileIndex(5, 4));
+        map.SetTile(1, 27, 15, TileIndex(7, 4));
+        map.SetTile(1, 2, 3, TileIndex(6, 4));
+        map.SetTile(1, 18, 16, TileIndex(0, 6));
+        map.SetTile(1, 13, 12, TileIndex(3, 6));
+        map.SetTile(1, 18, 12, TileIndex(3, 6));
+    }
+
+    uint32_t TileIndex(uint32_t column, uint32_t row) { return m_Tiles->Index(column, row); }
+    Ref<Texture2D> Tile(uint32_t column, uint32_t row) { return m_Tiles->GetTile(column, row); }
+
     void AddSprite(const std::string& name, const Vec2f& position, float size, const Ref<Texture2D>& texture,
-                   const Vec4f& tint = Vec4f(1.0f), const Ref<Material>& material = nullptr)
+                   const Ref<Material>& material = nullptr)
     {
         Entity entity = m_Scene->CreateEntity(name);
         entity.AddComponent<RootEntityComponent>();
@@ -140,12 +214,13 @@ private:
 
         auto& sprite = entity.AddComponent<SpriteRendererComponent>();
         sprite.Texture = texture;
-        sprite.Color = tint;
         sprite.Material = material;
     }
 
     Ref<Scene> m_Scene;
-    Ref<TileMap> m_Tiles;
+    Entity m_Camera;
+    Entity m_Player;
+    Ref<TileSet> m_Tiles;
     Ref<Material> m_Sway;
     float m_Time = 0.0f;
     uint32_t m_ViewportWidth = 0;
