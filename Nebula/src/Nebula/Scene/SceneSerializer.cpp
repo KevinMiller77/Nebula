@@ -593,10 +593,9 @@ namespace Nebula{
 
 		auto rootEntityComponent = entity["RootEntityComponent"];
 		if (rootEntityComponent)
-		{
-			auto& root = deserializedEntity.AddComponent<RootEntityComponent>();
-			root.VisibleOutsideRenderer = rootEntityComponent["Visible"].as<bool>();
-		}
+			deserializedEntity.GetComponent<RootEntityComponent>().VisibleOutsideRenderer = rootEntityComponent["Visible"].as<bool>();
+		else
+			deserializedEntity.RemoveComponent<RootEntityComponent>();
 
 		auto meshComponent = entity["MeshComponent"];
 		if (meshComponent)

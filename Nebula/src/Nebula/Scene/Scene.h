@@ -30,6 +30,11 @@ namespace Nebula{
         virtual ~Scene();
 
         virtual Entity CreateEntity( const std::string& name = std::string());
+
+        // T derives from Entity and takes the new handle first: T(Entity, args...). Defined in Entity.h
+        template<typename T, typename... Args>
+        T CreateEntity(const std::string& name, Args&&... args);
+
         virtual void RemoveEntity(const Entity entity);
         virtual bool IsPrimaryCamera(Entity cameraEntity);
         virtual Entity GetPrimaryCamera();

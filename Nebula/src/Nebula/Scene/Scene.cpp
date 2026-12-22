@@ -18,6 +18,7 @@ namespace Nebula{
     {
         Entity entity = Entity(Registry.create(), this);
 		entity.AddComponent<TransformComponent>();
+		entity.AddComponent<RootEntityComponent>();
 		auto& tag = entity.AddComponent<TagComponent>();
 		tag.Tag = name.empty() ? "Entity" : name;
 		return entity;

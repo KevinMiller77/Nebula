@@ -84,7 +84,6 @@ public:
         m_Scene = CreateRef<Scene>(passSpec);
 
         m_Camera = m_Scene->CreateEntity("Camera");
-        m_Camera.AddComponent<RootEntityComponent>();
         auto& cc = m_Camera.AddComponent<CameraComponent>();
         cc.Camera.SetProjectionType(SceneCamera::ProjectionType::Orthographic);
         cc.Camera.SetOrthographic(11.25f, -1.0f, 1.0f);
@@ -107,7 +106,6 @@ public:
         AddSprite("Pine", { -4.0f, -7.0f }, 2.0f, Tile(2, 4), m_Sway);
 
         m_Player = m_Scene->CreateEntity("Player");
-        m_Player.AddComponent<RootEntityComponent>();
         m_Player.GetComponent<TransformComponent>().Scale = { MCScale, MCScale, 1.0f };
         m_Player.AddComponent<SpriteRendererComponent>();
         m_Player.AddComponent<SpriteAnimatorComponent>(BuildPlayerAnimations());
@@ -183,7 +181,6 @@ private:
         constexpr uint32_t height = 20;
 
         Entity mapEntity = m_Scene->CreateEntity("Map");
-        mapEntity.AddComponent<RootEntityComponent>();
         mapEntity.GetComponent<TransformComponent>().Translation = { -(float)width / 2.0f, (float)height / 2.0f, 0.0f };
 
         auto& map = mapEntity.AddComponent<TileMapComponent>(m_Tiles, width, height);
@@ -234,7 +231,6 @@ private:
                    const Ref<Material>& material = nullptr)
     {
         Entity entity = m_Scene->CreateEntity(name);
-        entity.AddComponent<RootEntityComponent>();
 
         auto& transform = entity.GetComponent<TransformComponent>();
         transform.Translation = { position.X, position.Y, 0.0f };

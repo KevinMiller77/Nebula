@@ -25,6 +25,11 @@ namespace Nebula{
 
 		bool IsValid();
 
+		// A child is drawn through its parent and is not a root
+		void SetParent(Entity parent);
+		void ClearParent();
+		Entity GetParent();
+
 		template<typename T, typename... Args>
 		T& AddComponent(Args&&... args)
 		{
@@ -71,4 +76,13 @@ namespace Nebula{
 		entt::entity EntityHandle{ entt::null };
 		Scene* ParentScene = nullptr;
 	};
+
+	template<typename T, typename... Args>
+	T Scene::CreateEntity(const std::string& name, Args&&... args)
+	{
+		static_assert(std::is_base_of_v<Entity, T>, "T must derive from Entity");
+		static_assert(sizeof(T) == sizeof(Entity), "Keep entity state in components; an Entity is only a handle");
+
+		return T(CreateEntity(name), std::forward<Args>(args)...);
+	}
 }
