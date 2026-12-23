@@ -94,16 +94,43 @@ namespace Thane{
 
 	Ref<TextureCube> TextureCube::Create(const std::string& path)
 	{
+		return Create(Image::Load(path), path);
+	}
+
+	Ref<TextureCube> TextureCube::Create(const Image& cross, const std::string& path)
+	{
 		switch (RendererAPI::GetAPI())
 		{
 			case RendererAPI::API::None: return nullptr;
 #ifdef THN_GAPI_OPENGL
-			case RendererAPI::API::OpenGL: return CreateRef<GLTextureCube>(path);
+			case RendererAPI::API::OpenGL: return CreateRef<GLTextureCube>(cross, path);
 #endif
-			default: { LOG_ERR("[TextureCube][Create] Platform is not supported!"); abort(); }
+			default: { LOG_ERR("[TextureCube] Not supported by this graphics API yet\n"); return nullptr; }
 		}
-		LOG_ERR("[TextureCube] Unknown RendererAPI\n");
-		return nullptr;
+	}
+
+	bool TextureCube::IsCross(const Image& image)
+	{
+		return image.Width > 0 && image.Width % 4 == 0 && image.Width / 4 * 3 == image.Height;
+	}
+
+	std::vector<uint8_t> TextureCube::CutFace(const Image& cross, uint32_t face)
+	{
+		constexpr size_t BytesPerPixel = 4;
+		constexpr struct { uint32_t Column, Row; } Places[] = { { 2, 1 }, { 0, 1 }, { 1, 0 }, { 1, 2 }, { 1, 1 }, { 3, 1 } };
+
+		uint32_t side = cross.Width / 4;
+		std::vector<uint8_t> pixels;
+		pixels.reserve(side * side * BytesPerPixel);
+
+		for (uint32_t row = 0; row < side; row++)
+		{
+			size_t imageRow = cross.Height - 1 - (Places[face].Row * side + row);
+			auto start = cross.Pixels.begin() + (imageRow * cross.Width + Places[face].Column * side) * BytesPerPixel;
+			pixels.insert(pixels.end(), start, start + side * BytesPerPixel);
+		}
+
+		return pixels;
 	}
 
 

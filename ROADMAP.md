@@ -190,7 +190,7 @@ Everything can still be made in code with no file.
 | 303 | Animation state machines | Done |
 | 304 | Sounds | Done |
 | 305 | Tile maps | Done |
-| 306 | Cube textures | Planned |
+| 306 | Cube textures, for skies. Drawing them on macOS comes with 3D | Done |
 | 307 | Meshes | Planned |
 | 400 | Draw collision shapes over the game | Planned |
 

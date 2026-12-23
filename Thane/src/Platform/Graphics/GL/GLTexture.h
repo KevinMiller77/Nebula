@@ -7,7 +7,7 @@ namespace Thane {
 	{
 	public:
 		GLTextureCube(TextureFormat format, uint32_t width, uint32_t height);
-		GLTextureCube(const std::string& path);
+		GLTextureCube(const Image& cross, const std::string& path);
 		virtual ~GLTextureCube();
 
 		virtual void Bind(uint32_t slot = 0) const override;
@@ -33,7 +33,7 @@ namespace Thane {
 		}
 	private:
 		void CreateStorage();
-		void UploadFaces(const uint8_t* pixels, uint32_t imageWidth);
+		void UploadFaces(const Image& cross);
 
 		uint32_t m_RendererID = 0;
 		TextureFormat m_Format;

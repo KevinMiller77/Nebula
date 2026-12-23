@@ -9,6 +9,8 @@
 #include <Asset/ShaderAsset.h>
 #include <Asset/Sprite.h>
 #include <Asset/TextureAsset.h>
+#include <Asset/TextureCubeAsset.h>
+#include <Asset/TileMap.h>
 #include <Asset/TileSet.h>
 
 #include <Audio/AudioCore.h>

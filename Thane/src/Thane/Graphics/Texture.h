@@ -1,6 +1,8 @@
 #pragma once
 
 #include <string>
+#include <vector>
+
 #include <Core/Ref.h>
 #include <Math/Math.h>
 
@@ -65,6 +67,13 @@ namespace Thane{
 	public:
 		static Ref<TextureCube> Create(TextureFormat format, uint32_t width, uint32_t height);
 		static Ref<TextureCube> Create(const std::string& path);
+		static Ref<TextureCube> Create(const Image& cross, const std::string& path = std::string());
+
+		// The faces of a cube folded open: 4 wide and 3 high
+		static bool IsCross(const Image& image);
+
+		// In OpenGL's order: +X, -X, +Y, -Y, +Z, -Z. The top row is first
+		static std::vector<uint8_t> CutFace(const Image& cross, uint32_t face);
 
 		virtual uint32_t GetMipLevelCount() const = 0;
 

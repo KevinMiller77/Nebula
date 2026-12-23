@@ -3,6 +3,7 @@
 #include <Asset/AssetFile.h>
 #include <Asset/AssetTypes.h>
 #include <Asset/TextureAsset.h>
+#include <Asset/TextureCubeAsset.h>
 #include <Graphics/Image.h>
 #include <Utils/FileIO.h>
 
@@ -70,5 +71,37 @@ TEST_SUITE("TextureAsset") {
         CHECK_FALSE(texture.Import(folder / "notes.txt"));
         CHECK_FALSE(texture.Import(folder / "missing.png"));
         CHECK(SavedPicture(texture) == std::vector<uint8_t>(s_Taller.begin(), s_Taller.end()));
+    }
+}
+
+TEST_SUITE("TextureCubeAsset") {
+    TEST_CASE("Each face comes from its place in the cross") {
+        Image cross { 8, 6, std::vector<uint8_t>(8 * 6 * 4), true };
+        for (uint32_t row = 0; row < 6; row++) {
+            for (uint32_t column = 0; column < 8; column++) {
+                uint8_t* pixel = &cross.Pixels[((5 - row) * 8 + column) * 4];
+                pixel[0] = (uint8_t)column;
+                pixel[1] = (uint8_t)row;
+            }
+        }
+
+        const uint8_t corners[6][2] = { { 4, 2 }, { 0, 2 }, { 2, 0 }, { 2, 4 }, { 2, 2 }, { 6, 2 } };
+        for (uint32_t face = 0; face < 6; face++) {
+            std::vector<uint8_t> pixels = TextureCube::CutFace(cross, face);
+            REQUIRE(pixels.size() == 2 * 2 * 4);
+            CHECK(pixels[0] == corners[face][0]);
+            CHECK(pixels[1] == corners[face][1]);
+            CHECK(pixels[12] == corners[face][0] + 1);
+            CHECK(pixels[13] == corners[face][1] + 1);
+        }
+    }
+
+    TEST_CASE("Only a picture 4 faces wide and 3 high can be imported") {
+        TempFolder folder;
+        REQUIRE(SaveFile(folder / "sky.ppm", "P6 4 3 255\n" + std::string(36, '\x10')));
+        REQUIRE(SaveFile(folder / "tree.ppm", s_RedAboveBlue));
+
+        CHECK(TextureCubeAsset().Import(folder / "sky.ppm"));
+        CHECK_FALSE(TextureCubeAsset().Import(folder / "tree.ppm"));
     }
 }
