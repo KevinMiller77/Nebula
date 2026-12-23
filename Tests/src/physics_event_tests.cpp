@@ -154,6 +154,42 @@ TEST_SUITE("Collision events") {
         CHECK_FALSE(s_Contacts[0].AlreadyInside);
     }
 
+    TEST_CASE("Nothing is too fast to be noticed") {
+        Field field;
+
+        SUBCASE("Through an area") {
+            AddBox(field.Area, "area", 5.0f, CollisionTags::Trigger);
+            StepAndHear(field.Area);
+
+            field.SetVelocity(20.0f);
+            CHECK(StepAndHear(field.Area) == Heard { "overlap begin hero", "overlap begin area" });
+            CHECK(s_Contacts[0].Point.X == doctest::Approx(5.0f));
+            CHECK(s_Contacts[0].Direction.X == doctest::Approx(-1.0f));
+            CHECK(s_Contacts[1].Direction.X == doctest::Approx(1.0f));
+            CHECK_FALSE(s_Contacts[0].AlreadyInside);
+            CHECK(StepAndHear(field.Area) == Heard { "overlap end hero", "overlap end area" });
+        }
+
+        SUBCASE("Past a wall it only brushes") {
+            Entity wall = AddBox(field.Area, "wall", 2.0f, CollisionTags::Solid);
+            wall.GetComponent<TransformComponent>().Translation.Y = 0.5f;
+            field.Hero.GetComponent<ColliderComponent2D>().SetShape(Feet, CollisionShape2D::Circle({ 0.5f, 0.0f }, 0.6f));
+            StepAndHear(field.Area);
+
+            field.SetVelocity(20.0f);
+            CHECK(StepAndHear(field.Area) == Heard { "contact begin hero", "contact begin wall" });
+            CHECK(StepAndHear(field.Area) == Heard { "contact end hero", "contact end wall" });
+        }
+
+        SUBCASE("But a teleport passes nothing") {
+            AddBox(field.Area, "area", 5.0f, CollisionTags::Trigger);
+            StepAndHear(field.Area);
+
+            field.Teleport(20.0f);
+            CHECK(StepAndHear(field.Area).empty());
+        }
+    }
+
     TEST_CASE("The one that stays hears the end when the other is removed") {
         Field field;
         Entity area = AddBox(field.Area, "area", 0.5f, CollisionTags::Trigger);

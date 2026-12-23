@@ -67,6 +67,29 @@ namespace Thane {
         return closest;
     }
 
+    static std::optional<Separation2D> FindMeeting(const PlacedShape2D& shape, const PlacedShape2D& target, const std::vector<Vec2f>& path, CollisionAnswer answer) {
+        PlacedShape2D moved = shape;
+        for (const Vec2f& part : path) {
+            for (ConvexShape2D& own : moved.Pieces) {
+                AABB2D bounds = own.GetBounds().GetGrown(s_TouchGap);
+                AABB2D area = bounds.GetUnion({ bounds.Min + part, bounds.Max + part });
+                ConvexShape2D after = own.GetMoved(part);
+
+                for (const ConvexShape2D& piece : target.FindPiecesNear(area)) {
+                    if (answer == CollisionAnswer::Overlap) {
+                        if (std::optional<CastHit2D> hit = own.Cast(part, piece))
+                            return Separation2D { 0.0f, hit->Direction, own.GetMoved(part * hit->Fraction).GetMeetingPoint(piece, hit->Direction) };
+                    } else if (Separation2D separation = after.GetSeparation(piece); separation.Gap < s_TouchGap)
+                        return separation;
+                }
+
+                own = after;
+            }
+        }
+
+        return std::nullopt;
+    }
+
     static Contact2D GetContact(const PlacedShape2D& own, const PlacedShape2D& other) {
         const std::vector<std::string>& tags = CollisionTags::GetCurrent().GetNames();
 
@@ -95,10 +118,15 @@ namespace Thane {
         m_Shapes.Refresh();
         TouchMap alreadyInside = FindTouches(m_Shapes.GetArrived());
 
+        m_MetOnTheWay.clear();
         MoveMovers(dt);
         m_Shapes.Refresh();
 
         TouchMap previous = FindTouches(m_Shapes.GetMoving());
+        for (const auto& [pair, touch] : m_MetOnTheWay) {
+            if (m_Touches.count(pair) == 0)
+                previous.insert({ pair, touch });
+        }
         std::swap(previous, m_Touches);
 
         std::vector<ShapePair> begun;
@@ -119,6 +147,32 @@ namespace Thane {
 
         SendEnds(previous);
         SendBegins(begun);
+    }
+
+    void PhysicsWorld2D::NoteMeetings(const std::vector<uint32_t>& shapes, const std::vector<Vec2f>& path) {
+        float length = 0.0f;
+        for (const Vec2f& part : path)
+            length += Vec2f::Magnitude(part);
+
+        for (uint32_t id : shapes) {
+            const PlacedShape2D& shape = m_Shapes.Get(id);
+            for (const PlacedShape2D* nearby : m_Shapes.FindNear(shape.Bounds.GetGrown(length + s_TouchGap))) {
+                CollisionAnswer answer = CollisionTags::GetCurrent().GetAnswer(shape.Tag, nearby->Tag);
+                if (nearby->Owner == shape.Owner || answer == CollisionAnswer::Ignore)
+                    continue;
+
+                std::optional<Separation2D> met = FindMeeting(shape, *nearby, path, answer);
+                if (!met)
+                    continue;
+
+                if (id < nearby->ID) {
+                    m_MetOnTheWay[{ id, nearby->ID }] = CreateTouch(shape, *nearby, answer, *met);
+                } else {
+                    met->Direction *= -1.0f;
+                    m_MetOnTheWay[{ nearby->ID, id }] = CreateTouch(*nearby, shape, answer, *met);
+                }
+            }
+        }
     }
 
     void PhysicsWorld2D::Reset() {
@@ -149,11 +203,16 @@ namespace Thane {
         std::vector<BlockingPair2D> pairs = FindBlockingPairs(shapes, Vec2f::Magnitude(move) + s_PushOutReach);
 
         Vec2f moved = Slide2D::GetWayOut(pairs);
-        for (const Vec2f& part : Slide2D::GetPath(pairs, moved, move))
+        std::vector<Vec2f> path = { moved };
+        for (const Vec2f& part : Slide2D::GetPath(pairs, moved, move)) {
+            path.push_back(part);
             moved += part;
+        }
 
         if (moved == Vec2f())
             return;
+
+        NoteMeetings(shapes, path);
 
         mover.GetComponent<TransformComponent>().Translation += { moved.X, moved.Y, 0.0f };
 
@@ -212,12 +271,16 @@ namespace Thane {
         if (!separation)
             return std::nullopt;
 
-        Touch touch = { answer, GetContact(first, second), GetContact(second, first) };
-        touch.ForFirst.Point = touch.ForSecond.Point = separation->Point;
-        touch.ForFirst.Direction = separation->Direction * -1.0f;
-        touch.ForSecond.Direction = separation->Direction;
+        return CreateTouch(first, second, answer, *separation);
+    }
 
-        float speed = Vec2f::Dot(GetVelocity(first.Owner) - GetVelocity(second.Owner), separation->Direction);
+    PhysicsWorld2D::Touch PhysicsWorld2D::CreateTouch(const PlacedShape2D& first, const PlacedShape2D& second, CollisionAnswer answer, const Separation2D& separation) {
+        Touch touch = { answer, GetContact(first, second), GetContact(second, first) };
+        touch.ForFirst.Point = touch.ForSecond.Point = separation.Point;
+        touch.ForFirst.Direction = separation.Direction * -1.0f;
+        touch.ForSecond.Direction = separation.Direction;
+
+        float speed = Vec2f::Dot(GetVelocity(first.Owner) - GetVelocity(second.Owner), separation.Direction);
         touch.ForFirst.Speed = touch.ForSecond.Speed = std::max(speed, 0.0f);
 
         return touch;

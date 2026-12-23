@@ -57,8 +57,11 @@ namespace Thane {
         void MoveMover(Entity mover, const std::vector<uint32_t>& shapes, const Vec2f& move);
         std::vector<BlockingPair2D> FindBlockingPairs(const std::vector<uint32_t>& shapes, float reach) const;
 
+        void NoteMeetings(const std::vector<uint32_t>& shapes, const std::vector<Vec2f>& path);
+
         TouchMap FindTouches(const std::vector<uint32_t>& shapes) const;
         std::optional<Touch> FindTouch(const PlacedShape2D& first, const PlacedShape2D& second) const;
+        static Touch CreateTouch(const PlacedShape2D& first, const PlacedShape2D& second, CollisionAnswer answer, const Separation2D& separation);
 
         void SendEnds(const TouchMap& previous);
         void SendBegins(const std::vector<ShapePair>& begun);
@@ -73,6 +76,7 @@ namespace Thane {
 
         PlacedShapes2D m_Shapes;
         TouchMap m_Touches;
+        TouchMap m_MetOnTheWay;
         std::set<entt::entity> m_ReportedMovers;
         std::set<std::string> m_ReportedTags;
     };
