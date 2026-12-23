@@ -9,7 +9,7 @@ namespace Thane{
     struct Mat4
     {
         union {
-            T elements[4 * sizeof(Vec4<T>)];
+            T elements[4 * 4];
             Vec4<T> rows[4];
         };
         
@@ -41,9 +41,9 @@ namespace Thane{
 
             result.elements[2 + 2 * 4] = -2.0f / (far - near);
 
-            result.elements[0 + 3 * 4] = (-1.0f * (left + right)) / (right - left);
-            result.elements[1 + 3 * 4] = (-1.0f * (bottom + top)) / (top - bottom);
-            result.elements[2 + 3 * 4] = (-1.0f * (far + near)) / (far - near);
+            result.elements[3 + 0 * 4] = (-1.0f * (left + right)) / (right - left);
+            result.elements[3 + 1 * 4] = (-1.0f * (bottom + top)) / (top - bottom);
+            result.elements[3 + 2 * 4] = (-1.0f * (far + near)) / (far - near);
 
             return result;
         }
@@ -51,7 +51,7 @@ namespace Thane{
         {
             Mat4<float> result(0.0f);
 
-            float q = (float) (1.0f / tan(0.5f * fov * (3.14123f / 180.0f)));
+            float q = (float) (1.0f / tan(0.5f * DEG_TO_RAD(fov)));
             float a = (float) (q / aspectRatio);
 
             float b = -1.0f * (far + near) / (far - near);
@@ -104,25 +104,24 @@ namespace Thane{
 
             float zz = z * z;
 
-            float xyz = xy * z;
-            
 
             result.elements[0 + 0 * 4] = xx * omc + c;
-            result.elements[1 + 0 * 4] = xy * omc + z * s;
-            result.elements[2 + 0 * 4] = xz * omc - y * s;
+            result.elements[1 + 0 * 4] = xy * omc - z * s;
+            result.elements[2 + 0 * 4] = xz * omc + y * s;
 
-            result.elements[0 + 1 * 4] = xy * omc - z * s;
+            result.elements[0 + 1 * 4] = xy * omc + z * s;
             result.elements[1 + 1 * 4] = yy * omc + c;
-            result.elements[2 + 1 * 4] = yz * omc + x * s;
+            result.elements[2 + 1 * 4] = yz * omc - x * s;
 
-            result.elements[0 + 2 * 4] = xz * omc + y * s;
-            result.elements[1 + 2 * 4] = yz * omc - x * s;
+            result.elements[0 + 2 * 4] = xz * omc - y * s;
+            result.elements[1 + 2 * 4] = yz * omc + x * s;
             result.elements[2 + 2 * 4] = zz * omc + c;
             
             return result;
         }
-        static Mat4 rotation(const Vec3<T> axis) {
-            return Mat4(1) * Mat4::rotation(axis.X, {1, 0 ,0}) * Mat4::rotation(axis.Y, {0, 1 ,0}) * Mat4::rotation(axis.Z, {0, 0 ,1});
+        // Turns around X first, then Y, then Z, like Quat
+        static Mat4 rotation(const Vec3<T>& angles) {
+            return Mat4::rotation(angles.Z, {0, 0, 1}) * Mat4::rotation(angles.Y, {0, 1, 0}) * Mat4::rotation(angles.X, {1, 0, 0});
         }
         
         static Mat4 scale(const Vec3<T>& scale)
@@ -136,25 +135,6 @@ namespace Thane{
             return result;
         }
 
-        static Mat4 AsRowMajor(Mat4 in) {
-            Mat4 out(1);
-            for(int i = 0; i < 4; i++) {
-                for(int j = 0; j < 4; j++) {
-                    out.elements[i + j * 4] = in.elements[j + i * 4];
-                }
-            }
-            return out;
-        }
-        static Mat4 AsColumnMajor(Mat4 in) {
-            Mat4 out(1);
-            for(int i = 0; i < 4; i++) {
-                for(int j = 0; j < 4; j++) {
-                    out.elements[j + i * 4] = in.elements[i + j * 4];
-                }
-            }
-            return out;
-        }
-        
         const Vec4<T>& operator[](int index) const  { return rows[index]; }
         Vec4<T>& operator[](int index)              { return rows[index]; }
         
@@ -177,7 +157,7 @@ namespace Thane{
             left.multiply(right);
             return left;
         }
-        friend Vec4<T> operator*(Mat4<T> left, const Vec4<T> &right)
+        friend Vec4<T> operator*(const Mat4<T>& left, const Vec4<T> &right)
         {
             return left.multiply(right);
         }
@@ -192,17 +172,16 @@ namespace Thane{
             return out;
         }
 
-        Vec4<T> multiply(const Vec4<T> &other)
+        Vec4<T> multiply(const Vec4<T> &other) const
         {
-            return Vec4<T>(
-                rows[0].X * other.X + rows[1].X * other.Y + rows[2].X * other.Z + rows[3].X * other.W,
-                rows[0].Y * other.X + rows[1].Y * other.Y + rows[2].Y * other.Z + rows[3].Y * other.W,
-                rows[0].Z * other.X + rows[1].Z * other.Y + rows[2].Z * other.Z + rows[3].Z * other.W,
-                rows[0].W * other.X + rows[1].W * other.Y + rows[2].W * other.Z + rows[3].W * other.W
-            );
+            Vec4<T> result;
+            for (int row = 0; row < 4; row++)
+                result[row] = Vec4<T>::Dot(rows[row], other);
+
+            return result;
         }
         
-        Mat4 invertMatrix()
+        Mat4 invertMatrix() const
         {
             Mat4<float> newMat = Mat4<float>(1.0f);
             float det = 0;
@@ -332,7 +311,7 @@ namespace Thane{
             return Mat4<float>(newRows[0], newRows[1], newRows[2], newRows[3]);
         }
 
-        Mat4<float> transpose() {
+        Mat4<float> transpose() const {
             Mat4<float> out = Mat4<float>(1.0f);
             out.elements[0] = elements[0];
             out.elements[1] = elements[4];
@@ -347,7 +326,7 @@ namespace Thane{
             out.elements[8] =  elements[2];
             out.elements[9] =  elements[6];
             out.elements[10] = elements[10];
-            out.elements[11] = elements[15];
+            out.elements[11] = elements[14];
 
             out.elements[12] = elements[3];
             out.elements[13] = elements[7];

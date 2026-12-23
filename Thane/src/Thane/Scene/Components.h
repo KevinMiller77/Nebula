@@ -46,8 +46,7 @@ namespace Thane{
 		const Mat4f GetTransformation() const
 		{
 			Mat4f rot = Quat(Rotation).AsMat4f();
-            // Mat4f rot = Quat(Rotation * (3.1412f)).AsMat4f().transpose();
-			return Mat4f(1.0f) * Mat4f::translation(Translation) * rot * Mat4f::scale(Scale);
+			return Mat4f::translation(Translation) * rot * Mat4f::scale(Scale);
 		}
 
 		bool SetTransformation(const Mat4f& newMat)

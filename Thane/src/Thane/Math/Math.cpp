@@ -28,7 +28,8 @@ namespace Thane{
     {
 		// From glm::decompose in matrix_decompose.inl
 
-		Mat4f LocalMatrix(transform);
+		// glm keeps the translation in the last row, Mat4f in the last column
+		Mat4f LocalMatrix = transform.transpose();
 
 		// Normalize the matrix.
 		if (epsilonEqual(LocalMatrix[3][3], 0.0f, EPISILON_MAX))
@@ -65,13 +66,15 @@ namespace Thane{
 		Row[2] = _scale(Row[2], 1.0f);
 
 
-		rotation.Y = asin(-Row[0][2]);
-		if (cosf(rotation.Y) != 0) {
+		// Rounding can leave the sine just past 1
+		float sinY = NMax(-1.0f, NMin(1.0f, -Row[0][2]));
+		rotation.Y = asin(sinY);
+		if (fabsf(sinY) < 0.99999f) {
 			rotation.X = atan2(Row[1][2], Row[2][2]);
 			rotation.Z = atan2(Row[0][1], Row[0][0]);
 		}
 		else {
-			rotation.X = atan2(-Row[2][0], Row[1][1]);
+			rotation.X = atan2(-Row[2][1], Row[1][1]);
 			rotation.Z = 0;
 		}
 

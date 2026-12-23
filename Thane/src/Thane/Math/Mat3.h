@@ -7,7 +7,7 @@ namespace Thane{
     {
         union {
             Vec3<T> rows[3];
-            T elements[3 * sizeof(Vec3<T>)];
+            T elements[3 * 3];
         };
         
         Mat3()  { memset(elements, (T)0, 3 * 3 * sizeof(T)); }
@@ -40,12 +40,12 @@ namespace Thane{
         }
         friend Mat3<T> operator-(Mat3<T> left, const Mat3<T>& right)
         {
-            left.add(right);
+            left.subtract(right);
             return left;
         }
         friend Mat3<T> operator*(Mat3<T> left, const Mat3<T>& right)
         {
-            left.add(right);
+            left.multiply(right);
             return left;
         }
         

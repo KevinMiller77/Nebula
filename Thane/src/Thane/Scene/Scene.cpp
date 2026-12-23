@@ -10,15 +10,13 @@
 namespace Thane {
     static constexpr char s_DefaultEntityName[] = "Entity";
 
-	// Mat4f keeps translation in column 3; DecomposeTransform reads glm's layout
 	static TransformComponent WorldTransform(Entity entity, const Mat4f& modelMat)
 	{
 		TransformComponent world = entity.GetComponent<TransformComponent>();
 		if (entity.HasComponent<RootEntityComponent>())
 			return world;
 
-		Mat4f glmLayout = modelMat * world.GetTransformation();
-		world.SetTransformation(glmLayout.transpose());
+		world.SetTransformation(modelMat * world.GetTransformation());
 
 		return world;
 	}
@@ -341,7 +339,7 @@ namespace Thane {
 
 	void Scene::RenderScreenOverlay()
 	{
-		Mat4f windowPointsProj = Mat4f::orthographic(0.0f, (float)ViewportWidth, (float)ViewportHeight, 0.0f, -1.0f, 1.0f).transpose();
+		Mat4f windowPointsProj = Mat4f::orthographic(0.0f, (float)ViewportWidth, (float)ViewportHeight, 0.0f, -1.0f, 1.0f);
 
 		Renderer2D::EndScene();
 		Renderer2D::BeginScene(windowPointsProj, false);
