@@ -53,7 +53,7 @@ namespace Nebula {
 
     void MetalRendererAPI::CreateIntResolvePipeline()
     {
-        std::string path = EngineAssets::ShaderPath("shaders/ResolveInt");
+        std::string path = EngineAssets::ShaderFilePath("shaders/ResolveInt");
         std::ifstream file(path);
         if (!file) {
             LOG_ERR("[Metal][RendererAPI] Could not open %s\n", path.c_str());

@@ -183,7 +183,7 @@ namespace Nebula{
 
 		Ref<Shader>& shader = shaders[shaderPath];
 		if (!shader)
-			shader = Shader::Create(absolutePath);
+			shader = Shader::Create(VFS::AbsolutePath(shaderPath));
 
 		Ref<Material> material = Material::Create(shader);
 		const ShaderBuffer* buffer = material->GetBuffer();

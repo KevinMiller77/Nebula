@@ -161,10 +161,9 @@ namespace Nebula{
         virtual const std::string& GetPath() const = 0;
 
         // static Ref<Shader> Create(const std::string name, const std::string& vertexSrc, const std::string& fragmentSrc);
-        static Ref<Shader> Create(const std::string& shaderSrc);
+        static Ref<Shader> Create(const std::string& pathWithoutExtension);
         static Ref<Shader> Create(const Builtin::BuiltInShader& shaderSrc);
 
-        // Shader files are named without it; the active API picks .metal or .glsl
         static std::string FileExtension();
         
 		virtual const std::unordered_map<std::string, ShaderBuffer>& GetShaderBuffers() const = 0;
@@ -176,7 +175,7 @@ namespace Nebula{
     public:
 
         void Add(Ref<Shader> shader);
-        Ref<Shader> Load(const std::string& filepath);
+        Ref<Shader> Load(const std::string& pathWithoutExtension);
 
         Ref<Shader> Get(const std::string& name);
 		std::unordered_map<std::string, Ref<Shader>> GetAll() { return shaders; }

@@ -79,7 +79,7 @@ namespace Nebula{
 
 		// Create or get the TexQuad shader for rendering Quads
 		if (s_2DData.TextureShader == nullptr) {
-			s_2DData.TextureShader = Shader::Create(EngineAssets::ShaderPath("shaders/TexQuad"));
+			s_2DData.TextureShader = Shader::Create(EngineAssets::Path("shaders/TexQuad"));
 		} else {
 			s_2DData.TextureShader = Renderer::GetShaderLibrary()->Get("TexQuad");
 		}
@@ -140,7 +140,7 @@ namespace Nebula{
 		delete[] lineIndicies;
 
 		if (s_2DData.LineShader == nullptr) {
-			s_2DData.LineShader = Shader::Create(EngineAssets::ShaderPath("shaders/Line"));
+			s_2DData.LineShader = Shader::Create(EngineAssets::Path("shaders/Line"));
 		} else {
 			s_2DData.LineShader = Renderer::GetShaderLibrary()->Get("Line");
 		}
@@ -312,7 +312,7 @@ namespace Nebula{
 			return;
 
 		if (!s_2DData.TextMaterial)
-			s_2DData.TextMaterial = Material::Create(Shader::Create(EngineAssets::ShaderPath("shaders/Text")));
+			s_2DData.TextMaterial = Material::Create(Shader::Create(EngineAssets::Path("shaders/Text")));
 
 		SetMaterial(s_2DData.TextMaterial);
 

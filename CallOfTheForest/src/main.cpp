@@ -21,7 +21,7 @@ public:
 
         m_Tiles = CreateRef<TileSet>(AssetPath("textures/Tileset.png"), 32, 32);
 
-        m_Sway = Material::Create(Shader::Create(AssetPath("shaders/Sway") + Shader::FileExtension()));
+        m_Sway = Material::Create(Shader::Create(AssetPath("shaders/Sway")));
         m_Sway->Set("Strength", 0.05f);
         m_Sway->Set("Speed", 1.8f);
 
@@ -37,13 +37,13 @@ public:
 
         m_Player = m_Scene->CreateEntity<Player::EPlayer>("Player");
 
-        m_Vignette = Material::Create(Shader::Create(EngineAssets::ShaderPath("shaders/post/Vignette")));
+        m_Vignette = Material::Create(Shader::Create(EngineAssets::Path("shaders/post/Vignette")));
         m_Vignette->Set("Color", Vec4f(0.0f, 0.0f, 0.0f, 0.6f));
         m_Vignette->Set("Radius", 0.7f);
         m_Vignette->Set("Softness", 0.45f);
         m_Scene->AddPostEffect(m_Vignette);
 
-        m_Fade = Material::Create(Shader::Create(EngineAssets::ShaderPath("shaders/post/Fade")));
+        m_Fade = Material::Create(Shader::Create(EngineAssets::Path("shaders/post/Fade")));
         m_Fade->Set("Color", Vec4f(0.0f, 0.0f, 0.0f, 1.0f));
         m_Fade->Set("Amount", 1.0f);
         m_Scene->AddPostEffect(m_Fade);

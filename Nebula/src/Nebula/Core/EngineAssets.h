@@ -8,7 +8,6 @@ namespace Nebula {
         static const std::string& Root();
         static std::string Path(const std::string& relative);
 
-        // "shaders/Line" -> ".../shaders/Line.metal" or ".glsl" for the active graphics API
-        static std::string ShaderPath(const std::string& name);
+        static std::string ShaderFilePath(const std::string& name);
     };
 }

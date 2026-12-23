@@ -44,7 +44,7 @@ namespace Nebula{
 
         s_ShaderLibrary = CreateRef<ShaderLibrary>();
 
-        s_ShaderLibrary->Load(EngineAssets::ShaderPath("shaders/PBR_Static"));
+        s_ShaderLibrary->Load(EngineAssets::Path("shaders/PBR_Static"));
 
 		Renderer2D::Init();
     }

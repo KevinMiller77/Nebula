@@ -11,16 +11,17 @@
 
 namespace Nebula{
 
-    Ref<Shader> Shader::Create(const std::string& shaderSrc)
+    Ref<Shader> Shader::Create(const std::string& pathWithoutExtension)
     {
+        std::string path = pathWithoutExtension + FileExtension();
         switch (RendererAPI::GetAPI())
 		{
 			case RendererAPI::API::None:    LOG_ERR("RendererAPI::None is currently not supported!\n"); return nullptr;
 #ifdef NEB_GAPI_OPENGL
-			case RendererAPI::API::OpenGL:  return CreateRef<GLShader>(shaderSrc);
+			case RendererAPI::API::OpenGL:  return CreateRef<GLShader>(path);
 #endif
 #ifdef NEB_GAPI_METAL
-			case RendererAPI::API::Metal:   return CreateRef<MetalShader>(shaderSrc);
+			case RendererAPI::API::Metal:   return CreateRef<MetalShader>(path);
 #endif
             default:                        return nullptr;
 		}
@@ -69,9 +70,9 @@ namespace Nebula{
         shaders[name] = shader;
     }
 
-    Ref<Shader> ShaderLibrary::Load(const std::string& filepath)
+    Ref<Shader> ShaderLibrary::Load(const std::string& pathWithoutExtension)
     {
-        auto shader = Shader::Create(filepath);
+        auto shader = Shader::Create(pathWithoutExtension);
         
         Add(shader);
         

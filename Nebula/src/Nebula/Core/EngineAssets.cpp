@@ -3,7 +3,7 @@
 #include <filesystem>
 
 #include <Core/PlatformInfo.h>
-#include <Graphics/RendererAPI.h>
+#include <Graphics/Shader.h>
 #include <Utils/Logging.h>
 
 #if defined(NEB_PLATFORM_MACOS)
@@ -64,11 +64,7 @@ namespace Nebula {
         return (std::filesystem::path(Root()) / relative).string();
     }
 
-    std::string EngineAssets::ShaderPath(const std::string& name) {
-        switch (RendererAPI::GetAPI()) {
-            case RendererAPI::API::Metal:   return Path(name + ".metal");
-            case RendererAPI::API::OpenGL:  return Path(name + ".glsl");
-            default:                        return Path(name);
-        }
+    std::string EngineAssets::ShaderFilePath(const std::string& name) {
+        return Path(name) + Shader::FileExtension();
     }
 }
