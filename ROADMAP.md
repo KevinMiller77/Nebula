@@ -217,7 +217,7 @@ Thane's own physics and collision engine, with no outside library.
 | 103 | Tags for shapes, also your own, and which ones block, overlap or ignore each other | Done |
 | 104 | The physics world, run in fixed steps | Done |
 | 105 | Collision events for scripts | Done |
-| 106 | Raycasts, shape casts and overlap checks | Planned |
+| 106 | Raycasts, shape casts and overlap checks | Done |
 | 107 | Everything has a name. A second `Tree` becomes `Tree1` | Planned |
 | 200 | Sprite and tile collision | Planned |
 | 201 | Move and slide along walls, for any character | Planned |

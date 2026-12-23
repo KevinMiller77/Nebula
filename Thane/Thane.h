@@ -60,6 +60,7 @@
 #include <Physics/Contact2D.h>
 #include <Physics/MoverComponent2D.h>
 #include <Physics/PhysicsWorld2D.h>
+#include <Physics/Query2D.h>
 
 #include <Animation/Flipbook.h>
 #include <Animation/AnimSequence.h>

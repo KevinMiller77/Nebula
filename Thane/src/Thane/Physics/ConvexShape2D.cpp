@@ -86,16 +86,6 @@ namespace Thane {
         return side;
     }
 
-    static Vec2f FindMeetingPoint(const ConvexShape2D& first, const ConvexShape2D& second, const Vec2f& direction) {
-        Side near = FindSide(first, direction);
-        Side far = FindSide(second, direction * -1.0f);
-
-        float height = (near.Height - far.Height) * 0.5f;
-        float across = (std::max(near.Left, -far.Right) + std::min(near.Right, -far.Left)) * 0.5f;
-
-        return direction * height + Vec2f(-direction.Y, direction.X) * across;
-    }
-
     static float GetSignedArea(const std::vector<Vec2f>& corners) {
         float area = 0.0f;
         for (size_t i = 0; i < corners.size(); i++)
@@ -204,9 +194,19 @@ namespace Thane {
         Separation2D separation;
         separation.Gap = distance - Radius - other.Radius;
         separation.Direction = overlaps || distance < s_Tiny ? shallowest : nearest * (1.0f / distance);
-        separation.Point = FindMeetingPoint(*this, other, separation.Direction);
+        separation.Point = GetMeetingPoint(other, separation.Direction);
 
         return separation;
+    }
+
+    Vec2f ConvexShape2D::GetMeetingPoint(const ConvexShape2D& other, const Vec2f& direction) const {
+        Side ownSide = FindSide(*this, direction);
+        Side otherSide = FindSide(other, direction * -1.0f);
+
+        float height = (ownSide.Height - otherSide.Height) * 0.5f;
+        float across = (std::max(ownSide.Left, -otherSide.Right) + std::min(ownSide.Right, -otherSide.Left)) * 0.5f;
+
+        return direction * height + Vec2f(-direction.Y, direction.X) * across;
     }
 
     static std::optional<CastHit2D> CastAtCorner(const Vec2f& motion, const Vec2f& corner, float radius) {

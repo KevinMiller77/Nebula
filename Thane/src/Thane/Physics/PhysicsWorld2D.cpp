@@ -9,6 +9,8 @@ namespace Thane {
     static constexpr float s_TouchGap = 0.01f;
     static constexpr float s_LetGoGap = 0.02f;
 
+    static constexpr char s_Query[] = "A physics query";
+
     static bool IsMoving(Entity owner) {
         return owner.HasComponent<MoverComponent2D>() && owner.HasComponent<RootEntityComponent>();
     }
@@ -24,6 +26,43 @@ namespace Thane {
         }
 
         return part;
+    }
+
+    static bool IsPartOf(Entity part, Entity whole) {
+        for (Entity entity = part; entity; entity = entity.GetParent()) {
+            if (entity == whole)
+                return true;
+        }
+
+        return false;
+    }
+
+    static std::vector<ConvexShape2D> GetPieces(const CollisionShape2D& shape, const Vec2f& position) {
+        std::vector<ConvexShape2D> pieces;
+        for (const ConvexShape2D& piece : ConvexShape2D::Split(shape))
+            pieces.push_back(piece.GetMoved(position));
+
+        return pieces;
+    }
+
+    static void KeepNearest(const ConvexShape2D& piece, const Vec2f& motion, const ConvexShape2D& target, std::optional<Hit2D>& nearest) {
+        Hit2D hit;
+        Separation2D separation = piece.GetSeparation(target);
+        if (separation.Gap < 0.0f) {
+            hit.Point = separation.Point;
+            hit.Direction = separation.Direction * -1.0f;
+        } else {
+            std::optional<CastHit2D> cast = piece.Cast(motion, target);
+            if (!cast)
+                return;
+
+            hit.Point = piece.GetMoved(motion * cast->Fraction).GetMeetingPoint(target, cast->Direction);
+            hit.Direction = cast->Direction * -1.0f;
+            hit.Distance = Vec2f::Magnitude(motion) * cast->Fraction;
+        }
+
+        if (!nearest || hit.Distance < nearest->Distance)
+            nearest = hit;
     }
 
     static Separation2D GetSeparation(const PlacedShape2D& first, const PlacedShape2D& second) {
@@ -251,6 +290,95 @@ namespace Thane {
         }
 
         return found;
+    }
+
+    std::optional<Hit2D> PhysicsWorld2D::Raycast(const Vec2f& from, const Vec2f& to, const QueryFilter2D& filter) {
+        std::vector<Hit2D> hits = RaycastAll(from, to, filter);
+
+        return hits.empty() ? std::nullopt : std::optional<Hit2D>(hits.front());
+    }
+
+    std::vector<Hit2D> PhysicsWorld2D::RaycastAll(const Vec2f& from, const Vec2f& to, const QueryFilter2D& filter) {
+        return CastPieces({ { { from } } }, to - from, filter);
+    }
+
+    std::optional<Hit2D> PhysicsWorld2D::CastShape(const CollisionShape2D& shape, const Vec2f& from, const Vec2f& to, const QueryFilter2D& filter) {
+        std::vector<Hit2D> hits = CastPieces(GetPieces(shape, from), to - from, filter);
+
+        return hits.empty() ? std::nullopt : std::optional<Hit2D>(hits.front());
+    }
+
+    std::vector<Hit2D> PhysicsWorld2D::Overlap(const CollisionShape2D& shape, const Vec2f& position, const QueryFilter2D& filter) {
+        return CastPieces(GetPieces(shape, position), {}, filter);
+    }
+
+    std::vector<Hit2D> PhysicsWorld2D::CastPieces(const std::vector<ConvexShape2D>& pieces, const Vec2f& motion, const QueryFilter2D& filter) {
+        AABB2D area = pieces.front().GetBounds();
+        for (const ConvexShape2D& piece : pieces)
+            area = area.GetUnion(piece.GetBounds());
+        area = area.GetUnion({ area.Min + motion, area.Max + motion });
+
+        std::vector<Hit2D> hits;
+        for (const PlacedShape2D* shape : FindMatching(area, filter)) {
+            std::optional<Hit2D> nearest;
+            for (const ConvexShape2D& piece : pieces) {
+                for (const ConvexShape2D& target : shape->Pieces)
+                    KeepNearest(piece, motion, target, nearest);
+            }
+
+            if (!nearest)
+                continue;
+
+            nearest->Owner = shape->Owner;
+            nearest->Part = shape->Part;
+            nearest->Collider = shape->Name;
+            nearest->Tag = CollisionTags::GetCurrent().GetNames()[shape->Tag];
+            hits.push_back(*nearest);
+        }
+
+        std::stable_sort(hits.begin(), hits.end(), [](const Hit2D& a, const Hit2D& b) { return a.Distance < b.Distance; });
+
+        return hits;
+    }
+
+    std::vector<const PlacedShape2D*> PhysicsWorld2D::FindMatching(const AABB2D& area, const QueryFilter2D& filter) {
+        const CollisionTags& tags = CollisionTags::GetCurrent();
+
+        std::set<uint32_t> wanted;
+        for (const std::string& name : filter.Tags) {
+            if (std::optional<uint32_t> tag = tags.Find(name))
+                wanted.insert(*tag);
+            else if (m_ReportedTags.insert(name).second)
+                tags.FindOrReport(name, s_Query);
+        }
+
+        std::vector<const PlacedShape2D*> matching;
+        for (const PlacedShape2D* shape : GetShapesNear(area)) {
+            bool hasTag = filter.Tags.empty() || wanted.count(shape->Tag) > 0;
+            if (hasTag && !(filter.Ignored && IsPartOf(shape->Part, filter.Ignored)))
+                matching.push_back(shape);
+        }
+
+        return matching;
+    }
+
+    bool PhysicsWorld2D::Fits(Entity entity, const CollisionShape2D& shape, const std::string& tag) {
+        std::optional<uint32_t> index = CollisionTags::GetCurrent().FindOrReport(tag, entity.GetComponent<TagComponent>().Tag);
+        if (!index)
+            return true;
+
+        PlacedShape2D placed;
+        placed.LocalPieces = ConvexShape2D::Split(shape);
+        placed.Place(entity.GetWorldTransform());
+
+        Entity owner = FindOwner(entity);
+        for (const PlacedShape2D* nearby : GetShapesNear(placed.Bounds)) {
+            bool blocks = CollisionTags::GetCurrent().GetAnswer(*index, nearby->Tag) == CollisionAnswer::Block;
+            if (blocks && nearby->Owner != owner && GetSeparation(placed, *nearby).Gap < 0.0f)
+                return false;
+        }
+
+        return true;
     }
 
     std::vector<const PlacedShape2D*> PhysicsWorld2D::GetShapesNear(const AABB2D& area) {

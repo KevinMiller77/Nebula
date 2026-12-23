@@ -34,6 +34,8 @@ namespace Thane {
         // Finds nothing when the shapes already overlap
         std::optional<CastHit2D> Cast(const Vec2f& motion, const ConvexShape2D& target) const;
 
+        Vec2f GetMeetingPoint(const ConvexShape2D& other, const Vec2f& directionToOther) const;
+
         ConvexShape2D GetMoved(const Vec2f& offset) const;
     };
 }

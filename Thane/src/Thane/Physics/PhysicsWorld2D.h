@@ -13,6 +13,7 @@
 #include <Physics/CollisionTags.h>
 #include <Physics/Contact2D.h>
 #include <Physics/PlacedShape2D.h>
+#include <Physics/Query2D.h>
 #include <Physics/ShapeGrid2D.h>
 #include <Scene/Components.h>
 
@@ -24,6 +25,13 @@ namespace Thane {
 
         void Step(float dt);
         void Reset();
+
+        std::optional<Hit2D> Raycast(const Vec2f& from, const Vec2f& to, const QueryFilter2D& filter);
+        std::vector<Hit2D> RaycastAll(const Vec2f& from, const Vec2f& to, const QueryFilter2D& filter);
+        std::optional<Hit2D> CastShape(const CollisionShape2D& shape, const Vec2f& from, const Vec2f& to, const QueryFilter2D& filter);
+
+        std::vector<Hit2D> Overlap(const CollisionShape2D& shape, const Vec2f& position, const QueryFilter2D& filter);
+        bool Fits(Entity entity, const CollisionShape2D& shape, const std::string& tag);
 
         // As of the last step
         std::vector<Contact2D> GetTouching(Entity entity) const;
@@ -82,6 +90,8 @@ namespace Thane {
         void AddShape(const PlacedShape2D& shape);
         void RemoveShape(uint32_t id);
 
+        std::vector<Hit2D> CastPieces(const std::vector<ConvexShape2D>& pieces, const Vec2f& motion, const QueryFilter2D& filter);
+        std::vector<const PlacedShape2D*> FindMatching(const AABB2D& area, const QueryFilter2D& filter);
         std::vector<const PlacedShape2D*> FindNear(const AABB2D& area) const;
 
         Scene& m_Scene;
@@ -95,5 +105,6 @@ namespace Thane {
 
         TouchMap m_Touches;
         std::set<entt::entity> m_ReportedMovers;
+        std::set<std::string> m_ReportedTags;
     };
 }
