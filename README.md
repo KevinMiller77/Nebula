@@ -83,8 +83,8 @@ metal-cpp with no hand-written Objective-C, and on **Windows with OpenGL**.
 ### Build
 
 ```sh
-git clone --recursive https://github.com/KevinMiller77/Nebula.git
-cd Nebula
+git clone --recursive https://github.com/KevinMiller77/Thane.git
+cd Thane
 # If you cloned without --recursive:
 git submodule update --init --recursive
 
