@@ -48,6 +48,7 @@ namespace Thane {
         AssetTypes::Register<Flipbook>();
         AssetTypes::Register<AnimSequence>();
         AssetTypes::Register<AnimSource>();
+        AssetTypes::Register<AnimStateMachine>();
 
         Audio::Init();
 

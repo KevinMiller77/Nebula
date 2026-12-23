@@ -3,6 +3,8 @@
 #include <string>
 #include <vector>
 
+#include <Asset/Asset.h>
+#include <Asset/AssetRef.h>
 #include <Core/Ref.h>
 #include "AnimSource.h"
 
@@ -38,24 +40,29 @@ namespace Thane {
 
     struct AnimState {
         std::string Name;
+
+        std::string SequenceName;
         Ref<AnimSequence> Sequence;
+
         float PlayRate = 1.0f;
     };
 
-    class AnimStateMachine {
+    class AnimStateMachine : public Asset {
     public:
-        static constexpr uint32_t AnyState = UINT32_MAX;
-        static constexpr uint32_t NoState = UINT32_MAX;
+        static constexpr const char* TypeName = "AnimStateMachine";
+        const char* GetTypeName() const override { return TypeName; }
 
-        AnimStateMachine(const Ref<AnimSource>& source) : m_Source(source) {}
+        static constexpr uint32_t NoState = UINT32_MAX;
+        static constexpr uint32_t AnyState = UINT32_MAX - 1;
+
+        AnimStateMachine(const Ref<AnimSource>& source = nullptr) : m_Source(source) {}
 
         // The first state added is the entry state
         uint32_t AddState(const std::string& name, const std::string& sequenceName, float playRate = 1.0f);
-        uint32_t AddState(const std::string& name, const Ref<AnimSequence>& sequence, float playRate = 1.0f);
         // "*" as from means any state
         AnimTransition& AddTransition(const std::string& from, const std::string& to);
 
-        void SetEntryState(const std::string& name) { m_EntryState = FindState(name); }
+        void SetEntryState(const std::string& name);
         uint32_t GetEntryState() const { return m_EntryState; }
 
         uint32_t FindState(const std::string& name) const;
@@ -63,10 +70,13 @@ namespace Thane {
         uint32_t GetStateCount() const { return (uint32_t)m_States.size(); }
 
         const std::vector<AnimTransition>& GetTransitions() const { return m_Transitions; }
-        const Ref<AnimSource>& GetSource() const { return m_Source; }
+        const Ref<AnimSource>& GetSource() const { return m_Source.Get(); }
+
+        void Serialize(YAML::Node& data) const override;
+        bool Deserialize(const YAML::Node& data, uint32_t version) override;
 
     private:
-        Ref<AnimSource> m_Source;
+        AssetRef<AnimSource> m_Source;
 
         std::vector<AnimState> m_States;
         std::vector<AnimTransition> m_Transitions;
