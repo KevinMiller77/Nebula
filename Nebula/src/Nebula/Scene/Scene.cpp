@@ -8,6 +8,14 @@
 #include <Nebula.h>
 
 namespace Nebula{
+
+	// Mat4f keeps translation in column 3; DecomposeTransform reads glm's layout
+	static void DecomposeWorld(const Mat4f& world, Vec3f& position, Vec3f& rotation, Vec3f& scale)
+	{
+		Mat4f glmLayout = world;
+		DecomposeTransform(glmLayout.transpose(), position, rotation, scale);
+	}
+
     Scene::Scene(RenderPassSpecification spec)
     {
 		m_RenderPass = RenderPass::Create(spec);
@@ -230,13 +238,13 @@ namespace Nebula{
 		if(entity.HasComponent<MeshComponent>()) {
 			Ref<Mesh> mesh = entity.GetComponent<MeshComponent>().m_Mesh;
 			if (mesh) {
-				Renderer::SubmitMesh(mesh, transform.GetTransformation());
+				Renderer::SubmitMesh(mesh, modelMat * transform.GetTransformation());
 			}
 		}
 
 		if (entity.HasComponent<ParentEntityComponent>() && !isHidden)
 		{
-			Mat4f newModel = transform.GetTransformation() * modelMat;
+			Mat4f newModel = modelMat * transform.GetTransformation();
 
 			auto& children = entity.GetComponent<ParentEntityComponent>().children;
 			for (auto child : children)
@@ -244,12 +252,7 @@ namespace Nebula{
 				Entity toSubmit{ child, this };
 				if (!toSubmit.GetComponent<TransformComponent>().InheritScale)
 				{
-					Vec3f pos, rot, scale;
-					DecomposeTransform(transform.GetTransformation(), pos, rot, scale);
-					if (scale.IsNonzero()) scale = 1.0f / scale;
-
-					Mat4f invScale = modelMat * Mat4f::scale(scale);
-					Mat4f modelDescaled = transform.GetTransformation() * invScale;
+					Mat4f modelDescaled = modelMat * Mat4f::translation(transform.Translation) * Quat(transform.Rotation).AsMat4f();
 					SubmitEntity(toSubmit, modelDescaled);
 				}
 				else
@@ -266,7 +269,7 @@ namespace Nebula{
 			return transform.Translation.Y - transform.Scale.Y * 0.5f;
 
 		Vec3f position, rotation, scale;
-		DecomposeTransform(transform.GetTransformation() * modelMat, position, rotation, scale);
+		DecomposeWorld(modelMat * transform.GetTransformation(), position, rotation, scale);
 
 		return position.Y - scale.Y * 0.5f;
 	}
@@ -298,11 +301,17 @@ namespace Nebula{
 		auto& transform = entity.GetComponent<TransformComponent>();
 		auto& sprite = entity.GetComponent<SpriteRendererComponent>();
 
+		Vec3f position = transform.Translation;
+		Vec3f rotation = transform.Rotation;
+		Vec3f scale = transform.Scale;
+		if (!entity.HasComponent<RootEntityComponent>())
+			DecomposeWorld(modelMat * transform.GetTransformation(), position, rotation, scale);
+
 		Renderer2D::SetMaterial(sprite.Material);
 		if (sprite.Texture)
-			Renderer2D::DrawQuad(modelMat, (int)entity.GetID(), transform.Translation, transform.Scale, transform.Rotation, sprite.Texture, sprite.TilingFactor, sprite.Color, sprite.FlipX, sprite.FlipY);
+			Renderer2D::DrawQuad(modelMat, (int)entity.GetID(), position, scale, rotation, sprite.Texture, sprite.TilingFactor, sprite.Color, sprite.FlipX, sprite.FlipY);
 		else
-			Renderer2D::DrawQuad(modelMat, (int)entity.GetID(), transform.Translation, transform.Scale, transform.Rotation, sprite.Color);
+			Renderer2D::DrawQuad(modelMat, (int)entity.GetID(), position, scale, rotation, sprite.Color);
 	}
 
 	void Scene::SubmitTileMapLayer(Entity entity, size_t layerIndex)
@@ -406,21 +415,12 @@ namespace Nebula{
 
 		if (entity.HasComponent<SpriteRendererComponent>())
 		{
-			auto sprite = entity.GetComponent<SpriteRendererComponent>();
-			Renderer2D::SetMaterial(sprite.Material);
-			if (sprite.Texture)
-			{
-				Renderer2D::DrawQuad(modelMat, (int)entity.GetID(), transform.Translation, transform.Scale, transform.Rotation, sprite.Texture, sprite.TilingFactor, sprite.Color);
-			}
-			else
-			{
-				Renderer2D::DrawQuad(modelMat, (int)entity.GetID(), transform.Translation, transform.Scale, transform.Rotation, sprite.Color);
-			}
+			DrawSprite(entity, modelMat);
 		}
 
 		if (entity.HasComponent<ParentEntityComponent>())
 		{
-			Mat4f newModel = transform.GetTransformation() * modelMat;
+			Mat4f newModel = modelMat * transform.GetTransformation();
 
 			auto& children = entity.GetComponent<ParentEntityComponent>().children;
 			for (auto child : children)
