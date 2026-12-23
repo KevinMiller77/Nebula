@@ -11,33 +11,27 @@ namespace Thane {
 
     struct FlipbookFrame {
         Ref<Texture2D> Sprite;
-        uint32_t HoldFrames = 1;
+        uint32_t HoldTicks = 1;
     };
 
     class Flipbook {
     public:
-        Flipbook(float framesPerSecond = 12.0f) : m_FramesPerSecond(framesPerSecond) {}
-
-        static Ref<Flipbook> FromFiles(const std::vector<std::string>& paths, float framesPerSecond);
+        static Ref<Flipbook> FromFiles(const std::vector<std::string>& paths);
         // Every .png in the folder, sorted by name
-        static Ref<Flipbook> FromFolder(const std::string& folder, float framesPerSecond);
-        static Ref<Flipbook> FromTileSet(const Ref<TileSet>& tileSet, uint32_t firstTile, uint32_t count, float framesPerSecond);
+        static Ref<Flipbook> FromFolder(const std::string& folder);
+        static Ref<Flipbook> FromTileSet(const Ref<TileSet>& tileSet, uint32_t firstTile, uint32_t count);
 
-        void AddFrame(const Ref<Texture2D>& sprite, uint32_t holdFrames = 1);
-
-        float GetFramesPerSecond() const { return m_FramesPerSecond; }
-        void SetFramesPerSecond(float framesPerSecond) { m_FramesPerSecond = framesPerSecond; }
+        void AddFrame(const Ref<Texture2D>& sprite, uint32_t holdTicks = 1);
 
         uint32_t GetFrameCount() const { return (uint32_t)m_Frames.size(); }
         const FlipbookFrame& GetFrame(uint32_t index) const { return m_Frames[index]; }
 
-        float GetLength() const;
-        uint32_t GetFrameIndexAt(float time, bool loop) const;
-        Ref<Texture2D> GetSpriteAt(float time, bool loop) const;
+        uint32_t GetTickCount() const { return m_TickCount; }
+        uint32_t GetFrameIndexAt(int64_t tick, bool loop) const;
+        Ref<Texture2D> GetSpriteAt(int64_t tick, bool loop) const;
 
     private:
         std::vector<FlipbookFrame> m_Frames;
-        uint32_t m_TotalHoldFrames = 0;
-        float m_FramesPerSecond;
+        uint32_t m_TickCount = 0;
     };
 }

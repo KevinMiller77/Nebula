@@ -117,17 +117,16 @@ namespace Thane {
         if (!book || book->GetFrameCount() == 0)
             return;
 
-        float step = 1.0f / book->GetFramesPerSecond();
-        int64_t firstTick = previousTime < 0.0f ? 0 : (int64_t)std::floor(previousTime / step) + 1;
-        int64_t lastTick = (int64_t)std::floor(time / step);
+        int64_t firstTick = previousTime < 0.0f ? 0 : sequence.GetTickAt(previousTime) + 1;
+        int64_t lastTick = sequence.GetTickAt(time);
 
-        int64_t ticksPerLoop = (int64_t)std::lround(book->GetLength() / step);
+        int64_t ticksPerLoop = book->GetTickCount();
         if (lastTick - firstTick >= ticksPerLoop)
             firstTick = lastTick - ticksPerLoop + 1;
 
-        int64_t previousFrame = firstTick == 0 ? -1 : (int64_t)book->GetFrameIndexAt((firstTick - 1) * step, sequence.IsLooping());
+        int64_t previousFrame = firstTick == 0 ? -1 : (int64_t)book->GetFrameIndexAt(firstTick - 1, sequence.IsLooping());
         for (int64_t tick = firstTick; tick <= lastTick; tick++) {
-            int64_t frame = (int64_t)book->GetFrameIndexAt(tick * step, sequence.IsLooping());
+            int64_t frame = (int64_t)book->GetFrameIndexAt(tick, sequence.IsLooping());
             if (frame == previousFrame)
                 continue;
 
@@ -187,7 +186,7 @@ namespace Thane {
 
         float time = m_Override ? m_OverrideTime : m_StateTime;
 
-        return book->GetSpriteAt(time, sequence->IsLooping() && !m_Override);
+        return book->GetSpriteAt(sequence->GetTickAt(time), sequence->IsLooping() && !m_Override);
     }
 
     bool AnimInstance::IsFlippedX() const {

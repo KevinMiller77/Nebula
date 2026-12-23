@@ -40,6 +40,10 @@ namespace Thane {
     float AnimSequence::GetLength(float angle) const {
         const Ref<Flipbook>& book = GetFlipbook(angle);
 
-        return book ? book->GetLength() : 0.0f;
+        return book && m_FramesPerSecond > 0.0f ? (float)book->GetTickCount() / m_FramesPerSecond : 0.0f;
+    }
+
+    int64_t AnimSequence::GetTickAt(float time) const {
+        return (int64_t)std::floor(time * m_FramesPerSecond);
     }
 }

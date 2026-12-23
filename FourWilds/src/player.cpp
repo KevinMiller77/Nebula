@@ -25,12 +25,12 @@ namespace Player {
     }
 
     // There is no art facing east, so it mirrors west
-    static void AddFacings(const Ref<AnimSequence>& sequence, const std::string& animation, float framesPerSecond) {
+    static void AddFacings(const Ref<AnimSequence>& sequence, const std::string& animation) {
         std::string folder = FourWilds::RawPath(ArtFolders::Character) + animation;
-        Ref<Flipbook> west = Flipbook::FromFolder(folder + ArtFolders::West, framesPerSecond);
+        Ref<Flipbook> west = Flipbook::FromFolder(folder + ArtFolders::West);
 
-        sequence->SetDirection(Direction::South, Flipbook::FromFolder(folder + ArtFolders::South, framesPerSecond));
-        sequence->SetDirection(Direction::North, Flipbook::FromFolder(folder + ArtFolders::North, framesPerSecond));
+        sequence->SetDirection(Direction::South, Flipbook::FromFolder(folder + ArtFolders::South));
+        sequence->SetDirection(Direction::North, Flipbook::FromFolder(folder + ArtFolders::North));
         sequence->SetDirection(Direction::West, west);
         sequence->SetDirection(Direction::East, west, true);
     }
@@ -86,10 +86,12 @@ namespace Player {
         Ref<AnimSource> source = CreateRef<AnimSource>();
 
         Ref<AnimSequence> idle = source->AddSequence(Animations::Idle, 4);
-        AddFacings(idle, Animations::Idle, 5.0f);
+        AddFacings(idle, Animations::Idle);
+        idle->SetFramesPerSecond(5.0f);
 
         Ref<AnimSequence> walk = source->AddSequence(Animations::Walk, 4);
-        AddFacings(walk, Animations::Walk, 10.0f);
+        AddFacings(walk, Animations::Walk);
+        walk->SetFramesPerSecond(10.0f);
         walk->AddNotify(1, Notifies::Step);
         walk->AddNotify(4, Notifies::Step);
 
