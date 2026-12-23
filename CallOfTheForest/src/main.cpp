@@ -48,6 +48,11 @@ public:
         m_Fade->Set("Amount", 1.0f);
         m_Scene->AddPostEffect(m_Fade);
 
+        m_Title = m_Scene->CreateEntity("Title");
+        m_Title.GetComponent<RootEntityComponent>().ScreenOverlay = true;
+        auto& title = m_Title.AddComponent<TextComponent>("Call of the Forest", 64.0f);
+        title.Align = TextAlign::Center;
+
         m_Scene->OnPlay();
     }
 
@@ -79,6 +84,8 @@ public:
                 m_Fade = nullptr;
             }
         }
+
+        UpdateTitle();
 
         Vec3f playerPosition = m_Player.GetComponent<TransformComponent>().Translation;
         m_Camera.GetComponent<TransformComponent>().Translation = { playerPosition.X, playerPosition.Y, 0.0f };
@@ -151,14 +158,35 @@ private:
         sprite.Material = material;
     }
 
+    void UpdateTitle() {
+        if (!m_Title)
+            return;
+
+        auto& transform = m_Title.GetComponent<TransformComponent>();
+        transform.Translation = { m_ViewportWidth * 0.5f, m_ViewportHeight - 120.0f, 0.0f };
+
+        float fadeOutStart = FadeInSeconds + TitleHoldSeconds;
+        float alpha = 1.0f - (m_Time - fadeOutStart) / TitleFadeSeconds;
+        if (alpha <= 0.0f) {
+            m_Scene->RemoveEntity(m_Title);
+            m_Title = {};
+            return;
+        }
+
+        m_Title.GetComponent<TextComponent>().Color.W = std::min(alpha, 1.0f);
+    }
+
     Ref<Scene> m_Scene;
     Entity m_Camera;
+    Entity m_Title;
     Player::EPlayer m_Player;
     Ref<TileSet> m_Tiles;
     Ref<Material> m_Sway;
     Ref<Material> m_Vignette;
     Ref<Material> m_Fade;
     static constexpr float FadeInSeconds = 1.5f;
+    static constexpr float TitleHoldSeconds = 2.0f;
+    static constexpr float TitleFadeSeconds = 1.5f;
     float m_Time = 0.0f;
     uint32_t m_ViewportWidth = 0;
     uint32_t m_ViewportHeight = 0;
