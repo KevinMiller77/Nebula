@@ -6,6 +6,7 @@
 #include <Asset/AssetManager.h>
 #include <Asset/AssetTypes.h>
 #include <Asset/FontAsset.h>
+#include <Asset/Sprite.h>
 #include <Asset/TextureAsset.h>
 
 #include <Audio/AudioCore.h>

@@ -3,6 +3,7 @@
 #include <yaml-cpp/yaml.h>
 
 #include <Math/Math.h>
+#include <Math/Rect.h>
 
 namespace YAML {
     template<>
@@ -68,6 +69,32 @@ namespace YAML {
             value.X = node[0].as<float>();
             value.Y = node[1].as<float>();
             value.Z = node[2].as<float>();
+
+            return true;
+        }
+    };
+
+    template<>
+    struct convert<Thane::Recti> {
+        static Node encode(const Thane::Recti& value) {
+            Node node;
+            node.SetStyle(EmitterStyle::Flow);
+            node.push_back(value.Left);
+            node.push_back(value.Bottom);
+            node.push_back(value.Width);
+            node.push_back(value.Height);
+
+            return node;
+        }
+
+        static bool decode(const Node& node, Thane::Recti& value) {
+            if (!node.IsSequence() || node.size() != 4)
+                return false;
+
+            value.Left = node[0].as<int>();
+            value.Bottom = node[1].as<int>();
+            value.Width = node[2].as<int>();
+            value.Height = node[3].as<int>();
 
             return true;
         }
