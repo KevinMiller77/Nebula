@@ -65,6 +65,20 @@ tools, so it takes longer.
 
 Four Wilds is the demo in the screenshot. Walk with WASD or the arrow keys. F1 shows the collision shapes.
 
+## The `thane` command
+
+The build also makes `bin/Debug/macosxARM64/Thane/Thane`. Run it in your project's folder:
+
+| Command | What it does |
+|---|---|
+| `thane new "Lost Lake"` | Makes a folder with a small game that runs, and downloads Thane into it |
+| `thane import raw/tree.png` | Makes an asset from a picture, font, sound, mesh or folder of pictures |
+| `thane reimport Tree` | Reads the picture again. Everything that uses the asset keeps working |
+| `thane copy Tree Bush` | Copies an asset |
+| `thane check` | Lists what is broken in a project's assets |
+
+You don't need it to make a game. Code can do all of this too.
+
 ## Your first game
 
 This opens a window with a square you can move with A and D. Save it as `MyGame/main.cpp`:
@@ -140,6 +154,7 @@ Run premake again and build. The engine provides `main()` and calls your
 | `Thane/assets` | Built-in shaders, font and icons |
 | `Thane/ext` | Third-party libraries, as submodules |
 | `FourWilds` | The demo |
+| `Tools` | The `thane` command |
 | `Tests` | Engine tests. Run `bin/Debug/macosxARM64/Tests/Tests` after a build |
 
 ## Built with

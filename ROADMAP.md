@@ -33,7 +33,7 @@ A task is done when it works on both macOS and Windows.
 | E1 | macOS does what Windows does | Done |
 | E2 | One codebase for both platforms | Done |
 | E3 | Render and scene core | Done |
-| E4 | Asset files | In progress |
+| E4 | Asset files | Done |
 | E5 | A walkable world | Started |
 | E6 | Game UI | Started |
 | E7 | RPG and story systems | Started |
@@ -47,7 +47,7 @@ The demo, Four Wilds, grows with each epic and uses every system at least once.
 
 An optional app for people who would rather click than type: a window for a project's
 assets, with a tool for each kind. Everything it does can also be done in code. It isn't
-an epic of its own, because each tool is built with the system it edits. None of it exists yet.
+an epic of its own, because each tool is built with the system it edits. The terminal commands work today.
 
 | Task | Part of the app |
 |---|---|
@@ -200,7 +200,7 @@ Everything can still be made in code with no file.
 | Task | Work | Status |
 |---|---|---|
 | 100 | Project settings | Done |
-| 200 | The `thane` command | Planned |
+| 200 | The `thane` command | Done |
 
 ## E5: A walkable world
 

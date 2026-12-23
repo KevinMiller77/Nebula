@@ -26,6 +26,9 @@ jobs:
           bin/Debug/macosxARM64/Tests/Tests
           bin/Release/macosxARM64/Tests/Tests
 
+      - name: Check Four Wilds
+        run: bin/Debug/macosxARM64/Thane/Thane check FourWilds
+
   windows:
     runs-on: windows-2025-vs2026
     steps:
@@ -49,3 +52,6 @@ jobs:
 
       - name: Test Release
         run: bin/Release/windowsx86_64/Tests/Tests.exe
+
+      - name: Check Four Wilds
+        run: bin/Debug/windowsx86_64/Thane/Thane.exe check FourWilds
