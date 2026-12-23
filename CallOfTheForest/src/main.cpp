@@ -65,15 +65,6 @@ public:
     }
 
     void OnUpdate(float ts) override {
-        Ref<Window> window = Application::Get()->GetWindow();
-        uint32_t width = window->GetWidth();
-        uint32_t height = window->GetHeight();
-        if (width > 0 && height > 0 && (width != m_ViewportWidth || height != m_ViewportHeight)) {
-            m_ViewportWidth = width;
-            m_ViewportHeight = height;
-            m_Scene->OnViewportResize(width, height);
-        }
-
         m_Time += ts;
         m_Sway->Set("Time", m_Time);
 
@@ -161,8 +152,9 @@ private:
         if (!m_Title)
             return;
 
+        Ref<Window> window = Application::Get()->GetWindow();
         auto& transform = m_Title.GetComponent<TransformComponent>();
-        transform.Translation = { m_ViewportWidth * 0.5f, m_ViewportHeight - 120.0f, 0.0f };
+        transform.Translation = { window->GetWidth() * 0.5f, window->GetHeight() - 120.0f, 0.0f };
 
         float fadeOutStart = FadeInSeconds + TitleHoldSeconds;
         float alpha = 1.0f - (m_Time - fadeOutStart) / TitleFadeSeconds;
@@ -187,8 +179,6 @@ private:
     static constexpr float TitleHoldSeconds = 2.0f;
     static constexpr float TitleFadeSeconds = 1.5f;
     float m_Time = 0.0f;
-    uint32_t m_ViewportWidth = 0;
-    uint32_t m_ViewportHeight = 0;
 };
 
 static ApplicationSpecification GameSpec() {

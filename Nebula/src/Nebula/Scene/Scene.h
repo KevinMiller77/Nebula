@@ -101,6 +101,7 @@ namespace Nebula{
         };
 
         void DestroyEntityTree(Entity entity);
+        void MatchWindowSize();
         float SpriteSortY(Entity entity, const Mat4f& modelMat);
         void FlushDrawQueue();
         void DrawSprite(Entity entity, const Mat4f& modelMat);

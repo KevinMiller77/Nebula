@@ -486,6 +486,9 @@ namespace Nebula{
     {
 		NEB_PROFILE_FUNCTION();
 
+		if (!m_RenderPass->GetSpecification().TargetFramebuffer)
+			MatchWindowSize();
+
 		// Update scripts
 		{
 			NEB_PROFILE_SCOPE("Update scripts");
@@ -674,6 +677,18 @@ namespace Nebula{
 
 		Renderer2D::EndScene();
     }
+
+	void Scene::MatchWindowSize()
+	{
+		Ref<Window> window = Application::Get()->GetWindow();
+		uint32_t width = window->GetWidth();
+		uint32_t height = window->GetHeight();
+		if (width == 0 || height == 0)
+			return;
+
+		if (width != ViewportWidth || height != ViewportHeight)
+			OnViewportResize(width, height);
+	}
 
     void Scene::OnViewportResize(uint32_t width, uint32_t height)
     {
