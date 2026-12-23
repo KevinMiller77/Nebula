@@ -20,6 +20,8 @@
 #include <Utils/Logging.h>
 
 namespace Thane {
+    static constexpr char s_DefaultFolder[] = "ThaneCaptures";
+
     namespace {
         struct PendingFrame {
             uint8_t* Pixels = nullptr;
@@ -151,7 +153,7 @@ namespace Thane {
             std::time_t now = std::time(nullptr);
             char stamp[32];
             std::strftime(stamp, sizeof(stamp), "%Y%m%d-%H%M%S", std::localtime(&now));
-            return std::filesystem::current_path() / "ThaneCaptures" / stamp;
+            return std::filesystem::current_path() / s_DefaultFolder / stamp;
         }
     }
 

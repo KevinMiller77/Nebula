@@ -8,6 +8,8 @@
 #include <Graphics/ShaderNames.h>
 
 namespace Thane{
+	static constexpr char s_EntryPoint[] = "main";
+
 	namespace ShaderStages {
 		constexpr char Vertex[]   = "vertex";
 		constexpr char Fragment[] = "fragment";
@@ -579,7 +581,7 @@ namespace Thane{
 
 			GLuint shaderID = glCreateShader(GL_VERTEX_SHADER);
 			glShaderBinary(1, &shaderID, GL_SHADER_BINARY_FORMAT_SPIR_V, shaderData[0].data(), shaderData[0].size() * sizeof(uint32_t));
-			glSpecializeShader(shaderID, "main", 0, nullptr, nullptr);
+			glSpecializeShader(shaderID, s_EntryPoint, 0, nullptr, nullptr);
 			glAttachShader(program, shaderID);
 
 			shaderRendererIDs[0] = shaderID;
@@ -639,7 +641,7 @@ namespace Thane{
 
 			GLuint shaderID = glCreateShader(GL_FRAGMENT_SHADER);
 			glShaderBinary(1, &shaderID, GL_SHADER_BINARY_FORMAT_SPIR_V, shaderData[1].data(), shaderData[1].size() * sizeof(uint32_t));
-			glSpecializeShader(shaderID, "main", 0, nullptr, nullptr);
+			glSpecializeShader(shaderID, s_EntryPoint, 0, nullptr, nullptr);
 			glAttachShader(program, shaderID);
 
 			shaderRendererIDs[1] = shaderID;

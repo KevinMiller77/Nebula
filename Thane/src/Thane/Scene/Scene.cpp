@@ -7,7 +7,8 @@
 #include <vector>
 #include <Thane.h>
 
-namespace Thane{
+namespace Thane {
+    static constexpr char s_DefaultEntityName[] = "Entity";
 
 	// Mat4f keeps translation in column 3; DecomposeTransform reads glm's layout
 	static TransformComponent WorldTransform(Entity entity, const Mat4f& modelMat)
@@ -36,7 +37,7 @@ namespace Thane{
 		entity.AddComponent<TransformComponent>();
 		entity.AddComponent<RootEntityComponent>();
 		auto& tag = entity.AddComponent<TagComponent>();
-		tag.Tag = name.empty() ? "Entity" : name;
+		tag.Tag = name.empty() ? s_DefaultEntityName : name;
 		return entity;
     }
 

@@ -14,6 +14,7 @@
 #include <vector>
 
 namespace Thane {
+    static constexpr char s_DefaultFontPath[] = "fonts/Roboto-Medium.ttf";
 
     static constexpr float BakeHeight = 64.0f;
     static constexpr int Padding = 8;
@@ -120,7 +121,7 @@ namespace Thane {
 
     Ref<Font> Font::GetDefault()
     {
-        static Ref<Font> s_Default = Create(EngineAssets::Path("fonts/Roboto-Medium.ttf"));
+        static Ref<Font> s_Default = Create(EngineAssets::Path(s_DefaultFontPath));
         return s_Default;
     }
 

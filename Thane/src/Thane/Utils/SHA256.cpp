@@ -4,6 +4,8 @@
 #include <cstring>
 
 namespace Thane {
+    static constexpr char s_HexDigits[] = "0123456789abcdef";
+
     namespace {
         constexpr uint32_t s_RoundConstants[64] = {
             0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
@@ -108,8 +110,8 @@ namespace Thane {
     std::string SHA256::ToHex(const Digest& digest) {
         std::string text;
         for (uint8_t byte : digest) {
-            text += "0123456789abcdef"[byte >> 4];
-            text += "0123456789abcdef"[byte & 0xF];
+            text += s_HexDigits[byte >> 4];
+            text += s_HexDigits[byte & 0xF];
         }
         return text;
     }

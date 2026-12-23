@@ -6,6 +6,8 @@
 #include <Utils/SHA256.h>
 
 namespace Thane {
+    static constexpr char s_HexDigits[] = "0123456789abcdef";
+
     namespace {
         constexpr size_t TextLength = 36;
 
@@ -85,7 +87,7 @@ namespace Thane {
             }
 
             uint64_t half = digits < 16 ? m_High : m_Low;
-            text += "0123456789abcdef"[(half >> (60 - 4 * (digits % 16))) & 0xF];
+            text += s_HexDigits[(half >> (60 - 4 * (digits % 16))) & 0xF];
             digits++;
         }
 

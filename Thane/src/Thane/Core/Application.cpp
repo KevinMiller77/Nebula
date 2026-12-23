@@ -4,7 +4,9 @@
 #include <Debugging/Autopilot.h>
 #include <Debugging/FrameCapture.h>
 
-namespace Thane{
+namespace Thane {
+    static constexpr char s_DefaultIconPath[] = "icons/thane_512x512_rounded.png";
+
     Application* Application::curEngine = nullptr;
 
 
@@ -29,7 +31,7 @@ namespace Thane{
 
         window = Window::Create(winf);
         window->DisableConsole();
-        window->SetIcon(EngineAssets::Path("icons/thane_512x512_rounded.png"));
+        window->SetIcon(EngineAssets::Path(s_DefaultIconPath));
 
         Input::Init();
         

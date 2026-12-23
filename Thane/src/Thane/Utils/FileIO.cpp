@@ -14,6 +14,8 @@
 #endif
 
 namespace Thane {
+    static constexpr char s_TemporaryExtension[] = ".tmp";
+
     static FILE* OpenForWriting(const std::filesystem::path& path) {
 #if defined(_WIN32)
         return _wfopen(path.c_str(), L"wb");
@@ -63,7 +65,7 @@ namespace Thane {
 
         // In the same folder, because a rename only replaces a file in one step within a disk
         std::filesystem::path temporary = path;
-        temporary += "." + GUID::Generate().ToString() + ".tmp";
+        temporary += "." + GUID::Generate().ToString() + s_TemporaryExtension;
 
         if (!WriteAll(temporary, contents)) {
             LOG_ERR("[FileIO] Couldn't write %s\n", path.u8string().c_str());

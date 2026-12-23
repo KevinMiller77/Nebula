@@ -25,6 +25,7 @@
 #include <sstream>
 
 namespace Thane {
+    static constexpr char s_ResolveIntFunction[] = "resolveSample0";
 
     Ref<MetalContext> MetalRendererAPI::s_Context = nullptr;
 
@@ -71,7 +72,7 @@ namespace Thane {
             abort();
         }
 
-        MTL::Function* function = library->newFunction(NS::String::string("resolveSample0", NS::UTF8StringEncoding));
+        MTL::Function* function = library->newFunction(NS::String::string(s_ResolveIntFunction, NS::UTF8StringEncoding));
         s_Context->m_ResolveIntPipeline = s_Context->m_Device->newComputePipelineState(function, &error);
         if (!s_Context->m_ResolveIntPipeline) {
             LOG_ERR("[Metal][RendererAPI] Failed to create int resolve pipeline: %s\n", error ? error->localizedDescription()->utf8String() : "unknown error");

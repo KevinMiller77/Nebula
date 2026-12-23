@@ -20,7 +20,10 @@
 #include <Foundation/Foundation.hpp>
 #include <Metal/Metal.hpp>
 
-namespace Thane{
+namespace Thane {
+    // Metal gives these names to the buffers behind [[stage_in]]
+    static constexpr char s_VertexBufferArgument[]   = "vertexBuffer";
+    static constexpr char s_FragmentBufferArgument[] = "fragmentBuffer";
 
 	ShaderUniformType MetalToThane(MTL::DataType type) {
 		switch (type) {
@@ -360,7 +363,7 @@ namespace Thane{
 				MTL::Argument* arg = (MTL::Argument*)vertexArguments->object(i);
 				
 				LOG_INF("[Metal][Shader] Vertex Argument: %s\n", arg->name()->utf8String());
-				if (std::string(arg->name()->utf8String()).find("vertexBuffer") != std::string::npos) {
+				if (std::string(arg->name()->utf8String()).find(s_VertexBufferArgument) != std::string::npos) {
 					continue;
 				}
 
@@ -386,7 +389,7 @@ namespace Thane{
 			for (size_t i = 0; i < fragmentArguments->count(); i++) {
 				MTL::Argument* arg = (MTL::Argument*)fragmentArguments->object(i);
 				
-				if (std::string(arg->name()->utf8String()).find("fragmentBuffer") != std::string::npos) {
+				if (std::string(arg->name()->utf8String()).find(s_FragmentBufferArgument) != std::string::npos) {
 					continue;
 				}
 

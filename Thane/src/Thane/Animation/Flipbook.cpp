@@ -8,6 +8,8 @@
 #include <Utils/Logging.h>
 
 namespace Thane {
+    static constexpr char s_FrameExtension[] = ".png";
+
     Ref<Flipbook> Flipbook::FromFiles(const std::vector<std::string>& paths, float framesPerSecond) {
         Ref<Flipbook> flipbook = CreateRef<Flipbook>(framesPerSecond);
         for (const std::string& path : paths) {
@@ -27,7 +29,7 @@ namespace Thane {
         std::vector<std::string> paths;
         std::error_code error;
         for (const auto& entry : std::filesystem::directory_iterator(folder, error)) {
-            if (entry.is_regular_file() && entry.path().extension() == ".png")
+            if (entry.is_regular_file() && entry.path().extension() == s_FrameExtension)
                 paths.push_back(entry.path().string());
         }
 
