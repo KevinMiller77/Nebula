@@ -60,6 +60,10 @@ namespace NS::Private::Selector {
 		ns_window_orderFrontRegardless_,
 		"orderFrontRegardless"
 	);
+	_APPKIT_PRIVATE_DEF_SEL(
+		ns_window_orderBack_,
+		"orderBack:"
+	);
 	_APPKIT_PRIVATE_DEF_SEL( 
 		ns_window_setTitle_,
 		"setTitle:" 
@@ -224,6 +228,7 @@ namespace NS
 			void				makeKeyAndOrderFront( const Object* pSender );
 			void 				makeKey();
 			void 				orderFrontRegardless();
+			void 				orderBack( const Object* pSender );
 			void				setTitle( const String* pTitle );
 
 			NS::Rect			frame();
@@ -323,6 +328,11 @@ _NS_INLINE void NS::Window::makeKey()
 _NS_INLINE void NS::Window::orderFrontRegardless() 
 {
 	_OBJ_C_SEND( void, this, ns_window_orderFrontRegardless_ );
+}
+
+_NS_INLINE void NS::Window::orderBack( const Object* pSender )
+{
+	_OBJ_C_SEND_V( void, this, ns_window_orderBack_, pSender );
 }
 
 _NS_INLINE void NS::Window::setTitle( const String* pTitle )

@@ -20,9 +20,16 @@
 #include <Debugging/Instrumentor.h>
 #include <Debugging/FrameCapture.h>
 
+#include <cstdlib>
+#include <cstring>
 #include <vector>
 
 namespace Thane {
+
+    static bool OpensInBackground() {
+        const char* value = std::getenv("THANE_DEBUG_BACKGROUND");
+        return value && std::strcmp(value, "1") == 0;
+    }
 
     Vec2f s_CurrentMouseLocation = Vec2(0.0f, 0.0f);
 
@@ -345,6 +352,11 @@ namespace Thane {
         // Do all window metadata setup here - there is probably more than title
         m_Window->setTitle( NS::String::string( m_Data.title.c_str(), NS::StringEncoding::UTF8StringEncoding ) );
 
+        if (OpensInBackground()) {
+            m_Window->orderBack(nullptr);
+            return;
+        }
+
         // Show the window as the applications main screen
         m_Window->makeKey();
         m_Window->orderFrontRegardless();
@@ -374,8 +386,13 @@ namespace Thane {
         this->m_pNotificationCenter->addObserver(this, nullptr, nullptr);
 
         // Setup some application parameters
-        m_Application->setActivationPolicy(NS::ActivationPolicyRegular);
-        m_Application->activateIgnoringOtherApps(true);
+        if (OpensInBackground()) {
+            m_Application->setActivationPolicy(NS::ActivationPolicyAccessory);
+        }
+        else {
+            m_Application->setActivationPolicy(NS::ActivationPolicyRegular);
+            m_Application->activateIgnoringOtherApps(true);
+        }
 
         // When application does run, we immediately stop it
         // This is a hack to get all of the benefits of the default
@@ -658,6 +675,11 @@ namespace Thane {
     }
 
     void MacWindow::ToggleFullscreen() {
+        if (OpensInBackground()) {
+            LOG_WRN("[MacOS] Fullscreen would take focus, ignored in the background\n");
+            return;
+        }
+
         m_Window->toggleFullScreen(nullptr);
     }
 
