@@ -3,6 +3,7 @@
 #include <Graphics/VertexArray.h>
 #include <Graphics/ShaderNames.h>
 #include <Core/EngineAssets.h>
+#include <Debugging/Instrumentor.h>
 
 #include <map>
 

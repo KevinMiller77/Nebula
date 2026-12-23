@@ -1,5 +1,6 @@
 #include "ImGuiStyles.h"
-#include <Thane.h>
+
+#include <ext/imgui/imgui.h>
 
 namespace Thane{
     namespace ThaneImGui

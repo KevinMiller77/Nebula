@@ -1,5 +1,6 @@
 #include "Mesh.h"
 
+#include <cfloat>
 #include <map>
 
 #include <yaml-cpp/yaml.h>

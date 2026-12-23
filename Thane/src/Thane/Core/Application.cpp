@@ -2,9 +2,16 @@
 
 #include <deque>
 
-#include <Thane.h>
+#include <Asset/AssetTypes.h>
+#include <Audio/AudioCore.h>
+#include <Core/EngineAssets.h>
+#include <Core/Input.h>
+#include <Core/VFS.h>
 #include <Debugging/Autopilot.h>
 #include <Debugging/FrameCapture.h>
+#include <Debugging/Instrumentor.h>
+#include <Graphics/Renderer.h>
+#include <Scene/ComponentTypes.h>
 
 namespace Thane {
     static constexpr char s_DefaultIconPath[] = "icons/thane_512x512_rounded.png";

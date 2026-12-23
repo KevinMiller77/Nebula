@@ -1,5 +1,6 @@
 #include "Framebuffer.h"
 #include <Core/PlatformInfo.h>
+#include <Graphics/RendererAPI.h>
 #ifdef THN_GAPI_OPENGL
 #include <Platform/Graphics/GL/GLFramebuffer.h>
 #endif
@@ -7,7 +8,6 @@
 #include <Platform/Graphics/Metal/MetalFramebuffer.h>
 #endif
 
-#include <Thane.h>
 
 namespace Thane{
     Ref<Framebuffer> Framebuffer::Create(const FramebufferSpecification& spec)

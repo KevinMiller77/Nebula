@@ -1,6 +1,9 @@
 #include "Renderer2D.h"
 #include <Graphics/ShaderNames.h>
 #include <Core/EngineAssets.h>
+#include <Debugging/Instrumentor.h>
+#include <Graphics/Renderer.h>
+#include <Graphics/RendererConfig.h>
 namespace Thane{
 	static Renderer2DData s_2DData;
 

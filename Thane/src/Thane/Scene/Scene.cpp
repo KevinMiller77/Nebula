@@ -5,7 +5,13 @@
 #include <numeric>
 #include <string_view>
 #include <vector>
-#include <Thane.h>
+
+#include <Core/Application.h>
+#include <Debugging/Instrumentor.h>
+#include <Graphics/Renderer.h>
+#include <Graphics/Renderer2D.h>
+#include <Scene/Components.h>
+#include <Scene/Entity.h>
 
 namespace Thane {
     static constexpr char s_DefaultEntityName[] = "Entity";

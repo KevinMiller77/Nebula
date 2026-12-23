@@ -1,6 +1,5 @@
 #pragma once
 
-#include <Thane.h>
 #include <vector>
 #include <array>
 #include <Core/VFS.h>
