@@ -46,6 +46,8 @@ namespace Thane {
         AssetTypes::Register<Sprite>();
         AssetTypes::Register<TileSet>();
         AssetTypes::Register<Flipbook>();
+        AssetTypes::Register<AnimSequence>();
+        AssetTypes::Register<AnimSource>();
 
         Audio::Init();
 

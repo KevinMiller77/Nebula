@@ -1,11 +1,22 @@
 #include "AnimSource.h"
 
+#include <yaml-cpp/yaml.h>
+
 #include <Utils/Logging.h>
 
 namespace Thane {
-    Ref<AnimSequence> AnimSource::AddSequence(const std::string& name, uint32_t directionCount) {
-        Ref<AnimSequence> sequence = CreateRef<AnimSequence>(name, directionCount);
+    namespace AnimSourceKeys {
+        constexpr char Sequences[] = "Sequences";
+    }
+
+    void AnimSource::AddSequence(const std::string& name, const Ref<AnimSequence>& sequence) {
         m_Sequences[name] = sequence;
+        MarkDirty();
+    }
+
+    Ref<AnimSequence> AnimSource::AddSequence(const std::string& name, uint32_t directionCount) {
+        Ref<AnimSequence> sequence = CreateRef<AnimSequence>(directionCount);
+        AddSequence(name, sequence);
 
         return sequence;
     }
@@ -17,6 +28,18 @@ namespace Thane {
             return nullptr;
         }
 
-        return it->second;
+        return it->second.Get();
+    }
+
+    void AnimSource::Serialize(YAML::Node& data) const {
+        for (const auto& [name, sequence] : m_Sequences)
+            data[AnimSourceKeys::Sequences][name] = sequence.GetID().ToString();
+    }
+
+    bool AnimSource::Deserialize(const YAML::Node& data, uint32_t version) {
+        for (const auto& saved : data[AnimSourceKeys::Sequences])
+            m_Sequences[saved.first.as<std::string>()] = AssetRef<AnimSequence>(GUID::FromString(saved.second.as<std::string>()));
+
+        return true;
     }
 }

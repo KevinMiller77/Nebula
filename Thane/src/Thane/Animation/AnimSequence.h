@@ -3,6 +3,8 @@
 #include <string>
 #include <vector>
 
+#include <Asset/Asset.h>
+#include <Asset/AssetRef.h>
 #include <Core/Ref.h>
 #include <Math/Direction.h>
 #include <Math/Math.h>
@@ -14,38 +16,41 @@ namespace Thane {
         std::string Name;
     };
 
-    class AnimSequence {
+    class AnimSequence : public Asset {
     public:
-        AnimSequence(const std::string& name, uint32_t directionCount = 1);
+        static constexpr const char* TypeName = "AnimSequence";
+        const char* GetTypeName() const override { return TypeName; }
 
-        const std::string& GetName() const { return m_Name; }
+        AnimSequence(uint32_t directionCount = 1);
+
         uint32_t GetDirectionCount() const { return (uint32_t)m_Directions.size(); }
 
         void SetDirection(float angle, const Ref<Flipbook>& flipbook, bool flipX = false);
         void SetFlipbook(const Ref<Flipbook>& flipbook) { SetDirection(Direction::East, flipbook); }
 
         bool IsLooping() const { return m_Loop; }
-        void SetLooping(bool loop) { m_Loop = loop; }
+        void SetLooping(bool loop);
 
-        void SetFramesPerSecond(float framesPerSecond) { m_FramesPerSecond = framesPerSecond; }
+        void SetFramesPerSecond(float framesPerSecond);
         float GetFramesPerSecond() const { return m_FramesPerSecond; }
 
-        void AddNotify(uint32_t frame, const std::string& name) { m_Notifies.push_back({ frame, name }); }
+        void AddNotify(uint32_t frame, const std::string& name);
         const std::vector<AnimNotify>& GetNotifies() const { return m_Notifies; }
 
         const Ref<Flipbook>& GetFlipbook(float angle, bool* flipX = nullptr) const;
         float GetLength(float angle) const;
         int64_t GetTickAt(float time) const;
 
+        void Serialize(YAML::Node& data) const override;
+        bool Deserialize(const YAML::Node& data, uint32_t version) override;
+
     private:
         struct DirectionEntry {
-            Ref<Flipbook> Book;
+            AssetRef<Flipbook> Book;
             bool FlipX = false;
         };
 
         uint32_t SlotFor(float angle) const;
-
-        std::string m_Name;
 
         std::vector<DirectionEntry> m_Directions;
         std::vector<AnimNotify> m_Notifies;
