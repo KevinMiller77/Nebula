@@ -7,6 +7,10 @@
 #include <algorithm>
 #include <unordered_set>
 
+namespace YAML {
+	class Node;
+}
+
 namespace Thane {
 
 	enum class MaterialFlag
@@ -79,7 +83,9 @@ namespace Thane {
 		template <typename T>
 		void Set(const std::string& name, const T& value)
 		{
-			auto decl = FindUniformDeclaration(name);
+			static_assert(ShaderUniformTypeOf<T> != ShaderUniformType::None);
+
+			auto decl = FindUniformDeclaration(name, ShaderUniformTypeOf<T>);
 			if (!decl)
 				return;
 
@@ -111,7 +117,9 @@ namespace Thane {
 		}
 
 		Ref<Shader> GetShader() { return m_Shader; }
-		const ShaderBuffer* GetBuffer() const { return FindBuffer(m_Shader); }
+
+		void SerializeValues(YAML::Node& values) const;
+		void DeserializeValues(const YAML::Node& values);
 	public:
 		static Ref<Material> Create(const Ref<Shader>& shader);
 
@@ -124,6 +132,7 @@ namespace Thane {
 
 		// These log the names the shader doesn't have
 		const ShaderUniform* FindUniformDeclaration(const std::string& name);
+		const ShaderUniform* FindUniformDeclaration(const std::string& name, ShaderUniformType type);
 		const ShaderResourceDeclaration* FindResourceDeclaration(const std::string& name);
 
 		void SetTexture(std::vector<Ref<Texture>>& textures, const std::string& name, const Ref<Texture>& texture);
@@ -141,7 +150,9 @@ namespace Thane {
 	template <typename T>
 	void MaterialInstance::Set(const std::string& name, const T& value)
 	{
-		auto decl = m_Material->FindUniformDeclaration(name);
+		static_assert(ShaderUniformTypeOf<T> != ShaderUniformType::None);
+
+		auto decl = m_Material->FindUniformDeclaration(name, ShaderUniformTypeOf<T>);
 		if (!decl)
 			return;
 

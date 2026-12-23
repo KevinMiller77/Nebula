@@ -100,6 +100,18 @@ namespace Thane{
 		None = 0, Bool, Int, Float, Vec2, Vec3, Vec4, Mat3, Mat4
 	};
 
+	template<typename T>
+	inline constexpr ShaderUniformType ShaderUniformTypeOf = ShaderUniformType::None;
+
+	template<> inline constexpr ShaderUniformType ShaderUniformTypeOf<bool>  = ShaderUniformType::Bool;
+	template<> inline constexpr ShaderUniformType ShaderUniformTypeOf<int>   = ShaderUniformType::Int;
+	template<> inline constexpr ShaderUniformType ShaderUniformTypeOf<float> = ShaderUniformType::Float;
+	template<> inline constexpr ShaderUniformType ShaderUniformTypeOf<Vec2f> = ShaderUniformType::Vec2;
+	template<> inline constexpr ShaderUniformType ShaderUniformTypeOf<Vec3f> = ShaderUniformType::Vec3;
+	template<> inline constexpr ShaderUniformType ShaderUniformTypeOf<Vec4f> = ShaderUniformType::Vec4;
+	template<> inline constexpr ShaderUniformType ShaderUniformTypeOf<Mat3f> = ShaderUniformType::Mat3;
+	template<> inline constexpr ShaderUniformType ShaderUniformTypeOf<Mat4f> = ShaderUniformType::Mat4;
+
 	class ShaderUniform
 	{
 	public:

@@ -150,25 +150,9 @@ namespace Thane{
 		out << YAML::BeginMap;
 		out << YAML::Key << MaterialKeys::Shader << YAML::Value << shaderPath;
 
-		const ShaderBuffer* buffer = material->GetBuffer();
-		if (buffer)
-		{
-			out << YAML::Key << MaterialKeys::Values << YAML::Value << YAML::BeginMap;
-			for (auto& [name, uniform] : buffer->Uniforms)
-			{
-				switch (uniform.GetType())
-				{
-					case ShaderUniformType::Bool:	out << YAML::Key << name << YAML::Value << material->Get<bool>(name); break;
-					case ShaderUniformType::Int:	out << YAML::Key << name << YAML::Value << material->Get<int>(name); break;
-					case ShaderUniformType::Float:	out << YAML::Key << name << YAML::Value << material->Get<float>(name); break;
-					case ShaderUniformType::Vec2:	out << YAML::Key << name << YAML::Value << material->Get<Vec2f>(name); break;
-					case ShaderUniformType::Vec3:	out << YAML::Key << name << YAML::Value << material->Get<Vec3f>(name); break;
-					case ShaderUniformType::Vec4:	out << YAML::Key << name << YAML::Value << material->Get<Vec4f>(name); break;
-					default: break;
-				}
-			}
-			out << YAML::EndMap;
-		}
+		YAML::Node values(YAML::NodeType::Map);
+		material->SerializeValues(values);
+		out << YAML::Key << MaterialKeys::Values << YAML::Value << values;
 
 		out << YAML::EndMap;
 	}
@@ -188,28 +172,8 @@ namespace Thane{
 			shader = Shader::Create(VFS::AbsolutePath(shaderPath));
 
 		Ref<Material> material = Material::Create(shader);
-		const ShaderBuffer* buffer = material->GetBuffer();
-		if (!buffer || !node[MaterialKeys::Values])
-			return material;
-
-		for (auto value : node[MaterialKeys::Values])
-		{
-			std::string name = value.first.as<std::string>();
-			auto uniform = buffer->Uniforms.find(name);
-			if (uniform == buffer->Uniforms.end())
-				continue;
-
-			switch (uniform->second.GetType())
-			{
-				case ShaderUniformType::Bool:	material->Set(name, value.second.as<bool>()); break;
-				case ShaderUniformType::Int:	material->Set(name, value.second.as<int>()); break;
-				case ShaderUniformType::Float:	material->Set(name, value.second.as<float>()); break;
-				case ShaderUniformType::Vec2:	material->Set(name, value.second.as<Vec2f>()); break;
-				case ShaderUniformType::Vec3:	material->Set(name, value.second.as<Vec3f>()); break;
-				case ShaderUniformType::Vec4:	material->Set(name, value.second.as<Vec4f>()); break;
-				default: break;
-			}
-		}
+		if (node[MaterialKeys::Values])
+			material->DeserializeValues(node[MaterialKeys::Values]);
 
 		return material;
 	}

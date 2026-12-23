@@ -1,5 +1,10 @@
 #include "Material.h"
 
+#include <yaml-cpp/yaml.h>
+
+#include <Graphics/ShaderParameters.h>
+#include <Math/MathYAML.h>
+
 namespace Thane {
 
 	//////////////////////////////////////////////////////////////////////////////////
@@ -70,6 +75,17 @@ namespace Thane {
 		return nullptr;
 	}
 
+	const ShaderUniform* Material::FindUniformDeclaration(const std::string& name, ShaderUniformType type)
+	{
+		const ShaderUniform* uniform = FindUniformDeclaration(name);
+		if (!uniform || uniform->GetType() == type)
+			return uniform;
+
+		LOG_ERR("[Material] %s needs a %s for Material.%s, not a %s\n", m_Shader->GetName().c_str(), ShaderParameters::GetTypeName(uniform->GetType()), name.c_str(), ShaderParameters::GetTypeName(type));
+
+		return nullptr;
+	}
+
 	const ShaderResourceDeclaration* Material::FindResourceDeclaration(const std::string& name)
 	{
 		if (!m_Shader)
@@ -111,6 +127,65 @@ namespace Thane {
 			return nullptr;
 
 		return textures[decl->GetRegister()];
+	}
+
+	template<typename T>
+	static T ReadValue(const Buffer& values, const ShaderUniform& uniform)
+	{
+		T value;
+		memcpy(&value, values.Data + uniform.GetOffset(), sizeof(T));
+		return value;
+	}
+
+	void Material::SerializeValues(YAML::Node& values) const
+	{
+		const ShaderBuffer* buffer = FindBuffer(m_Shader);
+		if (!buffer)
+			return;
+
+		std::map<std::string, ShaderUniform> sorted(buffer->Uniforms.begin(), buffer->Uniforms.end());
+		for (const auto& [name, uniform] : sorted)
+		{
+			switch (uniform.GetType())
+			{
+				case ShaderUniformType::Bool:	values[name] = ReadValue<bool>(m_UniformStorageBuffer, uniform); break;
+				case ShaderUniformType::Int:	values[name] = ReadValue<int>(m_UniformStorageBuffer, uniform); break;
+				case ShaderUniformType::Float:	values[name] = ReadValue<float>(m_UniformStorageBuffer, uniform); break;
+				case ShaderUniformType::Vec2:	values[name] = ReadValue<Vec2f>(m_UniformStorageBuffer, uniform); break;
+				case ShaderUniformType::Vec3:	values[name] = ReadValue<Vec3f>(m_UniformStorageBuffer, uniform); break;
+				case ShaderUniformType::Vec4:	values[name] = ReadValue<Vec4f>(m_UniformStorageBuffer, uniform); break;
+				default: break;
+			}
+		}
+	}
+
+	void Material::DeserializeValues(const YAML::Node& values)
+	{
+		for (const auto& value : values)
+		{
+			std::string name = value.first.as<std::string>();
+			const ShaderUniform* uniform = FindUniformDeclaration(name);
+			if (!uniform)
+				continue;
+
+			try
+			{
+				switch (uniform->GetType())
+				{
+					case ShaderUniformType::Bool:	Set(name, value.second.as<bool>()); break;
+					case ShaderUniformType::Int:	Set(name, value.second.as<int>()); break;
+					case ShaderUniformType::Float:	Set(name, value.second.as<float>()); break;
+					case ShaderUniformType::Vec2:	Set(name, value.second.as<Vec2f>()); break;
+					case ShaderUniformType::Vec3:	Set(name, value.second.as<Vec3f>()); break;
+					case ShaderUniformType::Vec4:	Set(name, value.second.as<Vec4f>()); break;
+					default: break;
+				}
+			}
+			catch (const YAML::Exception&)
+			{
+				LOG_ERR("[Material] The saved value of Material.%s isn't a %s\n", name.c_str(), ShaderParameters::GetTypeName(uniform->GetType()));
+			}
+		}
 	}
 
 	void Material::Bind()
