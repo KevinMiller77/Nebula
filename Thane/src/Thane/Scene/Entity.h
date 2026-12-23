@@ -39,29 +39,29 @@ namespace Thane{
 		template<typename T, typename... Args>
 		T& AddComponent(Args&&... args)
 		{
-			return ParentScene->Registry.emplace<T>(EntityHandle, std::forward<Args>(args)...);
+			return ParentScene->m_Registry.emplace<T>(EntityHandle, std::forward<Args>(args)...);
 		}
 
 		template<typename T>
 		T& GetComponent()
 		{
-			return ParentScene->Registry.get<T>(EntityHandle);
+			return ParentScene->m_Registry.get<T>(EntityHandle);
 		}
 
 		template<typename T>
 		bool HasComponent()
 		{
-			if (!ParentScene->Registry.valid(EntityHandle))
+			if (!ParentScene->m_Registry.valid(EntityHandle))
 			{
 				return false;
 			}
-			return ParentScene->Registry.has<T>(EntityHandle);
+			return ParentScene->m_Registry.has<T>(EntityHandle);
 		}
 
 		template<typename T>
 		void RemoveComponent()
 		{
-			ParentScene->Registry.remove<T>(EntityHandle);
+			ParentScene->m_Registry.remove<T>(EntityHandle);
 		}
 		
 

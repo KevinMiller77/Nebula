@@ -46,7 +46,7 @@ namespace Thane {
         };
 
         size_t missing = 0;
-        entity.GetScene()->Registry.visit(entity, [&](entt::id_type id) {
+        entity.GetScene()->m_Registry.visit(entity, [&](entt::id_type id) {
             const std::vector<ComponentType>& types = ComponentTypes::GetAll();
             bool isSaved = std::find(std::begin(savedElsewhere), std::end(savedElsewhere), id) != std::end(savedElsewhere) ||
                            std::any_of(types.begin(), types.end(), [id](const ComponentType& type) { return type.ID == id; });
@@ -101,7 +101,7 @@ namespace Thane {
             data[SceneKeys::PostEffects].push_back(effect);
 
         // The view lists newest first, and entities draw in creation order
-        auto roots = scene.Registry.view<RootEntityComponent>();
+        auto roots = scene.m_Registry.view<RootEntityComponent>();
         for (auto root = roots.rbegin(); root != roots.rend(); ++root) {
             if (roots.get<RootEntityComponent>(*root).VisibleOutsideRenderer)
                 data[SceneKeys::Entities].push_back(SaveEntity({ *root, &scene }));

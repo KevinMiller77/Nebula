@@ -25,29 +25,28 @@ namespace Thane{
     {
     public:
         Scene(RenderPassSpecification sceneRenderSpec);
-        virtual ~Scene();
+        ~Scene();
 
-        virtual Entity CreateEntity( const std::string& name = std::string());
+        Entity CreateEntity(const std::string& name = std::string());
 
         // T(Entity, args...) derives from Entity. Defined in Entity.h
         template<typename T, typename... Args>
         T CreateEntity(const std::string& name, Args&&... args);
 
         // Also removes its children. Safe to call from a script, even on its own entity
-        virtual void RemoveEntity(const Entity entity);
+        void RemoveEntity(const Entity entity);
         Entity FindEntity(const GUID& id);
 
-        virtual bool IsPrimaryCamera(Entity cameraEntity);
-        virtual Entity GetPrimaryCamera();
-        virtual void SetPrimaryCamera(Entity entity);
+        bool IsPrimaryCamera(Entity cameraEntity);
+        Entity GetPrimaryCamera();
+        void SetPrimaryCamera(Entity entity);
 
         // Scripts and sounds added while playing start on the next update
-        virtual void OnPlay();
+        void OnPlay();
 
-        // Returns only if there was an error and stop should be issued
-        virtual void OnFixedUpdateRuntime(float dt);
-        virtual void OnUpdateRuntime(float ts);
-        virtual void OnUpdateEditor(float ts, EditorCamera& camera);
+        void OnFixedUpdateRuntime(float dt);
+        void OnUpdateRuntime(float ts);
+        void OnUpdateEditor(float ts, EditorCamera& camera);
 
         void EvaluateChildren();
 
@@ -55,21 +54,18 @@ namespace Thane{
         void BeginScene(const Ref<RenderPass>& target, Camera& camera, Mat4f transform);
         void BeginScene(const Ref<RenderPass>& target, Mat4f viewProj);
 
-        virtual void Render(bool screenOverlay = false);
+        void Render(bool screenOverlay = false);
 
         void EndScene();
 
-        virtual void SubmitEntity(Entity entity, const Mat4f& modelMat = Mat4f(1.0f));
+        void SubmitEntity(Entity entity, const Mat4f& modelMat = Mat4f(1.0f));
 
-        virtual void OnStop();
-        virtual void OnViewportResize(uint32_t width, uint32_t height);
-        virtual Vec2f GetViewportSize() { return Vec2f((float)ViewportWidth, (float)ViewportHeight); }
-
-        virtual std::string GetFilePath() { return AssociatedFilePath; }
-        virtual void SetFilePath(std::string path) { AssociatedFilePath = path; }
+        void OnStop();
+        void OnViewportResize(uint32_t width, uint32_t height);
+        Vec2f GetViewportSize() { return Vec2f((float)m_ViewportWidth, (float)m_ViewportHeight); }
 
         template <typename T>
-        inline entt::basic_view<entt::entity, entt::exclude_t<>, T> GetView() { return Registry.view<T>(); }
+        inline entt::basic_view<entt::entity, entt::exclude_t<>, T> GetView() { return m_Registry.view<T>(); }
 
         Ref<Framebuffer> GetFrameBuffer() { return m_RenderPass->GetSpecification().TargetFramebuffer; }
 
@@ -117,19 +113,18 @@ namespace Thane{
 
         std::vector<QueuedDraw> m_DrawQueue;
 
-        entt::registry Registry;
-        std::string AssociatedFilePath = std::string();
+        entt::registry m_Registry;
 
         bool m_Playing = false;
         uint32_t m_ScriptDepth = 0;
         // Kept until no script is running, because one may have removed itself
         std::vector<std::unique_ptr<ScriptableEntity>> m_DestroyedScripts;
 
-        uint32_t ViewportWidth = 0;
-        uint32_t ViewportHeight = 0;
+        uint32_t m_ViewportWidth = 0;
+        uint32_t m_ViewportHeight = 0;
 
-        entt::entity SceneMainCameraEntity = entt::null;
-        Mat4f SceneCameraTransform = Mat4f(1.0f);
+        entt::entity m_MainCamera = entt::null;
+        Mat4f m_MainCameraTransform = Mat4f(1.0f);
 
         Ref<RenderPass> m_RenderPass = nullptr;
 

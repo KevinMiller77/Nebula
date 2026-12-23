@@ -24,7 +24,7 @@ namespace Thane {
     Scene::Scene(RenderPassSpecification spec)
     {
 		m_RenderPass = RenderPass::Create(spec);
-		Registry.on_destroy<NativeScriptComponent>().connect<&Scene::OnScriptsRemoved>(*this);
+		m_Registry.on_destroy<NativeScriptComponent>().connect<&Scene::OnScriptsRemoved>(*this);
     }
 
     Scene::~Scene()
@@ -35,7 +35,7 @@ namespace Thane {
 
     Entity Scene::CreateEntity(const std::string& name)
     {
-        Entity entity = Entity(Registry.create(), this);
+        Entity entity = Entity(m_Registry.create(), this);
 		entity.AddComponent<TransformComponent>();
 		entity.AddComponent<RootEntityComponent>();
 		auto& tag = entity.AddComponent<TagComponent>();
@@ -45,7 +45,7 @@ namespace Thane {
 
 	Entity Scene::FindEntity(const GUID& id)
 	{
-		auto tags = Registry.view<TagComponent>();
+		auto tags = m_Registry.view<TagComponent>();
 		for (auto entity : tags)
 		{
 			if (tags.get<TagComponent>(entity).ID == id)
@@ -57,15 +57,15 @@ namespace Thane {
 
 	Entity Scene::GetPrimaryCamera() 
 	{ 
-		return { SceneMainCameraEntity, this }; 
+		return { m_MainCamera, this }; 
 	}
 
 	void Scene::SetPrimaryCamera(Entity entity) 
 	{ 	
-		SceneMainCameraEntity = entity; 
+		m_MainCamera = entity; 
 		if (entity.GetID() != entt::null)
 		{
-			Registry.get<CameraComponent>(entity).Camera.RecalculateProjection();
+			m_Registry.get<CameraComponent>(entity).Camera.RecalculateProjection();
 		}
 	}
 
@@ -81,14 +81,14 @@ namespace Thane {
 	{
 		m_Playing = false;
 
-		auto scripted = Registry.view<NativeScriptComponent>();
+		auto scripted = m_Registry.view<NativeScriptComponent>();
 		for (entt::entity entity : std::vector<entt::entity>(scripted.begin(), scripted.end()))
 		{
-			if (Registry.valid(entity) && Registry.has<NativeScriptComponent>(entity))
+			if (m_Registry.valid(entity) && m_Registry.has<NativeScriptComponent>(entity))
 				DestroyScripts(entity);
 		}
 
-		Registry.view<AudioSourceComponent>().each([](auto entity, auto& asc)
+		m_Registry.view<AudioSourceComponent>().each([](auto entity, auto& asc)
 		{
 			asc.Source->Stop();
 			asc.HasStarted = false;
@@ -98,7 +98,7 @@ namespace Thane {
 	std::vector<ScriptableEntity*> Scene::GetRunningScripts()
 	{
 		std::vector<ScriptableEntity*> running;
-		Registry.view<NativeScriptComponent>().each([&](auto entity, auto& nsc)
+		m_Registry.view<NativeScriptComponent>().each([&](auto entity, auto& nsc)
 		{
 			for (NativeScriptComponent::Slot& slot : nsc.Scripts)
 			{
@@ -116,7 +116,7 @@ namespace Thane {
 			return;
 
 		std::vector<ScriptableEntity*> created;
-		Registry.view<NativeScriptComponent>().each([&](auto entity, auto& nsc)
+		m_Registry.view<NativeScriptComponent>().each([&](auto entity, auto& nsc)
 		{
 			for (NativeScriptComponent::Slot& slot : nsc.Scripts)
 			{
@@ -155,7 +155,7 @@ namespace Thane {
 	void Scene::DestroyScripts(entt::entity entity)
 	{
 		std::vector<ScriptableEntity*> scripts;
-		for (NativeScriptComponent::Slot& slot : Registry.get<NativeScriptComponent>(entity).Scripts)
+		for (NativeScriptComponent::Slot& slot : m_Registry.get<NativeScriptComponent>(entity).Scripts)
 		{
 			if (slot.Instance)
 				scripts.push_back(slot.Instance);
@@ -168,10 +168,10 @@ namespace Thane {
 			script.OnDestroy();
 		});
 
-		if (!Registry.valid(entity) || !Registry.has<NativeScriptComponent>(entity))
+		if (!m_Registry.valid(entity) || !m_Registry.has<NativeScriptComponent>(entity))
 			return;
 
-		for (NativeScriptComponent::Slot& slot : Registry.get<NativeScriptComponent>(entity).Scripts)
+		for (NativeScriptComponent::Slot& slot : m_Registry.get<NativeScriptComponent>(entity).Scripts)
 			slot.Instance = nullptr;
 	}
 
@@ -185,7 +185,7 @@ namespace Thane {
 		if (!m_Playing)
 			return;
 
-		Registry.view<AudioSourceComponent>().each([](auto entity, auto& asc)
+		m_Registry.view<AudioSourceComponent>().each([](auto entity, auto& asc)
 		{
 			if (asc.HasStarted)
 				return;
@@ -222,7 +222,7 @@ namespace Thane {
 			DestroyScripts(entity);
 
 		if (entity.IsValid())
-			Registry.destroy(entity);
+			m_Registry.destroy(entity);
 	}
 
 	void Scene::BeginScene(const Ref<RenderPass>& target, entt::entity mainCamera)
@@ -233,8 +233,8 @@ namespace Thane {
 		if (mainCamera == entt::null)
 		{
 
-			camToUse = { SceneMainCameraEntity, this };
-			transform = SceneCameraTransform;
+			camToUse = { m_MainCamera, this };
+			transform = m_MainCameraTransform;
 
 			if (!camToUse.IsValid())
 			{
@@ -242,21 +242,21 @@ namespace Thane {
 				return;
 			}
 
-			auto& camComp = Registry.get<CameraComponent>(camToUse);
+			auto& camComp = m_Registry.get<CameraComponent>(camToUse);
 			camComp.Camera.RecalculateProjection();
 		}
 		else
 		{
 			camToUse = { mainCamera, this };
 
-			auto transfComp = Registry.get<TransformComponent>(camToUse);
+			auto transfComp = m_Registry.get<TransformComponent>(camToUse);
 			transform = transfComp.GetTransformation();
 		}
 		
 		// Render 2D
-		if (Registry.valid(camToUse))
+		if (m_Registry.valid(camToUse))
 		{
-			auto& cam = Registry.get<CameraComponent>(camToUse);
+			auto& cam = m_Registry.get<CameraComponent>(camToUse);
 			BeginScene(target, cam.Camera, transform);
 		}
 	}
@@ -273,7 +273,7 @@ namespace Thane {
 	}
 	
 	void Scene::Render(bool screenOverlay) {
-		auto view = Registry.view<RootEntityComponent>();
+		auto view = m_Registry.view<RootEntityComponent>();
 		if (!view.empty())
 		{
 			// The view lists newest first; draw in creation order
@@ -438,7 +438,7 @@ namespace Thane {
 
 	void Scene::RenderScreenOverlay()
 	{
-		Mat4f windowPointsProj = Mat4f::orthographic(0.0f, (float)ViewportWidth, (float)ViewportHeight, 0.0f, -1.0f, 1.0f);
+		Mat4f windowPointsProj = Mat4f::orthographic(0.0f, (float)m_ViewportWidth, (float)m_ViewportHeight, 0.0f, -1.0f, 1.0f);
 
 		Renderer2D::EndScene();
 		Renderer2D::BeginScene(windowPointsProj, false);
@@ -485,7 +485,7 @@ namespace Thane {
 	void Scene::UpdateAnimators(float ts)
 	{
 		THN_PROFILE_FUNCTION();
-		auto view = Registry.view<SpriteAnimatorComponent, SpriteRendererComponent>();
+		auto view = m_Registry.view<SpriteAnimatorComponent, SpriteRendererComponent>();
 		for (auto entity : view)
 		{
 			auto [animator, sprite] = view.get<SpriteAnimatorComponent, SpriteRendererComponent>(entity);
@@ -534,7 +534,7 @@ namespace Thane {
 		// Update audio
 		{
 			THN_PROFILE_SCOPE("Update audio");
-			auto listeners = Registry.view<AudioListenerComponent>();
+			auto listeners = m_Registry.view<AudioListenerComponent>();
 			for (auto entity : listeners)
 			{
 				if (!listeners.get<AudioListenerComponent>(entity).IsActiveListener)
@@ -546,7 +546,7 @@ namespace Thane {
 				break;
 			}
 
-			auto sources = Registry.view<AudioSourceComponent>();
+			auto sources = m_Registry.view<AudioSourceComponent>();
 			for (auto entity : sources)
 				sources.get<AudioSourceComponent>(entity).Source->SetPosition(Entity{ entity, this }.GetWorldTransform().Translation);
 		}
@@ -555,7 +555,7 @@ namespace Thane {
 
 		EvaluateChildren();
 
-		if (!Registry.valid(SceneMainCameraEntity) || !Registry.has<CameraComponent>(SceneMainCameraEntity))
+		if (!m_Registry.valid(m_MainCamera) || !m_Registry.has<CameraComponent>(m_MainCamera))
 			return;
 
 		PreparePostPasses();
@@ -572,26 +572,26 @@ namespace Thane {
 
 	void Scene::UpdateMainCamera()
 	{
-		auto cameras = Registry.view<CameraComponent>();
+		auto cameras = m_Registry.view<CameraComponent>();
 		for (auto entity : cameras)
 		{
 			SceneCamera& camera = cameras.get<CameraComponent>(entity).Camera;
-			if (SceneMainCameraEntity != entt::null && !camera.WantsMainCamera())
+			if (m_MainCamera != entt::null && !camera.WantsMainCamera())
 				continue;
 
 			camera.WantsMainCamera(false);
-			SceneMainCameraEntity = entity;
+			m_MainCamera = entity;
 		}
 
-		if (!Registry.valid(SceneMainCameraEntity) || !Registry.has<CameraComponent>(SceneMainCameraEntity))
+		if (!m_Registry.valid(m_MainCamera) || !m_Registry.has<CameraComponent>(m_MainCamera))
 			return;
 
 		// The camera may be newer than the last resize
-		auto& main = Registry.get<CameraComponent>(SceneMainCameraEntity);
+		auto& main = m_Registry.get<CameraComponent>(m_MainCamera);
 		if (!main.FixedAspectRatio)
-			main.Camera.SetViewportSize(ViewportWidth, ViewportHeight);
+			main.Camera.SetViewportSize(m_ViewportWidth, m_ViewportHeight);
 
-		SceneCameraTransform = Entity{ SceneMainCameraEntity, this }.GetWorldTransform().GetTransformation();
+		m_MainCameraTransform = Entity{ m_MainCamera, this }.GetWorldTransform().GetTransformation();
 	}
 
 	void Scene::AddPostEffect(const AssetRef<Material>& effect)
@@ -606,7 +606,7 @@ namespace Thane {
 
 	void Scene::PreparePostPasses()
 	{
-		if (m_PostEffects.empty() || ViewportWidth == 0 || ViewportHeight == 0)
+		if (m_PostEffects.empty() || m_ViewportWidth == 0 || m_ViewportHeight == 0)
 			return;
 
 		uint32_t needed = m_PostEffects.size() > 1 ? 2 : 1;
@@ -615,8 +615,8 @@ namespace Thane {
 			if (!m_PostPasses[i])
 			{
 				FramebufferSpecification fbSpec;
-				fbSpec.Width = ViewportWidth;
-				fbSpec.Height = ViewportHeight;
+				fbSpec.Width = m_ViewportWidth;
+				fbSpec.Height = m_ViewportHeight;
 				fbSpec.Attachments = { FramebufferTextureFormat::RGBA8, FramebufferTextureFormat::Depth };
 				fbSpec.ClearColor = m_RenderPass->GetSpecification().ClearColor;
 
@@ -627,8 +627,8 @@ namespace Thane {
 			}
 
 			Ref<Framebuffer> fb = m_PostPasses[i]->GetSpecification().TargetFramebuffer;
-			if (fb->GetSpecification().Width != ViewportWidth || fb->GetSpecification().Height != ViewportHeight)
-				fb->Resize(ViewportWidth, ViewportHeight);
+			if (fb->GetSpecification().Width != m_ViewportWidth || fb->GetSpecification().Height != m_ViewportHeight)
+				fb->Resize(m_ViewportWidth, m_ViewportHeight);
 		}
 	}
 
@@ -659,7 +659,7 @@ namespace Thane {
 
 	void Scene::EvaluateChildren()
 	{
-		auto parentsView = Registry.view<ParentEntityComponent>();
+		auto parentsView = m_Registry.view<ParentEntityComponent>();
 		for (auto parentEntity : parentsView)
 		{
 			auto& children = parentsView.get<ParentEntityComponent>(parentEntity).children;
@@ -674,7 +674,7 @@ namespace Thane {
 		Renderer2D::BeginScene(vp, true);
 
         
-		auto view = Registry.view<RootEntityComponent>();
+		auto view = m_Registry.view<RootEntityComponent>();
 		if (!view.empty())
 		{
 			for (auto entity : view)
@@ -697,17 +697,17 @@ namespace Thane {
 		if (width == 0 || height == 0)
 			return;
 
-		if (width != ViewportWidth || height != ViewportHeight)
+		if (width != m_ViewportWidth || height != m_ViewportHeight)
 			OnViewportResize(width, height);
 	}
 
     void Scene::OnViewportResize(uint32_t width, uint32_t height)
     {
-        ViewportWidth = width;
-		ViewportHeight = height;
+        m_ViewportWidth = width;
+		m_ViewportHeight = height;
 
 		// Resize our non-FixedAspectRatio cameras
-		auto view = Registry.view<CameraComponent>();
+		auto view = m_Registry.view<CameraComponent>();
 		for (auto entity : view)
 		{
 			auto& cameraComponent = view.get<CameraComponent>(entity);
@@ -720,14 +720,7 @@ namespace Thane {
 
 	bool Scene::IsPrimaryCamera(Entity cameraEntity)
 	{
-		if (!cameraEntity.HasComponent<CameraComponent>()) 
-		{
-			return false;
-		}
-		
-		auto camera = cameraEntity.GetComponent<CameraComponent>();
-
-		return SceneMainCameraEntity == cameraEntity;
+		return cameraEntity.HasComponent<CameraComponent>() && m_MainCamera == cameraEntity;
 	}
 
 }
