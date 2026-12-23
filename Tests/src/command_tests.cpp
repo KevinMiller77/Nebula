@@ -6,6 +6,7 @@
 #include <Commands.h>
 #include <Core/EngineAssets.h>
 #include <Core/ProjectSettings.h>
+#include <NewGame.h>
 #include <Utils/FileIO.h>
 
 #include "temp_folder.h"
@@ -104,5 +105,27 @@ TEST_SUITE("Commands") {
         CHECK_FALSE(Commands::Import("raw/art/Tree.png", ""));
         CHECK_FALSE(Commands::Check(""));
         CHECK_FALSE(fs::exists(camp.Folder / "assets"));
+    }
+
+    TEST_CASE("A new game has a project without problems") {
+        TempFolder folder;
+        REQUIRE(NewGame::WriteFiles(folder.Path(), "Lost Lake"));
+
+        CHECK(ProjectSettings::Load(folder / "LostLake.thane").Name == "Lost Lake");
+        CHECK(Commands::Check(folder.Path()));
+        CHECK(fs::exists(folder / "src/main.cpp"));
+        CHECK(fs::exists(folder / ".gitignore"));
+
+        std::string premake;
+        REQUIRE(LoadFile(folder / "premake5.lua", premake));
+        CHECK(premake.find("project \"LostLake\"") != std::string::npos);
+        CHECK(premake.find('@') == std::string::npos);
+    }
+
+    TEST_CASE("Names that can't be a game's folder are refused") {
+        CHECK(NewGame::TargetName("Lost Lake 2") == "LostLake2");
+        CHECK(NewGame::TargetName("../..").empty());
+        CHECK(NewGame::TargetName("").empty());
+        CHECK(NewGame::TargetName("thane").empty());
     }
 }

@@ -42,6 +42,8 @@ project "FourWilds"
         "FourWilds/src"
     }
 
+local TemplateDir = 'THANE_TEMPLATE_DIR="' .. path.getabsolute("Tools/templates/game") .. '"'
+
 project "Thane"
     kind "ConsoleApp"
     ThaneApp()
@@ -49,6 +51,8 @@ project "Thane"
     targetdir ("bin/" .. outputdir .. "/%{prj.name}")
     objdir ("bin-int/" .. outputdir .. "/%{prj.name}")
     location ("build")
+
+    defines { TemplateDir }
 
     files
     {
@@ -63,6 +67,8 @@ project "Tests"
     targetdir ("bin/" .. outputdir .. "/%{prj.name}")
     objdir ("bin-int/" .. outputdir .. "/%{prj.name}")
     location ("build")
+
+    defines { TemplateDir }
 
     files { "Tests/src/**.cpp", "Tools/src/**.cpp" }
     removefiles { "Tools/src/main.cpp" }

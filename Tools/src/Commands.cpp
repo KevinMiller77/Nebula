@@ -17,6 +17,7 @@
 #include <Graphics/Mesh.h>
 #include <Utils/Logging.h>
 
+#include "NewGame.h"
 #include "ProjectCheck.h"
 
 namespace Thane {
@@ -135,6 +136,29 @@ namespace Thane {
             return false;
 
         LOG_ERR("[Tools] Only a running game can import a shader, because compiling it needs the GPU. Give the game an AssetHandle for it\n");
+
+        return true;
+    }
+
+    bool Commands::New(const std::string& name) {
+        std::string target = NewGame::TargetName(name);
+        if (target.empty()) {
+            LOG_ERR("[Tools] A game's name needs a letter or number, and can't be Thane\n");
+            return false;
+        }
+
+        std::error_code error;
+        std::filesystem::path folder = std::filesystem::absolute(target, error);
+        if (std::filesystem::exists(folder, error)) {
+            LOG_ERR("[Tools] %s is already there\n", folder.u8string().c_str());
+            return false;
+        }
+
+        if (!NewGame::WriteFiles(folder, name) || !NewGame::DownloadEngine(folder))
+            return false;
+
+        printf("Made %s. To run it on a Mac:\n\n  cd %s\n  Thane/scripts/premake.sh gmake\n  make -j8\n  bin/Debug/macosxARM64/%s/%s\n\n", name.c_str(), target.c_str(), target.c_str(), target.c_str());
+        printf("On Windows, run Thane\\scripts\\premake.ps1 vs2026 and open %s.slnx\n", target.c_str());
 
         return true;
     }

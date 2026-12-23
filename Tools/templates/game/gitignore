@@ -1,0 +1,10 @@
+bin/
+bin-int/
+build/
+Makefile
+.vs/
+*.slnx
+*.vcxproj*
+compile_commands.json
+imgui.ini
+.DS_Store

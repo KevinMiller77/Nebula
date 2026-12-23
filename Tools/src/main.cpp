@@ -26,6 +26,9 @@ static std::filesystem::path Second(const Arguments& arguments) {
 }
 
 static const std::vector<Command> s_Commands = {
+    { "new", "<name>", "Makes a folder with a small game that runs, and downloads Thane into it", 1, 1,
+      [](const Arguments& arguments) { return Thane::Commands::New(arguments[0].u8string()); } },
+
     { "import", "<file> [to]", "Makes an asset from a picture, font, sound, mesh or folder of pictures", 1, 2,
       [](const Arguments& arguments) { return Thane::Commands::Import(arguments[0], Second(arguments)); } },
 
