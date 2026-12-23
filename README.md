@@ -29,7 +29,8 @@ still changes. The first full game planned on it is a 2D RPG.
 - **App loop:** keyboard and mouse input, fixed timestep, and frame pacing.
 - **Debugging:** frame capture, scripted input playback, and Chrome trace profiling.
 
-Physics, particles, 2D lighting, game UI and an asset pipeline are planned.
+Physics, particles, 2D lighting, game UI and an asset pipeline are planned. So is an optional
+app, also called Thane, for editing assets and packaging games.
 
 ## Build
 
@@ -137,8 +138,6 @@ Run premake again and build. The engine provides `main()` and calls your
 | `Thane/assets` | Built-in shaders, font and icons |
 | `Thane/ext` | Third-party libraries, as submodules |
 | `CallOfTheForest` | The demo |
-
-The editor, [Thane Studio](https://github.com/KevinMiller77/NebulaStudio), has its own repo.
 
 ## Built with
 

@@ -38,7 +38,7 @@ namespace Thane{
         bool mousePassthrough = false;
         bool showOnDock = true;
 
-        std::string title = "Thane Studio";
+        std::string title = "Thane";
 
         using EventCallbackFn = std::function<void(Event&)>;
         EventCallbackFn EventCallback;

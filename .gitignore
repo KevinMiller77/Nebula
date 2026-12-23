@@ -41,9 +41,6 @@ ext/freetype/bin
 */Makefile
 Thane/ext/SPIRV-Tools/*
 Thane/ext/glslang/*
-ThaneStudio/ThaneEditorSettings.yaml
-ThaneStudio/assets/shaders/cached/
-ThaneStudio/imgui.ini
 settings.local.json
 imgui.ini
 Makefile
