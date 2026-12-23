@@ -7,6 +7,10 @@ namespace Player {
         constexpr char Player[] = "Player";
     }
 
+    namespace Shapes {
+        constexpr char Feet[] = "Feet";
+    }
+
     namespace Parameters {
         constexpr char Speed[] = "Speed";
     }
@@ -26,9 +30,7 @@ namespace Player {
         if (length > 0.0f)
             input = { input.X / length, input.Y / length };
 
-        auto& transform = GetComponent<TransformComponent>();
-        transform.Translation.X += input.X * m_WalkSpeed * ts;
-        transform.Translation.Y += input.Y * m_WalkSpeed * ts;
+        GetComponent<MoverComponent2D>().Velocity = input * m_WalkSpeed;
 
         auto& movement = GetComponent<MovementInfo>();
         movement.Direction = input;
@@ -54,6 +56,10 @@ namespace Player {
         AddComponent<SpriteRendererComponent>();
         AddComponent<SpriteAnimatorComponent>(AssetManager::Load<AnimStateMachine>(StateMachineNames::Player));
         AddComponent<MovementInfo>();
+
+        AddComponent<ColliderComponent2D>().Add({ CollisionShape2D::Capsule({ -0.095f, 0.1f }, { 0.095f, 0.1f }, 0.125f), CollisionTags::Body, Shapes::Feet });
+        AddComponent<MoverComponent2D>();
+
         AddComponent<NativeScriptComponent>()
             .Bind<Movement>()
             .Bind<Animation>()

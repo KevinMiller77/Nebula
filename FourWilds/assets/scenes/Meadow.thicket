@@ -21,6 +21,8 @@ Data:
           LineEnd: [0, 0, 0]
         TileMap:
           TileMap: 3996c937-ee1d-47c3-aafe-64d4578ec306
+        TileMapCollider:
+          Enabled: true
     - Name: Pine
       Id: f9b7e8b9-8d7a-44c9-93ab-3ee72b995dd6
       Components:
@@ -43,6 +45,8 @@ Data:
           SortLayer: 0
           YSort: true
           SortOffset: 0
+        SpriteCollider:
+          Enabled: true
     - Name: Pine
       Id: c7b55ad6-2098-4408-883c-d994143b6d43
       Components:
@@ -65,6 +69,8 @@ Data:
           SortLayer: 0
           YSort: true
           SortOffset: 0
+        SpriteCollider:
+          Enabled: true
     - Name: Pine
       Id: 7f0ee996-f5a5-4ed2-91e1-8c2db37036eb
       Components:
@@ -87,6 +93,8 @@ Data:
           SortLayer: 0
           YSort: true
           SortOffset: 0
+        SpriteCollider:
+          Enabled: true
     - Name: Pine
       Id: 3db036a2-2ea7-4dce-8c1a-ce7611dd7929
       Components:
@@ -109,6 +117,8 @@ Data:
           SortLayer: 0
           YSort: true
           SortOffset: 0
+        SpriteCollider:
+          Enabled: true
     - Name: Pine
       Id: 2e840834-eee8-4312-9e4f-f0f1fcaeadd2
       Components:
@@ -131,6 +141,8 @@ Data:
           SortLayer: 0
           YSort: true
           SortOffset: 0
+        SpriteCollider:
+          Enabled: true
     - Name: Pine
       Id: 91d37c7d-6968-45ee-936a-5fc4846f15c4
       Components:
@@ -153,6 +165,8 @@ Data:
           SortLayer: 0
           YSort: true
           SortOffset: 0
+        SpriteCollider:
+          Enabled: true
     - Name: Pine
       Id: 32dc330e-223c-480f-bf46-bf350504515f
       Components:
@@ -175,6 +189,8 @@ Data:
           SortLayer: 0
           YSort: true
           SortOffset: 0
+        SpriteCollider:
+          Enabled: true
     - Name: Title
       Id: 37e958a3-f452-4a4c-ab5d-c6960f1f0a0a
       ScreenOverlay: true

@@ -221,7 +221,7 @@ Thane's own physics and collision engine, with no outside library.
 | 107 | Everything has a name. A second `Tree` becomes `Tree1` | Planned |
 | 200 | Sprite and tile collision | Done |
 | 201 | Move and slide along walls, for any character | Done |
-| 202 | The player's collider in Four Wilds | Planned |
+| 202 | The player's collider in Four Wilds | Done |
 | 300 | Spawn and remove entities during play | Done |
 | 400 | Rigid bodies: mass, forces, gravity and spin | Planned |
 | 401 | Friction and bounce | Planned |

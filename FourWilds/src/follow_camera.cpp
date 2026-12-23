@@ -8,7 +8,7 @@ namespace FollowCamera {
         if (!target.IsValid())
             return;
 
-        Vec3f position = target.GetComponent<TransformComponent>().Translation;
+        Vec3f position = target.GetDrawnTransform().Translation;
         GetComponent<TransformComponent>().Translation = { position.X, position.Y, 0.0f };
     }
 
