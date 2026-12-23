@@ -6,10 +6,7 @@ workspace "Nebula"
         "Release"
     }
 
-    flags
-    {
-        "MultiProcessorCompile"
-    }
+    multiprocessorcompile "On"
 
     filter "system:macosx"
         architecture "arm64"

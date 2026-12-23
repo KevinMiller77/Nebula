@@ -5,7 +5,7 @@
         {
             "label": "build",
             "type": "shell",
-            "command": "scripts/premake5-macos gmake2 && make -j16",
+            "command": "scripts/premake.sh gmake && scripts/premake.sh compilecommands && make -j16",
             "group": {
                 "kind": "build",
                 "isDefault": true

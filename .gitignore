@@ -1,5 +1,7 @@
 *.txt
 *.sln
+*.slnx
+scripts/.cache/
 *.vcxproj
 *.vcxproj.*
 *.exe

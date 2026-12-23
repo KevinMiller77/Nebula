@@ -1,0 +1,7 @@
+# The premake release scripts/premake.sh and scripts/premake.ps1 download, with each asset's SHA-256
+version 5.0.0
+
+macosx-arm64  premake-5.0.0-macosx.tar.gz      8952855a0d824f63ca22721f3f32ee947a4762c01008f9eddefeba133bafda0d
+macosx-x64    premake-5.0.0-macosx-x64.tar.gz  6005c5da9a76d980bcd13e1c9e0b0b04b53e07a39717137b2ee826429a6bda48
+linux-x64     premake-5.0.0-linux.tar.gz       8e50e143402de3ce0f0fefe4bb3f4f6a7db46c7d66203dc9f134c0348ebfe6c5
+windows-x64   premake-5.0.0-windows.zip        15e63506eed5dfd526b96c8e957a7feff2be6cfe70f46e353bfe4813b82e2fdc
