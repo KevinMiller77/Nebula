@@ -39,7 +39,8 @@ namespace Thane {
         
         VFS::Init();
 
-        AssetTypes::Register<TextureAsset>();
+        AssetTypes::Register<TextureAsset>();
+        AssetTypes::Register<FontAsset>();
 
         Audio::Init();
 

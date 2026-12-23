@@ -153,7 +153,7 @@ Everything can still be made in code with no file.
 | Task | Work | Status |
 |---|---|---|
 | 100 | Textures | Done |
-| 200 | Fonts | Planned |
+| 200 | Fonts | Done |
 | 300 | Import from code | Planned |
 
 **E4.M3 First asset types**: 100 sprites, 200 tile sets, 300 materials, 400 collision
