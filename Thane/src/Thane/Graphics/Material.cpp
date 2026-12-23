@@ -52,12 +52,16 @@ namespace Thane {
 
 	const ShaderUniform* Material::FindUniformDeclaration(const std::string& name)
 	{
-		const ShaderBuffer* buffer = FindBuffer(m_Shader);
-		if (!buffer)
-			return nullptr;
+		if (const ShaderBuffer* buffer = FindBuffer(m_Shader))
+		{
+			auto it = buffer->Uniforms.find(name);
+			if (it != buffer->Uniforms.end())
+				return &it->second;
+		}
 
-		auto it = buffer->Uniforms.find(name);
-		return it != buffer->Uniforms.end() ? &it->second : nullptr;
+		LOG_ERR("[Material] %s has no Material.%s\n", m_Shader->GetName().c_str(), name.c_str());
+
+		return nullptr;
 	}
 
 	const ShaderResourceDeclaration* Material::FindResourceDeclaration(const std::string& name)
@@ -68,7 +72,36 @@ namespace Thane {
 			if (resource.GetName() == name)
 				return &resource;
 		}
+
+		LOG_ERR("[Material] %s has no texture %s\n", m_Shader->GetName().c_str(), name.c_str());
+
 		return nullptr;
+	}
+
+	void Material::Set(const std::string& name, const Ref<Texture>& texture)
+	{
+		SetTexture(m_Textures, name, texture);
+	}
+
+	void Material::SetTexture(std::vector<Ref<Texture>>& textures, const std::string& name, const Ref<Texture>& texture)
+	{
+		auto decl = FindResourceDeclaration(name);
+		if (!decl)
+			return;
+
+		size_t slot = decl->GetRegister();
+		if (textures.size() <= slot)
+			textures.resize(slot + 1);
+		textures[slot] = texture;
+	}
+
+	Ref<Texture> Material::FindTexture(const std::vector<Ref<Texture>>& textures, const std::string& name)
+	{
+		auto decl = FindResourceDeclaration(name);
+		if (!decl || decl->GetRegister() >= textures.size())
+			return nullptr;
+
+		return textures[decl->GetRegister()];
 	}
 
 	void Material::Bind()
@@ -164,79 +197,15 @@ namespace Thane {
 	}
 
 
+	void MaterialInstance::Set(const std::string& name, const Ref<Texture>& texture)
+	{
+		m_Material->SetTexture(m_Textures, name, texture);
+	}
 
-		template <typename T>
-		void MaterialInstance::Set(const std::string& name, const T& value)
-		{
-			auto decl = m_Material->FindUniformDeclaration(name);
-			assert((decl && "Could not find uniform!"));
-			if (!decl)
-				return;
+	uint32_t MaterialInstance::GetFlags() const { return m_Material->m_MaterialFlags; }
+	bool MaterialInstance::GetFlag(MaterialFlag flag) const { return (uint32_t)flag & m_Material->m_MaterialFlags; }
 
-			auto& buffer = m_UniformStorageBuffer;
-			buffer.Write((uint8_t*)& value, std::min((uint32_t)sizeof(T), decl->GetSize()), decl->GetOffset());
+	Ref<Shader> MaterialInstance::GetShader() { return m_Material->m_Shader; }
 
-			m_OverriddenValues.insert(name);
-		}
-
-		void MaterialInstance::Set(const std::string& name, const Ref<Texture>& texture)
-		{
-			auto decl = m_Material->FindResourceDeclaration(name);
-			assert((decl && "Could not find uniform!"));
-
-			uint32_t slot = decl->GetRegister();
-			if (m_Textures.size() <= slot)
-				m_Textures.resize((size_t)slot + 1);
-			m_Textures[slot] = texture;
-		}
-
-		void MaterialInstance::Set(const std::string& name, const Ref<Texture2D>& texture)
-		{
-			Set(name, (const Ref<Texture>&)texture);
-		}
-
-		void MaterialInstance::Set(const std::string& name, const Ref<TextureCube>& texture)
-		{
-			Set(name, (const Ref<Texture>&)texture);
-		}
-
-		template<typename T>
-		T& MaterialInstance::Get(const std::string& name)
-		{
-			auto decl = m_Material->FindUniformDeclaration(name);
-			assert((decl && "Could not find uniform with name 'x'"));
-			auto& buffer = m_UniformStorageBuffer;
-			return buffer.Read<T>(decl->GetOffset());
-		}
-
-		template<typename T>
-		Ref<T> MaterialInstance::GetResource(const std::string& name)
-		{
-			auto decl = m_Material->FindResourceDeclaration(name);
-			assert((decl && "Could not find uniform with name 'x'"));
-			uint32_t slot = decl->GetRegister();
-			assert((slot < m_Textures.size() && "Texture slot is invalid!"));
-			return Ref<T>(m_Textures[slot]);
-		}
-
-		template<typename T>
-		Ref<T> MaterialInstance::TryGetResource(const std::string& name)
-		{
-			auto decl = m_Material->FindResourceDeclaration(name);
-			if (!decl)
-				return nullptr;
-
-			uint32_t slot = decl->GetRegister();
-			if (slot >= m_Textures.size())
-				return nullptr;
-
-			return Ref<T>(m_Textures[slot]);
-		}
-
-		uint32_t MaterialInstance::GetFlags() const { return m_Material->m_MaterialFlags; }
-		bool MaterialInstance::GetFlag(MaterialFlag flag) const { return (uint32_t)flag & m_Material->m_MaterialFlags; }
-
-		Ref<Shader> MaterialInstance::GetShader() { return m_Material->m_Shader; }
-
-		const std::string& MaterialInstance::GetName() const { return m_Name; }
+	const std::string& MaterialInstance::GetName() const { return m_Name; }
 }
