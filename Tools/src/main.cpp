@@ -21,7 +21,20 @@ struct Command {
     std::function<bool(const Arguments&)> Run;
 };
 
+static std::filesystem::path Second(const Arguments& arguments) {
+    return arguments.size() > 1 ? arguments[1] : std::filesystem::path();
+}
+
 static const std::vector<Command> s_Commands = {
+    { "import", "<file> [to]", "Makes an asset from a picture, font, sound, mesh or folder of pictures", 1, 2,
+      [](const Arguments& arguments) { return Thane::Commands::Import(arguments[0], Second(arguments)); } },
+
+    { "reimport", "<asset> [file]", "Reads an asset's file again and keeps its ID", 1, 2,
+      [](const Arguments& arguments) { return Thane::Commands::Reimport(arguments[0], Second(arguments)); } },
+
+    { "copy", "<asset> <to>", "Copies an asset. Also gives a copy made in Finder or Explorer its own ID", 2, 2,
+      [](const Arguments& arguments) { return Thane::Commands::Copy(arguments[0], arguments[1]); } },
+
     { "check", "[project]", "Lists what is broken in a project's assets", 0, 1,
       [](const Arguments& arguments) { return Thane::Commands::Check(arguments.empty() ? "" : arguments[0]); } },
 };
