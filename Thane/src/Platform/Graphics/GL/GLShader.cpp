@@ -1,6 +1,7 @@
 #include "GLShader.h"
 
 #include <assert.h>
+#include <filesystem>
 #include <fstream>
 #include <glad/glad.h>
 #include <shaderc/shaderc.hpp>
@@ -62,10 +63,23 @@ namespace Thane{
         glDeleteProgram(m_RendererID);
 	}
 
+	static bool IsCacheUpToDate(const std::filesystem::path& source)
+	{
+		std::filesystem::path lastFileCached = source.parent_path() / ShaderCache::Folder / (source.filename().string() + ShaderCache::OpenGLFragment);
+
+		std::error_code error;
+		auto cached = std::filesystem::last_write_time(lastFileCached, error);
+		if (error)
+			return false;
+
+		auto edited = std::filesystem::last_write_time(source, error);
+		return !error && cached >= edited;
+	}
+
     void GLShader::Reload(bool forceRecompile)
 	{
 		std::string source = ReadShaderFromFile(m_AssetPath);
-		Load(source, forceRecompile);
+		Load(source, forceRecompile || !IsCacheUpToDate(m_AssetPath));
 	}
 
     void GLShader::Bind()
