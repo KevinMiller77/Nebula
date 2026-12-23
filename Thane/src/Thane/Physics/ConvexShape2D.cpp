@@ -96,6 +96,73 @@ namespace Thane {
         return direction * height + Vec2f(-direction.Y, direction.X) * across;
     }
 
+    static float GetSignedArea(const std::vector<Vec2f>& corners) {
+        float area = 0.0f;
+        for (size_t i = 0; i < corners.size(); i++)
+            area += Vec2f::Cross(corners[i] - corners.front(), corners[(i + 1) % corners.size()] - corners.front()) * 0.5f;
+
+        return area;
+    }
+
+    static bool IsConvex(const std::vector<Vec2f>& corners) {
+        return GetSignedArea(GetCounterclockwiseHull(corners)) - GetSignedArea(corners) < s_Tiny;
+    }
+
+    static bool IsEar(const std::vector<Vec2f>& corners, size_t index) {
+        const Vec2f& before = corners[(index + corners.size() - 1) % corners.size()];
+        const Vec2f& tip = corners[index];
+        const Vec2f& after = corners[(index + 1) % corners.size()];
+        if (Vec2f::Cross(tip - before, after - tip) <= 0.0f)
+            return false;
+
+        return std::none_of(corners.begin(), corners.end(), [&](const Vec2f& corner) {
+            if (corner == before || corner == tip || corner == after)
+                return false;
+
+            return Vec2f::Cross(tip - before, corner - before) >= 0.0f && Vec2f::Cross(after - tip, corner - tip) >= 0.0f && Vec2f::Cross(before - after, corner - after) >= 0.0f;
+        });
+    }
+
+    static std::vector<ConvexShape2D> CutIntoTriangles(std::vector<Vec2f> corners) {
+        std::vector<ConvexShape2D> triangles;
+        while (corners.size() > 3) {
+            size_t ear = 0;
+            while (ear < corners.size() && !IsEar(corners, ear))
+                ear++;
+
+            if (ear == corners.size())
+                return {};
+
+            triangles.push_back({ { corners[(ear + corners.size() - 1) % corners.size()], corners[ear], corners[(ear + 1) % corners.size()] } });
+            corners.erase(corners.begin() + ear);
+        }
+
+        if (GetSignedArea(corners) <= 0.0f)
+            return {};
+
+        triangles.push_back({ corners });
+
+        return triangles;
+    }
+
+    std::vector<ConvexShape2D> ConvexShape2D::Split(const CollisionShape2D& shape) {
+        if (shape.Type != CollisionShape2D::ShapeType::Polygon)
+            return { { shape.Points, shape.Radius } };
+
+        std::vector<Vec2f> corners = shape.Points;
+        if (GetSignedArea(corners) < 0.0f)
+            std::reverse(corners.begin(), corners.end());
+
+        std::vector<ConvexShape2D> pieces;
+        if (!IsConvex(corners))
+            pieces = CutIntoTriangles(corners);
+
+        if (pieces.empty())
+            pieces.push_back({ GetCounterclockwiseHull(corners) });
+
+        return pieces;
+    }
+
     AABB2D ConvexShape2D::GetBounds() const {
         AABB2D bounds = { Points.front(), Points.front() };
         for (const Vec2f& point : Points) {

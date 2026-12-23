@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cfloat>
 #include <cmath>
 
@@ -8,6 +9,8 @@
 using namespace Thane;
 
 namespace {
+    const std::string s_Tag = "Solid";
+
     const ConvexShape2D s_Circle  = { { { 0.0f, 0.0f } }, 1.0f };
     const ConvexShape2D s_Capsule = { { { -1.0f, 0.0f }, { 1.0f, 0.0f } }, 0.5f };
     const ConvexShape2D s_Box     = { { { -1.0f, -1.0f }, { 1.0f, -1.0f }, { 1.0f, 1.0f }, { -1.0f, 1.0f } }, 0.0f };
@@ -99,6 +102,40 @@ TEST_SUITE("ConvexShape2D") {
             ConvexShape2D freed = first.GetMoved(found.Direction * found.Gap);
             REQUIRE(std::abs(freed.GetSeparation(second).Gap) < 0.001f);
         }
+    }
+
+    TEST_CASE("Shapes that don't curve inwards stay in one piece") {
+        CHECK(ConvexShape2D::Split(CollisionShape2D::Circle({ 1.0f, 2.0f }, 3.0f, s_Tag)).size() == 1);
+        CHECK(ConvexShape2D::Split(CollisionShape2D::Capsule({ 1.0f, 2.0f }, { 5.0f, 2.0f }, 3.0f, s_Tag)).size() == 1);
+
+        std::vector<ConvexShape2D> clockwise = ConvexShape2D::Split(CollisionShape2D::Polygon({ { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 1.0f }, { 1.0f, 0.0f } }, s_Tag));
+        REQUIRE(clockwise.size() == 1);
+        CHECK(clockwise.front().Points.size() == 4);
+        CHECK(clockwise.front().GetSeparation(s_Circle.GetMoved({ 3.0f, 0.5f })).Gap == doctest::Approx(1.0f));
+    }
+
+    TEST_CASE("A shape that curves inwards is hollow where it was drawn hollow") {
+        std::vector<Vec2f> corners = { { 0.0f, 0.0f }, { 4.0f, 0.0f }, { 4.0f, 3.0f }, { 3.0f, 3.0f }, { 3.0f, 1.0f }, { 1.0f, 1.0f }, { 1.0f, 3.0f }, { 0.0f, 3.0f } };
+
+        SUBCASE("Counterclockwise") {}
+        SUBCASE("Clockwise") { std::reverse(corners.begin(), corners.end()); }
+
+        auto touches = [&](const Vec2f& point) {
+            std::vector<ConvexShape2D> pieces = ConvexShape2D::Split(CollisionShape2D::Polygon(corners, s_Tag));
+            return std::any_of(pieces.begin(), pieces.end(), [&](const ConvexShape2D& piece) { return piece.GetSeparation({ { point }, 0.1f }).Gap < 0.0f; });
+        };
+
+        CHECK(touches({ 0.5f, 2.5f }));
+        CHECK(touches({ 2.0f, 0.5f }));
+        CHECK(touches({ 3.5f, 2.5f }));
+        CHECK_FALSE(touches({ 2.0f, 2.0f }));
+        CHECK_FALSE(touches({ 2.0f, 1.2f }));
+    }
+
+    TEST_CASE("A polygon that crosses itself is filled in") {
+        std::vector<ConvexShape2D> pieces = ConvexShape2D::Split(CollisionShape2D::Polygon({ { 0.0f, 0.0f }, { 2.0f, 2.0f }, { 2.0f, 0.0f }, { 0.0f, 2.0f } }, s_Tag));
+        REQUIRE(pieces.size() == 1);
+        CHECK(pieces.front().Points.size() == 4);
     }
 
     TEST_CASE("The bounds hold the whole shape") {

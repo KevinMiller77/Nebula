@@ -4,6 +4,7 @@
 #include <vector>
 
 #include <Math/Math.h>
+#include <Physics/CollisionShape2D.h>
 
 namespace Thane {
     struct Separation2D {
@@ -23,6 +24,8 @@ namespace Thane {
     struct ConvexShape2D {
         std::vector<Vec2f> Points;
         float Radius = 0.0f;
+
+        static std::vector<ConvexShape2D> Split(const CollisionShape2D& shape);
 
         AABB2D GetBounds() const;
 
