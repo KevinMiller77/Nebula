@@ -43,6 +43,25 @@ A task is done when it works on both macOS and Windows.
 
 The demo, Four Wilds, grows with each epic and uses every system at least once.
 
+## The Thane app
+
+An optional app for people who would rather click than type: a window for a project's
+assets, with a tool for each kind. Everything it does can also be done in code. It isn't
+an epic of its own, because each tool is built with the system it edits. None of it exists yet.
+
+| Task | Part of the app |
+|---|---|
+| E4.M4.200 | Terminal commands, such as `thane new` and `thane import` |
+| E5.M2.100 | The window: open a project, see its assets, import by dragging files in |
+| E5.M2.200 | Draw collision shapes |
+| E5.M2.300 | Paint tile maps |
+| E7.M3.200 | Place and edit things in a scene |
+| E7.M4.100 | Package a game |
+| E7.M4.200 | Edit data tables and dialogue |
+| E8.M1.100 | Edit animations |
+| E10.M1 | Built on Thane's own UI |
+| E10.M2 | Play the game inside the window |
+
 ## E1: macOS does what Windows does
 
 **E1.M1 Rendering**
