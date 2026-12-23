@@ -1,4 +1,3 @@
-#include <art.h>
 #include <fourwilds_common.h>
 #include <follow_camera.h>
 #include <map.h>
@@ -19,6 +18,10 @@ namespace {
 
     namespace SpriteNames {
         constexpr char Pine[] = "Pine";
+    }
+
+    namespace TileSetNames {
+        constexpr char Meadow[] = "Meadow";
     }
 
     namespace AssetPaths {
@@ -52,13 +55,11 @@ public:
         passSpec.ClearColor = { 0.1f, 0.14f, 0.1f, 1.0f };
         m_Scene = CreateRef<Scene>(passSpec);
 
-        m_Tiles = CreateRef<TileSet>(Art::Tileset.Load(), 32, 32);
-
         m_Sway = Material::Create(Shader::Create(AssetPath(AssetPaths::SwayShader)));
         m_Sway->Set(SwayParameters::Strength, 0.05f);
         m_Sway->Set(SwayParameters::Speed, 1.8f);
 
-        m_Scene->CreateEntity<Map::EMap>(EntityNames::Map, m_Tiles);
+        m_Scene->CreateEntity<Map::EMap>(EntityNames::Map, AssetManager::Load<TileSet>(TileSetNames::Meadow));
 
         const Vec2f pines[] = {
             { -12.0f, 5.5f }, { -10.5f, 6.0f }, { -13.0f, -6.0f }, { 11.0f, 5.0f },
@@ -121,7 +122,6 @@ private:
     }
 
     Ref<Scene> m_Scene;
-    Ref<TileSet> m_Tiles;
 
     Ref<Material> m_Sway;
     Ref<Material> m_Vignette;

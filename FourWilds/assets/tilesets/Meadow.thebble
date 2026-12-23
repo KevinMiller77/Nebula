@@ -1,0 +1,237 @@
+Thebble: 1
+Type: TileSet
+Id: 01f8c181-6229-4926-9882-9804cfc5376a
+CodeName: Meadow
+TypeVersion: 1
+Data:
+  Texture: 36de7b46-8e07-486d-ba06-9cf70dfcbdc4
+  TileSize: [32, 32]
+  Margin: 0
+  Spacing: 0
+  Tiles:
+    - Tile: 0
+      Tags: [Grass]
+    - Tile: 1
+      Tags: [Grass]
+    - Tile: 2
+      Tags: [Grass]
+    - Tile: 3
+      Tags: [Grass]
+    - Tile: 4
+      Tags: [Dirt]
+    - Tile: 5
+      Tags: [Dirt]
+    - Tile: 6
+      Tags: [Stone]
+    - Tile: 7
+      Tags: [Wood]
+    - Tile: 8
+      Tags: [Dirt, Grass]
+    - Tile: 9
+      Tags: [Dirt, Grass]
+    - Tile: 10
+      Tags: [Dirt, Grass]
+    - Tile: 11
+      Tags: [Dirt, Grass]
+    - Tile: 12
+      Tags: [Dirt, Grass]
+    - Tile: 13
+      Tags: [Dirt, Grass]
+    - Tile: 14
+      Tags: [Dirt, Grass]
+    - Tile: 15
+      Tags: [Dirt, Grass]
+    - Tile: 16
+      Tags: [Water]
+    - Tile: 17
+      Tags: [Water]
+      Shapes:
+        - Type: Polygon
+          Tag: Solid
+          Points: [[0, 0], [32, 0], [32, 32], [0, 32]]
+    - Tile: 18
+      Tags: [Grass, Water]
+      Shapes:
+        - Type: Polygon
+          Tag: Solid
+          Points: [[0, 0], [32, 0], [32, 15], [0, 15]]
+    - Tile: 19
+      Tags: [Grass, Water]
+      Shapes:
+        - Type: Polygon
+          Tag: Solid
+          Points: [[0, 0], [32, 0], [32, 15], [0, 15]]
+    - Tile: 20
+      Tags: [Grass, Water]
+      Shapes:
+        - Type: Polygon
+          Tag: Solid
+          Points: [[17, 0], [32, 0], [32, 32], [17, 32]]
+    - Tile: 21
+      Tags: [Grass, Water]
+      Shapes:
+        - Type: Polygon
+          Tag: Solid
+          Points: [[0, 0], [14, 0], [14, 32], [0, 32]]
+    - Tile: 22
+      Tags: [Sand]
+    - Tile: 23
+      Tags: [Stone]
+    - Tile: 24
+      Shapes:
+        - Type: Polygon
+          Tag: Solid
+          Points: [[0, 0], [32, 0], [32, 32], [0, 32]]
+    - Tile: 25
+      Shapes:
+        - Type: Polygon
+          Tag: Solid
+          Points: [[0, 0], [32, 0], [32, 32], [0, 32]]
+    - Tile: 26
+      Shapes:
+        - Type: Polygon
+          Tag: Solid
+          Points: [[0, 0], [32, 0], [32, 32], [0, 32]]
+    - Tile: 27
+      Shapes:
+        - Type: Polygon
+          Tag: Solid
+          Points: [[0, 0], [32, 0], [32, 32], [0, 32]]
+    - Tile: 28
+      Shapes:
+        - Type: Polygon
+          Tag: Solid
+          Points: [[0, 0], [12, 0], [12, 32], [0, 32]]
+        - Type: Polygon
+          Tag: Solid
+          Points: [[21, 0], [32, 0], [32, 32], [21, 32]]
+    - Tile: 29
+      Shapes:
+        - Type: Polygon
+          Tag: Solid
+          Points: [[0, 0], [32, 0], [32, 32], [0, 32]]
+    - Tile: 30
+      Tags: [Stone]
+      Shapes:
+        - Type: Polygon
+          Tag: Solid
+          Points: [[0, 0], [6, 0], [6, 32], [0, 32]]
+        - Type: Polygon
+          Tag: Solid
+          Points: [[26, 0], [32, 0], [32, 32], [26, 32]]
+    - Tile: 32
+      Shapes:
+        - Type: Polygon
+          Tag: Solid
+          Points: [[1, 2], [31, 2], [31, 22], [1, 22]]
+    - Tile: 33
+      Shapes:
+        - Type: Polygon
+          Tag: Solid
+          Points: [[1, 2], [31, 2], [31, 22], [1, 22]]
+    - Tile: 34
+      Shapes:
+        - Type: Polygon
+          Tag: Solid
+          Points: [[12, 0], [20, 0], [20, 5], [12, 5]]
+    - Tile: 35
+      Shapes:
+        - Type: Capsule
+          Tag: Solid
+          Points: [[10, 10], [22, 10]]
+          Radius: 5
+    - Tile: 36
+      Shapes:
+        - Type: Capsule
+          Tag: Solid
+          Points: [[10, 11], [22, 11]]
+          Radius: 5
+    - Tile: 37
+      Shapes:
+        - Type: Polygon
+          Tag: Solid
+          Points: [[5, 7], [27, 7], [27, 14], [5, 14]]
+    - Tile: 38
+      Shapes:
+        - Type: Polygon
+          Tag: Solid
+          Points: [[3, 5], [28, 5], [28, 14], [3, 14]]
+    - Tile: 39
+      Shapes:
+        - Type: Polygon
+          Tag: Solid
+          Points: [[4, 4], [28, 4], [28, 14], [4, 14]]
+    - Tile: 40
+      Shapes:
+        - Type: Polygon
+          Tag: Solid
+          Points: [[0, 8], [32, 8], [32, 14], [0, 14]]
+    - Tile: 41
+      Shapes:
+        - Type: Polygon
+          Tag: Solid
+          Points: [[0, 8], [32, 8], [32, 14], [0, 14]]
+    - Tile: 42
+      Shapes:
+        - Type: Capsule
+          Tag: Solid
+          Points: [[7, 13], [16, 8]]
+          Radius: 2
+        - Type: Capsule
+          Tag: Solid
+          Points: [[16, 8], [25, 12]]
+          Radius: 2
+    - Tile: 43
+      Shapes:
+        - Type: Polygon
+          Tag: Solid
+          Points: [[13, 5], [17, 5], [17, 9], [13, 9]]
+    - Tile: 44
+      Shapes:
+        - Type: Polygon
+          Tag: Solid
+          Points: [[5, 3], [27, 3], [27, 14], [5, 14]]
+    - Tile: 45
+      Shapes:
+        - Type: Capsule
+          Tag: Solid
+          Points: [[12, 8], [20, 8]]
+          Radius: 4
+    - Tile: 46
+      Shapes:
+        - Type: Polygon
+          Tag: Solid
+          Points: [[7, 5], [25, 5], [25, 14], [7, 14]]
+    - Tile: 47
+      Shapes:
+        - Type: Polygon
+          Tag: Solid
+          Points: [[4, 4], [28, 4], [28, 14], [4, 14]]
+    - Tile: 48
+      Shapes:
+        - Type: Polygon
+          Tag: Solid
+          Points: [[5, 6], [28, 6], [28, 16], [5, 16]]
+    - Tile: 49
+      Shapes:
+        - Type: Polygon
+          Tag: Solid
+          Points: [[6, 6], [26, 6], [26, 16], [6, 16]]
+    - Tile: 50
+      Shapes:
+        - Type: Capsule
+          Tag: Solid
+          Points: [[10, 10], [22, 10]]
+          Radius: 4
+    - Tile: 51
+      Shapes:
+        - Type: Polygon
+          Tag: Solid
+          Points: [[14, 6], [18, 6], [18, 9], [14, 9]]
+    - Tile: 52
+      Shapes:
+        - Type: Polygon
+          Tag: Solid
+          Points: [[11, 6], [22, 6], [22, 12], [11, 12]]
+    - Tile: 62
+      Tags: [Stone]
