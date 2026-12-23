@@ -4,12 +4,14 @@
 #include "Texture.h"
 #include "Buffer.h"
 
-#include <algorithm>
-#include <unordered_set>
+#include <Asset/Asset.h>
+#include <Asset/AssetRef.h>
+#include <Asset/ShaderAsset.h>
+#include <Asset/TextureAsset.h>
 
-namespace YAML {
-	class Node;
-}
+#include <algorithm>
+#include <map>
+#include <unordered_set>
 
 namespace Thane {
 
@@ -68,11 +70,16 @@ namespace Thane {
 		std::unordered_set<std::string> m_OverriddenValues;
 	};
 
-	class Material
+	class Material : public Asset
 	{
 		friend class MaterialInstance;
 	public:
+		static constexpr const char* TypeName = "Material";
+		const char* GetTypeName() const override { return TypeName; }
+
+		Material() = default;
 		Material(const Ref<Shader>& shader);
+		Material(const Ref<ShaderAsset>& shader);
 		virtual ~Material();
 
 		void Bind();
@@ -93,8 +100,11 @@ namespace Thane {
 
 			for (auto mi : m_MaterialInstances)
 				mi->OnMaterialValueUpdated(*decl);
+
+			MarkDirty();
 		}
 
+		void Set(const std::string& name, const Ref<TextureAsset>& texture);
 		void Set(const std::string& name, const Ref<Texture>& texture);
 		void Set(const std::string& name, const Ref<Texture2D>& texture) { Set(name, (const Ref<Texture>&)texture); }
 		void Set(const std::string& name, const Ref<TextureCube>& texture) { Set(name, (const Ref<Texture>&)texture); }
@@ -120,12 +130,19 @@ namespace Thane {
 
 		void SerializeValues(YAML::Node& values) const;
 		void DeserializeValues(const YAML::Node& values);
+
+		void Serialize(YAML::Node& data) const override;
+		bool Deserialize(const YAML::Node& data, uint32_t version) override;
 	public:
 		static Ref<Material> Create(const Ref<Shader>& shader);
+		static Ref<Material> Create(const Ref<ShaderAsset>& shader);
 
 		static constexpr const char* BufferName = "Material";
 		static const ShaderBuffer* FindBuffer(const Ref<Shader>& shader);
 	private:
+		void SetShader(const AssetRef<ShaderAsset>& shader);
+		void SetTexture(const std::string& name, const AssetRef<TextureAsset>& texture);
+
 		void AllocateStorage();
 		void OnShaderReloaded();
 		void BindTextures();
@@ -139,12 +156,14 @@ namespace Thane {
 		Ref<Texture> FindTexture(const std::vector<Ref<Texture>>& textures, const std::string& name);
 	private:
 		Ref<Shader> m_Shader;
+		AssetRef<ShaderAsset> m_ShaderAsset;
 		std::unordered_set<MaterialInstance*> m_MaterialInstances;
 
 		Buffer m_UniformStorageBuffer;
 		std::vector<Ref<Texture>> m_Textures;
+		std::map<std::string, AssetRef<TextureAsset>> m_TextureAssets;
 
-		uint32_t m_MaterialFlags = 0;
+		uint32_t m_MaterialFlags = (uint32_t)MaterialFlag::DepthTest | (uint32_t)MaterialFlag::Blend;
 	};
 
 	template <typename T>

@@ -6,6 +6,11 @@
 #include <Math/MathYAML.h>
 
 namespace Thane {
+	namespace MaterialKeys {
+		constexpr char Shader[]   = "Shader";
+		constexpr char Values[]   = "Values";
+		constexpr char Textures[] = "Textures";
+	}
 
 	//////////////////////////////////////////////////////////////////////////////////
 	// Material
@@ -16,13 +21,27 @@ namespace Thane {
 		return CreateRef<Material>(shader);
 	}
 
+	Ref<Material> Material::Create(const Ref<ShaderAsset>& shader)
+	{
+		return CreateRef<Material>(shader);
+	}
+
 	Material::Material(const Ref<Shader>& shader)
 		: m_Shader(shader)
 	{
 		AllocateStorage();
+	}
 
-		m_MaterialFlags |= (uint32_t)MaterialFlag::DepthTest;
-		m_MaterialFlags |= (uint32_t)MaterialFlag::Blend;
+	Material::Material(const Ref<ShaderAsset>& shader)
+	{
+		SetShader(shader);
+	}
+
+	void Material::SetShader(const AssetRef<ShaderAsset>& shader)
+	{
+		m_ShaderAsset = shader;
+		m_Shader = shader.Get() ? shader.Get()->GetShader() : nullptr;
+		AllocateStorage();
 	}
 
 	Material::~Material()
@@ -106,6 +125,24 @@ namespace Thane {
 	void Material::Set(const std::string& name, const Ref<Texture>& texture)
 	{
 		SetTexture(m_Textures, name, texture);
+		m_TextureAssets.erase(name);
+		MarkDirty();
+	}
+
+	void Material::Set(const std::string& name, const Ref<TextureAsset>& texture)
+	{
+		SetTexture(name, texture);
+		MarkDirty();
+	}
+
+	void Material::SetTexture(const std::string& name, const AssetRef<TextureAsset>& texture)
+	{
+		if (!FindResourceDeclaration(name))
+			return;
+
+		Ref<TextureAsset> asset = texture.Get() ? texture.Get() : CreateRef<TextureAsset>();
+		SetTexture(m_Textures, name, asset->GetTexture());
+		m_TextureAssets[name] = texture;
 	}
 
 	void Material::SetTexture(std::vector<Ref<Texture>>& textures, const std::string& name, const Ref<Texture>& texture)
@@ -186,6 +223,37 @@ namespace Thane {
 				LOG_ERR("[Material] The saved value of Material.%s isn't a %s\n", name.c_str(), ShaderParameters::GetTypeName(uniform->GetType()));
 			}
 		}
+	}
+
+	void Material::Serialize(YAML::Node& data) const
+	{
+		if (!m_ShaderAsset.Get())
+			LOG_ERR("[Material] %s was made from a plain shader, so its file can't be loaded. Make it from a ShaderAsset\n", GetCodeName().c_str());
+
+		data[MaterialKeys::Shader] = m_ShaderAsset.GetID().ToString();
+
+		YAML::Node values(YAML::NodeType::Map);
+		SerializeValues(values);
+		if (values.size() > 0)
+			data[MaterialKeys::Values] = values;
+
+		for (const auto& [name, texture] : m_TextureAssets)
+			data[MaterialKeys::Textures][name] = texture.GetID().ToString();
+	}
+
+	bool Material::Deserialize(const YAML::Node& data, uint32_t version)
+	{
+		SetShader(AssetRef<ShaderAsset>(GUID::FromString(data[MaterialKeys::Shader].as<std::string>())));
+		if (!m_Shader)
+			return false;
+
+		if (data[MaterialKeys::Values])
+			DeserializeValues(data[MaterialKeys::Values]);
+
+		for (const auto& texture : data[MaterialKeys::Textures])
+			SetTexture(texture.first.as<std::string>(), AssetRef<TextureAsset>(GUID::FromString(texture.second.as<std::string>())));
+
+		return true;
 	}
 
 	void Material::Bind()

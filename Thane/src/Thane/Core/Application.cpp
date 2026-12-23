@@ -42,6 +42,7 @@ namespace Thane {
         AssetTypes::Register<TextureAsset>();
         AssetTypes::Register<FontAsset>();
         AssetTypes::Register<ShaderAsset>();
+        AssetTypes::Register<Material>();
         AssetTypes::Register<Sprite>();
         AssetTypes::Register<TileSet>();
 

@@ -60,4 +60,11 @@ TEST_SUITE("Material") {
         CHECK(material->Get<Vec2f>("Direction").X == 0.0f);
         CHECK(material->Get<int>("Steps") == 5);
     }
+    TEST_CASE("A material without its shader isn't loaded, so its file is safe") {
+        Material material;
+        CHECK_FALSE(material.Deserialize(YAML::Load("{ Shader: 7f3c9a1e-5b2d-4c11-9e0a-3d6f2b8c4a71, Values: { Speed: 2 } }"), 1));
+
+        material.Set("Speed", 1.0f);
+        CHECK(material.GetShader() == nullptr);
+    }
 }
