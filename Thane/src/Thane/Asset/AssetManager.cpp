@@ -3,6 +3,7 @@
 #include <optional>
 #include <set>
 #include <unordered_map>
+#include <vector>
 
 #include <Asset/AssetFile.h>
 #include <Asset/AssetHandle.h>
@@ -25,6 +26,7 @@ namespace Thane {
         AssetRegistry Registry;
 
         std::unordered_map<GUID, std::weak_ptr<Asset>> Loaded;
+        std::vector<std::string> FilesBeingRead;
     };
 
     static AssetManagerData s_Data;
@@ -42,12 +44,23 @@ namespace Thane {
         return true;
     }
 
+    static std::string NeededBy() {
+        if (s_Data.FilesBeingRead.empty())
+            return "";
+
+        std::string text = ", needed by ";
+        return text + s_Data.FilesBeingRead.back();
+    }
+
     static Ref<Asset> LoadEntry(const AssetEntry& entry) {
         std::weak_ptr<Asset>& loaded = s_Data.Loaded[entry.Header.ID];
         if (Ref<Asset> asset = loaded.lock())
             return asset;
 
+        s_Data.FilesBeingRead.push_back(entry.Path);
         Ref<Asset> asset = AssetFile::Load(s_Data.Folder / std::filesystem::u8path(entry.Path));
+        s_Data.FilesBeingRead.pop_back();
+
         loaded = asset;
 
         return asset;
@@ -200,12 +213,12 @@ namespace Thane {
     Ref<Asset> AssetManager::LoadByID(const std::string& type, const GUID& id) {
         const AssetEntry* entry = s_Data.Registry.Find(id);
         if (!entry) {
-            LOG_ERR("[Asset] No %s has the ID %s\n", type.c_str(), id.ToString().c_str());
+            LOG_ERR("[Asset] No %s has the ID %s%s\n", type.c_str(), id.ToString().c_str(), NeededBy().c_str());
             return nullptr;
         }
 
         if (entry->Header.Type != type) {
-            LOG_ERR("[Asset] %s is a %s, not a %s\n", entry->Path.c_str(), entry->Header.Type.c_str(), type.c_str());
+            LOG_ERR("[Asset] %s is a %s, not a %s%s\n", entry->Path.c_str(), entry->Header.Type.c_str(), type.c_str(), NeededBy().c_str());
             return nullptr;
         }
 
