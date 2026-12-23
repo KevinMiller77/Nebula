@@ -5,13 +5,11 @@
 #include <Graphics/Font.h>
 
 namespace Thane {
-    // Made from a ttf or otf
     class FontAsset : public ImportedAsset {
     public:
         static constexpr const char* TypeName = "Font";
         const char* GetTypeName() const override { return TypeName; }
 
-        // Draws its letters on the first call. The default font if this one is empty
         const Ref<Font>& GetFont();
 
     protected:

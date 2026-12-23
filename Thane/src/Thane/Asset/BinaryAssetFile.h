@@ -19,11 +19,9 @@ namespace Thane {
 
     class BinaryAssetFile {
     public:
-        // Leaves the file at its start
         static bool IsBinary(std::istream& file);
 
         static std::string Write(const std::string& yaml, const std::vector<BinaryAssetChunk>& chunks);
-        // Without chunks, reads only the YAML
         static bool Read(std::istream& file, std::string& yaml, std::vector<BinaryAssetChunk>* chunks);
     };
 }

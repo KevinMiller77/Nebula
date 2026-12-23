@@ -9,12 +9,10 @@
 #include <Core/Ref.h>
 
 namespace Thane {
-    // An asset the game's code says exists. AssetManager::Open() imports the ones that are new or changed
     class AssetDeclaration {
     public:
         const std::string Type;
         const std::string CodeName;
-        // The file to import, from the asset folder or a full path
         const std::string Source;
 
         AssetDeclaration(const AssetDeclaration&) = delete;
@@ -27,8 +25,6 @@ namespace Thane {
         ~AssetDeclaration();
     };
 
-    // Declare each asset once, in a header:
-    //     inline const AssetHandle<TextureAsset> Tree { "Tree", "textures/tree.png" };
     template<typename T>
     class AssetHandle : public AssetDeclaration {
         static_assert(std::is_base_of_v<ImportedAsset, T>);

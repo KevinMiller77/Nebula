@@ -35,9 +35,9 @@ namespace Thane {
         if (path.is_absolute() || path.has_root_path() || path.extension() != AssetFile::Extension)
             return false;
 
-        // Hidden files aren't scanned, and .. would leave the folder
         for (const std::filesystem::path& part : path) {
-            if (part.u8string()[0] == '.')
+            bool isHiddenOrParent = part.u8string()[0] == '.';
+            if (isHiddenOrParent)
                 return false;
         }
 
@@ -122,7 +122,6 @@ namespace Thane {
         return stamp;
     }
 
-    // Beside its source, or at the top of the asset folder if the source is outside it
     static std::string NewAssetPath(const std::filesystem::path& source, const std::string& codeName) {
         std::filesystem::path name = std::filesystem::u8path(codeName + AssetFile::Extension);
         std::filesystem::path folder = source.lexically_normal().lexically_relative(s_Data.Folder).parent_path();
@@ -142,7 +141,7 @@ namespace Thane {
             return;
         }
 
-        if (entry && s_Data.Registry.GetSource(entry->Header.ID) == *stamp)
+        if (entry && s_Data.Registry.GetSourceStamp(entry->Header.ID) == *stamp)
             return;
 
         Ref<ImportedAsset> asset = std::dynamic_pointer_cast<ImportedAsset>(entry ? LoadEntry(*entry) : AssetTypes::Create(declared.Type));
@@ -163,7 +162,7 @@ namespace Thane {
             LOG_INF("[Asset] Imported %s into %s\n", source.u8string().c_str(), path.c_str());
         }
 
-        s_Data.Registry.SetSource(asset->GetID(), *stamp);
+        s_Data.Registry.SetSourceStamp(asset->GetID(), *stamp);
     }
 
     static void ImportDeclared() {

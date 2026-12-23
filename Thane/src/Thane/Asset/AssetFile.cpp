@@ -41,7 +41,6 @@ namespace Thane {
         LOG_ERR("[Asset] %s: %s\n", path.u8string().c_str(), problem.c_str());
     }
 
-    // Returns the text up to the data, or all of it
     static std::optional<std::string> ReadText(std::istream& file, const std::filesystem::path& path, bool headerOnly) {
         std::string text, line;
 
@@ -75,7 +74,6 @@ namespace Thane {
         return text;
     }
 
-    // Without chunks, stops before the data where it can
     static std::optional<std::string> ReadThebble(const std::filesystem::path& path, std::vector<BinaryAssetChunk>* chunks) {
         std::ifstream file(path, std::ios::binary);
         if (!file) {

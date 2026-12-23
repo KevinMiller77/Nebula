@@ -11,9 +11,8 @@
 using namespace Thane;
 
 namespace {
-    // One column, red above blue
-    const std::string s_Picture = "P6 1 2 255\n" + std::string("\xff\0\0\0\0\xff", 6);
-    const std::string s_Taller  = "P6 1 3 255\n" + std::string(9, '\x10');
+    const std::string s_RedAboveBlue = "P6 1 2 255\n" + std::string("\xff\0\0\0\0\xff", 6);
+    const std::string s_Taller       = "P6 1 3 255\n" + std::string(9, '\x10');
 
     std::vector<uint8_t> SavedPicture(const TextureAsset& texture) {
         std::vector<BinaryAssetChunk> chunks;
@@ -25,7 +24,7 @@ namespace {
 
 TEST_SUITE("TextureAsset") {
     TEST_CASE("Pictures decode to RGBA with the bottom row first") {
-        Image image = Image::Decode({ s_Picture.begin(), s_Picture.end() });
+        Image image = Image::Decode({ s_RedAboveBlue.begin(), s_RedAboveBlue.end() });
         REQUIRE(image.Loaded);
         CHECK(image.Width == 1);
         CHECK(image.Height == 2);
@@ -37,7 +36,7 @@ TEST_SUITE("TextureAsset") {
     TEST_CASE("An imported picture no longer needs its source") {
         TempFolder folder;
         AssetTypes::Register<TextureAsset>();
-        REQUIRE(SaveFile(folder / "tree.ppm", s_Picture));
+        REQUIRE(SaveFile(folder / "tree.ppm", s_RedAboveBlue));
 
         TextureAsset texture;
         REQUIRE(texture.Import(folder / "tree.ppm"));
@@ -47,12 +46,12 @@ TEST_SUITE("TextureAsset") {
         Ref<TextureAsset> loaded = AssetFile::Load<TextureAsset>(folder / "Tree.thebble");
         REQUIRE(loaded);
         CHECK(loaded->GetID() == texture.GetID());
-        CHECK(SavedPicture(*loaded) == std::vector<uint8_t>(s_Picture.begin(), s_Picture.end()));
+        CHECK(SavedPicture(*loaded) == std::vector<uint8_t>(s_RedAboveBlue.begin(), s_RedAboveBlue.end()));
     }
 
     TEST_CASE("Importing again keeps the ID, and a bad picture changes nothing") {
         TempFolder folder;
-        REQUIRE(SaveFile(folder / "tree.ppm", s_Picture));
+        REQUIRE(SaveFile(folder / "tree.ppm", s_RedAboveBlue));
         REQUIRE(SaveFile(folder / "taller.ppm", s_Taller));
         REQUIRE(SaveFile(folder / "notes.txt", "not a picture"));
 

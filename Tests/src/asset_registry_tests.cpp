@@ -170,17 +170,17 @@ TEST_SUITE("AssetRegistry") {
         AssetFolder assets;
         GUID id = assets.Make("Rock.thebble");
         assets.Scan();
-        CHECK(assets.Registry.GetSource(id) == FileStamp());
+        CHECK(assets.Registry.GetSourceStamp(id) == FileStamp());
 
-        assets.Registry.SetSource(id, { 120, -5 });
+        assets.Registry.SetSourceStamp(id, { 120, -5 });
         assets.Registry.SaveIndex();
         assets.Move("Rock.thebble", "Moved.thebble");
         assets.Scan();
-        CHECK(assets.Registry.GetSource(id) == FileStamp { 120, -5 });
+        CHECK(assets.Registry.GetSourceStamp(id) == FileStamp { 120, -5 });
 
         fs::remove(assets.Path("Moved.thebble"));
         assets.Scan();
-        CHECK(assets.Registry.GetSource(id) == FileStamp());
+        CHECK(assets.Registry.GetSourceStamp(id) == FileStamp());
     }
 
     TEST_CASE("Misspelled code names find the closest one of the type") {

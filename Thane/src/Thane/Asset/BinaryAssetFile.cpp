@@ -13,7 +13,6 @@ namespace Thane {
         return static_cast<bool>(file.read(reinterpret_cast<char*>(&data), sizeof(T)));
     }
 
-    // Text or bytes, with the size in front
     template<typename T>
     static void AppendSized(std::string& contents, const T& data) {
         AppendStruct(contents, static_cast<uint64_t>(data.size()));

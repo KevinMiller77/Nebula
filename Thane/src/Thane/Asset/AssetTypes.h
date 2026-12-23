@@ -7,7 +7,6 @@
 #include <Core/Ref.h>
 
 namespace Thane {
-    // The asset types that files can hold. Games register their own beside the engine's
     class AssetTypes {
     public:
         template<typename T>
@@ -15,7 +14,6 @@ namespace Thane {
             Register(T::TypeName, [] { return CreateRef<T>(); });
         }
 
-        // Null if the type isn't registered
         static Ref<Asset> Create(const std::string& typeName);
 
     private:

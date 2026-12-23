@@ -22,7 +22,6 @@ namespace Thane {
         return path.filename().u8string()[0] == '.';
     }
 
-    // Sorted by path, so every computer sees them in the same order
     static std::vector<AssetEntry> ReadHeaders(const std::filesystem::path& folder) {
         std::vector<AssetEntry> entries;
 
@@ -49,7 +48,6 @@ namespace Thane {
         return entries;
     }
 
-    // How many letters to add, remove or change to get from one word to the other
     static size_t EditDistance(const std::string& from, const std::string& to) {
         std::vector<size_t> row(to.size() + 1);
         std::iota(row.begin(), row.end(), 0);
@@ -70,7 +68,7 @@ namespace Thane {
 
     void AssetRegistry::Scan(const std::filesystem::path& folder, const std::filesystem::path& indexFile) {
         m_Entries.clear();
-        m_CodeNames.clear();
+        m_IDByTypeAndCodeName.clear();
 
         m_IndexFile = indexFile;
         LoadIndex();
@@ -128,7 +126,7 @@ namespace Thane {
         if (name.empty())
             return;
 
-        GUID& owner = m_CodeNames[{ entry.Header.Type, name }];
+        GUID& owner = m_IDByTypeAndCodeName[{ entry.Header.Type, name }];
         if (!owner.IsValid()) {
             owner = entry.Header.ID;
             return;
@@ -137,7 +135,6 @@ namespace Thane {
         LOG_ERR("[Asset] %s and %s are both a %s with the code name %s\n",
                 m_Entries[owner].Path.c_str(), entry.Path.c_str(), entry.Header.Type.c_str(), name.c_str());
 
-        // Whoever had the name first keeps it
         if (m_LastSeen[entry.Header.ID].CodeName == name && m_LastSeen[owner].CodeName != name)
             owner = entry.Header.ID;
     }
@@ -146,14 +143,14 @@ namespace Thane {
         const GUID& id = entry.Header.ID;
 
         if (const AssetEntry* old = Find(id)) {
-            auto name = m_CodeNames.find({ old->Header.Type, old->Header.CodeName });
-            if (name != m_CodeNames.end() && name->second == id)
-                m_CodeNames.erase(name);
+            auto name = m_IDByTypeAndCodeName.find({ old->Header.Type, old->Header.CodeName });
+            if (name != m_IDByTypeAndCodeName.end() && name->second == id)
+                m_IDByTypeAndCodeName.erase(name);
         }
 
         m_Entries[id] = entry;
         if (!entry.Header.CodeName.empty())
-            m_CodeNames[{ entry.Header.Type, entry.Header.CodeName }] = id;
+            m_IDByTypeAndCodeName[{ entry.Header.Type, entry.Header.CodeName }] = id;
 
         m_LastSeen[id].Path = entry.Path;
         m_LastSeen[id].CodeName = entry.Header.CodeName;
@@ -165,15 +162,15 @@ namespace Thane {
     }
 
     const AssetEntry* AssetRegistry::Find(const std::string& type, const std::string& codeName) const {
-        auto id = m_CodeNames.find({ type, codeName });
-        return id != m_CodeNames.end() ? Find(id->second) : nullptr;
+        auto id = m_IDByTypeAndCodeName.find({ type, codeName });
+        return id != m_IDByTypeAndCodeName.end() ? Find(id->second) : nullptr;
     }
 
     std::string AssetRegistry::ClosestCodeName(const std::string& type, const std::string& codeName) const {
         std::string closest;
         size_t closestDistance = SIZE_MAX;
 
-        for (const auto& [key, id] : m_CodeNames) {
+        for (const auto& [key, id] : m_IDByTypeAndCodeName) {
             size_t distance = EditDistance(codeName, key.second);
             if (key.first == type && distance < closestDistance) {
                 closest = key.second;
@@ -184,12 +181,12 @@ namespace Thane {
         return closest;
     }
 
-    FileStamp AssetRegistry::GetSource(const GUID& id) const {
+    FileStamp AssetRegistry::GetSourceStamp(const GUID& id) const {
         auto lastSeen = m_LastSeen.find(id);
         return lastSeen != m_LastSeen.end() ? lastSeen->second.Source : FileStamp();
     }
 
-    void AssetRegistry::SetSource(const GUID& id, const FileStamp& source) {
+    void AssetRegistry::SetSourceStamp(const GUID& id, const FileStamp& source) {
         m_LastSeen[id].Source = source;
     }
 

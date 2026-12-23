@@ -30,7 +30,6 @@ namespace Thane {
 
     struct Line { Vec2f Start; Vec2f End; };
 
-    // In pixels, with y going down
     struct GlyphBitmap
     {
         int X = 0, Y = 0;
@@ -64,8 +63,8 @@ namespace Thane {
                 continue;
             }
 
-            // The same curve with two control points
-            if (vertex.type == STBTT_vcurve) {
+            bool hasOneControlPoint = vertex.type == STBTT_vcurve;
+            if (hasOneControlPoint) {
                 control2 = end + (control1 - end) * (2.0f / 3.0f);
                 control1 = start + (control1 - start) * (2.0f / 3.0f);
             }
@@ -85,8 +84,7 @@ namespace Thane {
         return lines;
     }
 
-    // Positive inside the outline
-    static float SignedDistance(const std::vector<Line>& outline, const Vec2f& point)
+    static float DistanceInside(const std::vector<Line>& outline, const Vec2f& point)
     {
         float nearest = FLT_MAX;
         int winding = 0;
@@ -127,7 +125,7 @@ namespace Thane {
 
         for (int y = 0; y < bitmap.Height; y++) {
             for (int x = 0; x < bitmap.Width; x++) {
-                float distance = SignedDistance(outline, { bitmap.X + x + 0.5f, bitmap.Y + y + 0.5f });
+                float distance = DistanceInside(outline, { bitmap.X + x + 0.5f, bitmap.Y + y + 0.5f });
                 bitmap.Pixels.push_back((uint8_t)std::clamp(OnEdge + distance * OnEdge / Padding, 0.0f, 255.0f));
             }
         }
