@@ -16,11 +16,11 @@ namespace Thane {
         void SerializeChunks(std::vector<BinaryAssetChunk>& chunks) const override;
         bool DeserializeChunks(std::vector<BinaryAssetChunk> chunks, uint32_t version) override;
 
+        const std::vector<uint8_t>& GetFile() const { return m_File; }
+
     protected:
         virtual bool CanUse(const std::vector<uint8_t>& file) const = 0;
         virtual void OnFileChanged() = 0;
-
-        const std::vector<uint8_t>& GetFile() const { return m_File; }
 
     private:
         std::vector<uint8_t> m_File;

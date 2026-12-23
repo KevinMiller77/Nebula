@@ -2,7 +2,9 @@
 
 #include <deque>
 
+#include <Asset/AssetManager.h>
 #include <Asset/AssetTypes.h>
+#include <Asset/TextureAsset.h>
 #include <Audio/AudioCore.h>
 #include <Core/EngineAssets.h>
 #include <Core/Input.h>
@@ -70,6 +72,17 @@ namespace Thane {
         fps.Start();
         ups.Start();
         lastFrameTime = 0.0f;
+    }
+
+    Application::Application(Application* child, const ProjectSettings& project, ApplicationSpecification spec)
+        : Application(child, WindowInfo(project.Name.c_str(), project.WindowSize.X, project.WindowSize.Y), spec)
+    {
+        m_Project = project;
+
+        AssetManager::Open(project.Folder, project.RawFolder, project.AssetFolder);
+
+        if (project.Icon.IsValid())
+            window->SetIcon(AssetManager::Load<TextureAsset>(project.Icon)->GetFile());
     }
 
     Application::~Application()

@@ -3,6 +3,7 @@
 //Will be ifdef WIN32
 #include <Core/PlatformInfo.h>
 #include <Core/LayerStack.h>
+#include <Core/ProjectSettings.h>
 #include <Core/Window.h>
 #include <Core/ThaneCommon.h>
 #include <Core/Ref.h>
@@ -40,6 +41,7 @@ namespace Thane{
         float lastFrameTime;
 
         ApplicationSpecification m_Spec;
+        ProjectSettings m_Project;
 
         float m_FixedAccumulator = 0.0f;
         FramePacer m_Pacer;
@@ -62,12 +64,14 @@ namespace Thane{
 
     public:
         Application(Application* child, WindowInfo winf, ApplicationSpecification spec = {});
+        Application(Application* child, const ProjectSettings& project, ApplicationSpecification spec = {});
         virtual ~Application();
 
         inline static Application* Get() { return curEngine; }
         // Null when ApplicationSpecification::ImGui is off
         inline Ref<ImGuiLayer> GetImGuiLayer() { return Get()->imGuiLayer; }
         inline Ref<Window> GetWindow() { return window; }
+        const ProjectSettings& GetProject() const { return m_Project; }
 
         //60 times a second
         void OnUpdate(float ts);
