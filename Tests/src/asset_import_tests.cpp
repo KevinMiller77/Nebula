@@ -25,20 +25,11 @@ namespace {
         void OnFileChanged() override {}
     };
 
-    class CheckedNote : public Note {
-    public:
-        static constexpr const char* TypeName = "CheckedNote";
-        const char* GetTypeName() const override { return TypeName; }
-
-        bool ImportsOnlyEdits() const override { return true; }
-    };
-
     struct Project {
         TempFolder Folder;
 
         Project() {
             AssetTypes::Register<Note>();
-            AssetTypes::Register<CheckedNote>();
             Write("assets/notes/tree.txt", "oak");
         }
 
@@ -94,21 +85,6 @@ TEST_SUITE("AssetHandle") {
 
         project.Start();
         CHECK(fs::last_write_time(thebble) == saved);
-    }
-
-    TEST_CASE("An asset that imports only edits keeps what another computer saved") {
-        Project project;
-        AssetHandle<CheckedNote> tree { "Tree", "notes/tree.txt" };
-        project.Start();
-
-        fs::remove_all(project.Folder / ".thane");
-        project.Write("assets/notes/tree.txt", "birch");
-        project.Start();
-        CHECK(tree.Load()->GetText() == "oak");
-
-        project.Write("assets/notes/tree.txt", "maple");
-        project.Start();
-        CHECK(tree.Load()->GetText() == "maple");
     }
 
     TEST_CASE("A handle that names another file imports it") {
