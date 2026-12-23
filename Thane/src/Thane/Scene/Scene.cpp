@@ -24,9 +24,13 @@ namespace Thane {
     Scene::Scene(RenderPassSpecification spec)
     {
 		m_RenderPass = RenderPass::Create(spec);
+		Registry.on_destroy<NativeScriptComponent>().connect<&Scene::OnScriptsRemoved>(*this);
     }
+
     Scene::~Scene()
     {
+		if (m_Playing)
+			Scene::OnStop();
     }
 
     Entity Scene::CreateEntity(const std::string& name)
@@ -55,6 +59,50 @@ namespace Thane {
 
 	void Scene::OnPlay()
 	{
+		m_Playing = true;
+
+		StartNewScripts();
+		StartNewSounds();
+	}
+
+	void Scene::OnStop()
+	{
+		m_Playing = false;
+
+		auto scripted = Registry.view<NativeScriptComponent>();
+		for (entt::entity entity : std::vector<entt::entity>(scripted.begin(), scripted.end()))
+		{
+			if (Registry.valid(entity) && Registry.has<NativeScriptComponent>(entity))
+				DestroyScripts(entity);
+		}
+
+		Registry.view<AudioSourceComponent>().each([](auto entity, auto& asc)
+		{
+			asc.Source->Stop();
+			asc.HasStarted = false;
+		});
+	}
+
+	std::vector<ScriptableEntity*> Scene::GetRunningScripts()
+	{
+		std::vector<ScriptableEntity*> running;
+		Registry.view<NativeScriptComponent>().each([&](auto entity, auto& nsc)
+		{
+			for (NativeScriptComponent::Slot& slot : nsc.Scripts)
+			{
+				if (slot.Instance)
+					running.push_back(slot.Instance);
+			}
+		});
+
+		return running;
+	}
+
+	void Scene::StartNewScripts()
+	{
+		if (!m_Playing)
+			return;
+
 		std::vector<ScriptableEntity*> created;
 		Registry.view<NativeScriptComponent>().each([&](auto entity, auto& nsc)
 		{
@@ -70,38 +118,72 @@ namespace Thane {
 		});
 
 		// Every script exists before any OnCreate, so they can find each other there
-		for (ScriptableEntity* script : created)
-			script->OnCreate();
+		RunScripts(created, [](ScriptableEntity& script) { script.OnCreate(); });
+	}
+
+	void Scene::RunScripts(const std::vector<ScriptableEntity*>& scripts, const std::function<void(ScriptableEntity&)>& run)
+	{
+		auto isDestroyed = [this](const ScriptableEntity* script)
+		{
+			return std::any_of(m_DestroyedScripts.begin(), m_DestroyedScripts.end(), [script](const auto& destroyed) { return destroyed.get() == script; });
+		};
+
+		m_ScriptDepth++;
+		for (ScriptableEntity* script : scripts)
+		{
+			if (!isDestroyed(script))
+				run(*script);
+		}
+		m_ScriptDepth--;
+
+		if (m_ScriptDepth == 0)
+			m_DestroyedScripts.clear();
+	}
+
+	void Scene::DestroyScripts(entt::entity entity)
+	{
+		std::vector<ScriptableEntity*> scripts;
+		for (NativeScriptComponent::Slot& slot : Registry.get<NativeScriptComponent>(entity).Scripts)
+		{
+			if (slot.Instance)
+				scripts.push_back(slot.Instance);
+		}
+
+		// The slots stay filled until the end, so scripts can still find each other in OnDestroy
+		RunScripts(scripts, [this](ScriptableEntity& script)
+		{
+			m_DestroyedScripts.emplace_back(&script);
+			script.OnDestroy();
+		});
+
+		if (!Registry.valid(entity) || !Registry.has<NativeScriptComponent>(entity))
+			return;
+
+		for (NativeScriptComponent::Slot& slot : Registry.get<NativeScriptComponent>(entity).Scripts)
+			slot.Instance = nullptr;
+	}
+
+	void Scene::OnScriptsRemoved(entt::registry& registry, entt::entity entity)
+	{
+		DestroyScripts(entity);
+	}
+
+	void Scene::StartNewSounds()
+	{
+		if (!m_Playing)
+			return;
 
 		Registry.view<AudioSourceComponent>().each([](auto entity, auto& asc)
 		{
+			if (asc.HasStarted)
+				return;
+
+			asc.HasStarted = true;
 			if (asc.PlayOnStart)
 				asc.Source->Play();
 		});
 	}
 
-	
-	void Scene::OnStop()
-	{
-		Registry.view<NativeScriptComponent>().each([=](auto entity, auto& nsc)
-		{
-			for (NativeScriptComponent::Slot& slot : nsc.Scripts)
-			{
-				if (!slot.Instance)
-					continue;
-
-				slot.Instance->OnDestroy();
-				delete slot.Instance;
-				slot.Instance = nullptr;
-			}
-		});
-
-		Registry.view<AudioSourceComponent>().each([](auto entity, auto& asc)
-		{
-			asc.Source->Stop();
-		});
-	}
-	
 	void Scene::RemoveEntity(Entity entity)
 	{
 		if (!entity.IsValid())
@@ -123,7 +205,12 @@ namespace Thane {
 			}
 		}
 
-		Registry.destroy(entity);
+		// First, so OnDestroy can still use the entity's other components
+		if (entity.HasComponent<NativeScriptComponent>())
+			DestroyScripts(entity);
+
+		if (entity.IsValid())
+			Registry.destroy(entity);
 	}
 
 	void Scene::BeginScene(const Ref<RenderPass>& target, entt::entity mainCamera)
@@ -471,14 +558,8 @@ namespace Thane {
 	{
 		THN_PROFILE_FUNCTION();
 
-		Registry.view<NativeScriptComponent>().each([=](auto entity, auto& nsc)
-		{
-			for (NativeScriptComponent::Slot& slot : nsc.Scripts)
-			{
-				if (slot.Instance)
-					slot.Instance->OnFixedUpdate(dt);
-			}
-		});
+		StartNewScripts();
+		RunScripts(GetRunningScripts(), [dt](ScriptableEntity& script) { script.OnFixedUpdate(dt); });
 	}
 
 	void Scene::OnUpdateRuntime(float ts)
@@ -491,14 +572,12 @@ namespace Thane {
 		// Update scripts
 		{
 			THN_PROFILE_SCOPE("Update scripts");
-			Registry.view<NativeScriptComponent>().each([=](auto entity, auto& nsc)
-			{
-				for (NativeScriptComponent::Slot& slot : nsc.Scripts)
-				{
-					if (slot.Instance)
-						slot.Instance->OnUpdate(ts);
-				}
-			});
+			StartNewScripts();
+			RunScripts(GetRunningScripts(), [ts](ScriptableEntity& script) { script.OnUpdate(ts); });
+
+			// Entities made in this update are set up before they are first drawn
+			StartNewScripts();
+			StartNewSounds();
 		}
 
 		UpdateAnimators(ts);

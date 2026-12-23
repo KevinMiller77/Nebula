@@ -1,6 +1,9 @@
 #pragma once
 
+#include <functional>
+#include <memory>
 #include <string>
+#include <vector>
 
 #include <entt/entt.hpp>
 #include <Graphics/EditorCamera.h>
@@ -15,6 +18,7 @@
 namespace Thane{
     class Entity;
     class Material;
+    class ScriptableEntity;
 
 
     enum class SceneStatus
@@ -36,11 +40,13 @@ namespace Thane{
         template<typename T, typename... Args>
         T CreateEntity(const std::string& name, Args&&... args);
 
+        // Also removes its children. Safe to call from a script, even on its own entity
         virtual void RemoveEntity(const Entity entity);
         virtual bool IsPrimaryCamera(Entity cameraEntity);
         virtual Entity GetPrimaryCamera();
         virtual void SetPrimaryCamera(Entity entity);
 
+        // Scripts and sounds added while playing start on the next update
         virtual void OnPlay();
 
         // Returns only if there was an error and stop should be issued
@@ -104,6 +110,14 @@ namespace Thane{
 
         void DestroyEntityTree(Entity entity);
 
+        std::vector<ScriptableEntity*> GetRunningScripts();
+        void StartNewScripts();
+        void RunScripts(const std::vector<ScriptableEntity*>& scripts, const std::function<void(ScriptableEntity&)>& run);
+        void DestroyScripts(entt::entity entity);
+        void OnScriptsRemoved(entt::registry& registry, entt::entity entity);
+
+        void StartNewSounds();
+
         void MatchWindowSize();
 
         float SpriteSortY(Entity entity, const Mat4f& modelMat);
@@ -122,7 +136,12 @@ namespace Thane{
 
         entt::registry Registry;
         std::string AssociatedFilePath = std::string();
-        
+
+        bool m_Playing = false;
+        uint32_t m_ScriptDepth = 0;
+        // Kept until no script is running, because one may have removed itself
+        std::vector<std::unique_ptr<ScriptableEntity>> m_DestroyedScripts;
+
         uint32_t ViewportWidth = 0;
         uint32_t ViewportHeight = 0;
 

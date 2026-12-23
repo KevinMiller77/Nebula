@@ -295,7 +295,9 @@ namespace Thane{
 	struct AudioSourceComponent
 	{
 		Ref<AudioSource> Source = CreateRef<AudioSource>();
+
 		bool PlayOnStart = false;
+		bool HasStarted = false;
 
 		AudioSourceComponent() = default;
 		AudioSourceComponent(const AudioSourceComponent&) = default;
