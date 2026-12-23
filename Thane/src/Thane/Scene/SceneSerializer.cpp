@@ -169,7 +169,7 @@ namespace Thane{
 
 		Ref<Shader>& shader = shaders[shaderPath];
 		if (!shader)
-			shader = Shader::Create(VFS::AbsolutePath(shaderPath));
+			shader = Shader::Create(absolutePath.substr(0, absolutePath.size() - Shader::FileExtension().size()));
 
 		Ref<Material> material = Material::Create(shader);
 		if (node[MaterialKeys::Values])
@@ -258,7 +258,7 @@ namespace Thane{
 				}
 			}
 
-			if (spriteRendererComponent.Material)
+			if (spriteRendererComponent.Material && spriteRendererComponent.Material->GetShader())
 				out << YAML::Key << SpriteKeys::Material << YAML::Value << SerializedMaterialIndex(spriteRendererComponent.Material);
 
 			Ref<Texture2D> tex = spriteRendererComponent.Texture;
