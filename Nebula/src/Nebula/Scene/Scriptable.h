@@ -21,6 +21,7 @@ namespace Nebula {
 	protected:
 		virtual void OnCreate() {}
 		virtual void OnDestroy() {}
+		virtual void OnFixedUpdate(float dt) {}
 		virtual void OnUpdate(float ts) {}
 	private:
 		Entity AttachedEntity;

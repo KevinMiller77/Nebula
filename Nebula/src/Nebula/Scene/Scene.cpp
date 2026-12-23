@@ -435,6 +435,20 @@ namespace Nebula{
 		return out;
 	}
     
+	void Scene::OnFixedUpdateRuntime(float dt)
+	{
+		NEB_PROFILE_FUNCTION();
+
+		Registry.view<NativeScriptComponent>().each([=](auto entity, auto& nsc)
+		{
+			for (NativeScriptComponent::Slot& slot : nsc.Scripts)
+			{
+				if (slot.Instance)
+					slot.Instance->OnFixedUpdate(dt);
+			}
+		});
+	}
+
 	void Scene::OnUpdateRuntime(float ts)
     {
 		NEB_PROFILE_FUNCTION();

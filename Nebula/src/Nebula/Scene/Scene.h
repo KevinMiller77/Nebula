@@ -44,6 +44,7 @@ namespace Nebula{
         virtual void OnPlay();
 
         // Returns only if there was an error and stop should be issued
+        virtual void OnFixedUpdateRuntime(float dt);
         virtual void OnUpdateRuntime(float ts);
         virtual void OnUpdateEditor(float ts, EditorCamera& camera);
 

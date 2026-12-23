@@ -55,6 +55,10 @@ public:
         m_Scene->OnStop();
     }
 
+    void OnFixedUpdate(float dt) override {
+        m_Scene->OnFixedUpdateRuntime(dt);
+    }
+
     void OnUpdate(float ts) override {
         Ref<Window> window = Application::Get()->GetWindow();
         uint32_t width = window->GetWidth();
