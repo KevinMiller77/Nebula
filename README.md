@@ -1,169 +1,160 @@
-# Thane
+<p align="center">
+  <img src="Thane/assets/icons/thane_256x256_rounded.png" width="128" alt="Thane icon">
+</p>
 
-Thane is a C++17 game engine built from scratch to learn rendering, engine
-architecture and tooling. It has its own math library, an entity-component scene system,
-a batched 2D renderer, the start of a PBR 3D renderer and audio. **Thane Studio**, its
-Dear ImGui editor, lives in its own repository with this one as a submodule.
+<h1 align="center">Thane</h1>
 
-It runs on **macOS with a native Metal backend**, written in pure C++ through Apple's
-metal-cpp with no hand-written Objective-C, and on **Windows with OpenGL**.
+<p align="center">A 2D and 3D game engine in C++17, for macOS (Metal) and Windows (OpenGL).</p>
 
-> **Status: work in progress.** macOS is feature complete for the current scope. The
-> Windows build is being brought back up. The goal is a 2D RPG built on the engine.
+<p align="center">
+  <a href="https://github.com/KevinMiller77/Thane/actions/workflows/build.yml"><img src="https://github.com/KevinMiller77/Thane/actions/workflows/build.yml/badge.svg?branch=master" alt="Build status"></a>
+</p>
 
-![Thane Studio](screenshots/mainEditor.png)
-<sub>Screenshot from the 2020 OpenGL build.</sub>
+![A cloaked character on a stone path in a tiled meadow](screenshots/demo.png)
 
----
+Games are written in C++ against a static library. Thane is in development, and its API
+still changes. The first full game planned on it is a 2D RPG.
 
-## Contents
+## What it does
 
-- [Features](#features)
-- [Platform support](#platform-support)
-- [Getting started](#getting-started)
-- [Using the engine without the editor](#using-the-engine-without-the-editor)
-- [Repository layout](#repository-layout)
-- [Roadmap](#roadmap)
-- [Documentation](#documentation)
+- **2D:** batched sprites, tile maps, custom sprite shaders, layer and Y sorting, and
+  post effects.
+- **Animation:** flipbooks, directional sequences, frame events and state machines.
+- **Text:** TrueType fonts drawn from a distance field, with wrapping, alignment, and color
+  and bold tags.
+- **3D:** OBJ meshes with materials and a PBR shader. Meshes are static for now.
+- **Scenes:** entities and components on [EnTT], parent/child transforms, C++ scripts, and
+  YAML scene files.
+- **Audio:** WAV, MP3, FLAC and Ogg, with positional sources.
+- **App loop:** keyboard and mouse input, fixed timestep, and frame pacing.
+- **Debugging:** frame capture, scripted input playback, and Chrome trace profiling.
 
-## Features
+Physics, particles, 2D lighting, game UI and an asset pipeline are planned.
 
-### Working
+## Build
 
-- **Metal renderer (macOS):** metal-cpp backend with runtime-compiled `.metal` shaders and
-  shader reflection (uniforms are bound by name)
-- **Renderer2D:** batched quads and lines, 32 texture slots per batch, up to 100k quads
-  per batch, tiling and tinting, sprite sheets (`TileMap`)
-- **Framebuffers** with color and entity-ID attachments, and **mouse picking**
-- **Entity-component system** on [EnTT]: tags, transforms, sprites, cameras, mesh,
-  parent/child hierarchy
-- **Native C++ scripting** through `ScriptableEntity` (`OnCreate`/`OnUpdate`/`OnDestroy`)
-- **Scene serialization** to YAML (`.nst`) and project files (`.nsp`)
-- **OBJ mesh import** with materials and textures, plus a static PBR shader
-- **Dear ImGui (docking)** integration, with Retina support on macOS
-- **Event system** (window, keyboard, mouse) and polled `Input`
-- **Hand-written math library:** `Vec2/3/4`, `Mat3/4`, `Quat`, `AABB`
-- **Virtual file system** for project-relative asset paths
-- **Profiling:** Chrome-trace instrumentation (`THN_PROFILE_*`) and Metal GPU capture
-- **Metal rendering:** depth testing, alpha blending, MSAA, entity picking
-- **Audio** (miniaudio): wav, mp3, flac and ogg, spatial sources and a listener
-- **Window management on macOS:** resize, fullscreen, minimize/maximize, VSync, icon,
-  borderless, floating, click-through, app menu with standard shortcuts
-- **Logging** with history and sinks (the editor shows it live)
-
-### Partial
-
-- **3D meshes:** OBJ only, static
-- **Scene serialization:** scripts aren't saved yet
-
-### Not yet implemented
-
-- Skeletal animation, glTF/FBX import, cube maps (planned for later, after the 2D work)
-- Physics, particles, text rendering, multithreaded rendering
-- Asset browser and asset pipeline
-
-## Platform support
-
-| Platform | Graphics | Status |
-|---|---|---|
-| macOS (Apple Silicon) | Metal | **Active.** Builds and runs the demo and the editor |
-| Windows | OpenGL | Being brought back up. CI builds it on every push |
-| macOS (Intel) | Metal | Untested. The build is configured for `arm64` only |
-| Linux | OpenGL | Code present, not maintained |
-
-## Getting started
-
-### Requirements
-
-- macOS on Apple Silicon (developed on macOS 15)
-- Xcode installed at `/Applications/Xcode.app` (the framework search path is hardcoded)
-- curl (premake 5.0 is downloaded and checksummed on first use; see `scripts/premake.lock`)
-- GNU Make (ships with the Xcode command line tools)
-
-### Build
+You need Git and curl, plus Xcode on an Apple Silicon Mac (macOS 14 or later) or Visual
+Studio 2026 on Windows. The scripts download the right version of premake.
 
 ```sh
 git clone --recursive https://github.com/KevinMiller77/Thane.git
 cd Thane
-# If you cloned without --recursive:
-git submodule update --init --recursive
-
-scripts/premake.sh gmake           # generate makefiles
-make -j16                          # Debug build
-make -j16 config=release           # Release build
 ```
 
-On Windows (VS 2026), run `scripts\premake.ps1 vs2026` and build `Thane.slnx`. The OpenGL
-path also compiles glslang, SPIRV-Tools and shaderc from source, so the first build takes
-a while.
-
-### Run the demo
+**macOS**
 
 ```sh
+scripts/premake.sh gmake
+make -j8
 bin/Debug/macosxARM64/CallOfTheForest/CallOfTheForest
 ```
 
-CallOfTheForest is a small 2D platformer that shows the engine's features. VS Code users
-can use the bundled tasks (`build`, `run`, `run mtl dbg`) and the `(Mac) Debug` launch
-configuration (lldb-dap with the Metal validation layer).
+Add `config=release` to `make` for a release build.
 
-The editor is built from the ThaneStudio repository.
+**Windows**
 
-## Using the engine without the editor
+```powershell
+scripts\premake.ps1 vs2026
+```
 
-A game links `ThaneEngine`, subclasses `Thane::Application`, and defines
-`CreateApplication()`. The engine provides `main()`.
+Then open `Thane.slnx` and run `CallOfTheForest`. The first build also compiles the shader
+tools, so it takes longer.
+
+CallOfTheForest is the demo in the screenshot. Walk with WASD or the arrow keys.
+
+## Your first game
+
+This opens a window with a square you can move with A and D. Save it as `MyGame/main.cpp`:
 
 ```cpp
 #include <Thane.h>
 
-class MyGame : public Thane::Application {
-public:
-    MyGame() : Application(this, Thane::WindowInfo("My Game", 1280, 720)) {
-        PushLayer(CreateRef<MyGameLayer>());
+using namespace Thane;
+
+class Mover : public ScriptableEntity {
+protected:
+    void OnUpdate(float ts) override {
+        auto& transform = GetComponent<TransformComponent>();
+
+        if (Input::IsKeyPressed(KeyCode::A)) transform.Translation.X -= 4.0f * ts;
+        if (Input::IsKeyPressed(KeyCode::D)) transform.Translation.X += 4.0f * ts;
     }
 };
 
-Thane::Application* CreateApplication() { return new MyGame(); }
+class GameLayer : public Layer {
+public:
+    void OnAttach() override {
+        m_Scene = CreateRef<Scene>(RenderPassSpecification());
+
+        Entity camera = m_Scene->CreateEntity("Camera");
+        camera.AddComponent<CameraComponent>().Camera.SetOrthographicSize(10.0f);
+
+        Entity player = m_Scene->CreateEntity("Player");
+        player.AddComponent<SpriteRendererComponent>().Color = { 0.9f, 0.4f, 0.2f, 1.0f };
+        player.AddComponent<NativeScriptComponent>().Bind<Mover>();
+
+        m_Scene->OnPlay();
+    }
+
+    void OnDetach() override { m_Scene->OnStop(); }
+    void OnUpdate(float ts) override { m_Scene->OnUpdateRuntime(ts); }
+
+private:
+    Ref<Scene> m_Scene;
+};
+
+class MyGame : public Application {
+public:
+    MyGame() : Application(this, WindowInfo("My Game", 1280, 720)) {
+        PushLayer(CreateRef<GameLayer>());
+    }
+};
+
+Application* CreateApplication() { return new MyGame(); }
 ```
 
-## Repository layout
+Add the project to the end of the root `premake5.lua`:
 
-```
-Thane/                  Engine static library (ThaneEngine)
-  src/Thane/            Platform-agnostic engine: Core, Events, Graphics, Scene, Math, Utils
-  src/Platform/         Metal + OpenGL backends, macOS/Linux/Windows windowing
-  include/              metal-cpp, AppKit/MetalKit C++ bindings, EnTT, yaml-cpp headers
-  ext/                  Dependencies (git submodules) + premake scripts
-  assets/               Built-in engine assets (shaders)
-  premake5.lua          Engine build module: dependencies, ThaneEngine, ThaneApp()
-CallOfTheForest/        2D tech demo
-scripts/                premake binaries and setup scripts
-premake5.lua            Workspace: the engine module plus CallOfTheForest
+```lua
+project "MyGame"
+    kind "ConsoleApp"
+    ThaneApp()
+    targetdir ("bin/" .. outputdir .. "/%{prj.name}")
+    objdir ("bin-int/" .. outputdir .. "/%{prj.name}")
+    location "build"
+    files { "MyGame/**.h", "MyGame/**.cpp" }
 ```
 
-## Roadmap
+Run premake again and build. The engine provides `main()` and calls your
+`CreateApplication()`.
 
-Milestones: a shared macOS + Windows base, then a render core for 2D, 2D game systems
-(physics, sprites, tilemaps, lighting), hot reload, UI, RPG systems (stats, dice,
-inventory, dialogue, save/load) and shipping.
+## In the repo
 
-## Dependencies
+| Folder | What's there |
+|---|---|
+| `Thane/src/Thane` | The engine: scenes, graphics, animation, audio, math |
+| `Thane/src/Platform` | The Metal and OpenGL backends, and window code for each OS |
+| `Thane/assets` | Built-in shaders, font and icons |
+| `Thane/ext` | Third-party libraries, as submodules |
+| `CallOfTheForest` | The demo |
 
-[EnTT], [Dear ImGui] (docking), [ImGuizmo], [yaml-cpp], [metal-cpp],
-[shaderc] / [glslang] / [SPIRV-Cross] / [SPIRV-Tools], [stb_image],
-[nativefiledialog], glad.
+The editor, [Thane Studio](https://github.com/KevinMiller77/NebulaStudio), has its own repo.
+
+## Built with
+
+[EnTT], [Dear ImGui], [ImGuizmo], [metal-cpp], [miniaudio], [yaml-cpp], [stb],
+[nativefiledialog], [glad], [shaderc], [glslang], [SPIRV-Cross] and [SPIRV-Tools].
 
 [EnTT]: https://github.com/skypjack/entt
 [Dear ImGui]: https://github.com/ocornut/imgui
 [ImGuizmo]: https://github.com/CedricGuillemet/ImGuizmo
-[yaml-cpp]: https://github.com/jbeder/yaml-cpp
 [metal-cpp]: https://developer.apple.com/metal/cpp/
+[miniaudio]: https://miniaud.io
+[yaml-cpp]: https://github.com/jbeder/yaml-cpp
+[stb]: https://github.com/nothings/stb
+[nativefiledialog]: https://github.com/mlabbe/nativefiledialog
+[glad]: https://github.com/Dav1dde/glad
 [shaderc]: https://github.com/google/shaderc
 [glslang]: https://github.com/KhronosGroup/glslang
 [SPIRV-Cross]: https://github.com/KhronosGroup/SPIRV-Cross
 [SPIRV-Tools]: https://github.com/KhronosGroup/SPIRV-Tools
-[stb_image]: https://github.com/nothings/stb
-[nativefiledialog]: https://github.com/mlabbe/nativefiledialog
-
-The original demo video (2020, OpenGL) is at https://www.youtube.com/watch?v=cP7HQGcCWcU.
