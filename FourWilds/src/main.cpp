@@ -72,6 +72,15 @@ public:
         m_Scene->OnUpdateRuntime(ts);
     }
 
+    void OnEvent(Event& event) override {
+        EventDispatcher(event).Dispatch<KeyPressedEvent>([](KeyPressedEvent& key) {
+            if (key.GetKeyCode() == (int)KeyCode::F1 && key.GetRepeatCount() == 0)
+                ShapeOutlines::SetEnabled(!ShapeOutlines::IsEnabled());
+
+            return false;
+        });
+    }
+
 private:
     Ref<Scene> m_Scene;
 

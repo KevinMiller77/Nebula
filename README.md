@@ -63,7 +63,7 @@ scripts\premake.ps1 vs2026
 Then open `Thane.slnx` and run `FourWilds`. The first build also compiles the shader
 tools, so it takes longer.
 
-Four Wilds is the demo in the screenshot. Walk with WASD or the arrow keys.
+Four Wilds is the demo in the screenshot. Walk with WASD or the arrow keys. F1 shows the collision shapes.
 
 ## Your first game
 

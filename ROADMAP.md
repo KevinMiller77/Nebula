@@ -193,7 +193,7 @@ Everything can still be made in code with no file.
 | 306 | Cube textures, for skies. Drawing them on macOS comes with 3D | Done |
 | 307 | Meshes | Done |
 | 308 | Scenes: entities, their components and scripts in one file | Done |
-| 400 | Draw collision shapes over the game | Planned |
+| 400 | Draw collision shapes over the game | Done |
 
 **E4.M4 Projects**
 
