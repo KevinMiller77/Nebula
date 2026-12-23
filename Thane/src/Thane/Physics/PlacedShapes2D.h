@@ -30,23 +30,41 @@ namespace Thane {
         static Entity FindOwner(Entity part);
 
     private:
+        struct ShapeSource {
+            uint32_t ColliderVersion = 0;
+
+            Ref<Sprite> Picture;
+            bool FlipX = false;
+            bool FlipY = false;
+
+            bool operator==(const ShapeSource& other) const {
+                return ColliderVersion == other.ColliderVersion && Picture == other.Picture && FlipX == other.FlipX && FlipY == other.FlipY;
+            }
+        };
+
         struct PlacedCollider {
             Entity Owner;
             Vec2f OwnerPosition;
             bool HasTeleported = false;
 
-            uint32_t Version = 0;
+            ShapeSource Source;
             TransformComponent World;
 
             std::vector<uint32_t> Shapes;
         };
+
+        template<typename T>
+        void RefreshAll();
 
         void RemoveGoneColliders();
         void RefreshCollider(Entity entity);
         void RemoveShapes(PlacedCollider& collider);
 
         void ReadShapes(Entity entity, PlacedCollider& collider);
-        PlacedShape2D FindOrCreate(const std::vector<uint32_t>& shapes, const std::string& name, uint32_t tag);
+        void AddShape(Entity entity, const PlacedCollider& collider, const Collider2D& added, std::vector<PlacedShape2D>& shapes);
+        PlacedShape2D FindOrCreate(const PlacedCollider& collider, const std::string& name, uint32_t tag, const std::vector<PlacedShape2D>& taken);
+
+        static ShapeSource GetSource(Entity entity);
 
         void Add(const PlacedShape2D& shape);
         void Remove(uint32_t id);

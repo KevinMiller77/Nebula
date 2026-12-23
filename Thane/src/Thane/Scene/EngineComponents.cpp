@@ -20,6 +20,7 @@ namespace Thane {
         constexpr char Mesh[]           = "Mesh";
 
         constexpr char Collider[]       = "Collider2D";
+        constexpr char SpriteCollider[] = "SpriteCollider";
         constexpr char Mover[]          = "Mover2D";
 
         constexpr char AudioSource[]    = "AudioSource";
@@ -100,6 +101,10 @@ namespace Thane {
         constexpr char Spatial[]     = "Spatial";
         constexpr char Gain[]        = "Gain";
         constexpr char Pitch[]       = "Pitch";
+    }
+
+    namespace ColliderKeys {
+        constexpr char Enabled[] = "Enabled";
     }
 
     namespace ProjectionNames {
@@ -286,6 +291,14 @@ namespace Thane {
             entity.GetComponent<ColliderComponent2D>().Add(saved.as<Collider2D>());
     }
 
+    static void SaveSpriteCollider(Entity entity, YAML::Node& data) {
+        data[ColliderKeys::Enabled] = entity.GetComponent<SpriteColliderComponent>().Enabled;
+    }
+
+    static void LoadSpriteCollider(Entity entity, const YAML::Node& data) {
+        Read(data, ColliderKeys::Enabled, entity.GetComponent<SpriteColliderComponent>().Enabled);
+    }
+
     static void SaveMover(Entity entity, YAML::Node& data) {
         data[MoverKeys::Velocity] = entity.GetComponent<MoverComponent2D>().Velocity;
     }
@@ -427,6 +440,7 @@ namespace Thane {
         Register<MeshComponent>(ComponentNames::Mesh, SaveMesh, LoadMesh);
 
         Register<ColliderComponent2D>(ComponentNames::Collider, SaveCollider, LoadCollider);
+        Register<SpriteColliderComponent>(ComponentNames::SpriteCollider, SaveSpriteCollider, LoadSpriteCollider);
         Register<MoverComponent2D>(ComponentNames::Mover, SaveMover, LoadMover);
 
         Register<AudioSourceComponent>(ComponentNames::AudioSource, SaveAudioSource, LoadAudioSource);

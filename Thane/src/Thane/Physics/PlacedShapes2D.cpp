@@ -1,5 +1,6 @@
 #include "PlacedShapes2D.h"
 
+#include <algorithm>
 #include <optional>
 
 #include <Physics/CollisionTags.h>
@@ -29,7 +30,13 @@ namespace Thane {
     void PlacedShapes2D::Refresh() {
         RemoveGoneColliders();
 
-        auto colliders = m_Scene.GetView<ColliderComponent2D>();
+        RefreshAll<ColliderComponent2D>();
+        RefreshAll<SpriteColliderComponent>();
+    }
+
+    template<typename T>
+    void PlacedShapes2D::RefreshAll() {
+        auto colliders = m_Scene.GetView<T>();
         for (auto entity = colliders.rbegin(); entity != colliders.rend(); ++entity)
             RefreshCollider({ *entity, &m_Scene });
     }
@@ -81,7 +88,8 @@ namespace Thane {
 
     void PlacedShapes2D::RemoveGoneColliders() {
         for (auto collider = m_Colliders.begin(); collider != m_Colliders.end();) {
-            if (Entity(collider->first, &m_Scene).HasComponent<ColliderComponent2D>()) {
+            Entity entity(collider->first, &m_Scene);
+            if (entity.HasComponent<ColliderComponent2D>() || entity.HasComponent<SpriteColliderComponent>()) {
                 ++collider;
                 continue;
             }
@@ -105,13 +113,14 @@ namespace Thane {
         collider.HasTeleported = collider.HasTeleported || collider.OwnerPosition != Vec2f(position.X, position.Y);
         collider.OwnerPosition = { position.X, position.Y };
 
-        uint32_t version = entity.GetComponent<ColliderComponent2D>().GetVersion();
-        if (collider.Version == version && IsSamePlace(collider.World, world))
+        ShapeSource source = GetSource(entity);
+        bool hasSameShapes = collider.Source == source;
+        if (hasSameShapes && IsSamePlace(collider.World, world))
             return;
 
         collider.World = world;
-        if (collider.Version != version) {
-            collider.Version = version;
+        if (!hasSameShapes) {
+            collider.Source = source;
             ReadShapes(entity, collider);
             return;
         }
@@ -124,22 +133,41 @@ namespace Thane {
         }
     }
 
+    PlacedShapes2D::ShapeSource PlacedShapes2D::GetSource(Entity entity) {
+        ShapeSource source;
+        if (entity.HasComponent<ColliderComponent2D>())
+            source.ColliderVersion = entity.GetComponent<ColliderComponent2D>().GetVersion();
+
+        if (entity.HasComponent<SpriteColliderComponent>() && entity.GetComponent<SpriteColliderComponent>().Enabled && entity.HasComponent<SpriteRendererComponent>()) {
+            const auto& shown = entity.GetComponent<SpriteRendererComponent>();
+            source.Picture = shown.Sprite.Get();
+            source.FlipX = shown.FlipX;
+            source.FlipY = shown.FlipY;
+        }
+
+        return source;
+    }
+
+    static Collider2D GetInWorldUnits(const Collider2D& drawn, const Sprite& sprite, bool flipX, bool flipY) {
+        Collider2D collider = drawn;
+        collider.Shape.Radius /= sprite.GetPixelsPerUnit();
+        for (Vec2f& point : collider.Shape.Points)
+            point = sprite.GetPixelFromPivot(point, flipX, flipY);
+
+        return collider;
+    }
+
     void PlacedShapes2D::ReadShapes(Entity entity, PlacedCollider& collider) {
         std::vector<PlacedShape2D> shapes;
-        for (const Collider2D& added : entity.GetComponent<ColliderComponent2D>().GetColliders()) {
-            if (!added.Enabled)
-                continue;
+        if (entity.HasComponent<ColliderComponent2D>()) {
+            for (const Collider2D& own : entity.GetComponent<ColliderComponent2D>().GetColliders())
+                AddShape(entity, collider, own, shapes);
+        }
 
-            std::optional<uint32_t> tag = CollisionTags::GetCurrent().FindOrReport(added.Tag, entity.GetComponent<TagComponent>().Tag);
-            if (!tag)
-                continue;
-
-            PlacedShape2D shape = FindOrCreate(collider.Shapes, added.Name, *tag);
-            shape.Owner = collider.Owner;
-            shape.Part = entity;
-            shape.LocalPieces = ConvexShape2D::Split(added.Shape);
-            shape.Place(collider.World);
-            shapes.push_back(shape);
+        const ShapeSource& source = collider.Source;
+        if (source.Picture) {
+            for (const Collider2D& drawn : source.Picture->GetColliders())
+                AddShape(entity, collider, GetInWorldUnits(drawn, *source.Picture, source.FlipX, source.FlipY), shapes);
         }
 
         RemoveShapes(collider);
@@ -149,10 +177,28 @@ namespace Thane {
         }
     }
 
-    PlacedShape2D PlacedShapes2D::FindOrCreate(const std::vector<uint32_t>& shapes, const std::string& name, uint32_t tag) {
-        for (uint32_t id : shapes) {
-            if (m_Shapes.at(id).Name == name && m_Shapes.at(id).Tag == tag)
-                return m_Shapes.at(id);
+    void PlacedShapes2D::AddShape(Entity entity, const PlacedCollider& collider, const Collider2D& added, std::vector<PlacedShape2D>& shapes) {
+        if (!added.Enabled)
+            return;
+
+        std::optional<uint32_t> tag = CollisionTags::GetCurrent().FindOrReport(added.Tag, entity.GetComponent<TagComponent>().Tag);
+        if (!tag)
+            return;
+
+        PlacedShape2D shape = FindOrCreate(collider, added.Name, *tag, shapes);
+        shape.Owner = collider.Owner;
+        shape.Part = entity;
+        shape.LocalPieces = ConvexShape2D::Split(added.Shape);
+        shape.Place(collider.World);
+        shapes.push_back(shape);
+    }
+
+    PlacedShape2D PlacedShapes2D::FindOrCreate(const PlacedCollider& collider, const std::string& name, uint32_t tag, const std::vector<PlacedShape2D>& taken) {
+        for (uint32_t id : collider.Shapes) {
+            const PlacedShape2D& existing = m_Shapes.at(id);
+            bool isTaken = std::any_of(taken.begin(), taken.end(), [&](const PlacedShape2D& shape) { return shape.ID == id; });
+            if (existing.Name == name && existing.Tag == tag && !isTaken)
+                return existing;
         }
 
         PlacedShape2D shape;

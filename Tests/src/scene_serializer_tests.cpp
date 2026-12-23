@@ -64,6 +64,15 @@ namespace {
 }
 
 TEST_SUITE("SceneSerializer") {
+    TEST_CASE("A sprite collider that is switched off stays off") {
+        Ref<Scene> scene = NewScene();
+        Entity tree = scene->CreateEntity("Tree");
+        tree.AddComponent<SpriteColliderComponent>().Enabled = false;
+
+        Ref<Scene> copy = SaveAndLoad(scene);
+        CHECK_FALSE(Same(copy, tree).GetComponent<SpriteColliderComponent>().Enabled);
+    }
+
     TEST_CASE("A mover keeps its velocity") {
         Ref<Scene> scene = NewScene();
         Entity cart = scene->CreateEntity("Cart");

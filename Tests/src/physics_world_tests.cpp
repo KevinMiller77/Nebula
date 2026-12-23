@@ -117,4 +117,68 @@ TEST_SUITE("PhysicsWorld2D") {
 
         CHECK(scene->GetPhysics().GetShapesNear(Everywhere).size() == 1);
     }
+
+    TEST_CASE("Shapes drawn on a sprite are placed from its pivot") {
+        Ref<Sprite> tree = Sprite::Create(nullptr, Recti { 0, 0, 32, 64 });
+        tree->SetPixelsPerUnit(16.0f);
+        tree->SetPivot({ 8.0f, 0.0f });
+        tree->AddCollider({ CollisionShape2D::Box({ 0.0f, 0.0f }, { 16.0f, 8.0f }), CollisionTags::Solid });
+
+        Ref<Scene> scene = CreateRef<Scene>(RenderPassSpecification());
+        Entity entity = scene->CreateEntity("Tree");
+        entity.GetComponent<TransformComponent>().Translation = { 10.0f, 5.0f, 0.0f };
+        auto& shown = entity.AddComponent<SpriteRendererComponent>();
+        shown.Sprite = tree;
+        CHECK(scene->GetPhysics().GetShapesNear(Everywhere).empty());
+
+        auto& collider = entity.AddComponent<SpriteColliderComponent>();
+        CheckBounds(scene, { { 9.5f, 5.0f }, { 10.5f, 5.5f } });
+        uint32_t trunk = scene->GetPhysics().GetShapesNear(Everywhere)[0]->ID;
+
+        SUBCASE("Flipping the picture flips them") {
+            shown.FlipY = true;
+            CheckBounds(scene, { { 9.5f, 4.5f }, { 10.5f, 5.0f } });
+            CHECK(scene->GetPhysics().GetShapesNear(Everywhere)[0]->ID == trunk);
+        }
+
+        SUBCASE("Another sprite brings its own") {
+            shown.Sprite = Sprite::Create(nullptr, Recti { 0, 0, 8, 8 });
+            CHECK(scene->GetPhysics().GetShapesNear(Everywhere).empty());
+        }
+
+        SUBCASE("They can be switched off") {
+            collider.Enabled = false;
+            CHECK(scene->GetPhysics().GetShapesNear(Everywhere).empty());
+        }
+
+        SUBCASE("The entity can have shapes of its own too") {
+            entity.AddComponent<ColliderComponent2D>().Add(UnitBox(Feet));
+            CHECK(scene->GetPhysics().GetShapesNear(Everywhere).size() == 2);
+
+            entity.RemoveComponent<SpriteColliderComponent>();
+            CHECK(scene->GetPhysics().GetShapesNear(Everywhere).size() == 1);
+        }
+    }
+
+    TEST_CASE("Two shapes on one sprite are two shapes") {
+        Ref<Sprite> gate = Sprite::Create(nullptr, Recti { 0, 0, 32, 32 });
+        gate->AddCollider({ CollisionShape2D::Circle({ 4.0f, 0.0f }, 4.0f), CollisionTags::Solid });
+        gate->AddCollider({ CollisionShape2D::Circle({ 28.0f, 0.0f }, 4.0f), CollisionTags::Solid });
+
+        Ref<Scene> scene = CreateRef<Scene>(RenderPassSpecification());
+        Entity entity = scene->CreateEntity("Gate");
+        entity.AddComponent<SpriteRendererComponent>().Sprite = gate;
+        entity.AddComponent<SpriteColliderComponent>();
+
+        auto shapes = scene->GetPhysics().GetShapesNear(Everywhere);
+        REQUIRE(shapes.size() == 2);
+        CHECK(shapes[0]->Bounds.Max.X - shapes[0]->Bounds.Min.X == doctest::Approx(0.25f));
+        uint32_t first = shapes[0]->ID, second = shapes[1]->ID;
+
+        entity.GetComponent<SpriteRendererComponent>().FlipX = true;
+        shapes = scene->GetPhysics().GetShapesNear(Everywhere);
+        REQUIRE(shapes.size() == 2);
+        CHECK(shapes[0]->ID == first);
+        CHECK(shapes[1]->ID == second);
+    }
 }

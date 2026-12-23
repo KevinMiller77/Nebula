@@ -61,6 +61,7 @@
 #include <Physics/MoverComponent2D.h>
 #include <Physics/PhysicsWorld2D.h>
 #include <Physics/Query2D.h>
+#include <Physics/SpriteColliderComponent.h>
 
 #include <Animation/Flipbook.h>
 #include <Animation/AnimSequence.h>
