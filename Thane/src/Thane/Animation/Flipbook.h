@@ -1,37 +1,63 @@
 #pragma once
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
+#include <Asset/AssetRef.h>
+#include <Asset/ImportedAsset.h>
+#include <Asset/Sprite.h>
+#include <Asset/TileSet.h>
 #include <Core/Ref.h>
 #include <Graphics/Texture.h>
 
 namespace Thane {
-    class TileSet;
+    struct FlipbookPicture {
+        std::string Name;
+        std::vector<uint8_t> File;
+    };
 
     struct FlipbookFrame {
-        Ref<Texture2D> Sprite;
+        FlipbookPicture Picture;
+        AssetRef<Thane::Sprite> Sprite;
+        AssetRef<TileSet> Tiles;
+        uint32_t Tile = 0;
+
+        Ref<Texture2D> Texture;
+
         uint32_t HoldTicks = 1;
     };
 
-    class Flipbook {
+    class Flipbook : public ImportedAsset {
     public:
-        static Ref<Flipbook> FromFiles(const std::vector<std::string>& paths);
-        // Every .png in the folder, sorted by name
-        static Ref<Flipbook> FromFolder(const std::string& folder);
-        static Ref<Flipbook> FromTileSet(const Ref<TileSet>& tileSet, uint32_t firstTile, uint32_t count);
+        static constexpr const char* TypeName = "Flipbook";
+        const char* GetTypeName() const override { return TypeName; }
 
-        void AddFrame(const Ref<Texture2D>& sprite, uint32_t holdTicks = 1);
+        // Every .png in the folder, sorted by name
+        bool Import(const std::filesystem::path& folder) override;
+
+        void AddFrame(const Ref<Sprite>& sprite, uint32_t holdTicks = 1);
+        void AddFrame(const Ref<TileSet>& tiles, uint32_t tile, uint32_t holdTicks = 1);
+        void AddFrame(const Ref<Texture2D>& texture, uint32_t holdTicks = 1);
+
+        void SetHoldTicks(uint32_t frame, uint32_t holdTicks);
 
         uint32_t GetFrameCount() const { return (uint32_t)m_Frames.size(); }
         const FlipbookFrame& GetFrame(uint32_t index) const { return m_Frames[index]; }
+        const Ref<Texture2D>& GetTexture(uint32_t index) const;
 
-        uint32_t GetTickCount() const { return m_TickCount; }
+        uint32_t GetTickCount() const;
         uint32_t GetFrameIndexAt(int64_t tick, bool loop) const;
-        Ref<Texture2D> GetSpriteAt(int64_t tick, bool loop) const;
+
+        void Serialize(YAML::Node& data) const override;
+        bool Deserialize(const YAML::Node& data, uint32_t version) override;
+
+        void SerializeChunks(std::vector<BinaryAssetChunk>& chunks) const override;
+        bool DeserializeChunks(std::vector<BinaryAssetChunk> chunks, uint32_t version) override;
 
     private:
-        std::vector<FlipbookFrame> m_Frames;
-        uint32_t m_TickCount = 0;
+        void AddFrame(FlipbookFrame frame, uint32_t holdTicks);
+
+        mutable std::vector<FlipbookFrame> m_Frames;
     };
 }

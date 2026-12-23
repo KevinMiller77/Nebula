@@ -175,18 +175,33 @@ namespace Thane {
         return m_StateMachine->GetState(m_State).Sequence.get();
     }
 
-    Ref<Texture2D> AnimInstance::GetSprite() const {
+    const Flipbook* AnimInstance::GetActiveFlipbook(uint32_t& frame) const {
         const AnimSequence* sequence = GetActiveSequence();
         if (!sequence)
             return nullptr;
 
         const Ref<Flipbook>& book = sequence->GetFlipbook(m_FacingAngle);
-        if (!book)
+        if (!book || book->GetFrameCount() == 0)
             return nullptr;
 
         float time = m_Override ? m_OverrideTime : m_StateTime;
+        frame = book->GetFrameIndexAt(sequence->GetTickAt(time), sequence->IsLooping() && !m_Override);
 
-        return book->GetSpriteAt(sequence->GetTickAt(time), sequence->IsLooping() && !m_Override);
+        return book.get();
+    }
+
+    Ref<Sprite> AnimInstance::GetSprite() const {
+        uint32_t frame = 0;
+        const Flipbook* book = GetActiveFlipbook(frame);
+
+        return book ? book->GetFrame(frame).Sprite.Get() : nullptr;
+    }
+
+    Ref<Texture2D> AnimInstance::GetTexture() const {
+        uint32_t frame = 0;
+        const Flipbook* book = GetActiveFlipbook(frame);
+
+        return book ? book->GetTexture(frame) : nullptr;
     }
 
     bool AnimInstance::IsFlippedX() const {

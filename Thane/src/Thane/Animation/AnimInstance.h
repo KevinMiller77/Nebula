@@ -31,7 +31,8 @@ namespace Thane {
 
         void Update(float ts);
 
-        Ref<Texture2D> GetSprite() const;
+        Ref<Sprite> GetSprite() const;
+        Ref<Texture2D> GetTexture() const;
         bool IsFlippedX() const;
         const std::string& GetStateName() const;
 
@@ -46,6 +47,7 @@ namespace Thane {
         void FireNotifies(const AnimSequence& sequence, float previousTime, float time);
 
         const AnimSequence* GetActiveSequence() const;
+        const Flipbook* GetActiveFlipbook(uint32_t& frame) const;
 
         Ref<AnimStateMachine> m_StateMachine;
         uint32_t m_State = AnimStateMachine::NoState;

@@ -185,6 +185,13 @@ Everything can still be made in code with no file.
 | 200 | Tile sets, with collision shapes and tags for each tile | Done |
 | 201 | Shaders: one asset for the Metal and GL versions, which checks that they match | Done |
 | 300 | Materials: a shader, its values and textures in one file | Done |
+| 301 | Flipbooks: a folder of pictures as one asset | Done |
+| 302 | Animation sequences, and the source that names them | Planned |
+| 303 | Animation state machines | Planned |
+| 304 | Sounds | Planned |
+| 305 | Tile maps | Planned |
+| 306 | Cube textures | Planned |
+| 307 | Meshes | Planned |
 | 400 | Draw collision shapes over the game | Planned |
 
 **E4.M4 Projects**
@@ -306,7 +313,7 @@ Quests, inventories and combat are game code. The engine supplies what they are 
 
 | Task | Work | Status |
 |---|---|---|
-| 100 | Animation assets and tool. Animation works, the files and tool are left | Started |
+| 100 | Animation tool. Animation works, the tool is left | Started |
 | 200 | Particles | Planned |
 | 300 | Hit effects | Planned |
 | 400 | Parallax | Planned |

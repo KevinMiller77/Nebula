@@ -1,3 +1,4 @@
+#include <art.h>
 #include <player.h>
 
 using namespace Thane;
@@ -16,21 +17,10 @@ namespace Player {
         constexpr char Step[] = "Step";
     }
 
-    namespace ArtFolders {
-        constexpr char Character[] = "textures/MC/";
-
-        constexpr char South[]     = "/south";
-        constexpr char North[]     = "/north";
-        constexpr char West[]      = "/west";
-    }
-
     // There is no art facing east, so it mirrors west
-    static void AddFacings(const Ref<AnimSequence>& sequence, const std::string& animation) {
-        std::string folder = FourWilds::RawPath(ArtFolders::Character) + animation;
-        Ref<Flipbook> west = Flipbook::FromFolder(folder + ArtFolders::West);
-
-        sequence->SetDirection(Direction::South, Flipbook::FromFolder(folder + ArtFolders::South));
-        sequence->SetDirection(Direction::North, Flipbook::FromFolder(folder + ArtFolders::North));
+    static void AddFacings(const Ref<AnimSequence>& sequence, const Ref<Flipbook>& south, const Ref<Flipbook>& north, const Ref<Flipbook>& west) {
+        sequence->SetDirection(Direction::South, south);
+        sequence->SetDirection(Direction::North, north);
         sequence->SetDirection(Direction::West, west);
         sequence->SetDirection(Direction::East, west, true);
     }
@@ -86,11 +76,11 @@ namespace Player {
         Ref<AnimSource> source = CreateRef<AnimSource>();
 
         Ref<AnimSequence> idle = source->AddSequence(Animations::Idle, 4);
-        AddFacings(idle, Animations::Idle);
+        AddFacings(idle, Art::IdleSouth.Load(), Art::IdleNorth.Load(), Art::IdleWest.Load());
         idle->SetFramesPerSecond(5.0f);
 
         Ref<AnimSequence> walk = source->AddSequence(Animations::Walk, 4);
-        AddFacings(walk, Animations::Walk);
+        AddFacings(walk, Art::WalkSouth.Load(), Art::WalkNorth.Load(), Art::WalkWest.Load());
         walk->SetFramesPerSecond(10.0f);
         walk->AddNotify(1, Notifies::Step);
         walk->AddNotify(4, Notifies::Step);

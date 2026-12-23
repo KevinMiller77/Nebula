@@ -481,11 +481,10 @@ namespace Thane {
 
 			animator.Animator->Update(ts);
 
-			Ref<Texture2D> frame = animator.Animator->GetSprite();
-			if (frame)
+			if (Ref<Texture2D> texture = animator.Animator->GetTexture())
 			{
-				sprite.Texture = frame;
-				sprite.Sprite = nullptr;
+				sprite.Texture = texture;
+				sprite.Sprite = animator.Animator->GetSprite();
 			}
 			sprite.FlipX = animator.Animator->IsFlippedX();
 		}
