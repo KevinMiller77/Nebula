@@ -89,6 +89,7 @@ namespace Thane{
 		constexpr char MainListener[] = "Main Listener";
 		constexpr char PlayOnStart[]  = "PlayOnStart";
 
+		constexpr char Sound[]        = "Sound";
 		constexpr char Loop[]         = "Loop";
 		constexpr char Spatial[]      = "Spatial";
 		constexpr char Gain[]         = "Gain";
@@ -290,7 +291,7 @@ namespace Thane{
 			out << YAML::Key << ComponentKeys::AudioSource;
 			out << YAML::Value;
 			out << YAML::BeginMap;
-			out << YAML::Key << SourceKeys::Path << YAML::Value << VFS::Path(asc.Source->GetFilePath());
+			out << YAML::Key << AudioKeys::Sound << YAML::Value << asc.Source->GetSound().GetID().ToString();
 			out << YAML::Key << AudioKeys::Loop << YAML::Value << asc.Source->GetLoop();
 			out << YAML::Key << AudioKeys::Spatial << YAML::Value << asc.Source->GetSpatial();
 			out << YAML::Key << AudioKeys::Gain << YAML::Value << asc.Source->GetGain();
@@ -509,7 +510,11 @@ namespace Thane{
         auto audioSourceComponent = entity[ComponentKeys::AudioSource];
         if (audioSourceComponent)
         {
-            std::string path = audioSourceComponent[SourceKeys::Path].as<std::string>();
+            AssetRef<Sound> sound;
+            GUID soundID = GUID::FromString(audioSourceComponent[AudioKeys::Sound].as<std::string>(""));
+            if (soundID.IsValid())
+                sound = AssetRef<Sound>(soundID);
+
             bool loop = audioSourceComponent[AudioKeys::Loop].as<bool>();
             bool spatial = audioSourceComponent[AudioKeys::Spatial].as<bool>();
             float gain = audioSourceComponent[AudioKeys::Gain].as<float>();
@@ -517,9 +522,7 @@ namespace Thane{
 
             auto& sourceComp = deserializedEntity.AddComponent<AudioSourceComponent>();
             sourceComp.PlayOnStart = audioSourceComponent[AudioKeys::PlayOnStart].as<bool>(false);
-
-            if (!path.empty())
-                sourceComp.Source = AudioSource::LoadFromFile(VFS::AbsolutePath(path), spatial, loop, gain, pitch);
+            sourceComp.Source = AudioSource::Create(sound, spatial, loop, gain, pitch);
         }
 
 		auto rootEntityComponent = entity[ComponentKeys::RootEntity];

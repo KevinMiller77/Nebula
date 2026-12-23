@@ -1,9 +1,10 @@
 #pragma once
-#include <string>
-
-#include <Math/Math.h>
+#include <Asset/AssetRef.h>
+#include <Audio/Sound.h>
 #include <Core/Ref.h>
+#include <Math/Math.h>
 
+struct ma_decoder;
 struct ma_sound;
 
 namespace Thane {
@@ -15,10 +16,10 @@ namespace Thane {
         AudioSource(const AudioSource&) = delete;
         AudioSource& operator=(const AudioSource&) = delete;
 
-        static Ref<AudioSource> LoadFromFile(const std::string& path, bool spatial = false, bool loop = false, float gain = 1.0f, float pitch = 1.0f);
+        static Ref<AudioSource> Create(const AssetRef<Sound>& sound, bool spatial = false, bool loop = false, float gain = 1.0f, float pitch = 1.0f);
 
-        bool IsLoaded() const { return m_Sound != nullptr; }
-        const std::string& GetFilePath() const { return m_FilePath; }
+        bool IsLoaded() const { return m_Voice != nullptr; }
+        const AssetRef<Sound>& GetSound() const { return m_Sound; }
 
         bool GetSpatial() const { return m_Spatial; }
         bool GetLoop() const { return m_Loop; }
@@ -37,8 +38,10 @@ namespace Thane {
         bool IsPlaying() const;
 
     private:
-        ma_sound* m_Sound = nullptr;
-        std::string m_FilePath;
+        AssetRef<Sound> m_Sound;
+
+        ma_decoder* m_Decoder = nullptr;
+        ma_sound* m_Voice = nullptr;
 
         bool m_Spatial = false;
         bool m_Loop = false;

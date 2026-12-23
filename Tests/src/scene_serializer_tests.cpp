@@ -27,4 +27,24 @@ TEST_SUITE("SceneSerializer") {
         CHECK(transform.LineCoords[1].X == 4.0f);
         CHECK(transform.LineCoords[1].Z == 6.0f);
     }
+
+    TEST_CASE("A sound is saved as a link") {
+        TempFolder folder;
+        std::string path = (folder / "Birds.scene").string();
+        Ref<Sound> birds = CreateRef<Sound>();
+
+        Ref<Scene> saved = CreateRef<Scene>(RenderPassSpecification());
+        saved->CreateEntity("Birds").AddComponent<AudioSourceComponent>().Source = AudioSource::Create(birds, false, true, 0.5f);
+        SceneSerializer(saved).SerializeTxt(path);
+
+        Ref<Scene> loaded = CreateRef<Scene>(RenderPassSpecification());
+        REQUIRE(SceneSerializer(loaded).DeserializeTxt(path));
+
+        auto entities = loaded->GetView<AudioSourceComponent>();
+        REQUIRE(entities.size() == 1);
+        const Ref<AudioSource>& source = entities.get<AudioSourceComponent>(*entities.begin()).Source;
+        CHECK(source->GetSound().GetID() == birds->GetID());
+        CHECK(source->GetLoop());
+        CHECK(source->GetGain() == 0.5f);
+    }
 }

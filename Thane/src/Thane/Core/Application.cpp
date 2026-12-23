@@ -49,6 +49,7 @@ namespace Thane {
         AssetTypes::Register<AnimSequence>();
         AssetTypes::Register<AnimSource>();
         AssetTypes::Register<AnimStateMachine>();
+        AssetTypes::Register<Sound>();
 
         Audio::Init();
 

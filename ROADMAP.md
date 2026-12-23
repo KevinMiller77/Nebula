@@ -188,7 +188,7 @@ Everything can still be made in code with no file.
 | 301 | Flipbooks: a folder of pictures as one asset | Done |
 | 302 | Animation sequences, and the source that names them | Done |
 | 303 | Animation state machines | Done |
-| 304 | Sounds | Planned |
+| 304 | Sounds | Done |
 | 305 | Tile maps | Planned |
 | 306 | Cube textures | Planned |
 | 307 | Meshes | Planned |
@@ -329,7 +329,7 @@ Quests, inventories and combat are game code. The engine supplies what they are 
 
 | Task | Work | Status |
 |---|---|---|
-| 100 | Music, streaming and mixing. Basic audio works | Started |
+| 100 | Music, streaming and mixing. Sounds work | Started |
 | 200 | World sound | Planned |
 
 **E8.M4 Cutscenes**

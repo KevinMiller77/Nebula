@@ -43,102 +43,118 @@ namespace Thane {
         ma_engine_listener_set_world_up(s_Engine, 0, up.X, up.Y, up.Z);
     }
 
-    Ref<AudioSource> AudioSource::LoadFromFile(const std::string& path, bool spatial, bool loop, float gain, float pitch) {
+    Ref<AudioSource> AudioSource::Create(const AssetRef<Sound>& sound, bool spatial, bool loop, float gain, float pitch) {
         Ref<AudioSource> source = CreateRef<AudioSource>();
-        source->m_FilePath = path;
+        source->m_Sound = sound;
         source->m_Spatial = spatial;
         source->m_Loop = loop;
         source->m_Gain = gain;
         source->m_Pitch = pitch;
 
-        if (!s_Engine)
+        if (!s_Engine || !sound.Get() || sound.Get()->GetEncoded().empty())
             return source;
 
-        source->m_Sound = new ma_sound();
-        ma_result result = ma_sound_init_from_file(s_Engine, path.c_str(), 0, nullptr, nullptr, source->m_Sound);
+        const std::vector<uint8_t>& encoded = sound.Get()->GetEncoded();
+        ma_decoder* decoder = new ma_decoder();
+        ma_result result = ma_decoder_init_memory(encoded.data(), encoded.size(), nullptr, decoder);
 
         if (result != MA_SUCCESS) {
-            LOG_ERR("Failed to load audio %s: %s\n", path.c_str(), ma_result_description(result));
-            delete source->m_Sound;
-            source->m_Sound = nullptr;
+            LOG_ERR("[Audio] Couldn't decode %s: %s\n", sound.Get()->GetCodeName().c_str(), ma_result_description(result));
+            delete decoder;
             return source;
         }
 
-        ma_sound_set_spatialization_enabled(source->m_Sound, spatial);
-        ma_sound_set_looping(source->m_Sound, loop);
-        ma_sound_set_volume(source->m_Sound, gain);
-        ma_sound_set_pitch(source->m_Sound, pitch);
+        ma_sound* voice = new ma_sound();
+        result = ma_sound_init_from_data_source(s_Engine, decoder, 0, nullptr, voice);
+
+        if (result != MA_SUCCESS) {
+            LOG_ERR("[Audio] Couldn't play %s: %s\n", sound.Get()->GetCodeName().c_str(), ma_result_description(result));
+            ma_decoder_uninit(decoder);
+            delete decoder;
+            delete voice;
+            return source;
+        }
+
+        source->m_Decoder = decoder;
+        source->m_Voice = voice;
+
+        ma_sound_set_spatialization_enabled(voice, spatial);
+        ma_sound_set_looping(voice, loop);
+        ma_sound_set_volume(voice, gain);
+        ma_sound_set_pitch(voice, pitch);
 
         return source;
     }
 
     AudioSource::~AudioSource() {
-        if (!m_Sound)
+        if (!m_Voice)
             return;
 
-        // After Audio::Shutdown the sound's node graph is gone, so only the memory is freed
+        // After Audio::Shutdown the voice's node graph is gone, so only the memory is freed
         if (s_Engine)
-            ma_sound_uninit(m_Sound);
+            ma_sound_uninit(m_Voice);
+        delete m_Voice;
 
-        delete m_Sound;
+        ma_decoder_uninit(m_Decoder);
+        delete m_Decoder;
     }
 
     float AudioSource::GetLengthSeconds() const {
         float length = 0.0f;
 
-        if (m_Sound)
-            ma_sound_get_length_in_seconds(m_Sound, &length);
+        if (m_Voice)
+            ma_sound_get_length_in_seconds(m_Voice, &length);
 
         return length;
     }
 
     void AudioSource::SetPosition(const Vec3f& position) {
-        if (m_Sound)
-            ma_sound_set_position(m_Sound, position.X, position.Y, position.Z);
+        if (m_Voice)
+            ma_sound_set_position(m_Voice, position.X, position.Y, position.Z);
     }
 
     void AudioSource::SetSpatial(bool spatial) {
         m_Spatial = spatial;
 
-        if (m_Sound)
-            ma_sound_set_spatialization_enabled(m_Sound, spatial);
+        if (m_Voice)
+            ma_sound_set_spatialization_enabled(m_Voice, spatial);
     }
 
     void AudioSource::SetLoop(bool loop) {
         m_Loop = loop;
 
-        if (m_Sound)
-            ma_sound_set_looping(m_Sound, loop);
+        if (m_Voice)
+            ma_sound_set_looping(m_Voice, loop);
     }
 
     void AudioSource::SetGain(float gain) {
         m_Gain = gain;
 
-        if (m_Sound)
-            ma_sound_set_volume(m_Sound, gain);
+        if (m_Voice)
+            ma_sound_set_volume(m_Voice, gain);
     }
 
     void AudioSource::SetPitch(float pitch) {
         m_Pitch = pitch;
 
-        if (m_Sound)
-            ma_sound_set_pitch(m_Sound, pitch);
+        if (m_Voice)
+            ma_sound_set_pitch(m_Voice, pitch);
     }
 
     void AudioSource::Play() {
-        if (m_Sound)
-            ma_sound_start(m_Sound);
+        if (m_Voice)
+            ma_sound_start(m_Voice);
     }
 
     void AudioSource::Stop() {
-        if (!m_Sound || !s_Engine)
+        if (!m_Voice || !s_Engine)
             return;
 
-        ma_sound_stop(m_Sound);
-        ma_sound_seek_to_pcm_frame(m_Sound, 0);
+        ma_sound_stop(m_Voice);
+        ma_sound_seek_to_pcm_frame(m_Voice, 0);
     }
 
     bool AudioSource::IsPlaying() const {
-        return m_Sound && ma_sound_is_playing(m_Sound);
+        return m_Voice && ma_sound_is_playing(m_Voice);
     }
 }
