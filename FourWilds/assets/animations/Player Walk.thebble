@@ -1,0 +1,24 @@
+Thebble: 1
+Type: AnimSequence
+Id: 305c6eb7-395f-4253-97e9-5f3853f8ee4a
+CodeName: Player Walk
+TypeVersion: 1
+Data:
+  DirectionCount: 4
+  Directions:
+    - Angle: 0
+      Flipbook: 447d5249-e2cd-49cf-8b5c-61ef6882c601
+      FlipX: true
+    - Angle: 90
+      Flipbook: 31a8e904-619b-4fc7-a7d2-0f1e1c0c5506
+    - Angle: 180
+      Flipbook: 447d5249-e2cd-49cf-8b5c-61ef6882c601
+    - Angle: 270
+      Flipbook: 3b0b14d3-9141-4949-916b-7b8c2d205124
+  FramesPerSecond: 10
+  Loop: true
+  Notifies:
+    - Frame: 1
+      Name: Step
+    - Frame: 4
+      Name: Step

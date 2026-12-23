@@ -187,7 +187,7 @@ Everything can still be made in code with no file.
 | 300 | Materials: a shader, its values and textures in one file | Done |
 | 301 | Flipbooks: a folder of pictures as one asset | Done |
 | 302 | Animation sequences, and the source that names them | Done |
-| 303 | Animation state machines | Planned |
+| 303 | Animation state machines | Done |
 | 304 | Sounds | Planned |
 | 305 | Tile maps | Planned |
 | 306 | Cube textures | Planned |

@@ -1,0 +1,19 @@
+Thebble: 1
+Type: AnimSequence
+Id: d5660816-4048-40f2-81d1-3dbc3a3b66a3
+CodeName: Player Idle
+TypeVersion: 1
+Data:
+  DirectionCount: 4
+  Directions:
+    - Angle: 0
+      Flipbook: 9d7f06b9-eaf6-4058-a421-6873897e4403
+      FlipX: true
+    - Angle: 90
+      Flipbook: f9eaee01-49ab-4f9e-9beb-bc57c019e600
+    - Angle: 180
+      Flipbook: 9d7f06b9-eaf6-4058-a421-6873897e4403
+    - Angle: 270
+      Flipbook: 11e98329-7391-4205-b10e-b8bb0824c48e
+  FramesPerSecond: 5
+  Loop: true

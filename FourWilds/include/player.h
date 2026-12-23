@@ -37,8 +37,5 @@ namespace Player {
     struct EPlayer : Thane::Entity {
         EPlayer() = default;
         EPlayer(Thane::Entity entity);
-
-    private:
-        static Ref<Thane::AnimStateMachine> BuildPlayerAnimations();
     };
 }

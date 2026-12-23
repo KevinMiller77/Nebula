@@ -1,0 +1,9 @@
+Thebble: 1
+Type: AnimSource
+Id: 1e2c0104-e8dc-46aa-838d-c80fcd2d3695
+CodeName: Player
+TypeVersion: 1
+Data:
+  Sequences:
+    Idle: d5660816-4048-40f2-81d1-3dbc3a3b66a3
+    Walk: 305c6eb7-395f-4253-97e9-5f3853f8ee4a

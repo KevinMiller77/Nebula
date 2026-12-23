@@ -1,12 +1,10 @@
-#include <art.h>
 #include <player.h>
 
 using namespace Thane;
 
 namespace Player {
-    namespace Animations {
-        constexpr char Idle[] = "Idle";
-        constexpr char Walk[] = "Walk";
+    namespace StateMachineNames {
+        constexpr char Player[] = "Player";
     }
 
     namespace Parameters {
@@ -15,14 +13,6 @@ namespace Player {
 
     namespace Notifies {
         constexpr char Step[] = "Step";
-    }
-
-    // There is no art facing east, so it mirrors west
-    static void AddFacings(const Ref<AnimSequence>& sequence, const Ref<Flipbook>& south, const Ref<Flipbook>& north, const Ref<Flipbook>& west) {
-        sequence->SetDirection(Direction::South, south);
-        sequence->SetDirection(Direction::North, north);
-        sequence->SetDirection(Direction::West, west);
-        sequence->SetDirection(Direction::East, west, true);
     }
 
     void Movement::OnUpdate(float ts) {
@@ -64,33 +54,11 @@ namespace Player {
         GetComponent<TransformComponent>().Scale = { MCScale, MCScale, 1.0f };
 
         AddComponent<SpriteRendererComponent>();
-        AddComponent<SpriteAnimatorComponent>(BuildPlayerAnimations());
+        AddComponent<SpriteAnimatorComponent>(AssetManager::Load<AnimStateMachine>(StateMachineNames::Player));
         AddComponent<MovementInfo>();
         AddComponent<NativeScriptComponent>()
             .Bind<Movement>()
             .Bind<Animation>()
             .Bind<Footsteps>();
-    }
-
-    Ref<AnimStateMachine> EPlayer::BuildPlayerAnimations() {
-        Ref<AnimSource> source = CreateRef<AnimSource>();
-
-        Ref<AnimSequence> idle = source->AddSequence(Animations::Idle, 4);
-        AddFacings(idle, Art::IdleSouth.Load(), Art::IdleNorth.Load(), Art::IdleWest.Load());
-        idle->SetFramesPerSecond(5.0f);
-
-        Ref<AnimSequence> walk = source->AddSequence(Animations::Walk, 4);
-        AddFacings(walk, Art::WalkSouth.Load(), Art::WalkNorth.Load(), Art::WalkWest.Load());
-        walk->SetFramesPerSecond(10.0f);
-        walk->AddNotify(1, Notifies::Step);
-        walk->AddNotify(4, Notifies::Step);
-
-        Ref<AnimStateMachine> stateMachine = CreateRef<AnimStateMachine>(source);
-        stateMachine->AddState(Animations::Idle, Animations::Idle);
-        stateMachine->AddState(Animations::Walk, Animations::Walk);
-        stateMachine->AddTransition(Animations::Idle, Animations::Walk).When(Parameters::Speed, AnimCompare::Greater, 0.1f);
-        stateMachine->AddTransition(Animations::Walk, Animations::Idle).When(Parameters::Speed, AnimCompare::LessEqual, 0.1f);
-
-        return stateMachine;
     }
 }

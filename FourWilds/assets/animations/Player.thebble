@@ -1,0 +1,24 @@
+Thebble: 1
+Type: AnimStateMachine
+Id: 0fadc043-5b6d-47de-a2c5-942b93c3ef52
+CodeName: Player
+TypeVersion: 1
+Data:
+  Source: 1e2c0104-e8dc-46aa-838d-c80fcd2d3695
+  EntryState: Idle
+  States:
+    - Name: Idle
+      Sequence: Idle
+      PlayRate: 1
+    - Name: Walk
+      Sequence: Walk
+      PlayRate: 1
+  Transitions:
+    - From: Idle
+      To: Walk
+      Conditions:
+        - {Type: Float, Param: Speed, Compare: ">", Value: 0.1}
+    - From: Walk
+      To: Idle
+      Conditions:
+        - {Type: Float, Param: Speed, Compare: <=, Value: 0.1}
