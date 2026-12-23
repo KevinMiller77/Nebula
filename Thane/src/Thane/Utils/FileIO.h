@@ -1,19 +1,11 @@
 #pragma once
 
-#include <stdio.h>
-#include <cstring>
-#include <cstdlib>
-#include <Utils/Logging.h>
-
-// Palatform FileIO interface header
+#include <filesystem>
+#include <string>
 
 namespace Thane {
-    struct FileContents {
-        unsigned int length;
-        char *data;
-    };
+    bool LoadFile(const std::filesystem::path& path, std::string& contents);
 
-    FileContents ReadFileContents(const char *filePath);
-    void DestroyFileContents(FileContents fileContents);
-    void DestroyFileContentsPtr(FileContents *fileContents);
+    // Whatever goes wrong, the file holds either all of the old contents or all of the new
+    bool SaveFile(const std::filesystem::path& path, const std::string& contents);
 }

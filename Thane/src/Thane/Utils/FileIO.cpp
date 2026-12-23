@@ -1,50 +1,83 @@
 #include "FileIO.h"
 
-namespace Thane{
-    FileContents ReadFileContents(const char *filePath)
-    {
-        FileContents result;
+#include <cstdio>
+#include <fstream>
+#include <iterator>
 
-        FILE* file;
-    #ifdef WIN32
-        int err = fopen_s(&file, filePath, "r+");
+#include <Utils/GUID.h>
+#include <Utils/Logging.h>
 
-        if (err != 0 && file == NULL)
-        {
-            LOG_ERR("Couldn't open file %s!\n", filePath);
-            result.length = 0;
-            result.data = nullptr;
-            return result;
-        }
-    #else
-        file = fopen(filePath, "rt");
+#if defined(_WIN32)
+#include <io.h>
+#else
+#include <unistd.h>
+#endif
 
+namespace Thane {
+    static FILE* OpenForWriting(const std::filesystem::path& path) {
+#if defined(_WIN32)
+        return _wfopen(path.c_str(), L"wb");
+#else
+        return fopen(path.c_str(), "wb");
+#endif
+    }
+
+    static bool FlushToDisk(FILE* file) {
+        if (fflush(file) != 0)
+            return false;
+
+#if defined(_WIN32)
+        return _commit(_fileno(file)) == 0;
+#else
+        return fsync(fileno(file)) == 0;
+#endif
+    }
+
+    static bool WriteAll(const std::filesystem::path& path, const std::string& contents) {
+        FILE* file = OpenForWriting(path);
         if (!file)
-        {
-            LOG_ERR("Couldn't open file %s!\n", filePath);
-            result.length = 0;
-            result.data = nullptr;
-            return result;
+            return false;
+
+        bool written = fwrite(contents.data(), 1, contents.size(), file) == contents.size();
+        written = FlushToDisk(file) && written;
+
+        return fclose(file) == 0 && written;
+    }
+
+    bool LoadFile(const std::filesystem::path& path, std::string& contents) {
+        std::ifstream file(path, std::ios::binary);
+        if (!file) {
+            LOG_ERR("[FileIO] Couldn't open %s\n", path.u8string().c_str());
+            return false;
         }
-    #endif
 
-        
-        fseek(file, 0, SEEK_END);
-        result.length = ftell(file);
-        result.data = (char*)malloc(result.length + 1);
-        memset(result.data, 0, result.length + 1);
-        fseek(file, 0, SEEK_SET);
-        fread(result.data, 1, result.length, file);
-        fclose(file);
+        contents.assign(std::istreambuf_iterator<char>(file), {});
 
-        return result;
+        return !file.bad();
     }
-    void DestroyFileContents(FileContents fileContents)
-    {
-        free(fileContents.data);
-    }
-    void DestroyFileContentsPtr(FileContents *fileContents)
-    {
-        free(fileContents->data);
+
+    bool SaveFile(const std::filesystem::path& path, const std::string& contents) {
+        std::error_code error;
+        if (path.has_parent_path())
+            std::filesystem::create_directories(path.parent_path(), error);
+
+        // In the same folder, because a rename only replaces a file in one step within a disk
+        std::filesystem::path temporary = path;
+        temporary += "." + GUID::Generate().ToString() + ".tmp";
+
+        if (!WriteAll(temporary, contents)) {
+            LOG_ERR("[FileIO] Couldn't write %s\n", path.u8string().c_str());
+            std::filesystem::remove(temporary, error);
+            return false;
+        }
+
+        std::filesystem::rename(temporary, path, error);
+        if (error) {
+            LOG_ERR("[FileIO] Couldn't replace %s: %s\n", path.u8string().c_str(), error.message().c_str());
+            std::filesystem::remove(temporary, error);
+            return false;
+        }
+
+        return true;
     }
 }
