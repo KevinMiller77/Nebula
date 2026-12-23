@@ -12,6 +12,9 @@ namespace {
     constexpr char s_Camp[]   = "Camp";
     constexpr char s_Assets[] = "content";
     constexpr char s_Raw[]    = "my art";
+    constexpr char s_Water[]  = "Water";
+
+    const std::string s_CollisionStart = "Project: 1\nName: Camp\nAssetFolder: assets\nRawFolder: raw\nCollision:\n";
 
     std::filesystem::path LoadedFolder(const TempFolder& folder, const std::string& text) {
         REQUIRE(SaveFile(folder / s_File, text));
@@ -64,5 +67,33 @@ TEST_SUITE("ProjectSettings") {
         CHECK(LoadedFolder(folder, "Project: 1\nName: [unfinished\n").empty());
         CHECK(LoadedFolder(folder, "Project: 99\nName: Camp\nAssetFolder: assets\nRawFolder: raw\n").empty());
         CHECK(LoadedFolder(folder, "Project: 1\nName: Camp\nAssetFolder: assets\nRawFolder: raw\nIcon: tree\n").empty());
+    }
+
+    TEST_CASE("Collision tags and their answers come back from the file") {
+        TempFolder folder;
+
+        ProjectSettings camp;
+        camp.Folder = folder.Path();
+        REQUIRE(camp.Collision.AddTag(s_Water));
+        camp.Collision.SetAnswer(s_Water, CollisionTags::Body, CollisionAnswer::Block);
+        camp.Collision.SetAnswer(s_Water, s_Water, CollisionAnswer::Overlap);
+        camp.Collision.SetAnswer(CollisionTags::Body, CollisionTags::Body, CollisionAnswer::Ignore);
+        REQUIRE(camp.Save(folder / s_File));
+
+        const CollisionTags loaded = ProjectSettings::Load(folder / s_File).Collision;
+        REQUIRE(loaded.GetNames() == camp.Collision.GetNames());
+        for (uint32_t first = 0; first < loaded.GetNames().size(); first++) {
+            for (uint32_t second = 0; second < loaded.GetNames().size(); second++)
+                CHECK(loaded.GetAnswer(first, second) == camp.Collision.GetAnswer(first, second));
+        }
+    }
+
+    TEST_CASE("Collision mistakes in the file are refused") {
+        TempFolder folder;
+        CHECK_FALSE(LoadedFolder(folder, s_CollisionStart + "  Tags: [Water, Water]\n  Block:\n    - [Water, Body]\n    - [Body, Water]\n").empty());
+
+        CHECK(LoadedFolder(folder, s_CollisionStart + "  Block:\n    - [Water, Body]\n").empty());
+        CHECK(LoadedFolder(folder, s_CollisionStart + "  Block:\n    - [Body]\n").empty());
+        CHECK(LoadedFolder(folder, s_CollisionStart + "  Block:\n    - [Solid, Trigger]\n  Overlap:\n    - [Trigger, Solid]\n").empty());
     }
 }

@@ -78,6 +78,7 @@ namespace Thane {
         : Application(child, WindowInfo(project.Name.c_str(), project.WindowSize.X, project.WindowSize.Y), spec)
     {
         m_Project = project;
+        CollisionTags::Use(project.Collision);
 
         AssetManager::Open(project.Folder, project.RawFolder, project.AssetFolder);
 

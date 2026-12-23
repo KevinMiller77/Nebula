@@ -4,6 +4,7 @@
 #include <string>
 
 #include <Math/Math.h>
+#include <Physics/CollisionTags.h>
 #include <Utils/GUID.h>
 
 namespace Thane {
@@ -21,6 +22,8 @@ namespace Thane {
         GUID Icon;
 
         GUID StartScene;
+
+        CollisionTags Collision;
 
         bool Save(const std::filesystem::path& file) const;
         static ProjectSettings Load(const std::filesystem::path& file);
