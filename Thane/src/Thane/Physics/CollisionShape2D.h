@@ -12,6 +12,7 @@ namespace Thane {
         std::vector<Vec2f> Points;
         float Radius = 0.0f;
 
+        bool IsValid() const;
         std::vector<Vec2f> GetOutline() const;
 
         static CollisionShape2D Polygon(const std::vector<Vec2f>& corners);

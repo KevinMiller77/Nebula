@@ -26,6 +26,16 @@ namespace Thane {
         { CollisionShape2D::ShapeType::Capsule, ShapeTypeNames::Capsule }
     };
 
+    bool CollisionShape2D::IsValid() const {
+        switch (Type) {
+            case ShapeType::Polygon: return Points.size() >= 3;
+            case ShapeType::Circle:  return Points.size() == 1 && Radius > 0.0f;
+            case ShapeType::Capsule: return Points.size() == 2 && Radius > 0.0f;
+        }
+
+        return false;
+    }
+
     std::vector<Vec2f> CollisionShape2D::GetOutline() const {
         constexpr int StepsPerHalfCircle = 12;
 
@@ -86,15 +96,6 @@ namespace YAML {
         shape.Points = node[ShapeKeys::Points].as<std::vector<Vec2f>>();
         shape.Radius = node[ShapeKeys::Radius].as<float>(0.0f);
 
-        if (!FindByName(s_TypeNames, node[ShapeKeys::Type].as<std::string>(), shape.Type))
-            return false;
-
-        switch (shape.Type) {
-            case ShapeType::Polygon: return shape.Points.size() >= 3;
-            case ShapeType::Circle:  return shape.Points.size() == 1 && shape.Radius > 0.0f;
-            case ShapeType::Capsule: return shape.Points.size() == 2 && shape.Radius > 0.0f;
-        }
-
-        return false;
+        return FindByName(s_TypeNames, node[ShapeKeys::Type].as<std::string>(), shape.Type) && shape.IsValid();
     }
 }

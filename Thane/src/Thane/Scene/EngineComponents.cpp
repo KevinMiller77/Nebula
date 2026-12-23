@@ -19,6 +19,8 @@ namespace Thane {
         constexpr char Text[]           = "Text";
         constexpr char Mesh[]           = "Mesh";
 
+        constexpr char Collider[]       = "Collider2D";
+
         constexpr char AudioSource[]    = "AudioSource";
         constexpr char AudioListener[]  = "AudioListener";
 
@@ -270,6 +272,15 @@ namespace Thane {
         Read(data, DrawKeys::Mesh, entity.GetComponent<MeshComponent>().Mesh);
     }
 
+    static void SaveCollider(Entity entity, YAML::Node& data) {
+        data = entity.GetComponent<ColliderComponent2D>().GetColliders();
+    }
+
+    static void LoadCollider(Entity entity, const YAML::Node& data) {
+        for (const YAML::Node& saved : data)
+            entity.GetComponent<ColliderComponent2D>().Add(saved.as<Collider2D>());
+    }
+
     static void SaveAudioSource(Entity entity, YAML::Node& data) {
         const auto& component = entity.GetComponent<AudioSourceComponent>();
         const AudioSource& source = *component.Source;
@@ -401,6 +412,8 @@ namespace Thane {
         Register<TileMapComponent>(ComponentNames::TileMap, SaveTileMap, LoadTileMap);
         Register<TextComponent>(ComponentNames::Text, SaveText, LoadText);
         Register<MeshComponent>(ComponentNames::Mesh, SaveMesh, LoadMesh);
+
+        Register<ColliderComponent2D>(ComponentNames::Collider, SaveCollider, LoadCollider);
 
         Register<AudioSourceComponent>(ComponentNames::AudioSource, SaveAudioSource, LoadAudioSource);
         Register<AudioListenerComponent>(ComponentNames::AudioListener, SaveAudioListener, LoadAudioListener);

@@ -9,6 +9,7 @@
 #include <Graphics/TextLayout.h>
 #include <Animation/AnimInstance.h>
 #include <Graphics/Mesh.h>
+#include <Physics/ColliderComponent2D.h>
 #include <Audio/AudioCore.h>
 
 #include <Utils/GUID.h>

@@ -64,6 +64,24 @@ namespace {
 }
 
 TEST_SUITE("SceneSerializer") {
+    TEST_CASE("An entity keeps its colliders and what is switched off") {
+        Ref<Scene> scene = NewScene();
+        Entity hero = scene->CreateEntity("Hero");
+        auto& collider = hero.AddComponent<ColliderComponent2D>();
+        collider.Add({ CollisionShape2D::Capsule({ -1.0f, 0.0f }, { 1.0f, 0.0f }, 0.5f), "Body", "Feet" });
+        collider.Add({ CollisionShape2D::Box({ 0.0f, 0.0f }, { 2.0f, 1.0f }), "Attack", "Blade" });
+        collider.SetEnabled("Blade", false);
+
+        Ref<Scene> copy = SaveAndLoad(scene);
+        auto& loaded = Same(copy, hero).GetComponent<ColliderComponent2D>();
+        REQUIRE(loaded.GetColliders().size() == 2);
+        CHECK(loaded.Find("Feet")->Shape.Type == CollisionShape2D::ShapeType::Capsule);
+        CHECK(loaded.Find("Feet")->Shape.Radius == 0.5f);
+        CHECK(loaded.Find("Feet")->Enabled);
+        CHECK(loaded.Find("Blade")->Tag == "Attack");
+        CHECK_FALSE(loaded.Find("Blade")->Enabled);
+    }
+
     TEST_CASE("Entities keep their ID, order, transform and children") {
         Ref<Scene> scene = NewScene();
         Entity tree = scene->CreateEntity("Tree");
