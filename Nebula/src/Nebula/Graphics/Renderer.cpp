@@ -19,7 +19,6 @@ namespace Nebula{
 
 	static RendererData s_Data;
 
-	// Every mesh shares one vertex layout, so pipelines are keyed by shader and depth test
 	static Ref<Pipeline> GetMeshPipeline(Ref<Shader> shader, const BufferLayout& layout, bool depthTest)
 	{
 		auto key = std::make_pair(shader.get(), depthTest);

@@ -15,7 +15,6 @@ namespace Nebula {
     {
         Ref<Texture2D> Texture;
         Vec2f Size = { 0.0f, 0.0f };
-        // From the pen on the baseline to the quad's bottom-left corner
         Vec2f Offset = { 0.0f, 0.0f };
         float Advance = 0.0f;
     };

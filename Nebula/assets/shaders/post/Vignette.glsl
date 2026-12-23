@@ -1,5 +1,3 @@
-// Darkens toward Color past Radius from the center (in screen UV); Color.a is the strength
-
 #type vertex
 #version 450 core
 
@@ -22,7 +20,7 @@ struct VertexOutput
 
 layout (location = 0) out VertexOutput Output;
 
-// Post quads are drawn in clip space, so the camera and the quad's transform are skipped
+// Post quads are already in clip space
 void main()
 {
 	Output.TexCoord = a_TexCoord;

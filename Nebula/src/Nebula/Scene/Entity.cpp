@@ -39,7 +39,6 @@ namespace Nebula{
 			AddComponent<RootEntityComponent>();
 	}
 
-	// Children don't store their parent, so this searches every parent
 	Entity Entity::GetParent()
 	{
 		auto parents = ParentScene->Registry.view<ParentEntityComponent>();

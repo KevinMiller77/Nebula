@@ -25,7 +25,6 @@ namespace Nebula {
         float GetFacingAngle() const { return m_FacingAngle; }
 
         void JumpToState(const std::string& name);
-        // Plays the sequence once over the state machine, then hands back
         void PlayOverride(const Ref<AnimSequence>& sequence, float playRate = 1.0f);
         bool IsOverridePlaying() const { return m_Override != nullptr; }
 

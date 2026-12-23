@@ -59,6 +59,8 @@ namespace Nebula {
             NEB_KEY(KPSubtract), NEB_KEY(KPAdd), NEB_KEY(KPEnter)
         };
 
+        constexpr int GLCaptureLagFrames = 3;
+
         std::vector<Command> s_Commands;
         size_t s_Next = 0;
         bool s_Playing = false;
@@ -109,7 +111,6 @@ namespace Nebula {
             return !name.empty() && *end == '\0' && code >= 0 && code <= 7;
         }
 
-        // Appends the line's commands; taps and clicks become down, one frame, up
         bool ParseLine(std::istringstream& in, std::vector<Command>& out) {
             std::string word;
             in >> word;
@@ -274,7 +275,6 @@ namespace Nebula {
             }
         }
 
-        // Events between updates are first seen by the next update; injected ones by the current one
         void RecordLine(const char* line) {
             uint64_t frame = s_InTick ? s_Frame : s_Frame + 1;
             if (frame > s_RecordedFrame) {
@@ -291,7 +291,6 @@ namespace Nebula {
             LOG_INF("[Autopilot] Script finished\n");
         }
 
-        // Runs at the start of each update; frames and capture count updates, wait counts real seconds
         void Step(float ts) {
             if (s_FramesLeft > 0 && --s_FramesLeft > 0)
                 return;
@@ -314,8 +313,7 @@ namespace Nebula {
                         s_FramesLeft = 1;
                         return;
                     case Op::Quit:
-                        // GL hands captures to the writer a few frames late
-                        s_QuitDelay = FrameCapture::IsEnabled() ? 3 : 0;
+                        s_QuitDelay = FrameCapture::IsEnabled() ? GLCaptureLagFrames : 0;
                         s_ExitCode = command.Code;
                         return;
                     case Op::Seed:

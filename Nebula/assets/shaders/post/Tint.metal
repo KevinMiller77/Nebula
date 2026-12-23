@@ -1,8 +1,6 @@
 #include <metal_stdlib>
 using namespace metal;
 
-// Multiplies the image by Color; Amount 0 leaves it unchanged
-
 struct VertexInput
 {
     float3 Translation  [[attribute(0)]];
@@ -34,7 +32,7 @@ struct FragmentOutput {
     float4 Color [[color(0)]];
 };
 
-// Post quads are drawn in clip space, so the camera and the quad's transform are skipped
+// Post quads are already in clip space
 vertex VertexOutput vertexMain(VertexInput input [[stage_in]]) {
     VertexOutput Output;
     Output.Position = float4(input.QuadIndexPos.xy * 2.0, 0.0, 1.0);

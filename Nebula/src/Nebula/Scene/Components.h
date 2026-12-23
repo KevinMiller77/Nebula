@@ -79,13 +79,11 @@ namespace Nebula{
 
         float TilingFactor = 1.0f;
 
-        // Null draws with the default sprite shader
         Ref<Nebula::Material> Material = nullptr;
 
         bool FlipX = false;
         bool FlipY = false;
 
-        // Lower layers draw first. In a layer, Y-sorted sprites draw back to front by their bottom edge plus SortOffset
         int SortLayer = 0;
         bool YSort = true;
         float SortOffset = 0.0f;
@@ -132,7 +130,6 @@ namespace Nebula{
 			: Text(text), Size(size) {}
 	};
 
-	// Drives the entity's SpriteRendererComponent texture and flip every runtime update
 	struct SpriteAnimatorComponent
 	{
 		Ref<AnimInstance> Animator = nullptr;
@@ -150,11 +147,10 @@ namespace Nebula{
 		Vec4f Tint { 1.0f, 1.0f, 1.0f, 1.0f };
 		bool Visible = true;
 
-		// Drawn flat, under the Y-sorted sprites of the same layer
 		int SortLayer = 0;
 	};
 
-	// A grid of TileSet tiles. Row 0 is the top row; the entity's translation is the map's top-left corner.
+	// Row 0 is the top row; the translation is the map's top-left corner
 	struct TileMapComponent
 	{
 		static constexpr int32_t Empty = -1;

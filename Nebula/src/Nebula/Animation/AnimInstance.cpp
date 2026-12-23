@@ -121,7 +121,6 @@ namespace Nebula {
         int64_t firstTick = previousTime < 0.0f ? 0 : (int64_t)std::floor(previousTime / step) + 1;
         int64_t lastTick = (int64_t)std::floor(time / step);
 
-        // At most one pass over the flipbook per update
         int64_t ticksPerLoop = (int64_t)std::lround(book->GetLength() / step);
         if (lastTick - firstTick >= ticksPerLoop)
             firstTick = lastTick - ticksPerLoop + 1;

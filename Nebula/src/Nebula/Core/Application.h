@@ -23,10 +23,8 @@ int main(int argv, char** argc);
 namespace Nebula{
     struct ApplicationSpecification
     {
-        // Off for games: no ImGui context, overlay or dockspace, and no OnImGuiRender calls
         bool ImGui = true;
 
-        // OnFixedUpdate runs at this rate; time past MaxFixedSteps a frame is dropped
         float FixedStep = 1.0f / 60.0f;
         uint32 MaxFixedSteps = 5;
     };
@@ -77,7 +75,6 @@ namespace Nebula{
         //60 times a second
         void OnUpdate(float ts);
         void OnEvent(Event& e);
-        // Skips the scripted-input filter in OnEvent
         void InjectEvent(Event& e);
         void OnImGuiRender();
 
@@ -91,14 +88,12 @@ namespace Nebula{
         float GetFPS() { return fpsNumber; }
 
         float GetFixedStep() const { return spec.FixedStep; }
-        // How far this frame is into the next fixed step (0 to 1), for interpolating
         float GetFixedAlpha() const { return fixedAccumulator / spec.FixedStep; }
         
 
         void SetFPSAvg(float fps) { fpsNumber = fps; }
         void SetUPSAvg(float ups) { upsNumber = ups; }
 
-        // Ends the run after this frame; main returns the code
         void RequestExit(int code = 0) { exitCode = code; running = false; }
         int GetExitCode() const { return exitCode; }
 

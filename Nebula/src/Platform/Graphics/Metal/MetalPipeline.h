@@ -29,7 +29,6 @@ namespace Nebula {
         PipelineSpecification m_Specification;
         MTL::RenderPipelineDescriptor* m_Descriptor = nullptr;
         MTL::DepthStencilState* m_DepthState = nullptr;
-        // Keyed by the bound pass: sample count, depth format, then each color format
         std::map<std::vector<uint64_t>, MTL::RenderPipelineState*> m_States;
         uint32_t m_ShaderVersion = 0;
     };

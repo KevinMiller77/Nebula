@@ -71,7 +71,6 @@ namespace Nebula{
 
         MTL::Function* GetVertexFunction() const { return m_VertexFunction; }
         MTL::Function* GetFragmentFunction() const { return m_FragmentFunction; }
-        // Bumped on every reload so pipelines know to rebuild
         uint32_t GetVersion() const { return m_Version; }
     private:
         

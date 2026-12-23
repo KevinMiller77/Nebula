@@ -30,7 +30,6 @@ namespace Nebula {
             uint64_t Index;
         };
 
-        // A Debug-built PNG encoder takes over a second per Retina frame, so several workers share the queue
         class Writer {
         public:
             ~Writer() {
@@ -47,7 +46,6 @@ namespace Nebula {
             void Start(std::filesystem::path dir) {
                 m_Dir = std::move(dir);
 
-                // Speed over size: one fixed row filter and light compression
                 stbi_write_force_png_filter = 1;
                 stbi_write_png_compression_level = 1;
 
@@ -101,7 +99,6 @@ namespace Nebula {
                         std::swap(pixels[i], pixels[i + 2]);
                 }
 
-                // The window is opaque; keep stray alpha out of the file
                 for (size_t i = 3; i < size; i += 4)
                     pixels[i] = 255;
 

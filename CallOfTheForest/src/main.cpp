@@ -107,7 +107,6 @@ private:
         map.AddLayer("Ground", TileIndex(0, 0));
         map.AddLayer("Decor");
 
-        // Fixed seed so the meadow looks the same every run
         uint32_t seed = 1337;
         auto random = [&seed]() { seed = seed * 1664525u + 1013904223u; return (seed >> 16) % 100; };
         for (uint32_t y = 0; y < height; y++) {

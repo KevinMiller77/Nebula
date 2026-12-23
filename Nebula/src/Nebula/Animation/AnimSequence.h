@@ -28,7 +28,6 @@ namespace Nebula {
         std::string Name;
     };
 
-    // One animation, drawn from up to N directions spread evenly around the circle
     class AnimSequence {
     public:
         AnimSequence(const std::string& name, uint32_t directionCount = 1);
@@ -36,7 +35,6 @@ namespace Nebula {
         const std::string& GetName() const { return m_Name; }
         uint32_t GetDirectionCount() const { return (uint32_t)m_Directions.size(); }
 
-        // flipX draws the flipbook mirrored, e.g. West art used for East
         void SetDirection(float angle, const Ref<Flipbook>& flipbook, bool flipX = false);
         void SetFlipbook(const Ref<Flipbook>& flipbook) { SetDirection(Direction::East, flipbook); }
 
@@ -63,7 +61,6 @@ namespace Nebula {
         bool m_Loop = true;
     };
 
-    // The sequences one character can play, by name
     class AnimSource {
     public:
         Ref<AnimSequence> AddSequence(const std::string& name, uint32_t directionCount = 1);

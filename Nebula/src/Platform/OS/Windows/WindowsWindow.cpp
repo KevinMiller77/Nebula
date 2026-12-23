@@ -304,7 +304,6 @@ namespace Nebula{
     {    
         if (!data.fullscreen) {
 
-            // The outer rect, restored when leaving fullscreen
             RECT rect;
             GetWindowRect(s_WindowHandle, &rect);
             data.posX = rect.left;
@@ -446,7 +445,6 @@ namespace Nebula{
         data.wasMinimized = data.minimized && !minimized;
         data.minimized = minimized;
 
-        // While minimized nothing renders, so block on messages instead of spinning
         if (minimized)
         {
             MsgWaitForMultipleObjects(0, nullptr, FALSE, 100, QS_ALLINPUT);
@@ -495,7 +493,6 @@ namespace Nebula{
     }
 
     
-    // Sizes the client area, like the resize events report
     void WindowsWindow::SetWindowSize(uint32 width, uint32 height)
     {
         RECT rect;

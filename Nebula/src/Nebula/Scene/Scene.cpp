@@ -276,7 +276,6 @@ namespace Nebula{
 		}
 	}
 
-	// The sprite's bottom edge in world space: where it touches the ground in a top-down view
 	float Scene::SpriteSortY(Entity entity, const Mat4f& modelMat)
 	{
 		const auto& transform = entity.GetComponent<TransformComponent>();
@@ -634,7 +633,6 @@ namespace Nebula{
 		}
 	}
 
-	// Ping-pongs between the two offscreen passes; the last effect draws into the scene's own pass
 	void Scene::RenderPostEffects()
 	{
 		if (m_PostEffects.empty() || !m_PostPasses[0])

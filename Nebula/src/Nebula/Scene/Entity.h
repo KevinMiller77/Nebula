@@ -25,7 +25,6 @@ namespace Nebula{
 
 		bool IsValid();
 
-		// A child is drawn through its parent and is not a root
 		void SetParent(Entity parent);
 		void ClearParent();
 		Entity GetParent();

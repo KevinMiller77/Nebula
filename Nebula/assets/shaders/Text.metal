@@ -83,7 +83,6 @@ fragment FragmentOutput fragmentMain(VertexOutput input [[stage_in]], array<text
     constexpr sampler sdfSampler(coord::normalized, filter::linear);
     float distance = textures[int(input.TexIndex)].sample(sdfSampler, input.TexCoord).a;
 
-    // About one screen pixel of edge at any size
     float edge = fwidth(distance);
     bool bold = input.TilingFactor > 1.5;
     float threshold = bold ? 0.42 : 0.5;

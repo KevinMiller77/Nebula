@@ -141,7 +141,6 @@ namespace Nebula {
 	public:
 		static Ref<Material> Create(const Ref<Shader>& shader);
 
-		// Material parameters live in one struct argument with this name; other buffers belong to the renderer
 		static constexpr const char* BufferName = "Material";
 		static const ShaderBuffer* FindBuffer(const Ref<Shader>& shader);
 	private:

@@ -20,7 +20,6 @@ namespace Nebula{
         void CaptureBackBuffer();
         void CollectCaptures();
 
-        // Frame capture reads into pixel buffers and collects them once the GPU is done, so the frame never waits
         struct CaptureSlot {
             uint32_t Buffer = 0;
             void* Fence = nullptr;

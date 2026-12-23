@@ -90,7 +90,6 @@ void main()
 {
     float distance = texture(u_Textures[int(Input.TexIndex)], Input.TexCoord).a;
 
-    // About one screen pixel of edge at any size
     float edge = fwidth(distance);
     bool bold = Input.TilingFactor > 1.5;
     float threshold = bold ? 0.42 : 0.5;

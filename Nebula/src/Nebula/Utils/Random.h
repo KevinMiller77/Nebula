@@ -3,7 +3,6 @@
 #include <cstdint>
 
 namespace Nebula {
-    // One shared generator. Autopilot records and replays its seed, so game rolls repeat with the input
     class Random {
     public:
         static void Seed(uint32_t seed);

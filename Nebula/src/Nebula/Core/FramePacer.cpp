@@ -23,7 +23,6 @@ namespace Nebula {
         float paced = std::max(1.0f, std::round((m_Carry - offset) / refreshInterval)) * refreshInterval;
         m_Carry -= paced;
 
-        // Far off means frames aren't following the display (moved screens, throttled), so start over
         if (std::fabs(m_Carry) > 2.0f * refreshInterval)
         {
             m_Carry = 0.0f;
@@ -32,8 +31,7 @@ namespace Nebula {
         return paced;
     }
 
-    // On a synced display frames land on refresh ticks, so where they fall within a refresh stays put.
-    // A VRR display or a game setting its own rhythm moves it around. Dropped frames don't.
+    // Synced frames keep a steady phase within the refresh; VRR frames don't
     bool FramePacer::FindPhase(float refreshInterval, float& offset) const
     {
         if (m_SamplesTaken < SampleCount)

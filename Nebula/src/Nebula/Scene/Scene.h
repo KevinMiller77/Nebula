@@ -32,7 +32,7 @@ namespace Nebula{
 
         virtual Entity CreateEntity( const std::string& name = std::string());
 
-        // T derives from Entity and takes the new handle first: T(Entity, args...). Defined in Entity.h
+        // T(Entity, args...) derives from Entity. Defined in Entity.h
         template<typename T, typename... Args>
         T CreateEntity(const std::string& name, Args&&... args);
 
@@ -85,7 +85,6 @@ namespace Nebula{
 
         Ref<Framebuffer> GetFrameBuffer() { return m_RenderPass->GetSpecification().TargetFramebuffer; }
 
-        // Sprite materials drawn over the whole runtime view in order. Each samples the previous image as its quad texture
         void AddPostEffect(const Ref<Material>& effect);
         void RemovePostEffect(const Ref<Material>& effect);
 
@@ -126,7 +125,6 @@ namespace Nebula{
 
         std::vector<Ref<Material>> m_PostEffects;
         Ref<RenderPass> m_PostPasses[2];
-        // Where BeginScene draws; null means m_RenderPass
         Ref<RenderPass> m_WorldPass = nullptr;
     
         friend class Entity;

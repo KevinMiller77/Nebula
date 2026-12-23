@@ -68,7 +68,7 @@ namespace Nebula{
 		virtual void* GetDepthAttachmentRendererID() const = 0;
 		virtual std::vector<void*> GetColorAttachmentsRendererID() const = 0;
 
-		// Samples upright like a loaded texture. Doesn't own the attachment, so fetch it again after Resize
+		// Invalid after Resize; fetch it again
 		virtual Ref<Texture2D> GetColorTexture(uint32 index = 0) const = 0;
 
 		virtual const FramebufferSpecification& GetSpecification() const = 0;

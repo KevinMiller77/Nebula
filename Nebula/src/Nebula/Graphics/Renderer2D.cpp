@@ -161,7 +161,7 @@ namespace Nebula{
 		delete[] s_2DData.LineVertexBufferBase;
 	}
 
-	// Scenes in one frame keep appending, so a later pass can't overwrite vertices the GPU hasn't read
+	// Once per frame: earlier passes' vertices may not be read by the GPU yet
 	void Renderer2D::BeginFrame()
 	{
 		s_2DData.QuadIndexCount = 0;
@@ -252,7 +252,6 @@ namespace Nebula{
 	void Renderer2D::Flush()
 	{}
 
-	// Batches within a frame append to the vertex buffer, so draws the GPU hasn't run yet keep their vertices
 	void Renderer2D::FlushQuads()
 	{
 		uint32_t vertexCount = (uint32_t)(s_2DData.QuadVertexBufferPtr - s_2DData.QuadVertexBufferBase);

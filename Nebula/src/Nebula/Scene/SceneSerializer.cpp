@@ -125,7 +125,6 @@ namespace Nebula{
 		return out;
 	}
 
-	// Sprites refer to materials by index so shared materials stay shared (and batched) after a load
 	static std::vector<Ref<Material>> s_SerializedMaterials;
 	static std::vector<Ref<Material>> s_DeserializedMaterials;
 

@@ -19,7 +19,6 @@ namespace Nebula {
         bool BoolValue = true;
     };
 
-    // Taken when every condition holds
     struct AnimTransition {
         uint32_t From = 0;
         uint32_t To = 0;
@@ -38,7 +37,6 @@ namespace Nebula {
         float PlayRate = 1.0f;
     };
 
-    // Shared description of states and transitions; each entity runs it through an AnimInstance
     class AnimStateMachine {
     public:
         static constexpr uint32_t AnyState = UINT32_MAX;

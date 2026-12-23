@@ -32,7 +32,6 @@ namespace Nebula {
     const Ref<Flipbook>& AnimSequence::GetFlipbook(float angle, bool* flipX) const {
         const DirectionEntry* entry = &m_Directions[SlotFor(angle)];
 
-        // Unset directions fall back to the first one that is set
         if (!entry->Book) {
             for (const DirectionEntry& other : m_Directions) {
                 if (other.Book) {

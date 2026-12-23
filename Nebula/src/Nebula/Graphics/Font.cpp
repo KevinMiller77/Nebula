@@ -87,7 +87,7 @@ namespace Nebula {
             LOG_ERR("[Font] %s doesn't fit a %u px atlas\n", path.c_str(), AtlasSize);
         }
 
-        // White with the distance in alpha; rows run bottom-up like loaded images
+        // Rows run bottom-up like loaded images
         std::vector<uint8_t> atlas(AtlasSize * AtlasSize * 4, 0);
         for (size_t i = 0; i < atlas.size(); i += 4)
             atlas[i] = atlas[i + 1] = atlas[i + 2] = 255;
