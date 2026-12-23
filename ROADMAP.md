@@ -144,7 +144,7 @@ Everything can still be made in code with no file.
 | 100 | IDs that never clash | Done |
 | 101 | Rename the demo to Four Wilds | Done |
 | 200 | Engine tests | Done |
-| 300 | Text asset files | Planned |
+| 300 | Text asset files | Done |
 | 400 | Binary asset files | Planned |
 | 500 | Find assets by ID or name | Planned |
 
