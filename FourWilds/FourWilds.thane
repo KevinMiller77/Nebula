@@ -5,3 +5,8 @@ RawFolder: raw
 WindowSize: [1280, 720]
 Icon: 513c9295-1fd4-435c-8e29-5c0a29d3e829
 StartScene: b954d652-0b5f-4021-a98d-935d40b4b1ae
+Collision:
+  Tags:
+    - Water
+  Block:
+    - [Water, Body]

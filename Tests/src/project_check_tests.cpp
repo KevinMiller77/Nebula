@@ -84,6 +84,15 @@ TEST_SUITE("ProjectCheck") {
         CHECK(camp.Check() == 2);
     }
 
+    TEST_CASE("The collision tags of shapes have to be in the project") {
+        Camp camp;
+        camp.Add("Pond.thebble", "Sprite", s_TreeID, "  Colliders:\n    - {Type: Circle, Tag: Water, Points: [[1, 1]], Radius: 1}\n    - {Type: Circle, Tag: Solid, Points: [[1, 1]], Radius: 1}\n");
+        CHECK(camp.Check() == 1);
+
+        camp.Settings.Collision.AddTag("Water");
+        CHECK(camp.Check() == 0);
+    }
+
     TEST_CASE("A material has to fit its shader") {
         Camp camp;
         camp.AddWind("  Values:\n    Speed: 1.5\n");

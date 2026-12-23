@@ -16,6 +16,9 @@
 namespace Thane {
     static constexpr char s_OwnID[]        = "Id";
 
+    static constexpr char s_ShapePoints[]  = "Points";
+    static constexpr char s_ShapeTag[]     = "Tag";
+
     static constexpr char s_ProjectIcon[]  = "The project's icon";
     static constexpr char s_ProjectScene[] = "The project's start scene";
 
@@ -56,6 +59,14 @@ namespace Thane {
         }
     }
 
+    static void FindShapeTags(const YAML::Node& node, std::set<std::string>& tags) {
+        if (node.IsMap() && node[s_ShapePoints] && node[s_ShapeTag])
+            tags.insert(node[s_ShapeTag].Scalar());
+
+        for (const auto& item : node)
+            FindShapeTags(node.IsMap() ? item.second : item, tags);
+    }
+
     static void CheckMaterial(const AssetEntry& material, const YAML::Node& data, const std::filesystem::path& folder, const AssetRegistry& registry) {
         std::set<GUID> links;
         FindLinks(data, links);
@@ -80,7 +91,7 @@ namespace Thane {
         }
     }
 
-    static void CheckAsset(const AssetEntry& asset, const std::filesystem::path& folder, const AssetRegistry& registry) {
+    static void CheckAsset(const AssetEntry& asset, const std::filesystem::path& folder, const AssetRegistry& registry, const CollisionTags& collision) {
         YAML::Node data;
         if (!AssetFile::ReadData(folder / std::filesystem::u8path(asset.Path), data))
             return;
@@ -91,6 +102,11 @@ namespace Thane {
             if (!registry.Find(link))
                 LOG_ERR("[Check] %s needs an asset that is missing, with the ID %s\n", asset.Path.c_str(), link.ToString().c_str());
         }
+
+        std::set<std::string> tags;
+        FindShapeTags(data, tags);
+        for (const std::string& tag : tags)
+            collision.FindOrReport(tag, asset.Path);
 
         if (asset.Header.Type == Material::TypeName)
             CheckMaterial(asset, data, folder, registry);
@@ -125,7 +141,7 @@ namespace Thane {
         CheckProjectLink(s_ProjectScene, project.StartScene, SceneAsset::TypeName, registry);
 
         for (const AssetEntry& asset : registry.GetAll())
-            CheckAsset(asset, folder, registry);
+            CheckAsset(asset, folder, registry, project.Collision);
 
         return errors.Get();
     }

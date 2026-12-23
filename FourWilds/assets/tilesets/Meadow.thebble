@@ -47,35 +47,35 @@ Data:
       Tags: [Water]
       Colliders:
         - Name: Collider
-          Tag: Solid
+          Tag: Water
           Type: Polygon
           Points: [[0, 0], [32, 0], [32, 32], [0, 32]]
     - Tile: 18
       Tags: [Grass, Water]
       Colliders:
         - Name: Collider
-          Tag: Solid
+          Tag: Water
           Type: Polygon
           Points: [[0, 0], [32, 0], [32, 15], [0, 15]]
     - Tile: 19
       Tags: [Grass, Water]
       Colliders:
         - Name: Collider
-          Tag: Solid
+          Tag: Water
           Type: Polygon
           Points: [[0, 0], [32, 0], [32, 15], [0, 15]]
     - Tile: 20
       Tags: [Grass, Water]
       Colliders:
         - Name: Collider
-          Tag: Solid
+          Tag: Water
           Type: Polygon
           Points: [[17, 0], [32, 0], [32, 32], [17, 32]]
     - Tile: 21
       Tags: [Grass, Water]
       Colliders:
         - Name: Collider
-          Tag: Solid
+          Tag: Water
           Type: Polygon
           Points: [[0, 0], [14, 0], [14, 32], [0, 32]]
     - Tile: 22
