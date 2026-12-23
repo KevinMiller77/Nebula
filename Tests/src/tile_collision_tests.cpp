@@ -11,6 +11,7 @@ namespace {
     constexpr int32_t Wall  = 1;
     constexpr int32_t Slope = 2;
     constexpr int32_t Plate = 3;
+    constexpr int32_t Plank = 4;
 
     Collider2D FullTile(const char* tag) {
         return { CollisionShape2D::Box({ 0.0f, 0.0f }, { 16.0f, 16.0f }), tag };
@@ -102,6 +103,42 @@ TEST_SUITE("Tile collision") {
         REQUIRE(hit);
         CHECK(hit->Owner == room.Ground);
         CHECK(hit->Distance == doctest::Approx(5.5f));
+    }
+
+    TEST_CASE("A long ray finds the same wall as many short ones") {
+        Random::Seed(21);
+        Room room;
+        room.Map->GetTileSet()->AddCollider(Wall, { CollisionShape2D::Box({ 16.0f, 4.0f }, { 60.0f, 8.0f }), CollisionTags::Solid });
+        for (int i = 0; i < 12; i++)
+            room.Map->SetTile(1, Random::Int(0, 9), Random::Int(0, 9), Wall);
+
+        PhysicsWorld2D& physics = room.Area->GetPhysics();
+        for (int i = 0; i < 300; i++) {
+            Vec2f from(Random::Float(-3.0f, 13.0f), Random::Float(-3.0f, 13.0f)), to(Random::Float(-3.0f, 13.0f), Random::Float(-3.0f, 13.0f));
+            auto hit = physics.Raycast(from, to, { CollisionTags::Solid });
+
+            std::optional<float> expected;
+            for (int part = 0; part < 10 && !expected; part++) {
+                Vec2f step = (to - from) * 0.1f;
+                Vec2f start = from + step * (float)part;
+                if (auto found = physics.Raycast(start, start + step, { CollisionTags::Solid }))
+                    expected = found->Distance + Vec2f::Magnitude(start - from);
+            }
+
+            REQUIRE(hit.has_value() == expected.has_value());
+            if (hit)
+                CHECK(hit->Distance == doctest::Approx(*expected).epsilon(0.001));
+        }
+    }
+
+    TEST_CASE("A long ray isn't fooled by a far hit on something that starts close by") {
+        Room room;
+        room.Map->GetTileSet()->AddCollider(Plank, { CollisionShape2D::Capsule({ 8.0f, 5.0f }, { 88.0f, 122.0f }, 1.0f), CollisionTags::Solid });
+        room.Map->SetTile(1, 2, 9, Plank);
+        CHECK(room.Area->GetPhysics().Raycast({ 0.0f, 0.0f }, { 8.0f, 8.0f }, { CollisionTags::Solid })->Distance > 9.0f);
+
+        room.Map->SetTile(1, 5, 4, Wall);
+        CHECK(room.Area->GetPhysics().Raycast({ 0.0f, 0.0f }, { 8.0f, 8.0f }, { CollisionTags::Solid })->Distance == doctest::Approx(7.071f));
     }
 
     TEST_CASE("Shapes that stick out of their tile count too") {

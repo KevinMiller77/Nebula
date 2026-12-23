@@ -129,10 +129,10 @@ namespace Thane {
         }
 
         for (uint32_t id : collider.Shapes) {
-            PlacedShape2D shape = std::move(m_Shapes.at(id));
-            Remove(id);
+            PlacedShape2D& shape = m_Shapes.at(id);
+            AABB2D before = shape.Bounds;
             shape.Place(world);
-            Add(shape);
+            m_Grid.Move(id, before, shape.Bounds);
         }
     }
 

@@ -19,9 +19,8 @@ namespace Thane {
             Separation2D worst;
             worst.Gap = s_Skin * 0.5f;
             for (const BlockingPair2D& pair : pairs) {
-                Separation2D separation = pair.Own.GetMoved(way).GetSeparation(pair.Wall);
-                if (separation.Gap < worst.Gap)
-                    worst = separation;
+                if (std::optional<Separation2D> deeper = pair.Own.GetMoved(way).FindSeparation(pair.Wall, worst.Gap))
+                    worst = *deeper;
             }
 
             if (worst.Direction == Vec2f())

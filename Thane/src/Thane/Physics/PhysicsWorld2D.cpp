@@ -1,6 +1,7 @@
 #include "PhysicsWorld2D.h"
 
 #include <algorithm>
+#include <cmath>
 #include <optional>
 
 #include <Utils/Logging.h>
@@ -8,7 +9,8 @@
 namespace Thane {
     static constexpr float s_TouchGap = 0.01f;
     static constexpr float s_LetGoGap = 0.02f;
-    static constexpr float s_PushOutReach = 0.5f;
+    static constexpr float s_PushOutReach = 0.1f;
+    static constexpr float s_LongestRayPart = 4.0f;
 
     static constexpr char s_Query[] = "A physics query";
 
@@ -57,9 +59,8 @@ namespace Thane {
         std::optional<Separation2D> closest;
         for (const ConvexShape2D& own : first.FindPiecesNear(second.Bounds.GetGrown(reach))) {
             for (const ConvexShape2D& other : second.FindPiecesNear(own.GetBounds().GetGrown(reach))) {
-                Separation2D separation = own.GetSeparation(other);
-                if (separation.Gap < reach && (!closest || separation.Gap < closest->Gap))
-                    closest = separation;
+                if (std::optional<Separation2D> closer = own.FindSeparation(other, closest ? closest->Gap : reach))
+                    closest = closer;
             }
         }
 
@@ -78,7 +79,7 @@ namespace Thane {
                     if (answer == CollisionAnswer::Overlap) {
                         if (std::optional<CastHit2D> hit = own.Cast(part, piece))
                             return Separation2D { 0.0f, hit->Direction, own.GetMoved(part * hit->Fraction).GetMeetingPoint(piece, hit->Direction) };
-                    } else if (Separation2D separation = after.GetSeparation(piece); separation.Gap < s_TouchGap)
+                    } else if (std::optional<Separation2D> separation = after.FindSeparation(piece, s_TouchGap))
                         return separation;
                 }
 
@@ -398,6 +399,28 @@ namespace Thane {
         return CastPieces(GetPieces(shape, position), {}, filter);
     }
 
+    static std::optional<Hit2D> FindNearestHit(const std::vector<ConvexShape2D>& pieces, const Vec2f& motion, const PlacedShape2D& target) {
+        float length = Vec2f::Magnitude(motion);
+        int parts = target.Tiles ? std::max((int)std::ceil(length / s_LongestRayPart), 1) : 1;
+
+        std::optional<Hit2D> nearest;
+        for (int i = 0; i < parts; i++) {
+            if (nearest && nearest->Distance <= length * (float)i / (float)parts)
+                break;
+
+            Vec2f reached = motion * ((float)i / (float)parts), part = motion * (1.0f / (float)parts);
+            for (const ConvexShape2D& piece : pieces) {
+                AABB2D bounds = piece.GetBounds();
+                AABB2D area = AABB2D { bounds.Min + reached, bounds.Max + reached }.GetUnion({ bounds.Min + reached + part, bounds.Max + reached + part });
+
+                for (const ConvexShape2D& wall : target.FindPiecesNear(area))
+                    KeepNearest(piece, motion, wall, nearest);
+            }
+        }
+
+        return nearest;
+    }
+
     std::vector<Hit2D> PhysicsWorld2D::CastPieces(const std::vector<ConvexShape2D>& pieces, const Vec2f& motion, const QueryFilter2D& filter) {
         AABB2D area = pieces.front().GetBounds();
         for (const ConvexShape2D& piece : pieces)
@@ -406,12 +429,7 @@ namespace Thane {
 
         std::vector<Hit2D> hits;
         for (const PlacedShape2D* shape : FindMatching(area, filter)) {
-            std::optional<Hit2D> nearest;
-            for (const ConvexShape2D& piece : pieces) {
-                for (const ConvexShape2D& target : shape->FindPiecesNear(area))
-                    KeepNearest(piece, motion, target, nearest);
-            }
-
+            std::optional<Hit2D> nearest = FindNearestHit(pieces, motion, *shape);
             if (!nearest)
                 continue;
 

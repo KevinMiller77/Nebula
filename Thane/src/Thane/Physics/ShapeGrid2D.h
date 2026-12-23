@@ -12,6 +12,7 @@ namespace Thane {
     public:
         void Insert(uint32_t id, const AABB2D& bounds);
         void Remove(uint32_t id, const AABB2D& bounds);
+        void Move(uint32_t id, const AABB2D& from, const AABB2D& to);
 
         std::vector<uint32_t> FindNear(const AABB2D& bounds) const;
 
@@ -21,6 +22,7 @@ namespace Thane {
             int32_t Right, Top;
 
             uint64_t GetCount() const { return uint64_t(Right - Left + 1) * uint64_t(Top - Bottom + 1); }
+            bool operator==(const CellRange& other) const { return Left == other.Left && Bottom == other.Bottom && Right == other.Right && Top == other.Top; }
             bool Contains(int32_t x, int32_t y) const { return x >= Left && x <= Right && y >= Bottom && y <= Top; }
         };
 

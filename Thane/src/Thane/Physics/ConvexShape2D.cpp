@@ -209,6 +209,15 @@ namespace Thane {
         return direction * height + Vec2f(-direction.Y, direction.X) * across;
     }
 
+    std::optional<Separation2D> ConvexShape2D::FindSeparation(const ConvexShape2D& other, float reach) const {
+        if (!GetBounds().GetGrown(std::max(reach, 0.0f)).Overlaps(other.GetBounds()))
+            return std::nullopt;
+
+        Separation2D separation = GetSeparation(other);
+
+        return separation.Gap < reach ? std::optional<Separation2D>(separation) : std::nullopt;
+    }
+
     static std::optional<CastHit2D> CastAtCorner(const Vec2f& motion, const Vec2f& corner, float radius) {
         float length = Vec2f::Dot(motion, motion);
         float along = Vec2f::Dot(motion, corner);
@@ -242,6 +251,10 @@ namespace Thane {
     }
 
     std::optional<CastHit2D> ConvexShape2D::Cast(const Vec2f& motion, const ConvexShape2D& target) const {
+        AABB2D bounds = GetBounds();
+        if (!bounds.GetUnion({ bounds.Min + motion, bounds.Max + motion }).GetGrown(s_Tiny).Overlaps(target.GetBounds()))
+            return std::nullopt;
+
         std::vector<Vec2f> offsets = GetOffsets(Points, target.Points);
         float radius = Radius + target.Radius;
 

@@ -48,6 +48,14 @@ namespace Thane {
         }
     }
 
+    void ShapeGrid2D::Move(uint32_t id, const AABB2D& from, const AABB2D& to) {
+        if (GetCells(from) == GetCells(to))
+            return;
+
+        Remove(id, from);
+        Insert(id, to);
+    }
+
     std::vector<uint32_t> ShapeGrid2D::FindNear(const AABB2D& bounds) const {
         std::vector<uint32_t> found(m_Large.begin(), m_Large.end());
 

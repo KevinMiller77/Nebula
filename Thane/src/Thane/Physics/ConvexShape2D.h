@@ -31,6 +31,9 @@ namespace Thane {
 
         Separation2D GetSeparation(const ConvexShape2D& other) const;
 
+        // Finds nothing when the gap is the reach or more, which is faster than measuring it
+        std::optional<Separation2D> FindSeparation(const ConvexShape2D& other, float reach) const;
+
         // Finds nothing when the shapes already overlap
         std::optional<CastHit2D> Cast(const Vec2f& motion, const ConvexShape2D& target) const;
 
