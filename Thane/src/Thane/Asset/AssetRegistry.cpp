@@ -81,6 +81,9 @@ namespace Thane {
         for (const auto& [id, sameID] : filesByID)
             AddOriginal(sameID);
 
+        for (auto asset = m_LastSeen.begin(); asset != m_LastSeen.end();)
+            asset = Find(asset->first) ? std::next(asset) : m_LastSeen.erase(asset);
+
         for (const AssetEntry& file : files) {
             if (Find(file.Header.ID)->Path == file.Path)
                 ClaimCodeName(file);

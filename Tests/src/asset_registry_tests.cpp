@@ -126,19 +126,20 @@ TEST_SUITE("AssetRegistry") {
         CHECK(assets.Find(id) == "B.thebble");
     }
 
-    TEST_CASE("A file that comes back is still the original") {
+    TEST_CASE("Deleted assets are forgotten") {
         AssetFolder assets;
-        GUID id = assets.Make("Rock.thebble");
+        GUID deleted = assets.Make("Rock.thebble", "Rock");
         assets.Scan();
 
-        fs::rename(assets.Path("Rock.thebble"), assets.Folder / "away");
+        fs::remove(assets.Path("Rock.thebble"));
+        GUID remade = assets.Make("Rock.thebble", "Rock");
         assets.Scan();
-        CHECK(assets.Find(id) == "");
+        CHECK(assets.Find("Rock", "Rock") == "Rock.thebble");
 
-        fs::rename(assets.Folder / "away", assets.Path("Rock.thebble"));
-        assets.Copy("Rock.thebble", "A copy.thebble");
-        assets.Scan();
-        CHECK(assets.Find(id) == "Rock.thebble");
+        std::string index;
+        REQUIRE(LoadFile(assets.Folder / "index", index));
+        CHECK(index.find(remade.ToString()) != std::string::npos);
+        CHECK(index.find(deleted.ToString()) == std::string::npos);
     }
 
     TEST_CASE("The first asset with a code name keeps it") {
