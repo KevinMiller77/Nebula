@@ -1,5 +1,5 @@
 workspace "Thane"
-    startproject "CallOfTheForest"
+    startproject "FourWilds"
     configurations 
     { 
         "Debug",
@@ -18,7 +18,7 @@ workspace "Thane"
 
 include "Thane"
 
-project "CallOfTheForest"
+project "FourWilds"
     kind "ConsoleApp"
     ThaneApp()
 
@@ -26,18 +26,18 @@ project "CallOfTheForest"
     objdir ("bin-int/" .. outputdir .. "/%{prj.name}")
     location ("build")
 
-    debugdir("./CallOfTheForest")
+    debugdir("./FourWilds")
 
-    defines { 'COTF_ASSET_DIR="' .. path.getabsolute("CallOfTheForest/assets") .. '"' }
+    defines { 'FOURWILDS_ASSET_DIR="' .. path.getabsolute("FourWilds/assets") .. '"' }
 
     files
     {
-        "CallOfTheForest/include/**.h",
-        "CallOfTheForest/src/**.cpp"
+        "FourWilds/include/**.h",
+        "FourWilds/src/**.cpp"
     }
 
     externalincludedirs
     {
-        "CallOfTheForest/include",
-        "CallOfTheForest/src"
+        "FourWilds/include",
+        "FourWilds/src"
     }

@@ -5,10 +5,10 @@
             "name": "(Windows) Launch",
             "type": "cppvsdbg",
             "request": "launch",
-            "program": "${workspaceFolder}/bin/Debug/windowsx86_64/CallOfTheForest/CallOfTheForest.exe",
+            "program": "${workspaceFolder}/bin/Debug/windowsx86_64/FourWilds/FourWilds.exe",
             "args": [],
             "stopAtEntry": false,
-            "cwd": "${workspaceFolder}/CallOfTheForest",
+            "cwd": "${workspaceFolder}/FourWilds",
             "environment": [],
             "externalConsole": false
         },
@@ -16,10 +16,10 @@
             "name": "(Linux) Launch",
             "type": "cppdbg",
             "request": "launch",
-            "program": "${workspaceFolder}/bin/Debug/linuxx86_64/CallOfTheForest/CallOfTheForest",
+            "program": "${workspaceFolder}/bin/Debug/linuxx86_64/FourWilds/FourWilds",
             "args": [],
             "stopAtEntry": false,
-            "cwd": "${workspaceFolder}/CallOfTheForest",
+            "cwd": "${workspaceFolder}/FourWilds",
             "environment": [],
             "externalConsole": false,
             "MIMode": "gdb"
@@ -28,9 +28,9 @@
             "name": "(Mac) Debug",
             "type": "lldb-dap",
             "request": "launch",
-            "program": "${workspaceFolder}/bin/Debug/macosxARM64/CallOfTheForest/CallOfTheForest",
+            "program": "${workspaceFolder}/bin/Debug/macosxARM64/FourWilds/FourWilds",
             "args": [],
-            "cwd": "${workspaceFolder}/CallOfTheForest",
+            "cwd": "${workspaceFolder}/FourWilds",
             "env": {
                 "MTL_DEBUG_LAYER": "1"
             }

@@ -47,7 +47,7 @@ cd Thane
 ```sh
 scripts/premake.sh gmake
 make -j8
-bin/Debug/macosxARM64/CallOfTheForest/CallOfTheForest
+bin/Debug/macosxARM64/FourWilds/FourWilds
 ```
 
 Add `config=release` to `make` for a release build.
@@ -58,10 +58,10 @@ Add `config=release` to `make` for a release build.
 scripts\premake.ps1 vs2026
 ```
 
-Then open `Thane.slnx` and run `CallOfTheForest`. The first build also compiles the shader
+Then open `Thane.slnx` and run `FourWilds`. The first build also compiles the shader
 tools, so it takes longer.
 
-CallOfTheForest is the demo in the screenshot. Walk with WASD or the arrow keys.
+Four Wilds is the demo in the screenshot. Walk with WASD or the arrow keys.
 
 ## Your first game
 
@@ -137,7 +137,7 @@ Run premake again and build. The engine provides `main()` and calls your
 | `Thane/src/Platform` | The Metal and OpenGL backends, and window code for each OS |
 | `Thane/assets` | Built-in shaders, font and icons |
 | `Thane/ext` | Third-party libraries, as submodules |
-| `CallOfTheForest` | The demo |
+| `FourWilds` | The demo |
 
 ## Built with
 
@@ -149,8 +149,8 @@ Run premake again and build. The engine provides `main()` and calls your
 Thane is under the [Apache License 2.0](LICENSE). You can use it in commercial and
 closed-source games.
 
-The demo's art in `CallOfTheForest/assets/textures` is not included:
-[all rights reserved](CallOfTheForest/assets/textures/LICENSE). Third-party libraries and
+The demo's art in `FourWilds/assets/textures` is not included:
+[all rights reserved](FourWilds/assets/textures/LICENSE). Third-party libraries and
 the built-in font keep their own licenses.
 
 [EnTT]: https://github.com/skypjack/entt

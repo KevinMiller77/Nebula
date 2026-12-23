@@ -24,7 +24,7 @@
         {
             "label": "debug",
             "type": "shell",
-            "command": "lldb bin/Debug/macosxARM64/CallOfTheForest/CallOfTheForest",
+            "command": "lldb bin/Debug/macosxARM64/FourWilds/FourWilds",
             "group": {
                 "kind": "build",
                 "isDefault": false
@@ -33,7 +33,7 @@
         {
             "label": "run",
             "type": "shell",
-            "command": "bin/Debug/macosxARM64/CallOfTheForest/CallOfTheForest",
+            "command": "bin/Debug/macosxARM64/FourWilds/FourWilds",
             "group": {
                 "kind": "build",
                 "isDefault": false
@@ -42,7 +42,7 @@
         {
             "label": "run mtl dbg",
             "type": "shell",
-            "command": "MTL_CAPTURE_ENABLED=1 bin/Debug/macosxARM64/CallOfTheForest/CallOfTheForest",
+            "command": "MTL_CAPTURE_ENABLED=1 bin/Debug/macosxARM64/FourWilds/FourWilds",
             "group": {
                 "kind": "build",
                 "isDefault": false

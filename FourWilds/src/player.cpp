@@ -34,7 +34,7 @@ namespace Player {
         auto& animator = GetComponent<SpriteAnimatorComponent>();
         animator.Animator->OnNotify = [this](const std::string& name) {
             if (name == "Step")
-                LOG_INF("[CotF] Step %u\n", ++m_Steps);
+                LOG_INF("[FourWilds] Step %u\n", ++m_Steps);
         };
     }
 
@@ -51,7 +51,7 @@ namespace Player {
     }
 
     Ref<AnimStateMachine> EPlayer::BuildPlayerAnimations() {
-        std::string mc = CotF::AssetPath("textures/MC/");
+        std::string mc = FourWilds::AssetPath("textures/MC/");
         Ref<AnimSource> source = CreateRef<AnimSource>();
 
         Ref<AnimSequence> idle = source->AddSequence("Idle", 4);

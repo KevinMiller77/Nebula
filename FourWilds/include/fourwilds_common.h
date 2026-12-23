@@ -4,10 +4,10 @@
 
 #include <string>
 
-namespace CotF {
+namespace FourWilds {
     constexpr float FadeInSeconds = 1.5f;
 
     inline std::string AssetPath(const std::string& relative) {
-        return std::string(COTF_ASSET_DIR) + "/" + relative;
+        return std::string(FOURWILDS_ASSET_DIR) + "/" + relative;
     }
 }

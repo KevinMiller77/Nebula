@@ -1,11 +1,11 @@
-#include <cotf_common.h>
+#include <fourwilds_common.h>
 #include <follow_camera.h>
 #include <map.h>
 #include <player.h>
 #include <title.h>
 
 using namespace Thane;
-using CotF::AssetPath;
+using FourWilds::AssetPath;
 
 class GameLayer : public Layer {
 public:
@@ -64,8 +64,8 @@ public:
         m_Sway->Set("Time", m_Time);
 
         if (m_Fade) {
-            m_Fade->Set("Amount", 1.0f - m_Time / CotF::FadeInSeconds);
-            if (m_Time >= CotF::FadeInSeconds) {
+            m_Fade->Set("Amount", 1.0f - m_Time / FourWilds::FadeInSeconds);
+            if (m_Time >= FourWilds::FadeInSeconds) {
                 m_Scene->RemovePostEffect(m_Fade);
                 m_Fade = nullptr;
             }
@@ -104,13 +104,13 @@ static ApplicationSpecification GameSpec() {
     return spec;
 }
 
-class CallOfTheForest : public Application {
+class FourWildsApp : public Application {
 public:
-    CallOfTheForest() : Application(this, WindowInfo("Call of the Forest", 1280, 720), GameSpec()) {
+    FourWildsApp() : Application(this, WindowInfo("Four Wilds", 1280, 720), GameSpec()) {
         PushLayer(CreateRef<GameLayer>());
     }
 };
 
 Thane::Application* CreateApplication() {
-    return new CallOfTheForest();
+    return new FourWildsApp();
 }

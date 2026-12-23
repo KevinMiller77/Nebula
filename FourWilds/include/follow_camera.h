@@ -1,6 +1,6 @@
 #pragma once
 
-#include <cotf_common.h>
+#include <fourwilds_common.h>
 
 namespace FollowCamera {
     struct FollowTarget {
