@@ -337,7 +337,7 @@ namespace Thane {
 		}
 
 		if(entity.HasComponent<MeshComponent>()) {
-			Ref<Mesh> mesh = entity.GetComponent<MeshComponent>().m_Mesh;
+			Ref<Mesh> mesh = entity.GetComponent<MeshComponent>().m_Mesh.Get();
 			if (mesh) {
 				Renderer::SubmitMesh(mesh, modelMat * transform.GetTransformation(), nullptr, (int)entity.GetID());
 			}

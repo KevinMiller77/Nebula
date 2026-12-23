@@ -96,8 +96,8 @@ namespace Thane{
 		constexpr char Pitch[]        = "Pitch";
 	}
 
-	namespace SourceKeys {
-		constexpr char Path[] = "Path";
+	namespace MeshKeys {
+		constexpr char ID[] = "Mesh";
 	}
 
 	YAML::Emitter& operator<<(YAML::Emitter& out, const Vec2i& v)
@@ -311,10 +311,9 @@ namespace Thane{
 
 		if (entity.HasComponent<MeshComponent>())
 		{
-			Ref<Mesh> mesh = entity.GetComponent<MeshComponent>().m_Mesh;
 			out << YAML::Key << ComponentKeys::Mesh;
 			out << YAML::BeginMap; // MeshComponent
-			out << YAML::Key << SourceKeys::Path << YAML::Value << (mesh ? VFS::Path(mesh->GetFilePath()) : std::string());
+			out << YAML::Key << MeshKeys::ID << YAML::Value << entity.GetComponent<MeshComponent>().m_Mesh.GetID().ToString();
 			out << YAML::EndMap; // MeshComponent
 		}
 
@@ -535,16 +534,9 @@ namespace Thane{
 		if (meshComponent)
 		{
 			auto& mc = deserializedEntity.AddComponent<MeshComponent>();
-			std::string path = meshComponent[SourceKeys::Path].as<std::string>();
-			std::string absolutePath = VFS::AbsolutePath(path);
-			if (path.empty() || !VFS::Exists(absolutePath, true))
-			{
-				LOG_ERR("While loading entity, the following mesh was unable to be loaded ..\n %s\n", path.c_str());
-			}
-			else
-			{
-				mc.m_Mesh = CreateRef<Mesh>(absolutePath);
-			}
+			GUID id = GUID::FromString(meshComponent[MeshKeys::ID].as<std::string>(""));
+			if (id.IsValid())
+				mc.m_Mesh = AssetRef<Mesh>(id);
 		}
 
 		auto parentEntityComponent = entity[ComponentKeys::ParentEntity];

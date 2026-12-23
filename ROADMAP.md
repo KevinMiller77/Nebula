@@ -191,7 +191,7 @@ Everything can still be made in code with no file.
 | 304 | Sounds | Done |
 | 305 | Tile maps | Done |
 | 306 | Cube textures, for skies. Drawing them on macOS comes with 3D | Done |
-| 307 | Meshes | Planned |
+| 307 | Meshes | Done |
 | 400 | Draw collision shapes over the game | Planned |
 
 **E4.M4 Projects**

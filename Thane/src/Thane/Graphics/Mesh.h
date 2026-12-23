@@ -1,5 +1,8 @@
 #pragma once
 
+#include <map>
+
+#include <Asset/ImportedAsset.h>
 #include <Math/Math.h>
 
 #include "Buffer.h"
@@ -81,21 +84,39 @@ namespace Thane {
     };
 
     struct Submesh {
-        uint32_t BaseVertex;
-        uint32_t BaseIndex;
-        uint32_t MaterialIndex;
-        uint32_t IndexCount;
+        uint32_t BaseVertex = 0;
+        uint32_t BaseIndex = 0;
+        uint32_t MaterialIndex = 0;
+        uint32_t IndexCount = 0;
 
-        Mat4f Transform;
+        Mat4f Transform = Mat4f(1.0f);
         AABB BoundingBox;
 
         std::string NodeName, MeshName;
     };
 
-    class Mesh {
+    struct MeshMaterial {
+        std::string Name;
+        Vec3f Color = { 1.0f, 1.0f, 1.0f };
+        std::string Picture;
+    };
+
+    class Mesh : public ImportedAsset {
     public:
+        static constexpr const char* TypeName = "Mesh";
+        const char* GetTypeName() const override { return TypeName; }
+
+        Mesh() = default;
         Mesh(const std::string& filepath);
-        ~Mesh();
+
+        // An .obj file, with the colors and pictures of its .mtl file
+        bool Import(const std::filesystem::path& source) override;
+
+        void Serialize(YAML::Node& data) const override;
+        bool Deserialize(const YAML::Node& data, uint32_t version) override;
+
+        void SerializeChunks(std::vector<BinaryAssetChunk>& chunks) const override;
+        bool DeserializeChunks(std::vector<BinaryAssetChunk> chunks, uint32_t version) override;
 
         void OnUpdate(float ts);
         void DumpVertexBuffer();
@@ -103,28 +124,32 @@ namespace Thane {
         std::vector<Submesh>& GetSubmeshes() { return m_Submeshes; }
         const std::vector<Submesh>& GetSubmeshes() const { return m_Submeshes; }
 
-        Ref<Shader> GetMeshShader() { return m_MeshShader; }
-        Ref<Material> GetMeshMaterial() { return m_BaseMaterial; }
-        std::vector<Ref<MaterialInstance>> GetMaterials() { return m_Materials; }
-		const std::vector<Ref<Texture2D>>& GetTextures() const { return m_Textures; }
-		const std::string& GetFilePath() const { return m_FilePath; }
+        Ref<Shader> GetMeshShader() { Upload(); return m_MeshShader; }
+        Ref<Material> GetMeshMaterial() { Upload(); return m_BaseMaterial; }
+        std::vector<Ref<MaterialInstance>> GetMaterials() { Upload(); return m_Materials; }
 
-        bool IsLoaded() { return m_IsLoaded; }
+        bool IsLoaded() const { return !m_StaticVertices.empty(); }
 
 		const std::vector<Triangle> GetTriangleCache(uint32_t index) const { return m_TriangleCache.at(index); }
 
-		Ref<VertexBuffer> GetVertexBuffer() { return m_VertexBuffer; }
-		Ref<IndexBuffer> GetIndexBuffer() { return m_IndexBuffer; }
-		const BufferLayout& GetVertexBufferLayout() const { return m_VertexBufferLayout; }
+		Ref<VertexBuffer> GetVertexBuffer() { Upload(); return m_VertexBuffer; }
+		Ref<IndexBuffer> GetIndexBuffer() { Upload(); return m_IndexBuffer; }
+		const BufferLayout& GetVertexBufferLayout() { Upload(); return m_VertexBufferLayout; }
 
     private:
+        bool Read(const std::filesystem::path& source);
+        bool HasSameContent(const Mesh& other) const;
+        void TakeContent(Mesh& other);
+        bool IsValid() const;
+
+        void Upload();
+        void CreateMaterials();
+        void CreateBuffers();
+
         void BoneTransform(float time);
         
         void ReadNodeHierarchy(float animationTime, const Mat4f& parentTransform);
         void ReadNodeHierarchy(float animationTime, Ref<iMeshNode> node, const Mat4f& parentTransform);
-
-        void TraverseNodes();
-        void TraverseNodes(Ref<iMeshNode> pNode, const Mat4f& parentTransform = Mat4f(1.0), uint32_t level = 0);
 
         const iNodeAnimation* FindNodeAnim(const iSceneAnimation& animation, const std::string& nodeName);
 		uint32_t FindPosition(float AnimationTime, const iNodeAnimation& pNodeAnim);
@@ -158,21 +183,19 @@ namespace Thane {
         
 		Ref<Shader> m_MeshShader;
 		Ref<Material> m_BaseMaterial;
-		std::vector<Ref<Texture2D>> m_Textures;
-		std::vector<Ref<Texture2D>> m_NormalMaps;
 		std::vector<Ref<MaterialInstance>> m_Materials;
+
+		std::vector<MeshMaterial> m_MaterialSources;
+		std::map<std::string, std::vector<uint8_t>> m_Pictures;
 
 
         std::unordered_map<uint32_t, std::vector<Triangle>> m_TriangleCache;
 
-        bool m_IsLoaded = false;
         bool m_IsAnimated = false;
         float m_AnimationTime = 0.0f;
         float m_WorldTime = 0.0f;
         float m_TimeMultiplier = 1.0f;
         bool m_AnimationPlaying = true;
-
-        std::string m_FilePath;
 
         friend class Renderer;
     };

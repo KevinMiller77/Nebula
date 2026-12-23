@@ -142,7 +142,7 @@ namespace Thane{
 	};
 
 	struct MeshComponent {
-		Ref<Mesh> m_Mesh = nullptr;
+		AssetRef<Mesh> m_Mesh;
 
 		MeshComponent() = default;
 		MeshComponent(const MeshComponent&) = default;

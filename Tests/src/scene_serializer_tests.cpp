@@ -47,4 +47,21 @@ TEST_SUITE("SceneSerializer") {
         CHECK(source->GetLoop());
         CHECK(source->GetGain() == 0.5f);
     }
+
+    TEST_CASE("A mesh is saved as a link") {
+        TempFolder folder;
+        std::string path = (folder / "Tree.scene").string();
+        Ref<Mesh> tree = CreateRef<Mesh>();
+
+        Ref<Scene> saved = CreateRef<Scene>(RenderPassSpecification());
+        saved->CreateEntity("Tree").AddComponent<MeshComponent>().m_Mesh = tree;
+        SceneSerializer(saved).SerializeTxt(path);
+
+        Ref<Scene> loaded = CreateRef<Scene>(RenderPassSpecification());
+        REQUIRE(SceneSerializer(loaded).DeserializeTxt(path));
+
+        auto entities = loaded->GetView<MeshComponent>();
+        REQUIRE(entities.size() == 1);
+        CHECK(entities.get<MeshComponent>(*entities.begin()).m_Mesh.GetID() == tree->GetID());
+    }
 }

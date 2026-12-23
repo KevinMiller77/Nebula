@@ -1,6 +1,11 @@
 #include "Mesh.h"
 
+#include <map>
+
+#include <yaml-cpp/yaml.h>
+
 #include <Math/Math.h>
+#include <Math/MathYAML.h>
 
 #include <Graphics/Renderer.h>
 #include <Graphics/Buffer.h>
@@ -10,6 +15,8 @@
 #include <Graphics/Pipeline.h>
 #include <Graphics/Texture.h>
 #include <Graphics/GraphicsContext.h>
+#include <Graphics/Image.h>
+#include <Utils/FileIO.h>
 
 namespace Thane {
 
@@ -23,257 +30,303 @@ namespace Thane {
 		constexpr char BoneWeights[] = "a_BoneWeights";
 	}
 
+	namespace MeshKeys {
+		constexpr char Submeshes[]  = "Submeshes";
+		constexpr char Name[]       = "Name";
+		constexpr char BaseVertex[] = "BaseVertex";
+		constexpr char BaseIndex[]  = "BaseIndex";
+		constexpr char IndexCount[] = "IndexCount";
+		constexpr char Material[]   = "Material";
+		constexpr char Min[]        = "Min";
+		constexpr char Max[]        = "Max";
+
+		constexpr char Materials[]  = "Materials";
+		constexpr char Color[]      = "Color";
+		constexpr char Picture[]    = "Picture";
+	}
+
+	namespace MeshChunks {
+		constexpr char Vertices[] = "Vertices";
+		constexpr char Indices[]  = "Indices";
+	}
+
+	template<typename T>
+	static std::vector<uint8_t> ToBytes(const std::vector<T>& values)
+	{
+		const uint8_t* bytes = (const uint8_t*)values.data();
+		return std::vector<uint8_t>(bytes, bytes + values.size() * sizeof(T));
+	}
+
+	template<typename T>
+	static std::vector<T> FromBytes(const std::vector<uint8_t>& bytes)
+	{
+		std::vector<T> values(bytes.size() / sizeof(T));
+		memcpy(values.data(), bytes.data(), values.size() * sizeof(T));
+		return values;
+	}
+
 	Mesh::Mesh(const std::string& filename)
 	{
-		m_FilePath = filename;
-		LOG_DBG("Loading meshRef: %s\n", filename.c_str());
-	
-        // Load file
-        // Init Submeshes
-        //      Init Verticies (Whether animated or not) (if animated, no AABB needed)
-        //
-        Ref<MeshFile> sceneMeshFile = Importer::s_ImportMesh(filename);
-        Ref<iMeshScene> sceneRef = sceneMeshFile->meshScene;
-		if (!sceneRef->HasMeshes()) {
-			LOG_ERR("Failed to load meshRef file: %s\n", filename.c_str());
-			assert((false));
+		Import(std::filesystem::u8path(filename));
+	}
+
+	bool Mesh::Import(const std::filesystem::path& source)
+	{
+		try
+		{
+			Mesh imported;
+			if (imported.Read(source))
+			{
+				if (!HasSameContent(imported))
+				{
+					TakeContent(imported);
+					MarkDirty();
+				}
+
+				return true;
+			}
+		}
+		catch (const std::exception& error)
+		{
+			LOG_ERR("[Mesh] %s\n", error.what());
 		}
 
-		m_Scene = sceneRef;
+		LOG_ERR("[Mesh] %s can't be used as a mesh\n", source.u8string().c_str());
+		return false;
+	}
 
-		m_IsAnimated = sceneRef->mNumAnimations != 0;
-		m_MeshShader = m_IsAnimated ? Renderer::GetShaderLibrary()->Get(ShaderNames::PBRAnim) : Renderer::GetShaderLibrary()->Get(ShaderNames::PBRStatic);
+	bool Mesh::Read(const std::filesystem::path& source)
+	{
+		Ref<MeshFile> file = Importer::s_ImportMesh(source.string());
+		if (!file || !file->meshScene || !file->meshScene->HasMeshes())
+			return false;
+
+		const iMeshScene& scene = *file->meshScene;
+		const iMeshRoot& root = *scene.mRootNode;
+
+		for (const Ref<iMeshNode>& node : scene.mMeshes)
+		{
+			Submesh& submesh = m_Submeshes.emplace_back();
+			submesh.NodeName = submesh.MeshName = node->mName;
+			submesh.BaseVertex = (uint32_t)m_StaticVertices.size();
+			submesh.BaseIndex = (uint32_t)m_Indices.size() * 3;
+			submesh.IndexCount = node->mNumFaces * 3;
+			submesh.MaterialIndex = node->mMaterialIndex;
+			submesh.Transform = node->mTransform;
+
+			AABB& bounds = submesh.BoundingBox;
+			bounds.Min = { FLT_MAX, FLT_MAX, FLT_MAX };
+			bounds.Max = { -FLT_MAX, -FLT_MAX, -FLT_MAX };
+
+			for (uint32_t faceIndex = 0; faceIndex < node->mNumFaces; faceIndex++)
+			{
+				const iMeshFace& face = *node->mFaces[faceIndex];
+				for (int corner = 0; corner < 3; corner++)
+				{
+					Vertex vertex;
+					vertex.Position = root.mPositions.at(face.mPositionIndices[corner]);
+					if (!face.mVertexNormalIndices.empty())
+						vertex.Normal = root.mNormals.at(face.mVertexNormalIndices[corner]);
+					if (!face.mTexCoordIndices.empty())
+						vertex.TexCoord = root.mTextureCoords[0].at(face.mTexCoordIndices[corner]);
+
+					bounds.Min = { std::min(vertex.Position.X, bounds.Min.X), std::min(vertex.Position.Y, bounds.Min.Y), std::min(vertex.Position.Z, bounds.Min.Z) };
+					bounds.Max = { std::max(vertex.Position.X, bounds.Max.X), std::max(vertex.Position.Y, bounds.Max.Y), std::max(vertex.Position.Z, bounds.Max.Z) };
+
+					m_StaticVertices.push_back(vertex);
+				}
+
+				uint32_t first = faceIndex * 3;
+				m_Indices.push_back({ first, first + 1, first + 2 });
+			}
+		}
+
+		for (const Ref<iMeshMaterial>& material : scene.mMaterials)
+		{
+			MeshMaterial& saved = m_MaterialSources.emplace_back();
+			saved.Name = material->mName;
+			material->Get(iMeshMaterialAttribType::COLOR_DIFFUSE, &saved.Color);
+
+			std::string picturePath;
+			if (!material->GetTexture(iMeshTextureType::DIFFUSE, 0, &picturePath))
+				continue;
+
+			std::string name = std::filesystem::path(picturePath).lexically_relative(source.parent_path()).generic_u8string();
+			std::vector<uint8_t> picture;
+			if (!LoadFile(picturePath, picture) || !Image::Decode(picture).Loaded)
+				return false;
+
+			saved.Picture = name;
+			m_Pictures[name] = std::move(picture);
+		}
+
+		return IsValid();
+	}
+
+	bool Mesh::HasSameContent(const Mesh& other) const
+	{
+		YAML::Node data, otherData;
+		Serialize(data);
+		other.Serialize(otherData);
+
+		return YAML::Dump(data) == YAML::Dump(otherData)
+			&& ToBytes(m_StaticVertices) == ToBytes(other.m_StaticVertices)
+			&& ToBytes(m_Indices) == ToBytes(other.m_Indices)
+			&& m_Pictures == other.m_Pictures;
+	}
+
+	void Mesh::TakeContent(Mesh& other)
+	{
+		m_Submeshes = std::move(other.m_Submeshes);
+		m_StaticVertices = std::move(other.m_StaticVertices);
+		m_Indices = std::move(other.m_Indices);
+
+		m_MaterialSources = std::move(other.m_MaterialSources);
+		m_Pictures = std::move(other.m_Pictures);
+
+		m_VertexArray = nullptr;
+	}
+
+	void Mesh::Serialize(YAML::Node& data) const
+	{
+		for (const Submesh& submesh : m_Submeshes)
+		{
+			YAML::Node saved;
+			saved[MeshKeys::Name] = submesh.MeshName;
+			saved[MeshKeys::BaseVertex] = submesh.BaseVertex;
+			saved[MeshKeys::BaseIndex] = submesh.BaseIndex;
+			saved[MeshKeys::IndexCount] = submesh.IndexCount;
+			saved[MeshKeys::Material] = submesh.MaterialIndex;
+			saved[MeshKeys::Min] = submesh.BoundingBox.Min;
+			saved[MeshKeys::Max] = submesh.BoundingBox.Max;
+
+			data[MeshKeys::Submeshes].push_back(saved);
+		}
+
+		for (const MeshMaterial& material : m_MaterialSources)
+		{
+			YAML::Node saved;
+			saved[MeshKeys::Name] = material.Name;
+			saved[MeshKeys::Color] = material.Color;
+			if (!material.Picture.empty())
+				saved[MeshKeys::Picture] = material.Picture;
+
+			data[MeshKeys::Materials].push_back(saved);
+		}
+	}
+
+	bool Mesh::Deserialize(const YAML::Node& data, uint32_t version)
+	{
+		for (const YAML::Node& saved : data[MeshKeys::Submeshes])
+		{
+			Submesh& submesh = m_Submeshes.emplace_back();
+			submesh.NodeName = submesh.MeshName = saved[MeshKeys::Name].as<std::string>();
+			submesh.BaseVertex = saved[MeshKeys::BaseVertex].as<uint32_t>();
+			submesh.BaseIndex = saved[MeshKeys::BaseIndex].as<uint32_t>();
+			submesh.IndexCount = saved[MeshKeys::IndexCount].as<uint32_t>();
+			submesh.MaterialIndex = saved[MeshKeys::Material].as<uint32_t>();
+			submesh.BoundingBox.Min = saved[MeshKeys::Min].as<Vec3f>();
+			submesh.BoundingBox.Max = saved[MeshKeys::Max].as<Vec3f>();
+		}
+
+		for (const YAML::Node& saved : data[MeshKeys::Materials])
+		{
+			MeshMaterial& material = m_MaterialSources.emplace_back();
+			material.Name = saved[MeshKeys::Name].as<std::string>();
+			material.Color = saved[MeshKeys::Color].as<Vec3f>();
+			material.Picture = saved[MeshKeys::Picture].as<std::string>("");
+		}
+
+		return true;
+	}
+
+	void Mesh::SerializeChunks(std::vector<BinaryAssetChunk>& chunks) const
+	{
+		chunks.push_back({ MeshChunks::Vertices, ToBytes(m_StaticVertices) });
+		chunks.push_back({ MeshChunks::Indices, ToBytes(m_Indices) });
+
+		for (const auto& [name, picture] : m_Pictures)
+			chunks.push_back({ name, picture });
+	}
+
+	bool Mesh::DeserializeChunks(std::vector<BinaryAssetChunk> chunks, uint32_t version)
+	{
+		for (BinaryAssetChunk& chunk : chunks)
+		{
+			if (chunk.Name == MeshChunks::Vertices)
+				m_StaticVertices = FromBytes<Vertex>(chunk.Data);
+			else if (chunk.Name == MeshChunks::Indices)
+				m_Indices = FromBytes<Index>(chunk.Data);
+			else
+				m_Pictures[chunk.Name] = std::move(chunk.Data);
+		}
+
+		return IsValid();
+	}
+
+	bool Mesh::IsValid() const
+	{
+		const uint32_t* indices = (const uint32_t*)m_Indices.data();
+		uint64_t indexCount = (uint64_t)m_Indices.size() * 3;
+
+		for (const Submesh& submesh : m_Submeshes)
+		{
+			if ((uint64_t)submesh.BaseIndex + submesh.IndexCount > indexCount)
+				return false;
+
+			for (uint32_t i = 0; i < submesh.IndexCount; i++)
+			{
+				if ((uint64_t)submesh.BaseVertex + indices[submesh.BaseIndex + i] >= m_StaticVertices.size())
+					return false;
+			}
+		}
+
+		for (const MeshMaterial& material : m_MaterialSources)
+		{
+			if (!material.Picture.empty() && m_Pictures.count(material.Picture) == 0)
+				return false;
+		}
+
+		return !m_StaticVertices.empty();
+	}
+
+	void Mesh::Upload()
+	{
+		if (m_VertexArray || !IsLoaded())
+			return;
+
+		CreateMaterials();
+		CreateBuffers();
+	}
+
+	void Mesh::CreateMaterials()
+	{
+		m_MeshShader = Renderer::GetShaderLibrary()->Get(m_IsAnimated ? ShaderNames::PBRAnim : ShaderNames::PBRStatic);
 		m_BaseMaterial = CreateRef<Material>(m_MeshShader);
 		m_BaseMaterial->Set(PBRParameters::AlbedoColor, Vec3f(1.0f));
 
-        Ref<iMeshRoot> rootRef = m_Scene->mRootNode;
+		std::map<std::string, Ref<Texture2D>> textures;
+		for (const auto& [name, picture] : m_Pictures)
+			textures[name] = Texture2D::Create(Image::Decode(picture));
 
-        assert((rootRef->HasPositions(), "Meshes require positions."));
-        //assert((rootRef->HasNormals(), "Meshes require normals."));
-
-        std::vector<Vec3f> l_Positions = rootRef->mPositions;
-        std::vector<Vec3f> l_Normals = rootRef->mNormals;
-        std::vector<Vec3f> l_Tangents = rootRef->mTangents;
-        std::vector<Vec3f> l_Bitangents = rootRef->mBitangents;
-        std::vector<Vec2f> l_TexCoords = rootRef->mTextureCoords[0];
-
-		uint32_t vertexCount = 0;
-		uint32_t indexCount = 0;
-
-		m_Submeshes.reserve(sceneRef->mNumMeshes);
-		for (size_t m = 0; m < sceneRef->mNumMeshes; m++)
+		m_Materials.clear();
+		for (const MeshMaterial& source : m_MaterialSources)
 		{
-			Ref<iMeshNode> meshRef = sceneRef->mMeshes[m];
+			Ref<MaterialInstance> material = CreateRef<MaterialInstance>(m_BaseMaterial, source.Name);
+			material->Set(PBRParameters::AlbedoColor, source.Color);
 
-			Submesh& submesh = m_Submeshes.emplace_back();
-			submesh.BaseVertex = vertexCount;
-			submesh.BaseIndex = indexCount;
-			submesh.MaterialIndex = meshRef->mMaterialIndex;
-			submesh.IndexCount = meshRef->mNumFaces * 3;
-			submesh.MeshName = meshRef->mName;
-
-			vertexCount += meshRef->mNumFaces * 3;
-			indexCount += submesh.IndexCount;
-
-			/* Vertices
-			if (m_IsAnimated)
+			if (!source.Picture.empty())
 			{
-				for (size_t i = 0; i < meshRef->mNumVertices; i++)
-				{
-					AnimatedVertex vertex;
-					vertex.Position = { meshRef->mVertices[i].X, meshRef->mVertices[i].Y, meshRef->mVertices[i].Z };
-					vertex.Normal = { meshRef->mNormals[i].X, meshRef->mNormals[i].Y, meshRef->mNormals[i].Z };
-
-					if (meshRef->HasTangentsAndBitangents()) {
-						vertex.Tangent = { meshRef->mTangents[i].X, meshRef->mTangents[i].Y, meshRef->mTangents[i].Z };
-						vertex.Binormal = { meshRef->mBitangents[i].X, meshRef->mBitangents[i].Y, meshRef->mBitangents[i].Z };
-					}
-
-					if (meshRef->HasTextureCoords(0)) {
-						vertex.TexCoord = meshRef->mTextureCoords[0][i];
-                    }
-
-					m_AnimatedVertices.push_back(vertex);
-				}
+				material->Set(ShaderUniforms::AlbedoTexture, textures[source.Picture]);
+				material->Set(PBRParameters::AlbedoTexToggle, 1.0f);
 			}
-            */
 
-			// Indices
-            auto& aabb = submesh.BoundingBox;
-            aabb.Min = { FLT_MAX, FLT_MAX, FLT_MAX };
-            aabb.Max = { -FLT_MAX, -FLT_MAX, -FLT_MAX };
-			for (size_t faceIdx = 0; faceIdx < meshRef->mNumFaces; faceIdx++)
-			{
-                uint32_t currentIndex = submesh.BaseIndex + faceIdx * 3; 
-
-                Ref<iMeshFace> face = meshRef->mFaces[faceIdx];
-
-                std::vector<uint32_t> i_Positions = face->mPositionIndices;
-                std::vector<uint32_t> i_Normals = face->mVertexNormalIndices;
-                std::vector<uint32_t> i_Tangents = face->mVertexTangentIndices;
-                std::vector<uint32_t> i_Bitangent = face->mVertexBitangentIndices;
-                std::vector<uint32_t> i_TexCoords = face->mTexCoordIndices;
-                
-                for (int vertexIdx = 0; vertexIdx < 3; vertexIdx++) {
-                    Vertex vertex;
-					vertex.Position = l_Positions[i_Positions[vertexIdx]];
-					//vertex.Normal = l_Normals[i_Normals[vertexIdx]];
-					aabb.Min.X = std::min(vertex.Position.X, aabb.Min.X);
-					aabb.Min.Y = std::min(vertex.Position.Y, aabb.Min.Y);
-					aabb.Min.Z = std::min(vertex.Position.Z, aabb.Min.Z);
-					aabb.Max.X = std::max(vertex.Position.X, aabb.Max.X);
-					aabb.Max.Y = std::max(vertex.Position.Y, aabb.Max.Y);
-					aabb.Max.Z = std::max(vertex.Position.Z, aabb.Max.Z);
-
-					if (i_Bitangent.size())
-					{
-						vertex.Tangent = l_Tangents[i_Bitangent[vertexIdx]];
-						vertex.Binormal = l_Bitangents[i_Bitangent[vertexIdx]];
-					}
-
-					if (i_TexCoords.size())
-						vertex.TexCoord = l_TexCoords[i_TexCoords[vertexIdx]];
-
-					m_StaticVertices.push_back(vertex);
-                }
-
-				if (face->mNumIndices != 3) {
-                    LOG_ERR("Must have 3 indices. Will be treated as if that is the case\n");
-                } 
-				Index index = { currentIndex, currentIndex + 1, currentIndex + 2 };
-				m_Indices.push_back(index);
-
-				//if (!m_IsAnimated)
-				//	m_TriangleCache[m].emplace_back(m_StaticVertices[index.V1 + submesh.BaseVertex], m_StaticVertices[index.V2 + submesh.BaseVertex], m_StaticVertices[index.V3 + submesh.BaseVertex]);
-			}
+			m_Materials.push_back(material);
 		}
+	}
 
-		TraverseNodes();
-
-
-		// Bones
-		// if (m_IsAnimated)
-		// {
-		// 	for (size_t m = 0; m < sceneRef->mNumMeshes; m++)
-		// 	{
-		// 		iMeshNode meshRef = sceneRef->mMeshes[m];
-		// 		Submesh& submesh = m_Submeshes[m];
-
-		// 		for (size_t i = 0; i < meshRef->mNumBones; i++)
-		// 		{
-		// 			iMeshBone bone = meshRef->mBones[i];
-		// 			std::string boneName(bone.mName);
-		// 			int boneIndex = 0;
-
-		// 			if (m_BoneMapping.find(boneName) == m_BoneMapping.end())
-		// 			{
-		// 				// Allocate an index for a new bone
-		// 				boneIndex = m_BoneCount;
-		// 				m_BoneCount++;
-		// 				BoneInfo bi;
-		// 				m_BoneInfo.push_back(bi);
-		// 				m_BoneInfo[boneIndex].BoneOffset = bone.mOffsetMatrix;
-		// 				m_BoneMapping[boneName] = boneIndex;
-		// 			}
-		// 			else
-		// 			{
-		// 				LOG_INF("Found existing bone in map\n");
-		// 				boneIndex = m_BoneMapping[boneName];
-		// 			}
-
-		// 			for (size_t j = 0; j < bone.mNumWeights; j++)
-		// 			{
-		// 				int VertexID = submesh.BaseVertex + bone.mWeights[j].mVertexID;
-		// 				float Weight = bone.mWeights[j].mWeight;
-		// 				m_AnimatedVertices[VertexID].AddBoneData(boneIndex, Weight);
-		// 			}
-		// 		}
-		// 	}
-		// }
-
-		// Materials
-		if ( sceneRef->HasMaterials())
-		{
-			LOG_INF("---- Materials - %s ----\n", filename.c_str());
-
-			m_Textures.resize(sceneRef->mNumMaterials);
-			m_Materials.resize(sceneRef->mNumMaterials);
-			for (uint32_t i = 0; i < sceneRef->mNumMaterials; i++)
-			{
-				Ref<iMeshMaterial> material = sceneRef->mMaterials[i];
-				std::string materialName = material->GetName();
-
-				auto mi = CreateRef<MaterialInstance>(m_BaseMaterial, materialName);
-				m_Materials[i] = mi;
-
-				LOG_INF("  %s (Index = %d)\n", materialName.c_str(), i);
-
-				uint32_t textureCount = material->GetTextureCount(iMeshTextureType::DIFFUSE);
-				LOG_INF("    TextureCount = %d\n", textureCount);
-
-				Vec3f color(1.0f);
-				material->Get(iMeshMaterialAttribType::COLOR_DIFFUSE, &color);
-				mi->Set(PBRParameters::AlbedoColor, color);
-
-				float shininess = 80.0f;
-				material->Get(iMeshMaterialAttribType::SHININESS, &shininess);
-
-                float metalness = 0.0f;
-				material->Get(iMeshMaterialAttribType::REFLECTIVITY, &metalness);
-
-				float roughness = 1.0f - sqrt(shininess / 100.0f);
-				LOG_INF("    COLOR = %f, %f, %f\n", color.X, color.Y, color.Z);
-				LOG_INF("    ROUGHNESS = %f\n", roughness);
-                std::string texturePath;
-				bool hasAlbedoMap = material->GetTexture(iMeshTextureType::DIFFUSE, 0, &texturePath);
-				if (hasAlbedoMap)
-				{
-					Ref<Texture2D> texture = Texture2D::Create(texturePath);
-					if (texture->IsValid())
-					{
-						m_Textures[i] = texture;
-                        mi->Set(ShaderUniforms::AlbedoTexture, m_Textures[i]);
-						mi->Set(PBRParameters::AlbedoTexToggle, 1.0f);
-					}
-					else
-					{
-						LOG_ERR("Could not load texture: %s\n", texturePath.c_str());
-					}
-				}
-				else
-				{
-					LOG_INF("    No albedo map\n");
-				}
-
-				// Normal maps
-				// mi->Set("u_MaterialUniforms.NormalTexToggle", 0.0f);
-				// if (material->GetTexture(iMeshTextureType::NORMAL, 0, &texturePath))
-				// {
-				// 	LOG_INF("    Normal map path = %s\n", texturePath.c_str());
-				// 	auto texture = Texture2D::Create(texturePath);
-				// 	if (texture->IsValid())
-				// 	{
-				// 		m_Textures.push_back(texture);
-				// 		mi->Set("u_NormalTexture", texture);
-				// 		mi->Set("u_MaterialUniforms.NormalTexToggle", 1.0f);
-				// 	}
-				// 	else
-				// 	{
-				// 		LOG_ERR("   Could not load texture: %s\n", texturePath.c_str());
-				// 	}
-				// }
-				// else
-				// {
-				// 	LOG_ERR("    No normal map\n");
-				// }
-
-				// TODO: Roughness map
-                // TODO: Metalness map
-			}
-			LOG_INF("------------------------\n");
-		}
-
-		
+	void Mesh::CreateBuffers()
+	{
 		if (m_IsAnimated)
 		{
 			m_VertexBuffer = VertexBuffer::Create((float*)m_AnimatedVertices.data(), m_AnimatedVertices.size() * sizeof(AnimatedVertex));
@@ -305,12 +358,6 @@ namespace Thane {
 		m_VertexArray = VertexArray::Create();
 		m_VertexArray->AddVertexBuffer(m_VertexBuffer);
 		m_VertexArray->SetIndexBuffer(m_IndexBuffer);
-
-		m_IsLoaded = true;
-	}
-
-	Mesh::~Mesh()
-	{
 	}
 
 	void Mesh::OnUpdate(float ts)
@@ -341,36 +388,6 @@ namespace Thane {
 		for (uint32_t i = 0; i < level; i++)
 			result += "--";
 		return result;
-	}
-
-    void Mesh::TraverseNodes(Ref<iMeshNode> pNode, const Mat4f& parentTransform, uint32_t level) {
-
-    }
-
-	void Mesh::TraverseNodes()
-	{
-		for (uint32_t i = 0; i < m_Scene->mMeshes.size(); i++)
-		{
-            Mat4f transform = m_Scene->mMeshes[i]->mTransform;
-
-			Ref<iMeshNode> meshRef = m_Scene->mMeshes[i];
-            uint32_t idx = 0;
-            for (int j = 0; j < m_Submeshes.size(); j++) {
-                if (m_Submeshes[j].MeshName == meshRef->mName) {
-                    idx = j;
-                    break;
-                }
-            }
-	
-    		Submesh& submesh = m_Submeshes[idx];
-			submesh.NodeName = m_Scene->mMeshes[i]->mName;
-			submesh.Transform = transform;
-
-		}
-        for (uint32_t i = 0; i < m_Scene->mMeshes.size(); i++) {
-            TraverseNodes(m_Scene->mMeshes[i], m_Scene->mMeshes[i]->mTransform, 0);
-        }
-
 	}
 
 	uint32_t Mesh::FindPosition(float AnimationTime, const iNodeAnimation& pNodeAnim)
@@ -561,7 +578,7 @@ namespace Thane {
 		// TODO: Convert to ImGui
 		LOG_INF("------------------------------------------------------\n");
 		LOG_INF("Vertex Buffer Dump\n");
-		LOG_INF("Mesh: %s\n", m_FilePath.c_str());
+		LOG_INF("Mesh: %s\n", GetCodeName().c_str());
 		if (m_IsAnimated)
 		{
 			for (size_t i = 0; i < m_AnimatedVertices.size(); i++)
