@@ -12,6 +12,8 @@ namespace Thane {
         GUID() = default;
 
         static GUID Generate();
+        // The same on every run. The scope keeps equal names apart, such as a sprite and a texture
+        static GUID FromName(const std::string& scope, const std::string& name);
         // Invalid if the text isn't a GUID
         static GUID FromString(const std::string& text);
 

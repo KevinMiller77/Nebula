@@ -3,6 +3,8 @@
 #include <cctype>
 #include <random>
 
+#include <Utils/SHA256.h>
+
 namespace Thane {
     namespace {
         constexpr size_t TextLength = 36;
@@ -27,6 +29,21 @@ namespace Thane {
         uint64_t high = next();
         uint64_t low = next();
         return GUID(WithVersion(high, 4), WithVariant(low));
+    }
+
+    GUID GUID::FromName(const std::string& scope, const std::string& name) {
+        SHA256 hash;
+        hash.Add(scope.c_str(), scope.size() + 1);
+        hash.Add(name);
+        SHA256::Digest digest = hash.Finish();
+
+        uint64_t high = 0;
+        uint64_t low = 0;
+        for (int i = 0; i < 8; i++) {
+            high = (high << 8) | digest[i];
+            low = (low << 8) | digest[i + 8];
+        }
+        return GUID(WithVersion(high, 8), WithVariant(low));
     }
 
     GUID GUID::FromString(const std::string& text) {
