@@ -8,6 +8,11 @@
 namespace Thane{
     struct TransformComponent;
 
+	struct EntityClassComponent
+	{
+		entt::id_type Class;
+	};
+
     class Entity
 	{
 	public:
@@ -32,6 +37,13 @@ namespace Thane{
 		// No two entities with the same parent have the same name. A taken one gets a number
 		const std::string& GetName() const;
 		void SetName(const std::string& name);
+
+		// Whether it was made with CreateEntity<T>
+		template<typename T>
+		bool Is() const
+		{
+			return HasComponent<EntityClassComponent>() && GetComponent<EntityClassComponent>().Class == entt::type_info<T>::id();
+		}
 
 		void SetParent(Entity parent);
 		void ClearParent();
@@ -98,6 +110,9 @@ namespace Thane{
 		static_assert(std::is_base_of_v<Entity, T>, "T must derive from Entity");
 		static_assert(sizeof(T) == sizeof(Entity), "Keep entity state in components; an Entity is only a handle");
 
-		return T(CreateEntity(name), std::forward<Args>(args)...);
+		Entity entity = CreateEntity(name);
+		entity.AddComponent<EntityClassComponent>(entt::type_info<T>::id());
+
+		return T(entity, std::forward<Args>(args)...);
 	}
 }

@@ -4,6 +4,20 @@
 
 using namespace Thane;
 
+namespace {
+    class Knight : public Entity {
+    public:
+        Knight(Entity entity)
+            : Entity(entity) {}
+    };
+
+    class Thief : public Entity {
+    public:
+        Thief(Entity entity)
+            : Entity(entity) {}
+    };
+}
+
 TEST_SUITE("Entity") {
     TEST_CASE("A child's world transform includes every parent") {
         Ref<Scene> scene = CreateRef<Scene>(RenderPassSpecification());
@@ -73,5 +87,18 @@ TEST_SUITE("Entity") {
         sword.ClearParent();
         CHECK(dropped.GetName() == "Sword");
         CHECK(sword.GetName() == "Sword1");
+    }
+
+    TEST_CASE("An entity knows which class made it") {
+        Ref<Scene> scene = CreateRef<Scene>(RenderPassSpecification());
+        Entity knight = scene->CreateEntity<Knight>("Knight");
+        CHECK(knight.Is<Knight>());
+        CHECK_FALSE(knight.Is<Thief>());
+
+        Entity plain = scene->CreateEntity("Knight");
+        CHECK_FALSE(plain.Is<Knight>());
+
+        scene->RemoveEntity(knight);
+        CHECK_FALSE(knight.Is<Knight>());
     }
 }

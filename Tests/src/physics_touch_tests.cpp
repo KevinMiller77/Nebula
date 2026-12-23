@@ -38,6 +38,29 @@ namespace {
 }
 
 TEST_SUITE("Touching") {
+    TEST_CASE("A contact tells exactly what was hit") {
+        class Tree : public Entity {
+        public:
+            Tree(Entity entity)
+                : Entity(entity) {
+                AddComponent<ColliderComponent2D>().Add({ CollisionShape2D::Box({ 0.0f, 0.0f }, { 1.0f, 1.0f }), CollisionTags::Solid, "Trunk" });
+            }
+        };
+
+        Ref<Scene> scene = NewPlayingScene();
+        scene->CreateEntity<Tree>("Pine").GetComponent<TransformComponent>().Translation.X = 50.0f;
+        scene->CreateEntity<Tree>("Pine").GetComponent<TransformComponent>().Translation.X = 1.5f;
+        Entity mover = AddMover(scene, 0.0f);
+        mover.GetComponent<MoverComponent2D>().Velocity = { 60.0f, 0.0f };
+
+        auto touching = StepAndGetTouching(scene, mover);
+        REQUIRE(touching.size() == 1);
+        CHECK(touching[0].Other.Is<Tree>());
+        CHECK(touching[0].Other.GetName() == "Pine1");
+        CHECK(touching[0].OtherCollider == "Trunk");
+        CHECK(touching[0].OwnCollider == Feet);
+    }
+
     TEST_CASE("A mover goes at its velocity while playing") {
         Ref<Scene> scene = CreateRef<Scene>(RenderPassSpecification());
         Entity mover = AddMover(scene, 0.0f);
