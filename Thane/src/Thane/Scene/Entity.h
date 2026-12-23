@@ -6,6 +6,8 @@
 #include "Scene.h"
 
 namespace Thane{
+    struct TransformComponent;
+
     class Entity
 	{
 	public:
@@ -28,6 +30,9 @@ namespace Thane{
 		void SetParent(Entity parent);
 		void ClearParent();
 		Entity GetParent();
+
+		// With every parent's transform applied
+		TransformComponent GetWorldTransform();
 
 		template<typename T, typename... Args>
 		T& AddComponent(Args&&... args)

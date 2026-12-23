@@ -307,7 +307,7 @@ namespace Thane{
 		DrawString(text, font, position, params, entityID);
 	}
 
-	void Renderer2D::DrawString(const std::string& text, const Ref<Font>& font, const Vec3f& position, const TextParams& params, int entityID)
+	void Renderer2D::DrawString(const std::string& text, const Ref<Font>& font, const Vec3f& position, const TextParams& params, int entityID, const Vec3f& rotation)
 	{
 		if (!font)
 			return;
@@ -317,20 +317,20 @@ namespace Thane{
 
 		SetMaterial(s_2DData.TextMaterial);
 
-		Vec3f noRotation = { 0.0f, 0.0f, 0.0f };
+		Quat turn(rotation);
 		float size = params.Size;
 
 		for (const PlacedGlyph& placed : LayoutText(text, *font, params))
 		{
 			const Glyph& glyph = *placed.Glyph;
-			Vec3f center = {
-				position.X + placed.Pen.X + (glyph.Offset.X + glyph.Size.X * 0.5f) * size,
-				position.Y + placed.Pen.Y + (glyph.Offset.Y + glyph.Size.Y * 0.5f) * size,
-				position.Z
-			};
+			Vec3f center = position + turn.Rotate({
+				placed.Pen.X + (glyph.Offset.X + glyph.Size.X * 0.5f) * size,
+				placed.Pen.Y + (glyph.Offset.Y + glyph.Size.Y * 0.5f) * size,
+				0.0f
+			});
 			Vec3f scale = { glyph.Size.X * size, glyph.Size.Y * size, 1.0f };
 			float weightInTilingFactor = placed.Bold ? 2.0f : 1.0f;
-			DrawQuad(Mat4f(1.0f), entityID, center, scale, noRotation, glyph.Texture, weightInTilingFactor, placed.Color);
+			DrawQuad(Mat4f(1.0f), entityID, center, scale, rotation, glyph.Texture, weightInTilingFactor, placed.Color);
 		}
 
 		SetMaterial(nullptr);
@@ -369,12 +369,12 @@ namespace Thane{
 	}
 
 
-	void Renderer2D::DrawQuad(const Mat4f& modelMat, const int entityID,  const Vec2f& position, const Vec3f& scale, Vec3f& rotation, const Vec4f& color)
+	void Renderer2D::DrawQuad(const Mat4f& modelMat, const int entityID,  const Vec2f& position, const Vec3f& scale, const Vec3f& rotation, const Vec4f& color)
 	{
 		DrawQuad(modelMat, entityID, { position.X, position.Y, 0.0f }, scale, rotation, color);
 	}
 
-	void Renderer2D::DrawQuad(const Mat4f& modelMat, const int entityID,  const Vec3f& position, const Vec3f& scale, Vec3f& rotation, const Vec4f& color)
+	void Renderer2D::DrawQuad(const Mat4f& modelMat, const int entityID,  const Vec3f& position, const Vec3f& scale, const Vec3f& rotation, const Vec4f& color)
 	{
 		constexpr size_t quadVertexCount = 4;
 		const float textureIndex = 0.0f; // White Texture
@@ -404,12 +404,12 @@ namespace Thane{
 		s_2DData.Stats.QuadCount++;
 	}
 
-	void Renderer2D::DrawQuad(const Mat4f& modelMat, const int entityID, const Vec2f& position, const Vec3f& scale, Vec3f& rotation, const Ref<Texture2D>& texture, float tilingFactor, const Vec4f& tintColor, bool flipX, bool flipY)
+	void Renderer2D::DrawQuad(const Mat4f& modelMat, const int entityID, const Vec2f& position, const Vec3f& scale, const Vec3f& rotation, const Ref<Texture2D>& texture, float tilingFactor, const Vec4f& tintColor, bool flipX, bool flipY)
 	{
 		DrawQuad(modelMat, entityID, { position.X, position.Y, 0.0f }, scale, rotation, texture, tilingFactor, tintColor, flipX, flipY);
 	}
 
-	void Renderer2D::DrawQuad(const Mat4f& modelMat, const int entityID,  const Vec3f& position, const Vec3f& scale, Vec3f& rotation, const Ref<Texture2D>& texture, float tilingFactor, const Vec4f& tintColor, bool flipX, bool flipY)
+	void Renderer2D::DrawQuad(const Mat4f& modelMat, const int entityID,  const Vec3f& position, const Vec3f& scale, const Vec3f& rotation, const Ref<Texture2D>& texture, float tilingFactor, const Vec4f& tintColor, bool flipX, bool flipY)
 	{
 		constexpr size_t quadVertexCount = 4;
 

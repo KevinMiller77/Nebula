@@ -119,12 +119,13 @@ namespace Thane{
         void StartNewSounds();
 
         void MatchWindowSize();
+        void UpdateMainCamera();
 
         float SpriteSortY(Entity entity, const Mat4f& modelMat);
         void FlushDrawQueue();
         void DrawSprite(Entity entity, const Mat4f& modelMat);
         void DrawText(Entity entity, const Mat4f& modelMat);
-        void SubmitTileMapLayer(Entity entity, size_t layerIndex);
+        void DrawTileMapLayer(Entity entity, const Mat4f& modelMat, size_t layerIndex);
 
         void RenderScreenOverlay();
         void PreparePostPasses();

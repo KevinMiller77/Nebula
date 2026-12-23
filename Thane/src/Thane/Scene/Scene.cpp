@@ -348,19 +348,11 @@ namespace Thane {
 
 		if (entity.HasComponent<ParentEntityComponent>() && !isHidden)
 		{
-			Mat4f newModel = modelMat * transform.GetTransformation();
-
 			auto& children = entity.GetComponent<ParentEntityComponent>().children;
 			for (auto child : children)
 			{
 				Entity toSubmit{ child, this };
-				if (!toSubmit.GetComponent<TransformComponent>().InheritScale)
-				{
-					Mat4f modelDescaled = modelMat * Mat4f::translation(transform.Translation) * Quat(transform.Rotation).AsMat4f();
-					SubmitEntity(toSubmit, modelDescaled);
-				}
-				else
-					SubmitEntity(toSubmit, newModel);
+				SubmitEntity(toSubmit, transform.GetChildSpace(modelMat, toSubmit.GetComponent<TransformComponent>()));
 			}
 		}
 	}
@@ -388,7 +380,7 @@ namespace Thane {
 			switch (queued.Kind)
 			{
 				case QueuedKind::Sprite:    DrawSprite(entity, queued.Model); break;
-				case QueuedKind::TileLayer: SubmitTileMapLayer(entity, (size_t)queued.TileLayer); break;
+				case QueuedKind::TileLayer: DrawTileMapLayer(entity, queued.Model, (size_t)queued.TileLayer); break;
 				case QueuedKind::Text:      DrawText(entity, queued.Model); break;
 			}
 		}
@@ -421,7 +413,7 @@ namespace Thane {
 		params.RichText = text.RichText;
 
 		Ref<Font> font = text.Font ? text.Font : Font::GetDefault();
-		Renderer2D::DrawString(text.Text, font, world.Translation, params, (int)entity.GetID());
+		Renderer2D::DrawString(text.Text, font, world.Translation, params, (int)entity.GetID(), world.Rotation);
 	}
 
 	void Scene::RenderScreenOverlay()
@@ -433,20 +425,21 @@ namespace Thane {
 		Render(true);
 	}
 
-	void Scene::SubmitTileMapLayer(Entity entity, size_t layerIndex)
+	void Scene::DrawTileMapLayer(Entity entity, const Mat4f& modelMat, size_t layerIndex)
 	{
 		THN_PROFILE_FUNCTION();
 		const auto& map = entity.GetComponent<TileMapComponent>();
-		const auto& transform = entity.GetComponent<TransformComponent>();
 		if (!map.Tiles)
 			return;
 
+		TransformComponent world = WorldTransform(entity, modelMat);
+		Quat rotation(world.Rotation);
+
 		Renderer2D::SetMaterial(nullptr);
 
-		float tileWidth = map.TileSize * transform.Scale.X;
-		float tileHeight = map.TileSize * transform.Scale.Y;
+		float tileWidth = map.TileSize * world.Scale.X;
+		float tileHeight = map.TileSize * world.Scale.Y;
 		Vec3f tileScale = { tileWidth, tileHeight, 1.0f };
-		Vec3f noRotation = { 0.0f, 0.0f, 0.0f };
 
 		const TileMapLayer& layer = map.Layers[layerIndex];
 
@@ -462,12 +455,8 @@ namespace Thane {
 				if (!texture)
 					continue;
 
-				Vec3f position = {
-					transform.Translation.X + (x + 0.5f) * tileWidth,
-					transform.Translation.Y - (y + 0.5f) * tileHeight,
-					transform.Translation.Z
-				};
-				Renderer2D::DrawQuad(Mat4f(1.0f), (int)entity.GetID(), position, tileScale, noRotation, texture, 1.0f, layer.Tint);
+				Vec3f position = world.Translation + rotation.Rotate({ (x + 0.5f) * tileWidth, (y + 0.5f) * -tileHeight, 0.0f });
+				Renderer2D::DrawQuad(Mat4f(1.0f), (int)entity.GetID(), position, tileScale, world.Rotation, texture, 1.0f, layer.Tint);
 			}
 		}
 	}
@@ -585,64 +574,24 @@ namespace Thane {
 		// Update audio
 		{
 			THN_PROFILE_SCOPE("Update audio");
-			auto listeners = Registry.view<TransformComponent, AudioListenerComponent>();
+			auto listeners = Registry.view<AudioListenerComponent>();
 			for (auto entity : listeners)
 			{
-				auto [transform, listener] = listeners.get<TransformComponent, AudioListenerComponent>(entity);
-				if (!listener.IsActiveListener)
+				if (!listeners.get<AudioListenerComponent>(entity).IsActiveListener)
 					continue;
 
+				TransformComponent transform = Entity{ entity, this }.GetWorldTransform();
 				Quat rotation = Quat(transform.Rotation);
 				Audio::SetListener(transform.Translation, rotation.GetForwardVec(), rotation.GetUpVec());
 				break;
 			}
 
-			auto sources = Registry.view<TransformComponent, AudioSourceComponent>();
+			auto sources = Registry.view<AudioSourceComponent>();
 			for (auto entity : sources)
-			{
-				auto [transform, source] = sources.get<TransformComponent, AudioSourceComponent>(entity);
-				source.Source->SetPosition(transform.Translation);
-			}
+				sources.get<AudioSourceComponent>(entity).Source->SetPosition(Entity{ entity, this }.GetWorldTransform().Translation);
 		}
 	
-		// Check for a new main camera in the scene
-		auto view = Registry.view<TransformComponent, CameraComponent>();
-		
-		if (SceneMainCameraEntity == entt::null)
-		{
-			for (auto entity : view)
-			{
-				auto& transform = view.get<TransformComponent>(entity);
-                auto& camera = view.get<CameraComponent>(entity);
-
-				camera.Camera.WantsMainCamera(false);
-				camera.Camera.RecalculateProjection();
-				SceneMainCameraEntity = entity;
-				SceneCameraTransform = transform.GetTransformation();
-
-				break;
-			}
-		}
-
-        // Get Main Camera information for renderer
-		for (auto entity : view)
-		{
-			auto& transform = view.get<TransformComponent>(entity);
-            auto& camera = view.get<CameraComponent>(entity);
-			
-			if (camera.Camera.WantsMainCamera())
-			{
-				LOG_INF("Entity %d wanted camera\n", (uint32_t)entity);
-				camera.Camera.WantsMainCamera(false);
-				camera.Camera.RecalculateProjection();
-				SceneMainCameraEntity = entity;
-			}
-
-			if (SceneMainCameraEntity == entity)
-			{
-				SceneCameraTransform = transform.GetTransformation();
-			}	
-		}
+		UpdateMainCamera();
 
 		EvaluateChildren();
 
@@ -660,6 +609,30 @@ namespace Thane {
 
 		RenderPostEffects();
     }
+
+	void Scene::UpdateMainCamera()
+	{
+		auto cameras = Registry.view<CameraComponent>();
+		for (auto entity : cameras)
+		{
+			SceneCamera& camera = cameras.get<CameraComponent>(entity).Camera;
+			if (SceneMainCameraEntity != entt::null && !camera.WantsMainCamera())
+				continue;
+
+			camera.WantsMainCamera(false);
+			SceneMainCameraEntity = entity;
+		}
+
+		if (!Registry.valid(SceneMainCameraEntity) || !Registry.has<CameraComponent>(SceneMainCameraEntity))
+			return;
+
+		// The camera may be newer than the last resize
+		auto& main = Registry.get<CameraComponent>(SceneMainCameraEntity);
+		if (!main.FixedAspectRatio)
+			main.Camera.SetViewportSize(ViewportWidth, ViewportHeight);
+
+		SceneCameraTransform = Entity{ SceneMainCameraEntity, this }.GetWorldTransform().GetTransformation();
+	}
 
 	void Scene::AddPostEffect(const Ref<Material>& effect)
 	{

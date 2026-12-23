@@ -5,6 +5,23 @@
 #include <algorithm>
 
 namespace Thane{
+	Mat4f TransformComponent::GetChildSpace(const Mat4f& space, const TransformComponent& child) const
+	{
+		if (child.InheritScale)
+			return space * GetTransformation();
+
+		return space * Mat4f::translation(Translation) * Quat(Rotation).AsMat4f();
+	}
+
+	static Mat4f GetParentSpace(Entity entity)
+	{
+		Entity parent = entity.GetParent();
+		if (!parent)
+			return Mat4f(1.0f);
+
+		return parent.GetComponent<TransformComponent>().GetChildSpace(GetParentSpace(parent), entity.GetComponent<TransformComponent>());
+	}
+
     Entity::Entity(entt::entity handle, Thane::Scene* scene)
 		: EntityHandle(handle), ParentScene(scene) {}
 
@@ -39,8 +56,20 @@ namespace Thane{
 			AddComponent<RootEntityComponent>();
 	}
 
+	TransformComponent Entity::GetWorldTransform()
+	{
+		TransformComponent world = GetComponent<TransformComponent>();
+		if (!HasComponent<RootEntityComponent>())
+			world.SetTransformation(GetParentSpace(*this) * world.GetTransformation());
+
+		return world;
+	}
+
 	Entity Entity::GetParent()
 	{
+		if (HasComponent<RootEntityComponent>())
+			return {};
+
 		auto parents = ParentScene->Registry.view<ParentEntityComponent>();
 		for (auto handle : parents) {
 			const auto& children = parents.get<ParentEntityComponent>(handle).children;

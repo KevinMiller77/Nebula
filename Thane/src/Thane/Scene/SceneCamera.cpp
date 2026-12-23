@@ -28,6 +28,9 @@ namespace Thane {
 
 	void SceneCamera::SetViewportSize(unsigned int width, unsigned int height)
 	{
+		if (width == 0 || height == 0)
+			return;
+
 		AspectRatio = (float)width / (float)height;
 		RecalculateProjection();
 	}

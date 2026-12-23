@@ -53,6 +53,9 @@ namespace Thane{
 		{
 			return DecomposeTransform(newMat, Translation, Rotation, Scale);
 		}
+
+		// The matrix to draw a child with, given the one this was drawn with
+		Mat4f GetChildSpace(const Mat4f& space, const TransformComponent& child) const;
 	};
 
 	struct SpriteRendererComponent
