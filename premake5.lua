@@ -16,7 +16,7 @@ workspace "Nebula"
 
     filter {}
 
-include "Nebula"
+include "Thane"
 
 project "CallOfTheForest"
     kind "ConsoleApp"
