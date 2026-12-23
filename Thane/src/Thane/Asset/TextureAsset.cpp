@@ -7,15 +7,11 @@ namespace Thane {
     static constexpr char s_PictureChunk[] = "Picture";
 
     bool TextureAsset::Import(const std::filesystem::path& picture) {
-        std::string file;
-        if (!LoadFile(picture, file))
+        std::vector<uint8_t> file;
+        if (!LoadFile(picture, file) || !Image::Decode(file).Loaded)
             return false;
 
-        std::vector<uint8_t> bytes(file.begin(), file.end());
-        if (!Image::Decode(bytes).Loaded)
-            return false;
-
-        m_Picture = std::move(bytes);
+        m_Picture = std::move(file);
         m_Texture = nullptr;
         MarkDirty();
 

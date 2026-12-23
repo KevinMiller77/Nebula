@@ -7,6 +7,7 @@
 #include <array>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 namespace Thane {
 
@@ -24,8 +25,13 @@ namespace Thane {
     class Font
     {
     public:
+        // Null if it isn't a font
         static Ref<Font> Create(const std::string& path);
+        // Takes the bytes of a ttf or otf file
+        static Ref<Font> Create(const std::vector<uint8_t>& file);
         static Ref<Font> GetDefault();
+
+        static bool IsFont(const std::vector<uint8_t>& file);
 
         const Glyph* GetGlyph(char c) const;
         float GetKerning(char left, char right) const;

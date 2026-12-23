@@ -7,10 +7,10 @@
 
 namespace Thane {
     Image Image::Load(const std::string& path) {
-        std::string file;
+        std::vector<uint8_t> file;
         LoadFile(std::filesystem::u8path(path), file);
 
-        Image image = Decode({ file.begin(), file.end() });
+        Image image = Decode(file);
         if (!image.Loaded)
             LOG_ERR("[Image] Couldn't load %s\n", path.c_str());
 

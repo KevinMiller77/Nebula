@@ -1,6 +1,7 @@
 #include "Font.h"
 
 #include <Core/EngineAssets.h>
+#include <Utils/FileIO.h>
 #include <Utils/Logging.h>
 
 #define STB_RECT_PACK_IMPLEMENTATION
@@ -9,8 +10,6 @@
 #include <stb_truetype.h>
 
 #include <algorithm>
-#include <fstream>
-#include <iterator>
 #include <vector>
 
 namespace Thane {
@@ -27,19 +26,40 @@ namespace Thane {
         return (uint16_t)(((uint8_t)left << 8) | (uint8_t)right);
     }
 
+    static bool ReadInfo(const std::vector<uint8_t>& file, stbtt_fontinfo& info)
+    {
+        constexpr size_t HeaderSize = 12;
+        if (file.size() < HeaderSize)
+            return false;
+
+        int offset = stbtt_GetFontOffsetForIndex(file.data(), 0);
+        return offset >= 0 && stbtt_InitFont(&info, file.data(), offset);
+    }
+
+    bool Font::IsFont(const std::vector<uint8_t>& file)
+    {
+        stbtt_fontinfo info;
+        return ReadInfo(file, info);
+    }
+
     Ref<Font> Font::Create(const std::string& path)
     {
-        std::ifstream file(path, std::ios::binary);
-        if (!file) {
-            LOG_ERR("[Font] Can't open %s\n", path.c_str());
+        std::vector<uint8_t> file;
+        if (!LoadFile(std::filesystem::u8path(path), file))
             return nullptr;
-        }
 
-        std::vector<unsigned char> data((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+        Ref<Font> font = Create(file);
+        if (!font)
+            LOG_ERR("[Font] Couldn't load %s\n", path.c_str());
 
+        return font;
+    }
+
+    Ref<Font> Font::Create(const std::vector<uint8_t>& file)
+    {
         stbtt_fontinfo info;
-        if (!stbtt_InitFont(&info, data.data(), stbtt_GetFontOffsetForIndex(data.data(), 0))) {
-            LOG_ERR("[Font] %s isn't a font stb_truetype can read\n", path.c_str());
+        if (!ReadInfo(file, info)) {
+            LOG_ERR("[Font] Not a ttf or otf font\n");
             return nullptr;
         }
 
@@ -86,7 +106,7 @@ namespace Thane {
         stbrp_context packer;
         stbrp_init_target(&packer, AtlasSize, AtlasSize, nodes.data(), (int)nodes.size());
         if (!stbrp_pack_rects(&packer, rects.data(), (int)rects.size())) {
-            LOG_ERR("[Font] %s doesn't fit a %u px atlas\n", path.c_str(), AtlasSize);
+            LOG_ERR("[Font] The letters don't fit a %u px atlas\n", AtlasSize);
         }
 
         // Rows run bottom-up like loaded images

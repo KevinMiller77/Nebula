@@ -46,7 +46,8 @@ namespace Thane {
         return fclose(file) == 0 && written;
     }
 
-    bool LoadFile(const std::filesystem::path& path, std::string& contents) {
+    template<typename Contents>
+    static bool ReadAll(const std::filesystem::path& path, Contents& contents) {
         std::ifstream file(path, std::ios::binary);
         if (!file) {
             LOG_ERR("[FileIO] Couldn't open %s\n", path.u8string().c_str());
@@ -56,6 +57,14 @@ namespace Thane {
         contents.assign(std::istreambuf_iterator<char>(file), {});
 
         return !file.bad();
+    }
+
+    bool LoadFile(const std::filesystem::path& path, std::string& contents) {
+        return ReadAll(path, contents);
+    }
+
+    bool LoadFile(const std::filesystem::path& path, std::vector<uint8_t>& contents) {
+        return ReadAll(path, contents);
     }
 
     bool SaveFile(const std::filesystem::path& path, const std::string& contents) {
