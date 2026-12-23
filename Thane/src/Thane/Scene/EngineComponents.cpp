@@ -1,12 +1,11 @@
 #include "ComponentTypes.h"
 
-#include <map>
-
 #include <yaml-cpp/yaml.h>
 
 #include <Asset/AssetRefYAML.h>
 #include <Math/MathYAML.h>
 #include <Scene/Components.h>
+#include <Utils/EnumNames.h>
 #include <Utils/Logging.h>
 
 namespace Thane {
@@ -113,18 +112,18 @@ namespace Thane {
         constexpr char Right[]  = "Right";
     }
 
-    static const std::map<SceneCamera::ProjectionType, std::string> s_ProjectionNames = {
+    static const EnumNames<SceneCamera::ProjectionType> s_ProjectionNames = {
         { SceneCamera::ProjectionType::Perspective,  ProjectionNames::Perspective },
         { SceneCamera::ProjectionType::Orthographic, ProjectionNames::Orthographic }
     };
 
-    static const std::map<SpriteRendererComponent::RenderType, std::string> s_RenderTypeNames = {
+    static const EnumNames<SpriteRendererComponent::RenderType> s_RenderTypeNames = {
         { SpriteRendererComponent::RenderType::NONE, RenderTypeNames::None },
         { SpriteRendererComponent::RenderType::LINE, RenderTypeNames::Line },
         { SpriteRendererComponent::RenderType::QUAD, RenderTypeNames::Quad }
     };
 
-    static const std::map<TextAlign, std::string> s_AlignNames = {
+    static const EnumNames<TextAlign> s_AlignNames = {
         { TextAlign::Left,   AlignNames::Left },
         { TextAlign::Center, AlignNames::Center },
         { TextAlign::Right,  AlignNames::Right }
@@ -137,19 +136,13 @@ namespace Thane {
     }
 
     template<typename T>
-    static void ReadName(const YAML::Node& data, const char* key, const std::map<T, std::string>& names, T& value) {
+    static void ReadName(const YAML::Node& data, const char* key, const EnumNames<T>& names, T& value) {
         if (!data[key])
             return;
 
         std::string saved = data[key].as<std::string>();
-        for (const auto& [named, name] : names) {
-            if (name == saved) {
-                value = named;
-                return;
-            }
-        }
-
-        LOG_ERR("[Scene] %s isn't a value for %s\n", saved.c_str(), key);
+        if (!FindByName(names, saved, value))
+            LOG_ERR("[Scene] %s isn't a value for %s\n", saved.c_str(), key);
     }
 
     template<typename T>

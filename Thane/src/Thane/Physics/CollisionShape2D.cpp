@@ -3,6 +3,7 @@
 #include <yaml-cpp/yaml.h>
 
 #include <Math/MathYAML.h>
+#include <Utils/EnumNames.h>
 
 namespace Thane {
     namespace ShapeKeys {
@@ -18,13 +19,11 @@ namespace Thane {
         constexpr char Capsule[] = "Capsule";
     }
 
-    static const char* GetTypeName(CollisionShape2D::ShapeType type) {
-        switch (type) {
-            case CollisionShape2D::ShapeType::Circle:  return ShapeTypeNames::Circle;
-            case CollisionShape2D::ShapeType::Capsule: return ShapeTypeNames::Capsule;
-            default:                                   return ShapeTypeNames::Polygon;
-        }
-    }
+    static const EnumNames<CollisionShape2D::ShapeType> s_TypeNames = {
+        { CollisionShape2D::ShapeType::Polygon, ShapeTypeNames::Polygon },
+        { CollisionShape2D::ShapeType::Circle,  ShapeTypeNames::Circle },
+        { CollisionShape2D::ShapeType::Capsule, ShapeTypeNames::Capsule }
+    };
 
     CollisionShape2D CollisionShape2D::Polygon(const std::vector<Vec2f>& corners, const std::string& tag) {
         return { ShapeType::Polygon, corners, 0.0f, tag };
@@ -50,7 +49,7 @@ namespace YAML {
 
     Node convert<CollisionShape2D>::encode(const CollisionShape2D& shape) {
         Node node;
-        node[ShapeKeys::Type] = GetTypeName(shape.Type);
+        node[ShapeKeys::Type] = s_TypeNames.at(shape.Type);
         node[ShapeKeys::Tag] = shape.Tag;
         node[ShapeKeys::Points] = shape.Points;
         node[ShapeKeys::Points].SetStyle(EmitterStyle::Flow);
@@ -65,21 +64,13 @@ namespace YAML {
         shape.Points = node[ShapeKeys::Points].as<std::vector<Vec2f>>();
         shape.Radius = node[ShapeKeys::Radius].as<float>(0.0f);
 
-        std::string type = node[ShapeKeys::Type].as<std::string>();
+        if (!FindByName(s_TypeNames, node[ShapeKeys::Type].as<std::string>(), shape.Type))
+            return false;
 
-        if (type == ShapeTypeNames::Polygon) {
-            shape.Type = ShapeType::Polygon;
-            return shape.Points.size() >= 3;
-        }
-
-        if (type == ShapeTypeNames::Circle) {
-            shape.Type = ShapeType::Circle;
-            return shape.Points.size() == 1 && shape.Radius > 0.0f;
-        }
-
-        if (type == ShapeTypeNames::Capsule) {
-            shape.Type = ShapeType::Capsule;
-            return shape.Points.size() == 2 && shape.Radius > 0.0f;
+        switch (shape.Type) {
+            case ShapeType::Polygon: return shape.Points.size() >= 3;
+            case ShapeType::Circle:  return shape.Points.size() == 1 && shape.Radius > 0.0f;
+            case ShapeType::Capsule: return shape.Points.size() == 2 && shape.Radius > 0.0f;
         }
 
         return false;

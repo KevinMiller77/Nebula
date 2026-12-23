@@ -1,10 +1,9 @@
 #include "AnimStateMachine.h"
 
-#include <map>
-
 #include <yaml-cpp/yaml.h>
 
 #include <Asset/AssetRefYAML.h>
+#include <Utils/EnumNames.h>
 #include <Utils/Logging.h>
 
 namespace Thane {
@@ -39,14 +38,14 @@ namespace Thane {
         constexpr char SequenceEnded[] = "SequenceEnded";
     }
 
-    static const std::map<AnimCondition::Kind, std::string> s_KindNames = {
+    static const EnumNames<AnimCondition::Kind> s_KindNames = {
         { AnimCondition::Kind::Float,         ConditionTypeNames::Float },
         { AnimCondition::Kind::Bool,          ConditionTypeNames::Bool },
         { AnimCondition::Kind::Trigger,       ConditionTypeNames::Trigger },
         { AnimCondition::Kind::SequenceEnded, ConditionTypeNames::SequenceEnded }
     };
 
-    static const std::map<AnimCompare, std::string> s_CompareNames = {
+    static const EnumNames<AnimCompare> s_CompareNames = {
         { AnimCompare::Greater,      ">" },
         { AnimCompare::GreaterEqual, ">=" },
         { AnimCompare::Less,         "<" },
@@ -54,18 +53,6 @@ namespace Thane {
         { AnimCompare::Equal,        "==" },
         { AnimCompare::NotEqual,     "!=" }
     };
-
-    template<typename T>
-    static bool FindByName(const std::map<T, std::string>& names, const std::string& name, T& found) {
-        for (const auto& [value, valueName] : names) {
-            if (valueName == name) {
-                found = value;
-                return true;
-            }
-        }
-
-        return false;
-    }
 
     static YAML::Node SaveCondition(const AnimCondition& condition) {
         YAML::Node saved;
