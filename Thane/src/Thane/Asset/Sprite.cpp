@@ -97,8 +97,8 @@ namespace Thane {
             data[SpriteKeys::Pivot] = *m_Pivot;
         data[SpriteKeys::PixelsPerUnit] = m_PixelsPerUnit;
 
-        for (const CollisionShape2D& shape : m_Shapes)
-            data[SpriteKeys::Shapes].push_back(shape.Serialize());
+        if (!m_Shapes.empty())
+            data[SpriteKeys::Shapes] = m_Shapes;
     }
 
     bool Sprite::Deserialize(const YAML::Node& data, uint32_t version) {
@@ -115,13 +115,8 @@ namespace Thane {
         if (data[SpriteKeys::Pivot])
             m_Pivot = data[SpriteKeys::Pivot].as<Vec2f>();
 
-        for (const YAML::Node& node : data[SpriteKeys::Shapes]) {
-            std::optional<CollisionShape2D> shape = CollisionShape2D::Deserialize(node);
-            if (!shape)
-                return false;
-
-            m_Shapes.push_back(*shape);
-        }
+        if (data[SpriteKeys::Shapes])
+            m_Shapes = data[SpriteKeys::Shapes].as<std::vector<CollisionShape2D>>();
 
         m_Texture = AssetRef<TextureAsset>(GUID::FromString(data[SpriteKeys::Texture].as<std::string>()));
 

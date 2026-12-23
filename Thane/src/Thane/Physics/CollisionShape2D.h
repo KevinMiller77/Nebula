@@ -1,14 +1,9 @@
 #pragma once
 
-#include <optional>
 #include <string>
 #include <vector>
 
 #include <Math/Math.h>
-
-namespace YAML {
-    class Node;
-}
 
 namespace Thane {
     struct CollisionShape2D {
@@ -24,8 +19,17 @@ namespace Thane {
         static CollisionShape2D Box(const Vec2f& corner, const Vec2f& size, const std::string& tag);
         static CollisionShape2D Circle(const Vec2f& center, float radius, const std::string& tag);
         static CollisionShape2D Capsule(const Vec2f& start, const Vec2f& end, float radius, const std::string& tag);
+    };
+}
 
-        YAML::Node Serialize() const;
-        static std::optional<CollisionShape2D> Deserialize(const YAML::Node& node);
+namespace YAML {
+    class Node;
+    template<typename T>
+    struct convert;
+
+    template<>
+    struct convert<Thane::CollisionShape2D> {
+        static Node encode(const Thane::CollisionShape2D& shape);
+        static bool decode(const Node& node, Thane::CollisionShape2D& shape);
     };
 }

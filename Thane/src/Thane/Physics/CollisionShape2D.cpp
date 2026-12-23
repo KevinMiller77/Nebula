@@ -22,7 +22,7 @@ namespace Thane {
         switch (type) {
             case CollisionShape2D::ShapeType::Circle:  return ShapeTypeNames::Circle;
             case CollisionShape2D::ShapeType::Capsule: return ShapeTypeNames::Capsule;
-            default:                                 return ShapeTypeNames::Polygon;
+            default:                                   return ShapeTypeNames::Polygon;
         }
     }
 
@@ -42,38 +42,46 @@ namespace Thane {
     CollisionShape2D CollisionShape2D::Capsule(const Vec2f& start, const Vec2f& end, float radius, const std::string& tag) {
         return { ShapeType::Capsule, { start, end }, radius, tag };
     }
+}
 
-    YAML::Node CollisionShape2D::Serialize() const {
-        YAML::Node node;
-        node[ShapeKeys::Type] = GetTypeName(Type);
-        node[ShapeKeys::Tag] = Tag;
-        node[ShapeKeys::Points] = Points;
-        node[ShapeKeys::Points].SetStyle(YAML::EmitterStyle::Flow);
-        if (Type != ShapeType::Polygon)
-            node[ShapeKeys::Radius] = Radius;
+namespace YAML {
+    using namespace Thane;
+    using ShapeType = CollisionShape2D::ShapeType;
+
+    Node convert<CollisionShape2D>::encode(const CollisionShape2D& shape) {
+        Node node;
+        node[ShapeKeys::Type] = GetTypeName(shape.Type);
+        node[ShapeKeys::Tag] = shape.Tag;
+        node[ShapeKeys::Points] = shape.Points;
+        node[ShapeKeys::Points].SetStyle(EmitterStyle::Flow);
+        if (shape.Type != ShapeType::Polygon)
+            node[ShapeKeys::Radius] = shape.Radius;
 
         return node;
     }
 
-    std::optional<CollisionShape2D> CollisionShape2D::Deserialize(const YAML::Node& node) {
-        CollisionShape2D shape;
+    bool convert<CollisionShape2D>::decode(const Node& node, CollisionShape2D& shape) {
         shape.Tag = node[ShapeKeys::Tag].as<std::string>("");
         shape.Points = node[ShapeKeys::Points].as<std::vector<Vec2f>>();
         shape.Radius = node[ShapeKeys::Radius].as<float>(0.0f);
 
         std::string type = node[ShapeKeys::Type].as<std::string>();
-        bool whole = false;
 
         if (type == ShapeTypeNames::Polygon) {
-            whole = shape.Points.size() >= 3;
-        } else if (type == ShapeTypeNames::Circle) {
-            shape.Type = ShapeType::Circle;
-            whole = shape.Points.size() == 1 && shape.Radius > 0.0f;
-        } else if (type == ShapeTypeNames::Capsule) {
-            shape.Type = ShapeType::Capsule;
-            whole = shape.Points.size() == 2 && shape.Radius > 0.0f;
+            shape.Type = ShapeType::Polygon;
+            return shape.Points.size() >= 3;
         }
 
-        return whole ? std::optional<CollisionShape2D>(shape) : std::nullopt;
+        if (type == ShapeTypeNames::Circle) {
+            shape.Type = ShapeType::Circle;
+            return shape.Points.size() == 1 && shape.Radius > 0.0f;
+        }
+
+        if (type == ShapeTypeNames::Capsule) {
+            shape.Type = ShapeType::Capsule;
+            return shape.Points.size() == 2 && shape.Radius > 0.0f;
+        }
+
+        return false;
     }
 }
