@@ -1,0 +1,14 @@
+Thebble: 1
+Type: Sprite
+Id: d4b0332b-598b-4a67-a4c9-8834662d05c4
+CodeName: Pine
+TypeVersion: 1
+Data:
+  Texture: 36de7b46-8e07-486d-ba06-9cf70dfcbdc4
+  Region: [64, 96, 32, 32]
+  Pivot: [16, 0]
+  PixelsPerUnit: 16
+  Shapes:
+    - Type: Polygon
+      Tag: Solid
+      Points: [[12, 0], [20, 0], [20, 5], [12, 5]]

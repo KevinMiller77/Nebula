@@ -179,7 +179,7 @@ Everything can still be made in code with no file.
 
 | Task | Work | Status |
 |---|---|---|
-| 100 | Sprites: part of a texture, with a pivot and collision shapes | Planned |
+| 100 | Sprites: part of a texture, with a pivot and collision shapes | Done |
 | 200 | Tile sets, with collision shapes and tags for each tile | Planned |
 | 300 | Materials | Planned |
 | 400 | Draw collision shapes over the game | Planned |

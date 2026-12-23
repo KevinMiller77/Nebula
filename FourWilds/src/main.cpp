@@ -17,6 +17,10 @@ namespace {
         constexpr char Title[]  = "Title";
     }
 
+    namespace SpriteNames {
+        constexpr char Pine[] = "Pine";
+    }
+
     namespace AssetPaths {
         constexpr char SwayShader[] = "shaders/Sway";
     }
@@ -57,11 +61,12 @@ public:
         m_Scene->CreateEntity<Map::EMap>(EntityNames::Map, m_Tiles);
 
         const Vec2f pines[] = {
-            { -12.0f, 6.5f }, { -10.5f, 7.0f }, { -13.0f, -5.0f }, { 11.0f, 6.0f },
-            { 12.5f, 5.0f }, { 10.0f, -6.0f }, { -4.0f, -7.0f }
+            { -12.0f, 5.5f }, { -10.5f, 6.0f }, { -13.0f, -6.0f }, { 11.0f, 5.0f },
+            { 12.5f, 4.0f }, { 10.0f, -7.0f }, { -4.0f, -8.0f }
         };
+        Ref<Sprite> pine = AssetManager::Load<Sprite>(SpriteNames::Pine);
         for (const Vec2f& position : pines)
-            AddSprite(EntityNames::Pine, position, 2.0f, m_Tiles->GetTile(2, 4), m_Sway);
+            AddSprite(EntityNames::Pine, position, pine, m_Sway);
 
         Player::EPlayer player = m_Scene->CreateEntity<Player::EPlayer>(EntityNames::Player);
         m_Scene->CreateEntity<FollowCamera::ECamera>(EntityNames::Camera, player);
@@ -106,17 +111,13 @@ public:
     }
 
 private:
-    void AddSprite(const std::string& name, const Vec2f& position, float size, const Ref<Texture2D>& texture,
-                   const Ref<Material>& material = nullptr) {
+    void AddSprite(const std::string& name, const Vec2f& position, const Ref<Sprite>& sprite, const Ref<Material>& material = nullptr) {
         Entity entity = m_Scene->CreateEntity(name);
+        entity.GetComponent<TransformComponent>().Translation = { position.X, position.Y, 0.0f };
 
-        auto& transform = entity.GetComponent<TransformComponent>();
-        transform.Translation = { position.X, position.Y, 0.0f };
-        transform.Scale = { size, size, 1.0f };
-
-        auto& sprite = entity.AddComponent<SpriteRendererComponent>();
-        sprite.Texture = texture;
-        sprite.Material = material;
+        auto& renderingComponent = entity.AddComponent<SpriteRendererComponent>();
+        renderingComponent.Sprite = sprite;
+        renderingComponent.Material = material;
     }
 
     Ref<Scene> m_Scene;
