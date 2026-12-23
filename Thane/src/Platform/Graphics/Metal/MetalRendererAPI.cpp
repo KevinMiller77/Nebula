@@ -348,6 +348,16 @@ namespace Thane {
         s_Context->m_MSAAEnabled = enabled;
     }
 
+    Mat4f MetalRendererAPI::ToClipSpace(const Mat4f& viewProj) const
+    {
+        // Metal clips depth to 0..1
+        Mat4f result = viewProj;
+        for (int column = 0; column < 4; column++)
+            result[2][column] = (viewProj[2][column] + viewProj[3][column]) * 0.5f;
+
+        return result;
+    }
+
     void MetalRendererAPI::DrawIndexed(const int numIndices, PrimativeType type)
     {
         THN_PROFILE_FUNCTION();

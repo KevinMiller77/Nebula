@@ -52,7 +52,7 @@ namespace Thane{
 
 		static const uint32_t MaxLines = 10000;
 		static const uint32_t MaxLineVertices = MaxLines * 2;
-		static const uint32_t MaxLineIndices = MaxLines * 6;
+		static const uint32_t MaxLineIndices = MaxLines * 2;
 
 		// TODO: Check actual number on machine
 		// Should I though? It will always be >=32 
@@ -86,7 +86,7 @@ namespace Thane{
 		Ref<Shader> LineShader;
 		Ref<Pipeline> LinePipelines[2];
 
-		uint32_t LineIndexCount = 0;
+		uint32_t LineBatchStart = 0;
 		LineVertex* LineVertexBufferBase = nullptr;
 		LineVertex* LineVertexBufferPtr = nullptr;
 
@@ -105,11 +105,9 @@ namespace Thane{
 		static void Init();
 		static void Shutdown();
 		static void BeginFrame();
-		static void BeginScene(Camera& camera, const Mat4f transform, bool depthTest);
-        static void BeginScene(EditorCamera& camera, bool depthTest);
-		static void BeginScene(Mat4f viewProj, bool depthTest);
+		// With depthTest, solid meshes in front hide what is drawn here. Quads and lines never hide each other
+		static void BeginScene(const Mat4f& viewProj, bool depthTest);
 		static void EndScene();
-		static void Flush();
 
 		//TEMP:
 		static void ReloadShaders();
@@ -142,8 +140,8 @@ namespace Thane{
 		static Renderer2DStatistics GetStats();
 	private:
 		static void FlushAndReset();
-		static void FlushAndResetLines();
 		static void FlushQuads();
+		static void FlushLines();
 		static Ref<Pipeline> GetMaterialPipeline(const Ref<Shader>& shader);
 	};
 }

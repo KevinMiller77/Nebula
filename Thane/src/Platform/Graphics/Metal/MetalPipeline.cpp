@@ -57,7 +57,7 @@ namespace Thane {
     MetalPipeline::MetalPipeline(const PipelineSpecification& spec)
         : m_Specification(spec) {
         MTL::DepthStencilDescriptor* depthDesc = MTL::DepthStencilDescriptor::alloc()->init();
-        depthDesc->setDepthCompareFunction(spec.DepthTest ? MTL::CompareFunctionLess : MTL::CompareFunctionAlways);
+        depthDesc->setDepthCompareFunction(spec.DepthTest ? MTL::CompareFunctionLessEqual : MTL::CompareFunctionAlways);
         depthDesc->setDepthWriteEnabled(spec.DepthWrite);
         m_DepthState = MetalRendererAPI::GetDevice()->newDepthStencilState(depthDesc);
         depthDesc->release();

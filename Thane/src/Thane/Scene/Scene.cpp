@@ -257,7 +257,7 @@ namespace Thane {
 	void Scene::BeginScene(const Ref<RenderPass>& target, Mat4f viewProj)
 	{
 		Renderer::BeginRenderPass(target, true);
-		Renderer2D::BeginScene(viewProj, false);
+		Renderer2D::BeginScene(viewProj, true);
 	}
 	
 	void Scene::Render(bool screenOverlay) {
@@ -657,7 +657,7 @@ namespace Thane {
 				FramebufferSpecification fbSpec;
 				fbSpec.Width = ViewportWidth;
 				fbSpec.Height = ViewportHeight;
-				fbSpec.Attachments = { FramebufferTextureFormat::RGBA8 };
+				fbSpec.Attachments = { FramebufferTextureFormat::RGBA8, FramebufferTextureFormat::Depth };
 				fbSpec.ClearColor = m_RenderPass->GetSpecification().ClearColor;
 
 				RenderPassSpecification passSpec;
@@ -711,7 +711,7 @@ namespace Thane {
     {
 		THN_PROFILE_FUNCTION();
 		Mat4f vp = camera.GetViewProjection();
-		Renderer2D::BeginScene(vp, false);
+		Renderer2D::BeginScene(vp, true);
 
         
 		auto view = Registry.view<RootEntityComponent>();

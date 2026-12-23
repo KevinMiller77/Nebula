@@ -28,6 +28,8 @@ namespace Thane {
         
         virtual void SetMSAA(bool enabled) override;
 
+        virtual Mat4f ToClipSpace(const Mat4f& viewProj) const override;
+
         virtual void BeginMainPass(bool clear, const Vec4f& color) override;
         virtual void EndMainPass() override;
         

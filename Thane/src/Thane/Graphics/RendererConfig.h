@@ -66,6 +66,11 @@ namespace Thane{
             m_API->DrawElementsBaseVertex(mode, size, type, indices, base);
         }
 
+        static Mat4f ToClipSpace(const Mat4f& viewProj)
+        {
+            return m_API->ToClipSpace(viewProj);
+        }
+
         static void SetMSAA(bool enabled)
         {
             m_API->SetMSAA(enabled);

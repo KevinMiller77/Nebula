@@ -12,7 +12,7 @@ namespace Thane{
 		spec.Layout = layout;
 		spec.Blend = BlendMode::Alpha;
 		spec.DepthTest = depthTest;
-		spec.DepthWrite = depthTest;
+		spec.DepthWrite = false;
 
 		return Pipeline::Create(spec);
 	}
@@ -166,65 +166,20 @@ namespace Thane{
 		s_2DData.QuadIndexCount = 0;
 		s_2DData.QuadBatchStart = 0;
 		s_2DData.QuadVertexBufferPtr = s_2DData.QuadVertexBufferBase;
+
+		s_2DData.LineBatchStart = 0;
+		s_2DData.LineVertexBufferPtr = s_2DData.LineVertexBufferBase;
 	}
 
-	void Renderer2D::BeginScene(Camera& camera, Mat4f transform, bool depthTest)
+	void Renderer2D::BeginScene(const Mat4f& viewProj, bool depthTest)
 	{
 		ResetStats();
 		s_2DData.CurrentMaterial = nullptr;
 
-        s_2DData.DepthTest = depthTest;
-		s_2DData.viewProj = camera.GetProjection() * transform.invertMatrix();
+		s_2DData.DepthTest = depthTest;
+		s_2DData.viewProj = RendererConfig::ToClipSpace(viewProj);
 
-		if (s_2DData.TextureShader)
-		{
-			s_2DData.TextureShader.get()->Bind();
-			s_2DData.TextureShader->SetUniformBuffer(ShaderUniforms::Camera, s_2DData.viewProj.elements, sizeof(Vec4f) * 4);
-		}
-
-		s_2DData.LineIndexCount = 0;
-		s_2DData.LineVertexBufferPtr = s_2DData.LineVertexBufferBase;
-
-		s_2DData.TextureSlotIndex = 1;
-	}
-
-    void Renderer2D::BeginScene(EditorCamera& camera, bool depthTest)
-	{
-		ResetStats();
-		s_2DData.CurrentMaterial = nullptr;
-
-        s_2DData.DepthTest = depthTest;
-        
-        Renderer2D::DrawLine({-50000, 0, 0}, {50000, 0, 0}, {1.0, 1.0, 1.0, 1.0});
-
-		s_2DData.viewProj = camera.GetViewProjection();
-
-		if (s_2DData.TextureShader)
-		{
-			s_2DData.TextureShader.get()->Bind();
-			s_2DData.TextureShader->SetUniformBuffer(ShaderUniforms::Camera, s_2DData.viewProj.elements, sizeof(Vec4f) * 4);
-		}
-
-		s_2DData.LineIndexCount = 0;
-		s_2DData.LineVertexBufferPtr = s_2DData.LineVertexBufferBase;
-
-		s_2DData.TextureSlotIndex = 1;
-	}
-
-	void Renderer2D::BeginScene(Mat4f viewProj, bool depthTest)
-	{
-		ResetStats();
-		s_2DData.CurrentMaterial = nullptr;
-
-        s_2DData.DepthTest = depthTest;
-        
-		s_2DData.viewProj = viewProj;
-        
-        s_2DData.TextureShader->SetUniformBuffer(ShaderUniforms::Camera, s_2DData.viewProj.elements, sizeof(Vec4f) * 4);
-        s_2DData.LineShader->SetUniformBuffer(ShaderUniforms::Camera, s_2DData.viewProj.elements, sizeof(Vec4f) * 4);
-
-		s_2DData.LineIndexCount = 0;
-		s_2DData.LineVertexBufferPtr = s_2DData.LineVertexBufferBase;
+		s_2DData.TextureShader->SetUniformBuffer(ShaderUniforms::Camera, s_2DData.viewProj.elements, sizeof(Mat4f));
 
 		s_2DData.TextureSlotIndex = 1;
 	}
@@ -232,24 +187,27 @@ namespace Thane{
 	void Renderer2D::EndScene()
 	{
 		FlushQuads();
-
-		//Lines
-		uint32_t data = (uint8_t*)s_2DData.LineVertexBufferPtr - (uint8_t*)s_2DData.LineVertexBufferBase;
-		if (data)
-		{
-			s_2DData.LineVertexBuffer->SetData(s_2DData.LineVertexBufferBase, data);
-
-			s_2DData.LinePipelines[s_2DData.DepthTest]->Bind();
-
-			s_2DData.LineVertexArray->Bind();
-
-			RendererConfig::DrawIndexed(s_2DData.LineIndexCount, PrimativeType::LINES);
-			s_2DData.Stats.DrawCalls++;
-		}
+		FlushLines();
 	}
 
-	void Renderer2D::Flush()
-	{}
+	void Renderer2D::FlushLines()
+	{
+		uint32_t vertexCount = (uint32_t)(s_2DData.LineVertexBufferPtr - s_2DData.LineVertexBufferBase);
+		uint32_t batchVertexCount = vertexCount - s_2DData.LineBatchStart;
+		if (batchVertexCount == 0)
+			return;
+
+		s_2DData.LineVertexBuffer->SetData(s_2DData.LineVertexBufferBase, vertexCount * sizeof(LineVertex));
+
+		s_2DData.LinePipelines[s_2DData.DepthTest]->Bind();
+		s_2DData.LineShader->SetUniformBuffer(ShaderUniforms::Camera, s_2DData.viewProj.elements, sizeof(Mat4f));
+		s_2DData.LineVertexArray->Bind();
+
+		RendererConfig::DrawElementsBaseVertex(PrimativeType::LINES, batchVertexCount, PrimativeDataType::UNSIGNED_INT, 0, s_2DData.LineBatchStart);
+		s_2DData.Stats.DrawCalls++;
+
+		s_2DData.LineBatchStart = vertexCount;
+	}
 
 	void Renderer2D::FlushQuads()
 	{
@@ -350,22 +308,13 @@ namespace Thane{
 
 	void Renderer2D::FlushAndReset()
 	{
-		EndScene();
+		FlushQuads();
 
 		s_2DData.QuadIndexCount = 0;
 		s_2DData.QuadBatchStart = 0;
 		s_2DData.QuadVertexBufferPtr = s_2DData.QuadVertexBufferBase;
 
-		s_2DData.LineIndexCount = 0;
-		s_2DData.LineVertexBufferPtr = s_2DData.LineVertexBufferBase;
-
 		s_2DData.TextureSlotIndex = 1;
-	}
-
-	
-	void Renderer2D::FlushAndResetLines()
-	{
-
 	}
 
 
@@ -470,8 +419,12 @@ namespace Thane{
 
 	void Renderer2D::DrawLine(const Vec3f& p0, const Vec3f& p1, const Vec4f& color)
 	{
-		if (s_2DData.LineIndexCount >= Renderer2DData::MaxLineIndices)
-			FlushAndResetLines();
+		uint32_t vertexCount = (uint32_t)(s_2DData.LineVertexBufferPtr - s_2DData.LineVertexBufferBase);
+		if (vertexCount + 2 > Renderer2DData::MaxLineVertices)
+		{
+			LOG_ERR("[Renderer2D] More than %u lines in one frame, the rest aren't drawn\n", Renderer2DData::MaxLines);
+			return;
+		}
 
 		s_2DData.LineVertexBufferPtr->Position = p0;
 		s_2DData.LineVertexBufferPtr->Color = color;
@@ -480,8 +433,6 @@ namespace Thane{
 		s_2DData.LineVertexBufferPtr->Position = p1;
 		s_2DData.LineVertexBufferPtr->Color = color;
 		s_2DData.LineVertexBufferPtr++;
-
-		s_2DData.LineIndexCount += 2;
 
 		s_2DData.Stats.LineCount++;
 	}

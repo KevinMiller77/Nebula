@@ -38,6 +38,9 @@ namespace Thane{
 
         virtual void SetMSAA(bool enabled) = 0;
 
+        // Mat4f's projections map depth to -1..1. Some APIs want another range
+        virtual Mat4f ToClipSpace(const Mat4f& viewProj) const { return viewProj; }
+
         // The window's pass. Later passes in the same frame keep what earlier ones drew
         virtual void BeginMainPass(bool clear, const Vec4f& color) = 0;
         virtual void EndMainPass() = 0;

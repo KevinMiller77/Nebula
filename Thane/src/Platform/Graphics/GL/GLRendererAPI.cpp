@@ -37,6 +37,7 @@ namespace Thane{
         glDebugMessageControl(GL_DONT_CARE, GL_DONT_CARE, GL_DEBUG_SEVERITY_NOTIFICATION, 0, NULL, GL_FALSE);
 
         glDisable(GL_DEPTH_TEST);
+        glDepthFunc(GL_LEQUAL);
         SetMSAA(false);
         glDisable(GL_BLEND);
 
@@ -73,11 +74,14 @@ namespace Thane{
 
     void GLRendererAPI::Clear()
     {
+        // The last pipeline may have turned depth writes off, which also stops the clear
+        glDepthMask(GL_TRUE);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     }
     
     void GLRendererAPI::Clear(Vec4f color) {
         glClearColor(color.X, color.Y, color.Z, color.W);
+        glDepthMask(GL_TRUE);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
     }
 
