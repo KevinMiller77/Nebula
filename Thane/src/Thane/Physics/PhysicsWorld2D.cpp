@@ -11,21 +11,8 @@ namespace Thane {
 
     static constexpr char s_Query[] = "A physics query";
 
-    static bool IsMoving(Entity owner) {
-        return owner.HasComponent<MoverComponent2D>() && owner.HasComponent<RootEntityComponent>();
-    }
-
     static Vec2f GetVelocity(Entity owner) {
-        return IsMoving(owner) ? owner.GetComponent<MoverComponent2D>().Velocity : Vec2f();
-    }
-
-    static Entity FindOwner(Entity part) {
-        for (Entity entity = part; entity; entity = entity.GetParent()) {
-            if (IsMoving(entity))
-                return entity;
-        }
-
-        return part;
+        return PlacedShapes2D::IsMoving(owner) ? owner.GetComponent<MoverComponent2D>().Velocity : Vec2f();
     }
 
     static bool IsPartOf(Entity part, Entity whole) {
@@ -102,22 +89,14 @@ namespace Thane {
         return end;
     }
 
-    static bool IsSame(const Vec3f& first, const Vec3f& second) {
-        return first.X == second.X && first.Y == second.Y && first.Z == second.Z;
-    }
-
-    static bool IsSamePlace(const TransformComponent& first, const TransformComponent& second) {
-        return IsSame(first.Translation, second.Translation) && IsSame(first.Rotation, second.Rotation) && IsSame(first.Scale, second.Scale);
-    }
-
     void PhysicsWorld2D::Step(float dt) {
-        Refresh();
-        TouchMap alreadyInside = FindTouches(GetArrivedShapes());
+        m_Shapes.Refresh();
+        TouchMap alreadyInside = FindTouches(m_Shapes.GetArrived());
 
         MoveMovers(dt);
-        Refresh();
+        m_Shapes.Refresh();
 
-        TouchMap previous = FindTouches(GetMovingShapes());
+        TouchMap previous = FindTouches(m_Shapes.GetMoving());
         std::swap(previous, m_Touches);
 
         std::vector<ShapePair> begun;
@@ -134,18 +113,14 @@ namespace Thane {
             touch.SecondHeard = before->second.SecondHeard;
         }
 
-        for (auto& [entity, collider] : m_Colliders)
-            collider.HasTeleported = false;
-        m_LastSteppedID = m_LastID;
+        m_Shapes.FinishStep();
 
         SendEnds(previous);
         SendBegins(begun);
     }
 
     void PhysicsWorld2D::Reset() {
-        m_Colliders.clear();
-        m_Shapes.clear();
-        m_Grid = {};
+        m_Shapes.Clear();
         m_Touches.clear();
     }
 
@@ -165,38 +140,16 @@ namespace Thane {
         }
     }
 
-    std::vector<uint32_t> PhysicsWorld2D::GetMovingShapes() const {
-        std::vector<uint32_t> moving;
-        for (const auto& [entity, collider] : m_Colliders) {
-            if (IsMoving(collider.Owner))
-                moving.insert(moving.end(), collider.Shapes.begin(), collider.Shapes.end());
-        }
-
-        return moving;
-    }
-
-    std::vector<uint32_t> PhysicsWorld2D::GetArrivedShapes() const {
-        std::vector<uint32_t> arrived;
-        for (const auto& [entity, collider] : m_Colliders) {
-            for (uint32_t id : collider.Shapes) {
-                if (collider.HasTeleported || id > m_LastSteppedID)
-                    arrived.push_back(id);
-            }
-        }
-
-        return arrived;
-    }
-
     PhysicsWorld2D::TouchMap PhysicsWorld2D::FindTouches(const std::vector<uint32_t>& shapes) const {
         TouchMap touches;
         for (uint32_t id : shapes) {
-            const PlacedShape2D& shape = m_Shapes.at(id);
-            for (const PlacedShape2D* nearby : FindNear(shape.Bounds.GetGrown(s_LetGoGap))) {
+            const PlacedShape2D& shape = m_Shapes.Get(id);
+            for (const PlacedShape2D* nearby : m_Shapes.FindNear(shape.Bounds.GetGrown(s_LetGoGap))) {
                 ShapePair pair = std::minmax(id, nearby->ID);
-                if (nearby->Owner == shape.Owner || touches.count(pair) > 0 || (!IsMoving(shape.Owner) && !IsMoving(nearby->Owner)))
+                if (nearby->Owner == shape.Owner || touches.count(pair) > 0 || (!PlacedShapes2D::IsMoving(shape.Owner) && !PlacedShapes2D::IsMoving(nearby->Owner)))
                     continue;
 
-                if (std::optional<Touch> touch = FindTouch(m_Shapes.at(pair.first), m_Shapes.at(pair.second)))
+                if (std::optional<Touch> touch = FindTouch(m_Shapes.Get(pair.first), m_Shapes.Get(pair.second)))
                     touches[pair] = *touch;
             }
         }
@@ -371,7 +324,7 @@ namespace Thane {
         placed.LocalPieces = ConvexShape2D::Split(shape);
         placed.Place(entity.GetWorldTransform());
 
-        Entity owner = FindOwner(entity);
+        Entity owner = PlacedShapes2D::FindOwner(entity);
         for (const PlacedShape2D* nearby : GetShapesNear(placed.Bounds)) {
             bool blocks = CollisionTags::GetCurrent().GetAnswer(*index, nearby->Tag) == CollisionAnswer::Block;
             if (blocks && nearby->Owner != owner && GetSeparation(placed, *nearby).Gap < 0.0f)
@@ -382,128 +335,8 @@ namespace Thane {
     }
 
     std::vector<const PlacedShape2D*> PhysicsWorld2D::GetShapesNear(const AABB2D& area) {
-        Refresh();
+        m_Shapes.Refresh();
 
-        return FindNear(area);
-    }
-
-    std::vector<const PlacedShape2D*> PhysicsWorld2D::FindNear(const AABB2D& area) const {
-        std::vector<const PlacedShape2D*> found;
-        for (uint32_t id : m_Grid.FindNear(area)) {
-            const PlacedShape2D& shape = m_Shapes.at(id);
-            if (shape.Bounds.Overlaps(area))
-                found.push_back(&shape);
-        }
-
-        return found;
-    }
-
-    void PhysicsWorld2D::Refresh() {
-        RemoveGoneColliders();
-
-        auto colliders = m_Scene.GetView<ColliderComponent2D>();
-        for (auto entity = colliders.rbegin(); entity != colliders.rend(); ++entity)
-            RefreshCollider({ *entity, &m_Scene });
-    }
-
-    void PhysicsWorld2D::RemoveGoneColliders() {
-        for (auto collider = m_Colliders.begin(); collider != m_Colliders.end();) {
-            if (Entity(collider->first, &m_Scene).HasComponent<ColliderComponent2D>()) {
-                ++collider;
-                continue;
-            }
-
-            RemoveShapes(collider->second);
-            collider = m_Colliders.erase(collider);
-        }
-    }
-
-    void PhysicsWorld2D::RefreshCollider(Entity entity) {
-        PlacedCollider& collider = m_Colliders[entity];
-        TransformComponent world = entity.GetWorldTransform();
-
-        Entity owner = FindOwner(entity);
-        if (collider.Owner != owner) {
-            RemoveShapes(collider);
-            collider = { owner };
-        }
-
-        Vec3f position = owner == entity ? world.Translation : owner.GetComponent<TransformComponent>().Translation;
-        collider.HasTeleported = collider.HasTeleported || collider.OwnerPosition != Vec2f(position.X, position.Y);
-        collider.OwnerPosition = { position.X, position.Y };
-
-        uint32_t version = entity.GetComponent<ColliderComponent2D>().GetVersion();
-        if (collider.Version == version && IsSamePlace(collider.World, world))
-            return;
-
-        collider.World = world;
-        if (collider.Version != version) {
-            collider.Version = version;
-            ReadShapes(entity, collider);
-            return;
-        }
-
-        for (uint32_t id : collider.Shapes) {
-            PlacedShape2D shape = m_Shapes.at(id);
-            RemoveShape(id);
-            shape.Place(world);
-            AddShape(shape);
-        }
-    }
-
-    void PhysicsWorld2D::ReadShapes(Entity entity, PlacedCollider& collider) {
-        std::vector<PlacedShape2D> shapes;
-        for (const Collider2D& added : entity.GetComponent<ColliderComponent2D>().GetColliders()) {
-            if (!added.Enabled)
-                continue;
-
-            std::optional<uint32_t> tag = CollisionTags::GetCurrent().FindOrReport(added.Tag, entity.GetComponent<TagComponent>().Tag);
-            if (!tag)
-                continue;
-
-            PlacedShape2D shape = FindOrCreate(collider.Shapes, added.Name, *tag);
-            shape.Owner = collider.Owner;
-            shape.Part = entity;
-            shape.LocalPieces = ConvexShape2D::Split(added.Shape);
-            shape.Place(collider.World);
-            shapes.push_back(shape);
-        }
-
-        RemoveShapes(collider);
-        for (const PlacedShape2D& shape : shapes) {
-            AddShape(shape);
-            collider.Shapes.push_back(shape.ID);
-        }
-    }
-
-    PlacedShape2D PhysicsWorld2D::FindOrCreate(const std::vector<uint32_t>& shapes, const std::string& name, uint32_t tag) {
-        for (uint32_t id : shapes) {
-            if (m_Shapes.at(id).Name == name && m_Shapes.at(id).Tag == tag)
-                return m_Shapes.at(id);
-        }
-
-        PlacedShape2D shape;
-        shape.ID = ++m_LastID;
-        shape.Name = name;
-        shape.Tag = tag;
-
-        return shape;
-    }
-
-    void PhysicsWorld2D::RemoveShapes(PlacedCollider& collider) {
-        for (uint32_t id : collider.Shapes)
-            RemoveShape(id);
-
-        collider.Shapes.clear();
-    }
-
-    void PhysicsWorld2D::AddShape(const PlacedShape2D& shape) {
-        m_Grid.Insert(shape.ID, shape.Bounds);
-        m_Shapes[shape.ID] = shape;
-    }
-
-    void PhysicsWorld2D::RemoveShape(uint32_t id) {
-        m_Grid.Remove(id, m_Shapes.at(id).Bounds);
-        m_Shapes.erase(id);
+        return m_Shapes.FindNear(area);
     }
 }
