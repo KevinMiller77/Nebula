@@ -352,10 +352,9 @@ namespace Thane {
         // Do all window metadata setup here - there is probably more than title
         m_Window->setTitle( NS::String::string( m_Data.title.c_str(), NS::StringEncoding::UTF8StringEncoding ) );
 
-        if (OpensInBackground()) {
-            m_Window->orderBack(nullptr);
+        // Even at the back, it would cover another app's fullscreen space
+        if (OpensInBackground())
             return;
-        }
 
         // Show the window as the applications main screen
         m_Window->makeKey();
@@ -676,7 +675,7 @@ namespace Thane {
 
     void MacWindow::ToggleFullscreen() {
         if (OpensInBackground()) {
-            LOG_WRN("[MacOS] Fullscreen would take focus, ignored in the background\n");
+            LOG_WRN("[MacOS] Fullscreen would show the window, ignored in the background\n");
             return;
         }
 
