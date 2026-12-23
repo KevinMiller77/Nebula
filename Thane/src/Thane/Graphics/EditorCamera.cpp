@@ -53,21 +53,10 @@ namespace Thane {
 		// m_Pitch = 0.0f; //m_Pitch = 0.0f; // Lock the camera's rotation
 		m_Position = CalculatePosition();
         
-        // LOG_DBG("Cam Pos: %f, %f, %f\n", m_Position.X, m_Position.Y, m_Position.Z);
-
 		Quat orientation = GetOrientation();
 		m_ViewMatrix = Mat4f::translation(m_Position) * orientation.AsMat4f();
         m_ViewMatrix = m_ViewMatrix.invertMatrix();
 
-        // printf("\n");
-		// for (int i = 0; i < 4; i++) {
-        //     printf("[ ");
-		// 	for (int j = 0; j < 4; j++) {
-		// 		printf("%f ", m_ViewMatrix.transpose().elements[i * 4 + j]);
-		// 	}
-		// 	printf(" ]\n");
-		// }
-		// printf("\n");
 	}
 
 	std::pair<float, float> EditorCamera::PanSpeed() const
@@ -204,7 +193,6 @@ namespace Thane {
 		m_Pitch += delta.Y * RotationSpeed();
 
 
-		// LOG_INF("Yaw: %f\tPitch: %f\n", m_Yaw, m_Pitch);
 	}
 
 	void EditorCamera::MouseZoom(float delta)
@@ -236,7 +224,6 @@ namespace Thane {
 
 	Vec3f EditorCamera::CalculatePosition() const
 	{
-        // LOG_DBG("Focal pt: %f, %f, %f\n", m_FocalPoint.X, m_FocalPoint.Y, m_FocalPoint.Z);
 		return m_FocalPoint - (GetForwardDirection() * m_Distance);
 	}
 

@@ -146,7 +146,6 @@ namespace Thane {
         }
 
         auto frameRenderColorAttatchment = s_Context->m_RenderPassDescriptor->colorAttachments()->object(0);
-        // frameRenderColorAttatchment->setTexture(nullptr);
         frameRenderColorAttatchment->setLoadAction(MTL::LoadActionClear);
         frameRenderColorAttatchment->setClearColor(s_Context->m_ClearColor);
     }
@@ -173,10 +172,6 @@ namespace Thane {
                 return;
             }
             case(MTL::CommandBufferStatusScheduled): {
-                // Buffer is scheduled to be executed, wait until it is completed
-                // then call this method again to catch any errors
-                // s_Context->m_CommandBuffer->waitUntilCompleted();
-                // return Prepare();
             }
             case(MTL::CommandBufferStatusCompleted): { 
                 s_Context->m_CommandBuffer->release();

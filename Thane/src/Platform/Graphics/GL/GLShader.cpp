@@ -57,15 +57,6 @@ namespace Thane{
 	}
 
 
-    // GLShader::GLShader(const std::string name, const std::string& vertexSrc, const std::string& fragmentSrc)
-    //     :   m_Name(name)
-    // {
-    //     std::unordered_map<GLenum, std::string> sources;
-	// 	sources[GL_VERTEX_SHADER] = vertexSrc;
-	// 	sources[GL_FRAGMENT_SHADER] = fragmentSrc;
-	// 	Compile(sources);
-	// }
-
     GLShader::~GLShader()
 	{
         glDeleteProgram(m_RendererID);
@@ -85,87 +76,6 @@ namespace Thane{
 	{
         glUseProgram(0);
 	}
-	
-	
-    // void GLShader::Reload(const std::string& input, bool inputIsFilePath)
-	// {
-	// 	glUseProgram(0);
-	// 	glDeleteProgram(m_RendererID);
-
-	// 	std::unordered_map<GLenum, std::string> srcs;
-	// 	if( inputIsFilePath)
-	// 	{
-	// 		srcs = PreProcess(ReadFile(input));
-	// 	}
-	// 	else
-	// 	{
-	// 		srcs = PreProcess(input);
-	// 	}
-		
-
-    //     Compile(srcs);
-	// }
-
-    // void GLShader::Reload(const std::string& vertexShader, const std::string& fragmentShader)
-	// {
-    //     std::unordered_map<GLenum, std::string> sources;
-	// 	sources[GL_VERTEX_SHADER] = vertexShader;
-	// 	sources[GL_FRAGMENT_SHADER] = fragmentShader;
-	// 	Compile(sources);
-	// }
-
-
-    // std::string GLShader::ReadFile(const std::string& filepath)
-    // {
-    //     std::string result;
-	// 	std::ifstream in(filepath, std::ios::in | std::ios::binary); // ifstream closes itself due to RAII
-	// 	if (in)
-	// 	{
-	// 		in.seekg(0, std::ios::end);
-	// 		size_t size = (size_t)in.tellg();
-	// 		if (size != -1)
-	// 		{
-	// 			result.resize(size);
-	// 			in.seekg(0, std::ios::beg);
-	// 			in.read(&result[0], size);
-	// 		}
-	// 		else
-	// 		{
-	// 			LOG_ERR("Could not read from file '%s'", filepath.c_str());
-	// 		}
-	// 	}
-	// 	else
-	// 	{
-	// 		LOG_ERR("Could not open file '%s'", filepath.c_str());
-	// 	}
-
-	// 	return result;
-    // }
-
-    // std::unordered_map<GLenum, std::string> GLShader::PreProcess(const std::string& src)
-    // {
-    //     std::unordered_map<GLenum, std::string> shaderSources;
-
-	// 	const char* typeToken = "#type";
-	// 	size_t typeTokenLength = strlen(typeToken);
-	// 	size_t pos = src.find(typeToken, 0); //Start of shader type declaration line
-	// 	while (pos != std::string::npos)
-	// 	{
-	// 		size_t eol = src.find_first_of("\r\n", pos); //End of shader type declaration line
-	// 		if(eol == std::string::npos) LOG_ERR("Syntax error\n");
-	// 		size_t begin = pos + typeTokenLength + 1; //Start of shader type name (after "#type " keyword)
-	// 		std::string type = src.substr(begin, eol - begin);
-	// 		if(!ShaderTypeFromString(type)) LOG_ERR("Invalid shader type specified\n");
-
-	// 		size_t nextLinePos = src.find_first_not_of("\r\n", eol); //Start of shader code after shader type declaration line
-	// 		if(nextLinePos == std::string::npos) LOG_ERR("Syntax error\n");
-	// 		pos = src.find(typeToken, nextLinePos); //Start of next shader type declaration line
-
-	// 		shaderSources[ShaderTypeFromString(type)] = (pos == std::string::npos) ? src.substr(nextLinePos) : src.substr(nextLinePos, pos - nextLinePos);
-	// 	}
-
-	// 	return shaderSources;
-	//}
 
     static ShaderUniformType SPIRTypeToShaderUniformType(spirv_cross::SPIRType type)
 	{
@@ -275,8 +185,6 @@ namespace Thane{
 					auto size = comp.get_declared_struct_member_size(bufferType, i);
 					auto offset = comp.type_struct_member_offset(bufferType, i);
 
-					//ShaderUniformType uniformType = SPIRTypeToShaderUniformType(type);
-					//buffer.Uniforms.emplace_back(name, uniformType, size, offset);
 				}
 #endif
 				glCreateBuffers(1, &buffer.RendererID);
@@ -300,7 +208,6 @@ namespace Thane{
 
 			GLint location = glGetUniformLocation(m_RendererID, name.c_str());
 			if (location == -1) {
-				//assert((false));
 			}
 			m_Resources[name] = ShaderResourceDeclaration(name, binding, 1);
 			glUniform1i(location, binding);
@@ -312,7 +219,6 @@ namespace Thane{
 		m_ShaderSource = PreProcess(source);
 		if (!m_IsCompute)
 		{
-			//Parse();
 
 			std::array<std::vector<uint32_t>, 2> vulkanBinaries;
 			CompileOrGetVulkanBinary(vulkanBinaries, forceRecompile);
@@ -644,9 +550,6 @@ namespace Thane{
 
 		// Always detach shaders after a successful link.
         
-		// for (auto id : shaderRendererIDs)
-		// 	glDetachShader(program, id);
-
 		// Get uniform locations
 		glUseProgram(m_RendererID);
 		for (auto& [name, buffer] : m_Buffers)
@@ -902,10 +805,6 @@ namespace Thane{
 			for (auto id : shaderRendererIDs)
 				glDeleteShader(id);
 		}
-
-		// Always detach shaders after a successful link.
-		// for (auto id : shaderRendererIDs)
-		// 	glDetachShader(program, id);
 
 		m_RendererID = program;
 	}

@@ -54,10 +54,6 @@ namespace Thane{
 
 	void Renderer::SubmitMesh(Ref<Mesh> mesh, const Mat4f& transform, Ref<MaterialInstance> overrideMaterial)
 	{
-		// TODO: Sort this out
-		// auto material = overrideMaterial ? overrideMaterial : mesh->GetMaterialInstance();
-		// auto shader = material->GetShader();
-
 		int entityID = mesh->GetEntityID();
 
 		mesh->m_VertexArray->Bind();

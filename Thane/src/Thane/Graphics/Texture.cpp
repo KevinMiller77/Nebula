@@ -98,7 +98,6 @@ namespace Thane{
 #ifdef THN_GAPI_OPENGL
 			case RendererAPI::API::OpenGL: return CreateRef<GLTextureCube>(format, width, height);
 #endif
-			//case RendererAPIType::Vulkan: return Ref<VulkanTextureCube>::Create(format, width, height);
 			default: { LOG_ERR("[TextureCube][Create] Platform is not supported!"); abort(); }
 		}
 		LOG_ERR("[TextureCube] Unknown RendererAPI\n");
@@ -113,7 +112,6 @@ namespace Thane{
 #ifdef THN_GAPI_OPENGL
 			case RendererAPI::API::OpenGL: return CreateRef<GLTextureCube>(path);
 #endif
-			//case RendererAPIType::Vulkan: return Ref<VulkanTextureCube>::Create(path);
 			default: { LOG_ERR("[TextureCube][Create] Platform is not supported!"); abort(); }
 		}
 		LOG_ERR("[TextureCube] Unknown RendererAPI\n");

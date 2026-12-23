@@ -93,16 +93,6 @@ namespace Thane{
 		uint32_t whiteTextureData = 0xffffffff;
 		s_2DData.WhiteTexture->SetData(&whiteTextureData, sizeof(uint32_t));
 
-		// Setup sampler space for all textures
-		int32_t samplers[s_2DData.MaxTextureSlots];
-		for (uint32_t i = 0; i < s_2DData.MaxTextureSlots; i++)
-			samplers[i] = i;
-
-
-		// Bind the texture shader and set the default uniform for it
-//		s_2DData.TextureShader->Bind();
-//		s_2DData.TextureShader->SetUniform("u_Textures", samplers, s_2DData.MaxTextureSlots);
-
 		// Set first texture slot to 0
 		s_2DData.TextureSlots[0] = s_2DData.WhiteTexture;
 
@@ -340,7 +330,6 @@ namespace Thane{
 			s_2DData.QuadVertexBufferPtr->TexCoord = textureCoords[i];
 			s_2DData.QuadVertexBufferPtr->TexIndex = textureIndex;
 			s_2DData.QuadVertexBufferPtr->TilingFactor = tilingFactor;
-            // s_2DData.QuadVertexBufferPtr->ModelMat = modelMat;
             s_2DData.QuadVertexBufferPtr->QuadIndexPos = s_2DData.QuadVertexPositions[i];
 			s_2DData.QuadVertexBufferPtr++;
 		}
@@ -405,7 +394,6 @@ namespace Thane{
 			s_2DData.QuadVertexBufferPtr->TilingFactor = tilingFactor;
             s_2DData.QuadVertexBufferPtr->QuadIndexPos = s_2DData.QuadVertexPositions[i];
 
-            // s_2DData.QuadVertexBufferPtr->ModelMat = modelMat;
 			s_2DData.QuadVertexBufferPtr++;
 		}
 

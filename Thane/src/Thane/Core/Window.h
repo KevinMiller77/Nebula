@@ -86,7 +86,6 @@ namespace Thane{
 		virtual void EnableConsole() = 0;
 		virtual void DisableConsole() = 0;
 
-		// virtual void SetView(int W, int H) = 0;
 		virtual inline bool IsWindowed() = 0;
 
 		virtual bool IsMaximized() = 0;

@@ -32,7 +32,6 @@ namespace Thane{
 		using ShaderReloadedCallback = std::function<void()>;
 
         MetalShader() = default;
-        // MetalShader(const std::string filepath);
         MetalShader(const std::string& shaderSrc);
         virtual ~MetalShader() override;
 

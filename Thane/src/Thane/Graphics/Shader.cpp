@@ -62,13 +62,6 @@ namespace Thane{
         return shader;
     }
     
-    // Ref<Shader> ShaderLibrary::Load(const std::string name, const std::string& filepath)
-    // {
-    //     auto shader = Shader::Create(filepath);
-    //     Add(shader);
-    //     return shader;
-    // }
-
     Ref<Shader> ShaderLibrary::Get(const std::string& name)
     {
         if (!Exists(name)) 

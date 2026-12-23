@@ -42,10 +42,6 @@ namespace Thane{
             V.Y = c.X * s.Y * c.Z + s.X * c.Y * s.Z;
             V.Z = c.X * c.Y * s.Z - s.X * s.Y * c.Z;
 
-            // Quat result = Quat({1, 0, 0}, n.X) * Quat({0, 1, 0}, n.Y) * Quat({0, 0, 1}, n.Z);
-            // S = result.S;
-            // V = result.V;
-
             Normalize();
         }
 

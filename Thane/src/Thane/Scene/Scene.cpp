@@ -286,7 +286,6 @@ namespace Thane {
 	void Scene::SubmitEntity(Entity entity, const Mat4f& modelMat)
 	{
 		THN_PROFILE_FUNCTION();
-		auto tag = entity.GetComponent<TagComponent>();
 		auto transform = entity.GetComponent<TransformComponent>();
 
 		bool hasSRC = entity.HasComponent<SpriteRendererComponent>(); 
@@ -299,8 +298,6 @@ namespace Thane {
             {
                 auto sprite = entity.GetComponent<SpriteRendererComponent>();
                 
-                // LOG_DBG("Comp %s, %d\n", entity.GetComponent<TagComponent>().Tag.c_str(), entity.GetID());
-                // Mat4f transformMat = transform.GetTransformation() * modelMat;
                 switch(sprite.Type)
                 {
                     case(SpriteRendererComponent::RenderType::QUAD):

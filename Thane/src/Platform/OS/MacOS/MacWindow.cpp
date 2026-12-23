@@ -161,7 +161,6 @@ namespace Thane {
             m_Data.maximized = m_Window->isZoomed();
 
         // TODO (Kevin): Support more notification types
-        // LOG_INF("[MacOS] Notification: %s\n", pNotification->name()->utf8String());
     }
 
     // Sizes leave out the title bar, as on Windows
@@ -271,7 +270,6 @@ namespace Thane {
 
                 if (MacInput::KeyCodeMapMacToThane.find(appleKeycode) != MacInput::KeyCodeMapMacToThane.end()) {
                     KeyCode thaneKeycode = MacInput::KeyCodeMapMacToThane[appleKeycode];
-                    // LOG_INF("Key Down: %d\n", (int)thaneKeycode);
 
                     #if THN_PROFILE
                     if(!Input::IsKeyPressed(thaneKeycode) && thaneKeycode == KeyCode::M) {
@@ -292,7 +290,6 @@ namespace Thane {
 
                 if (MacInput::KeyCodeMapMacToThane.find(appleKeycode) != MacInput::KeyCodeMapMacToThane.end()) {
                     auto thaneKeycode = MacInput::KeyCodeMapMacToThane[appleKeycode];
-                    // LOG_INF("Key Up: %d\n", (int)thaneKeycode);
                     
                     Input::SetKeyReleased(thaneKeycode);
                     KeyReleasedEvent event((int)thaneKeycode);
@@ -771,7 +768,6 @@ namespace Thane {
         return Input::IsMouseButtonPressedInt(key);
     }
     Vec2f MacInput::GetMousePosInt() { 
-        // LOG_INF("Got mouse pos %f, %f\n", s_CurrentMouseLocation.X, s_CurrentMouseLocation.Y);
         return s_CurrentMouseLocation;
     }
     void  MacInput::SetMousePosInt(Vec2f newPos) {

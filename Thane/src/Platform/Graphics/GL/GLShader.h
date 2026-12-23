@@ -15,9 +15,7 @@ namespace Thane{
 		using ShaderReloadedCallback = std::function<void()>;
 
         GLShader() = default;
-        // GLShader(const std::string filepath);
         GLShader(const std::string& shaderSrc);
-        // GLShader(const std::string name, const std::string& vertexSrc, const std::string& fragmentSrc);
         virtual ~GLShader() override;
 
         virtual void Bind() override;

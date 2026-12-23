@@ -108,7 +108,6 @@ namespace Thane{
         ImGui::NewFrame();
         ImGuizmo::BeginFrame();
 
-        // ImGui::ShowDemoWindow();
         ShowDockSpace();
     }
 
@@ -121,14 +120,6 @@ namespace Thane{
         // Rendering
         ImGui::Render();
         m_Renderer->Render(ImGui::GetDrawData());
-
-        if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
-        {
-            //HDC backup_current_context = GetDC((HWND)app->GetWindow()->GetNativeWindow());
-            // ImGui::UpdatePlatformWindows();
-            // ImGui::RenderPlatformWindowsDefault();
-            //wglMakeCurrent(backup_current_context, (HGLRC)app->GetWindow()->GetContext()->GetNativeHandle());
-        }
     }
 
 
@@ -155,7 +146,6 @@ namespace Thane{
             window_flags |= ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNavFocus;
         }
 
-        // dockspace_flags |= ImGuiDockNodeFlags_NoDockingInCentralNode;
         dockspace_flags |= ImGuiDockNodeFlags_PassthruCentralNode;
         dockspace_flags |= ImGuiDockNodeFlags_AutoHideTabBar;
 

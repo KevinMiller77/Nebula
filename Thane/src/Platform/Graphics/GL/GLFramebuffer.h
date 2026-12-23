@@ -20,8 +20,6 @@ namespace Thane{
 
         void Invalidate();
 
-        // virtual void BindTexture(uint32_t slot = 0) const override;
-
 		virtual void* GetRendererID() const override { return (void*)&ID; };
 		virtual void* GetDepthAttachmentRendererID() const override { return (void*)&m_DepthAttachment; };
 		virtual std::vector<void*> GetColorAttachmentsRendererID() const override { return m_ColorAttachments; }
