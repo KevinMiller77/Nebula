@@ -39,22 +39,7 @@ namespace Thane {
         
         VFS::Init();
 
-        AssetTypes::Register<TextureAsset>();
-        AssetTypes::Register<TextureCubeAsset>();
-        AssetTypes::Register<FontAsset>();
-        AssetTypes::Register<ShaderAsset>();
-        AssetTypes::Register<Material>();
-        AssetTypes::Register<Sprite>();
-        AssetTypes::Register<TileSet>();
-        AssetTypes::Register<TileMap>();
-        AssetTypes::Register<Flipbook>();
-        AssetTypes::Register<AnimSequence>();
-        AssetTypes::Register<AnimSource>();
-        AssetTypes::Register<AnimStateMachine>();
-        AssetTypes::Register<Sound>();
-        AssetTypes::Register<Mesh>();
-        AssetTypes::Register<SceneAsset>();
-
+        AssetTypes::RegisterEngineTypes();
         ComponentTypes::RegisterEngineTypes();
 
         Audio::Init();

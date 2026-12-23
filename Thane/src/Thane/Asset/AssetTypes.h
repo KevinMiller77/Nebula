@@ -14,6 +14,8 @@ namespace Thane {
             Register(T::TypeName, [] { return CreateRef<T>(); });
         }
 
+        static void RegisterEngineTypes();
+
         static Ref<Asset> Create(const std::string& typeName);
 
     private:
