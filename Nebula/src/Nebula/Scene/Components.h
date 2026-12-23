@@ -4,6 +4,7 @@
 #include <Graphics/Texture.h>
 #include <Graphics/TileSet.h>
 #include <Graphics/Font.h>
+#include <Graphics/TextLayout.h>
 #include <Animation/AnimInstance.h>
 #include <Graphics/Mesh.h>
 #include <Audio/AudioCore.h>
@@ -120,6 +121,8 @@ namespace Nebula{
 		Ref<Nebula::Font> Font = nullptr;
 		float Size = 1.0f;
 		Vec4f Color { 1.0f, 1.0f, 1.0f, 1.0f };
+		float MaxWidth = 0.0f;
+		TextAlign Align = TextAlign::Left;
 		int SortLayer = 0;
 
 		TextComponent() = default;

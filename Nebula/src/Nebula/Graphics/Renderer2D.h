@@ -10,6 +10,7 @@
 #include "Pipeline.h"
 #include "Material.h"
 #include "Font.h"
+#include "TextLayout.h"
 #include <map>
 
 
@@ -133,6 +134,7 @@ namespace Nebula{
 
 		// Position is the first line's baseline, left end; size is the font size in world units
 		static void DrawString(const std::string& text, const Ref<Font>& font, const Vec3f& position, float size, const Vec4f& color = Vec4f(1.0f), int entityID = -1);
+		static void DrawString(const std::string& text, const Ref<Font>& font, const Vec3f& position, const TextParams& params, int entityID = -1);
 
 		// Stats
 		static void ResetStats();

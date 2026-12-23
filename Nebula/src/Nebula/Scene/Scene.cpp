@@ -342,8 +342,14 @@ namespace Nebula{
 		if (!entity.HasComponent<RootEntityComponent>())
 			DecomposeWorld(modelMat * transform.GetTransformation(), position, rotation, scale);
 
+		TextParams params;
+		params.Size = text.Size * scale.Y;
+		params.Color = text.Color;
+		params.MaxWidth = text.MaxWidth * scale.Y;
+		params.Align = text.Align;
+
 		Ref<Font> font = text.Font ? text.Font : Font::GetDefault();
-		Renderer2D::DrawString(text.Text, font, position, text.Size * scale.Y, text.Color, (int)entity.GetID());
+		Renderer2D::DrawString(text.Text, font, position, params, (int)entity.GetID());
 	}
 
 	void Scene::RenderScreenOverlay()
