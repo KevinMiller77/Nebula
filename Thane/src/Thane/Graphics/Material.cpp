@@ -223,6 +223,16 @@ namespace Thane {
 				LOG_ERR("[Material] The saved value of Material.%s isn't a %s\n", name.c_str(), ShaderParameters::GetTypeName(uniform->GetType()));
 			}
 		}
+
+		const ShaderBuffer* buffer = FindBuffer(m_Shader);
+		if (!buffer)
+			return;
+
+		for (const auto& [name, uniform] : buffer->Uniforms)
+		{
+			if (!values[name])
+				LOG_WRN("[Material] %s has no saved value for Material.%s, so it is zero\n", m_Shader->GetName().c_str(), name.c_str());
+		}
 	}
 
 	void Material::Serialize(YAML::Node& data) const
@@ -247,8 +257,7 @@ namespace Thane {
 		if (!m_Shader)
 			return false;
 
-		if (data[MaterialKeys::Values])
-			DeserializeValues(data[MaterialKeys::Values]);
+		DeserializeValues(data[MaterialKeys::Values] ? data[MaterialKeys::Values] : YAML::Node(YAML::NodeType::Map));
 
 		for (const auto& texture : data[MaterialKeys::Textures])
 			SetTexture(texture.first.as<std::string>(), AssetRef<TextureAsset>(GUID::FromString(texture.second.as<std::string>())));
