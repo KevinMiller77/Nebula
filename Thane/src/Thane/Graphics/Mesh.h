@@ -39,7 +39,7 @@ namespace Thane {
                 return;
             }
 
-            LOG_ERR("Animated Vertex created with more than 4 bones! This is not supported!\n");
+            LOG_ERR("[Mesh] Animated Vertex created with more than 4 bones! This is not supported!\n");
         }
     };
 
@@ -72,7 +72,7 @@ namespace Thane {
                 }
             }
 
-            LOG_ERR("Too many bones inside VertexBoneData!\n");
+            LOG_ERR("[Mesh] Too many bones inside VertexBoneData!\n");
         }
     };
 

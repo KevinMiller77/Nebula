@@ -15,7 +15,7 @@ namespace Thane {
         ma_result result = ma_engine_init(nullptr, s_Engine);
 
         if (result != MA_SUCCESS) {
-            LOG_ERR("Failed to start audio: %s\n", ma_result_description(result));
+            LOG_ERR("[Audio] Couldn't start: %s\n", ma_result_description(result));
             delete s_Engine;
             s_Engine = nullptr;
         }

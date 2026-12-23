@@ -25,11 +25,11 @@ namespace Thane{
 
 
         if(!InitContext_Int(s_Window)) {
-            LOG_ERR("Could not init OpenGL context!\n");
+            LOG_ERR("[GL] Couldn't make a context\n");
             assert((false));
         }
 
-        LOG_INF("OpenGL Init Success!\n");
+        LOG_INF("[GL] Ready\n");
         LOG_INF("\tGL Info\n");
         LOG_INF("\t Vendor: %s\n", glGetString(GL_VENDOR));
         LOG_INF("\t Renderer: %s\n", glGetString(GL_RENDERER));

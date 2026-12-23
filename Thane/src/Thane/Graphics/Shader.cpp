@@ -17,7 +17,7 @@ namespace Thane{
         std::string path = pathWithoutExtension + FileExtension();
         switch (RendererAPI::GetAPI())
 		{
-			case RendererAPI::API::None:    LOG_ERR("RendererAPI::None is currently not supported!\n"); return nullptr;
+			case RendererAPI::API::None:    LOG_ERR("[Shader] RendererAPI::None is currently not supported!\n"); return nullptr;
 #ifdef THN_GAPI_OPENGL
 			case RendererAPI::API::OpenGL:  return CreateRef<GLShader>(path);
 #endif
@@ -49,7 +49,7 @@ namespace Thane{
     void ShaderLibrary::Add(Ref<Shader> shader)
     {
         const std::string name = shader->GetName();
-        if (Exists(name)) LOG_WRN("Shader already exists!\n");
+        if (Exists(name)) LOG_WRN("[Shader] %s is already in the library\n", name.c_str());
         shaders[name] = shader;
     }
 
@@ -66,7 +66,7 @@ namespace Thane{
     {
         if (!Exists(name)) 
         {
-            LOG_ERR("Shader does not exist: %s!\n", name.c_str());
+            LOG_ERR("[Shader] There is no %s in the library\n", name.c_str());
             return nullptr;
         }
         return shaders[name];

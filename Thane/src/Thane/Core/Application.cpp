@@ -27,10 +27,10 @@ namespace Thane {
 #if 0
         freopen("tmpout.txt", "w", stdout);
 #endif
-        LOG_INF("Making engine instance\n");
+        LOG_INF("[Application] Making engine instance\n");
         if (curEngine != nullptr)
         {
-            LOG_ERR("Engine already exists!!\n");
+            LOG_ERR("[Application] Engine already exists!!\n");
         }
         curEngine = this;
         winf.EventCallback = THN_BIND_EVENT_FN(Application::OnEvent);

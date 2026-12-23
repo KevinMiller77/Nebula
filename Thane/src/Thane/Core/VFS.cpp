@@ -79,7 +79,7 @@ namespace Thane{
     {
         if (!absolutePath && !IsMounted())
         {
-            LOG_INF("Filesystem wasnt mounted during exists check!! Checking with c++ fs.\n");
+            LOG_INF("[VFS] Not mounted, so the path is checked as it is\n");
             return std::filesystem::exists(std::filesystem::absolute(path));
         }
         
@@ -91,7 +91,7 @@ namespace Thane{
     {
         if (!absolutePath && !IsMounted())
         {
-            LOG_ERR("Filesystem not mounted!!\n");
+            LOG_ERR("[VFS] Not mounted\n");
             return false;
         }
 
@@ -106,7 +106,7 @@ namespace Thane{
     {
         if (!absolutePath && !IsMounted())
         {
-            LOG_ERR("Filesystem not mounted!!\n");
+            LOG_ERR("[VFS] Not mounted\n");
             return false;
         }
         

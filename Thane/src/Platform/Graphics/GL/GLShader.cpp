@@ -42,7 +42,7 @@ namespace Thane{
 		if (type == ShaderStages::Fragment || type == ShaderStages::Pixel)
 			return GL_FRAGMENT_SHADER;
 
-		LOG_ERR("Unknown shader type!\n");
+		LOG_ERR("[GL][Shader] Unknown shader type!\n");
 		return 0;
 	}
 
@@ -144,7 +144,7 @@ namespace Thane{
 		spirv_cross::Compiler comp(data);
 		spirv_cross::ShaderResources res = comp.get_shader_resources();
 
-		LOG_DBG("GLShader::Reflect - %s\n", m_AssetPath.c_str());
+		LOG_DBG("[GL][Shader] Reflecting %s\n", m_AssetPath.c_str());
 		LOG_DBG("   %d Uniform Buffers\n", (uint32)res.uniform_buffers.size());
 		LOG_DBG("   %d Resources\n", (uint32)res.sampled_images.size());
 
@@ -206,7 +206,7 @@ namespace Thane{
 				glBufferData(GL_UNIFORM_BUFFER, buffer.Size, nullptr, GL_DYNAMIC_DRAW);
 				glBindBufferBase(GL_UNIFORM_BUFFER, buffer.BindingPoint, buffer.RendererID);
 
-				LOG_DBG("Created Uniform Buffer at binding point %d with name '%s', size is %d bytes\n", buffer.BindingPoint, buffer.Name.c_str(), buffer.Size);
+				LOG_DBG("[GL][Shader] Created Uniform Buffer at binding point %d with name '%s', size is %d bytes\n", buffer.BindingPoint, buffer.Name.c_str(), buffer.Size);
 
 				glBindBuffer(GL_UNIFORM_BUFFER, 0);
 			}
@@ -313,7 +313,7 @@ namespace Thane{
 				if (module.GetCompilationStatus() != shaderc_compilation_status_success)
 				{
 					std::string err = module.GetErrorMessage();
-					LOG_ERR("%s\n", err.c_str());
+					LOG_ERR("[GL][Shader] %s\n", err.c_str());
 					assert((false));
 				}
 
@@ -367,7 +367,7 @@ namespace Thane{
 						std::string err = module.GetErrorMessage();
 						errs.push_back(err);
 					}
-					LOG_ERR("%s\n", errs[0].c_str());
+					LOG_ERR("[GL][Shader] %s\n", errs[0].c_str());
 					assert((false));
 				}
 
@@ -455,7 +455,7 @@ namespace Thane{
 
 				if (module.GetCompilationStatus() != shaderc_compilation_status_success)
 				{
-					LOG_ERR("%s\n", module.GetErrorMessage().c_str());
+					LOG_ERR("[GL][Shader] %s\n", module.GetErrorMessage().c_str());
 					assert((false));
 				}
 
@@ -514,7 +514,7 @@ namespace Thane{
 				shaderc::SpvCompilationResult module = compiler.CompileGlslToSpv(source, shaderc_fragment_shader, m_AssetPath.c_str(), options);
 				if (module.GetCompilationStatus() != shaderc_compilation_status_success)
 				{
-					LOG_ERR("%s\n", module.GetErrorMessage().c_str());
+					LOG_ERR("[GL][Shader] %s\n", module.GetErrorMessage().c_str());
 					assert((false));
 				}
 
@@ -553,7 +553,7 @@ namespace Thane{
 			// The maxLength includes the NULL character
 			std::vector<GLchar> infoLog(maxLength);
 			glGetProgramInfoLog(program, maxLength, &maxLength, &infoLog[0]);
-			LOG_ERR("Shader compilation failed (%s):\n%s\n", m_AssetPath.c_str(), &infoLog[0]);
+			LOG_ERR("[GL][Shader] Compiling failed (%s):\n%s\n", m_AssetPath.c_str(), &infoLog[0]);
 
 			// We don't need the program anymore.
 			glDeleteProgram(program);
@@ -573,7 +573,7 @@ namespace Thane{
 				const auto& name = uniform.GetName();
 				GLint location = glGetUniformLocation(m_RendererID, nameU.c_str());
 				if (location == -1)
-					LOG_WRN("%s: could not find uniform location\n", nameU.c_str());
+					LOG_WRN("[GL][Shader] %s: could not find uniform location\n", nameU.c_str());
 
 				m_UniformLocations[nameU] = location;
 			}
@@ -741,7 +741,7 @@ namespace Thane{
 	{
 		int32_t result = glGetUniformLocation(m_RendererID, name.c_str());
 		if (result == -1)
-			LOG_WRN("Could not find uniform '%s' in shader\n", name.c_str());
+			LOG_WRN("[GL][Shader] Could not find uniform '%s' in shader\n", name.c_str());
 
 		return result;
 	}
@@ -785,7 +785,7 @@ namespace Thane{
 				std::vector<GLchar> infoLog(maxLength);
 				glGetShaderInfoLog(shaderRendererID, maxLength, &maxLength, &infoLog[0]);
 
-				LOG_ERR("Shader compilation failed:\n%s\n", &infoLog[0]);
+				LOG_ERR("[GL][Shader] Compiling failed:\n%s\n", &infoLog[0]);
 
 				// We don't need the shader anymore.
 				glDeleteShader(shaderRendererID);
@@ -811,7 +811,7 @@ namespace Thane{
 			// The maxLength includes the NULL character
 			std::vector<GLchar> infoLog(maxLength);
 			glGetProgramInfoLog(program, maxLength, &maxLength, &infoLog[0]);
-			LOG_ERR("Shader compilation failed:\n%s\n", &infoLog[0]);
+			LOG_ERR("[GL][Shader] Compiling failed:\n%s\n", &infoLog[0]);
 
 			// We don't need the program anymore.
 			glDeleteProgram(program);

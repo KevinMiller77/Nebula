@@ -29,14 +29,14 @@ namespace Thane{
     Ref<ImGuiRenderer> ImGuiRenderer::Create() {
         switch(RendererAPI::GetAPI()) {
             
-            case RendererAPI::API::None:    LOG_ERR("RendererAPI::None is currently not supported!\n"); return nullptr; 
+            case RendererAPI::API::None:    LOG_ERR("[ImGui] RendererAPI::None is currently not supported!\n"); return nullptr; 
 #ifdef THN_GAPI_OPENGL
             case RendererAPI::API::OpenGL:  return CreateRef<GLImGuiRenderer>();
 #endif
 #ifdef THN_GAPI_METAL
             case RendererAPI::API::Metal:   return CreateRef<MetalImGuiRenderer>();
 #endif
-            default: LOG_ERR("RendererAPI::None is currently not supported!\n"); return nullptr; 
+            default: LOG_ERR("[ImGui] RendererAPI::None is currently not supported!\n"); return nullptr; 
         }
     }
 
@@ -52,7 +52,7 @@ namespace Thane{
 #elif defined(THN_PLATFORM_LINUX)
         return CreateRef<LinuxImGuiLayer>();
 #else
-        LOG_ERR("No OS was given! Cannot create the ImGui layer\n");
+        LOG_ERR("[ImGui] No OS was given! Cannot create the ImGui layer\n");
         return nullptr;
 #endif
     }

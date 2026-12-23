@@ -226,7 +226,7 @@ namespace Thane{
 
         SetEventCallback(inf.EventCallback);
 
-        LOG_INF("Creating window\n");
+        LOG_INF("[Windows] Creating window\n");
 
         LPCSTR WNDCLASS_NAME_CSTR = "ThaneWindowClass";
         const wchar_t WNDCLASS_NAME[] = L"ThaneWindowClass";
@@ -262,7 +262,7 @@ namespace Thane{
                                         NULL);
 
         if (!s_WindowHandle) {
-            LOG_ERR("Could not create window\n");
+            LOG_ERR("[Windows] Could not create window\n");
             exit(1);
         }
 
@@ -589,7 +589,7 @@ namespace Thane{
         uint8_t* bgra = nullptr;
         HBITMAP color = CreateDIBSection(nullptr, &bmi, DIB_RGB_COLORS, (void**)&bgra, nullptr, 0);
         if (!color) {
-            LOG_ERR("Failed to create bitmap for icon\n");
+            LOG_ERR("[Windows] Failed to create bitmap for icon\n");
             HandleError();
             return;
         }
@@ -615,7 +615,7 @@ namespace Thane{
         DeleteObject(mask);
 
         if (!icon) {
-            LOG_ERR("Failed to create icon\n");
+            LOG_ERR("[Windows] Failed to create icon\n");
             HandleError();
             return;
         }

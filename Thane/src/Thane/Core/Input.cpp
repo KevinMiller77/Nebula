@@ -25,7 +25,7 @@ namespace Thane {
 #elif defined(THN_PLATFORM_LINUX)
         return CreateRef<LinuxInput>();
 #else
-        LOG_ERR("No OS was given! Cannot create input subsystem\n");
+        LOG_ERR("[Input] No OS was given! Cannot create input subsystem\n");
         return nullptr;
 #endif
     }

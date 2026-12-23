@@ -42,15 +42,15 @@ namespace Thane{
         }
         if (!freopen(in.c_str(), "r+", stdin))
         {
-            LOG_ERR("Could not open stdin\n");
+            LOG_ERR("[Linux] Could not open stdin\n");
         }
         if (!freopen(out.c_str(), "w", stdout))
         {
-            LOG_ERR("Could not open stdout\n");
+            LOG_ERR("[Linux] Could not open stdout\n");
         }
         if (!freopen(err.c_str(), "w", stderr))
         {
-            LOG_ERR("Could not open stderr\n");
+            LOG_ERR("[Linux] Could not open stderr\n");
         }
 
         std::ifstream t("tmpout.txt");
@@ -88,13 +88,13 @@ namespace Thane{
 
         SetEventCallback(inf.EventCallback);
 
-        LOG_INF("Creating window\n");
+        LOG_INF("[Linux] Creating window\n");
 
 
         s_WindowHandle = nullptr; // TODO: Make the window
 
         if (!s_WindowHandle) {
-            LOG_ERR("Could not create window\n");
+            LOG_ERR("[Linux] Could not create window\n");
             exit(1);
         }
 
@@ -285,11 +285,11 @@ namespace Thane{
 		}
         if(!data) 
         {
-            LOG_ERR("Failed to load image for icon!\n");
+            LOG_ERR("[Linux] Failed to load image for icon!\n");
         }
         else
         {
-            LOG_INF("Loaded image for icon\n");
+            LOG_INF("[Linux] Loaded image for icon\n");
         }
 
         // Set the icon of the application in X11

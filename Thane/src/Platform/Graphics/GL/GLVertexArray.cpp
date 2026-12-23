@@ -21,7 +21,7 @@ namespace Thane{
 			case ShaderDataType::Bool:     return GL_BOOL;
 		}
 
-		LOG_ERR("Unknown ShaderDataType!\n");
+		LOG_ERR("[GL][VertexArray] Unknown ShaderDataType!\n");
 		return 0;
 	}
 
@@ -50,7 +50,7 @@ namespace Thane{
 		THN_PROFILE_FUNCTION();
 		if(!vertexBuffer->GetLayout().GetElements().size())
         {
-            LOG_ERR("Vertex Buffer has no layout!\n");
+            LOG_ERR("[GL][VertexArray] Vertex Buffer has no layout!\n");
         }    
 
 		glBindVertexArray(ID);
@@ -110,7 +110,7 @@ namespace Thane{
 					break;
 				}
 				default:
-					LOG_ERR("Unknown ShaderDataType!\n");
+					LOG_ERR("[GL][VertexArray] Unknown ShaderDataType!\n");
 			}
 		}
 

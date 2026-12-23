@@ -14,7 +14,7 @@ namespace Thane{
 	{
 		switch (RendererAPI::GetAPI())
 		{
-			case RendererAPI::API::None:    LOG_ERR("RendererAPI::None is currently not supported!\n"); return nullptr;
+			case RendererAPI::API::None:    LOG_ERR("[VertexArray] RendererAPI::None is currently not supported!\n"); return nullptr;
 #ifdef THN_GAPI_OPENGL
 			case RendererAPI::API::OpenGL:  return CreateRef<GLVertexArray>();
 #endif

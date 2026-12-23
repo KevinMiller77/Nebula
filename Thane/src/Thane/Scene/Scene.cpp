@@ -244,7 +244,7 @@ namespace Thane {
 
 			if (!camToUse.IsValid())
 			{
-                LOG_ERR("No main cam\n");
+                LOG_ERR("[Scene] There is no main camera\n");
 				return;
 			}
 

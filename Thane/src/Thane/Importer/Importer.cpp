@@ -20,7 +20,7 @@ namespace Thane {
                     return s_ImportMesh(filepath);
                 }
                 default: {
-                    LOG_ERR("Unknown file type given to the importer!!\n");
+                    LOG_ERR("[Importer] Unknown file type given to the importer!!\n");
                     return nullptr;
                 }
             }

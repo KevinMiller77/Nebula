@@ -16,12 +16,11 @@ namespace Thane {
 
 
         if(!InitContext_Int(m_Window)) {
-            LOG_ERR("Could not init Metal context!\n");
+            LOG_ERR("[Metal] Couldn't make a context\n");
             assert((false));
         }
 
-        LOG_INF("Metal Init Success!\n");
-        LOG_INF("TODO: Give Metal Info\n");
+        LOG_INF("[Metal] Ready\n");
     }
 
     bool MetalContext::SwapBuffers()

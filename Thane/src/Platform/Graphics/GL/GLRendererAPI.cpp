@@ -15,13 +15,13 @@ namespace Thane{
 	{
 		switch (severity)
 		{
-			case GL_DEBUG_SEVERITY_HIGH:         LOG_ERR("%s\n", message); return;
-			case GL_DEBUG_SEVERITY_MEDIUM:       LOG_ERR("%s\n", message); return;
-			case GL_DEBUG_SEVERITY_LOW:          LOG_WRN("%s\n", message); return;
-			case GL_DEBUG_SEVERITY_NOTIFICATION: LOG_INF("%s\n", message); return;
+			case GL_DEBUG_SEVERITY_HIGH:         LOG_ERR("[GL] %s\n", message); return;
+			case GL_DEBUG_SEVERITY_MEDIUM:       LOG_ERR("[GL] %s\n", message); return;
+			case GL_DEBUG_SEVERITY_LOW:          LOG_WRN("[GL] %s\n", message); return;
+			case GL_DEBUG_SEVERITY_NOTIFICATION: LOG_INF("[GL] %s\n", message); return;
 		}
 		
-		LOG_INF("OpenGL Message: Unknown severity level!\n");
+		LOG_INF("[GL] A message has an unknown severity\n");
 	}
 
 

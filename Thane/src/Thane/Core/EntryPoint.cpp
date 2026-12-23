@@ -10,7 +10,7 @@ int main() {
     auto app = CreateApplication();
     THN_PROFILE_END_SESSION();
 
-    LOG_INF("Running app\n");
+    LOG_INF("[Application] Running app\n");
 
     THN_PROFILE_BEGIN_SESSION("Runtime", "Thane-Runtime.json");
     app->Run();

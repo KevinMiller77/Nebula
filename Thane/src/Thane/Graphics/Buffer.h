@@ -58,7 +58,7 @@ namespace Thane{
 		void Write(void* data, uint32_t size, uint32_t offset = 0)
 		{
             if (offset + size > Size) {
-                LOG_ERR("Buffer overflow!\n");
+                LOG_ERR("[Buffer] Buffer overflow!\n");
                 return;
             }
 			memcpy(Data + offset, data, size);
@@ -110,7 +110,7 @@ namespace Thane{
 			case ShaderDataType::Int4:     return 4 * 4;
 			case ShaderDataType::Bool:     return 1;
 			default: {
-				LOG_ERR("Unknown ShaderDataType!\n");
+				LOG_ERR("[Buffer] Unknown ShaderDataType!\n");
 			}
 		}
 
@@ -148,7 +148,7 @@ namespace Thane{
 				case ShaderDataType::Int4:    return 4;
 				case ShaderDataType::Bool:    return 1;
 				default: {
-					LOG_ERR("Unknown ShaderDataType!\n");
+					LOG_ERR("[Buffer] Unknown ShaderDataType!\n");
 				}
 			}
 

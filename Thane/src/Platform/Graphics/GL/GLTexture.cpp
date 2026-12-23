@@ -16,7 +16,7 @@ namespace Thane {
 			default: {}
 		}
 
-		LOG_ERR("Unknown texture format!\n");
+		LOG_ERR("[GL][Texture] Unknown texture format!\n");
 		return GL_RGBA8;
 	}
 

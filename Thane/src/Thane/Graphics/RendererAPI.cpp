@@ -19,14 +19,14 @@ namespace Thane{
     {
         switch(RendererAPI::GetAPI())
         {
-            case(RendererAPI::API::None): LOG_ERR("No rendering API selected!\n"); return nullptr;
+            case(RendererAPI::API::None): LOG_ERR("[RendererAPI] No rendering API selected!\n"); return nullptr;
 #ifdef THN_GAPI_OPENGL
             case(RendererAPI::API::OpenGL): return CreateRef<GLRendererAPI>();
 #endif
 #ifdef THN_GAPI_METAL
             case(RendererAPI::API::Metal): return CreateRef<MetalRendererAPI>();
 #endif
-            default: { LOG_ERR("No rendering API selected!\n"); return nullptr; }
+            default: { LOG_ERR("[RendererAPI] No rendering API selected!\n"); return nullptr; }
         }
         return nullptr;
     }

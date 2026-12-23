@@ -14,12 +14,12 @@ namespace Thane {
 
     void MetalVertexArray::Bind() const {
         if (m_VertexBuffers.size() == 0) {
-            LOG_ERR("No Vertex Buffers!\n");
+            LOG_ERR("[Metal][VertexArray] No Vertex Buffers!\n");
             abort();
         }
 
         if (m_VertexBuffers.size() > 1) {
-            LOG_ERR("Multiple Vertex Buffers not supported!\n");
+            LOG_ERR("[Metal][VertexArray] Multiple Vertex Buffers not supported!\n");
             abort();
         }
         
@@ -31,7 +31,7 @@ namespace Thane {
 
     void MetalVertexArray::AddVertexBuffer(Ref<VertexBuffer> vertexBuffer) {
         if (!vertexBuffer->GetLayout().GetElements().size()) {
-            LOG_ERR("Vertex Buffer has no layout!\n");
+            LOG_ERR("[Metal][VertexArray] Vertex Buffer has no layout!\n");
             abort();
         }
 

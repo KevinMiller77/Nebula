@@ -338,7 +338,7 @@ namespace Thane {
             false ); // Do not defer creation
 
         if (m_Window == nullptr) {
-            LOG_ERR("Could not create window!\n");
+            LOG_ERR("[MacOS] Could not create window!\n");
             return;
         }
 
@@ -388,7 +388,7 @@ namespace Thane {
         // Create the autorelease pool
         m_Pool = m_Pool ? m_Pool : NS::AutoreleasePool::alloc()->init();
         if (m_Pool == nullptr) {
-            LOG_ERR("Could not create autorelease pool!\n");
+            LOG_ERR("[MacOS] Could not create autorelease pool!\n");
         }
 
         // Create the application

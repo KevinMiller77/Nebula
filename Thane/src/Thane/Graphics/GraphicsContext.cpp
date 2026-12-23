@@ -15,7 +15,7 @@ namespace Thane{
         #ifdef THN_GAPI_OPENGL
             return CreateRef<GLContext>(window);
         #else
-            LOG_ERR("No rendering API chosen!!!\n");
+            LOG_ERR("[GraphicsContext] No rendering API chosen!!!\n");
             return nullptr;
         #endif
     }

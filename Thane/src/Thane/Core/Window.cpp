@@ -52,11 +52,11 @@ namespace Thane{
 			fclose(fopen(in.c_str(), "w"));
 
 		if (!freopen(in.c_str(), "r", stdin))
-			LOG_ERR("Could not open stdin\n");
+			LOG_ERR("[Window] Could not open stdin\n");
 		if (!freopen(out.c_str(), "w", stdout))
-			LOG_ERR("Could not open stdout\n");
+			LOG_ERR("[Window] Could not open stdout\n");
 		if (!freopen(err.c_str(), "w", stderr))
-			LOG_ERR("Could not open stderr\n");
+			LOG_ERR("[Window] Could not open stderr\n");
 
 		setvbuf(stdout, nullptr, _IOLBF, 0);
 	}

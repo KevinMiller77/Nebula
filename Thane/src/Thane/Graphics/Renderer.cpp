@@ -188,7 +188,7 @@ namespace Thane{
 
 		Renderer2D::ReloadShaders();
 
-		LOG_INF("Shaders Reloaded\n");
+		LOG_INF("[Renderer] Shaders Reloaded\n");
 	}
 
 }
