@@ -25,6 +25,7 @@
 #include <Core/EngineAssets.h>
 
 #include <Debugging/Instrumentor.h>
+#include <Debugging/ShapeOutlines.h>
 
 #include <Events/Event.h>
 #include <Events/InputCodes.h>

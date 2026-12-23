@@ -8,6 +8,7 @@
 
 #include <Core/Application.h>
 #include <Debugging/Instrumentor.h>
+#include <Debugging/ShapeOutlines.h>
 #include <Graphics/Renderer.h>
 #include <Graphics/Renderer2D.h>
 #include <Scene/Components.h>
@@ -419,6 +420,9 @@ namespace Thane {
 			Vec3f position = world.Translation + Quat(world.Rotation).Rotate({ center.X * world.Scale.X, center.Y * world.Scale.Y, 0.0f });
 			Vec3f scale = { size.X * world.Scale.X, size.Y * world.Scale.Y, world.Scale.Z };
 			Renderer2D::DrawQuad(position, scale, world.Rotation, asset->GetTexture(), sprite.TilingFactor, sprite.Color, sprite.FlipX, sprite.FlipY, (int)entity.GetID());
+
+			if (ShapeOutlines::IsEnabled())
+				ShapeOutlines::DrawSprite(*asset, world, sprite.FlipX, sprite.FlipY);
 		}
 		else if (sprite.Texture)
 			Renderer2D::DrawQuad(world.Translation, world.Scale, world.Rotation, sprite.Texture, sprite.TilingFactor, sprite.Color, sprite.FlipX, sprite.FlipY, (int)entity.GetID());
@@ -486,6 +490,9 @@ namespace Thane {
 				Renderer2D::DrawQuad(position, tileScale, world.Rotation, texture, 1.0f, layer.Tint, false, false, (int)entity.GetID());
 			}
 		}
+
+		if (ShapeOutlines::IsEnabled())
+			ShapeOutlines::DrawTiles(map, layer, world);
 	}
 
 	void Scene::UpdateAnimators(float ts)
