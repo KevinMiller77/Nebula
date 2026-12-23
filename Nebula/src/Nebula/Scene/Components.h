@@ -123,6 +123,7 @@ namespace Nebula{
 		TextAlign Align = TextAlign::Left;
 		bool RichText = false;
 		int SortLayer = 0;
+		bool Hidden = false;
 
 		TextComponent() = default;
 		TextComponent(const TextComponent&) = default;

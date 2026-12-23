@@ -10,10 +10,16 @@
 namespace Nebula{
 
 	// Mat4f keeps translation in column 3; DecomposeTransform reads glm's layout
-	static void DecomposeWorld(const Mat4f& world, Vec3f& position, Vec3f& rotation, Vec3f& scale)
+	static TransformComponent WorldTransform(Entity entity, const Mat4f& modelMat)
 	{
-		Mat4f glmLayout = world;
-		DecomposeTransform(glmLayout.transpose(), position, rotation, scale);
+		TransformComponent world = entity.GetComponent<TransformComponent>();
+		if (entity.HasComponent<RootEntityComponent>())
+			return world;
+
+		Mat4f glmLayout = modelMat * world.GetTransformation();
+		world.SetTransformation(glmLayout.transpose());
+
+		return world;
 	}
 
     Scene::Scene(RenderPassSpecification spec)
@@ -121,7 +127,7 @@ namespace Nebula{
 		Registry.destroy(entity);
 	}
 
-	void Scene::BeginScene(entt::entity mainCamera)
+	void Scene::BeginScene(const Ref<RenderPass>& target, entt::entity mainCamera)
 	{
 		Entity camToUse;
 		Mat4f transform;
@@ -153,18 +159,18 @@ namespace Nebula{
 		if (Registry.valid(camToUse))
 		{
 			auto& cam = Registry.get<CameraComponent>(camToUse);
-			BeginScene(cam.Camera, transform);
+			BeginScene(target, cam.Camera, transform);
 		}
 	}
 
-	void Scene::BeginScene(Camera& camera, Mat4f transform)
+	void Scene::BeginScene(const Ref<RenderPass>& target, Camera& camera, Mat4f transform)
 	{
-		BeginScene(camera.GetProjection() * transform.invertMatrix());
+		BeginScene(target, camera.GetProjection() * transform.invertMatrix());
 	}
 
-	void Scene::BeginScene(Mat4f viewProj)
+	void Scene::BeginScene(const Ref<RenderPass>& target, Mat4f viewProj)
 	{
-		Renderer::BeginRenderPass(m_WorldPass ? m_WorldPass : m_RenderPass, true);
+		Renderer::BeginRenderPass(target, true);
 		Renderer2D::BeginScene(viewProj, false);
 	}
 	
@@ -183,7 +189,7 @@ namespace Nebula{
 			}
 		}
 
-		FlushSprites();
+		FlushDrawQueue();
 	}
 
 	void Scene::EndScene() {
@@ -214,7 +220,7 @@ namespace Nebula{
                     case(SpriteRendererComponent::RenderType::QUAD):
                     {
                         float sortY = sprite.YSort ? SpriteSortY(entity, modelMat) + sprite.SortOffset : std::numeric_limits<float>::max();
-                        m_SpriteQueue.push_back({ sprite.SortLayer, sortY, entity, modelMat, QueuedKind::Sprite, -1 });
+                        m_DrawQueue.push_back({ sprite.SortLayer, sortY, entity, modelMat, QueuedKind::Sprite, -1 });
                         break;
                     }
                     case(SpriteRendererComponent::RenderType::LINE):
@@ -236,20 +242,15 @@ namespace Nebula{
 			for (size_t i = 0; i < layers.size(); i++)
 			{
 				if (layers[i].Visible)
-					m_SpriteQueue.push_back({ layers[i].SortLayer, std::numeric_limits<float>::max(), entity, modelMat, QueuedKind::TileLayer, (int)i });
+					m_DrawQueue.push_back({ layers[i].SortLayer, std::numeric_limits<float>::max(), entity, modelMat, QueuedKind::TileLayer, (int)i });
 			}
 		}
 
-		if (entity.HasComponent<TextComponent>() && !isHidden)
+		if (entity.HasComponent<TextComponent>())
 		{
-			Vec3f position = transform.Translation;
-			if (!entity.HasComponent<RootEntityComponent>())
-			{
-				Vec3f rotation, scale;
-				DecomposeWorld(modelMat * transform.GetTransformation(), position, rotation, scale);
-			}
-
-			m_SpriteQueue.push_back({ entity.GetComponent<TextComponent>().SortLayer, position.Y, entity, modelMat, QueuedKind::Text, -1 });
+			const auto& text = entity.GetComponent<TextComponent>();
+			if (!text.Hidden)
+				m_DrawQueue.push_back({ text.SortLayer, WorldTransform(entity, modelMat).Translation.Y, entity, modelMat, QueuedKind::Text, -1 });
 		}
 
 		if(entity.HasComponent<MeshComponent>()) {
@@ -280,27 +281,22 @@ namespace Nebula{
 
 	float Scene::SpriteSortY(Entity entity, const Mat4f& modelMat)
 	{
-		const auto& transform = entity.GetComponent<TransformComponent>();
-		if (entity.HasComponent<RootEntityComponent>())
-			return transform.Translation.Y - transform.Scale.Y * 0.5f;
+		TransformComponent world = WorldTransform(entity, modelMat);
 
-		Vec3f position, rotation, scale;
-		DecomposeWorld(modelMat * transform.GetTransformation(), position, rotation, scale);
-
-		return position.Y - scale.Y * 0.5f;
+		return world.Translation.Y - world.Scale.Y * 0.5f;
 	}
 
-	void Scene::FlushSprites()
+	void Scene::FlushDrawQueue()
 	{
 		NEB_PROFILE_FUNCTION();
-		std::stable_sort(m_SpriteQueue.begin(), m_SpriteQueue.end(), [](const QueuedSprite& a, const QueuedSprite& b) {
+		std::stable_sort(m_DrawQueue.begin(), m_DrawQueue.end(), [](const QueuedDraw& a, const QueuedDraw& b) {
 			if (a.Layer != b.Layer)
 				return a.Layer < b.Layer;
 
 			return a.SortY > b.SortY;
 		});
 
-		for (const QueuedSprite& queued : m_SpriteQueue)
+		for (const QueuedDraw& queued : m_DrawQueue)
 		{
 			Entity entity { queued.Source, this };
 			switch (queued.Kind)
@@ -311,47 +307,35 @@ namespace Nebula{
 			}
 		}
 
-		m_SpriteQueue.clear();
+		m_DrawQueue.clear();
 	}
 
 	void Scene::DrawSprite(Entity entity, const Mat4f& modelMat)
 	{
-		auto& transform = entity.GetComponent<TransformComponent>();
 		auto& sprite = entity.GetComponent<SpriteRendererComponent>();
-
-		Vec3f position = transform.Translation;
-		Vec3f rotation = transform.Rotation;
-		Vec3f scale = transform.Scale;
-		if (!entity.HasComponent<RootEntityComponent>())
-			DecomposeWorld(modelMat * transform.GetTransformation(), position, rotation, scale);
+		TransformComponent world = WorldTransform(entity, modelMat);
 
 		Renderer2D::SetMaterial(sprite.Material);
 		if (sprite.Texture)
-			Renderer2D::DrawQuad(modelMat, (int)entity.GetID(), position, scale, rotation, sprite.Texture, sprite.TilingFactor, sprite.Color, sprite.FlipX, sprite.FlipY);
+			Renderer2D::DrawQuad(modelMat, (int)entity.GetID(), world.Translation, world.Scale, world.Rotation, sprite.Texture, sprite.TilingFactor, sprite.Color, sprite.FlipX, sprite.FlipY);
 		else
-			Renderer2D::DrawQuad(modelMat, (int)entity.GetID(), position, scale, rotation, sprite.Color);
+			Renderer2D::DrawQuad(modelMat, (int)entity.GetID(), world.Translation, world.Scale, world.Rotation, sprite.Color);
 	}
 
 	void Scene::DrawText(Entity entity, const Mat4f& modelMat)
 	{
-		const auto& transform = entity.GetComponent<TransformComponent>();
 		const auto& text = entity.GetComponent<TextComponent>();
-
-		Vec3f position = transform.Translation;
-		Vec3f rotation = transform.Rotation;
-		Vec3f scale = transform.Scale;
-		if (!entity.HasComponent<RootEntityComponent>())
-			DecomposeWorld(modelMat * transform.GetTransformation(), position, rotation, scale);
+		TransformComponent world = WorldTransform(entity, modelMat);
 
 		TextParams params;
-		params.Size = text.Size * scale.Y;
+		params.Size = text.Size * world.Scale.Y;
 		params.Color = text.Color;
-		params.MaxWidth = text.MaxWidth * scale.Y;
+		params.MaxWidth = text.MaxWidth * world.Scale.Y;
 		params.Align = text.Align;
 		params.RichText = text.RichText;
 
 		Ref<Font> font = text.Font ? text.Font : Font::GetDefault();
-		Renderer2D::DrawString(text.Text, font, position, params, (int)entity.GetID());
+		Renderer2D::DrawString(text.Text, font, world.Translation, params, (int)entity.GetID());
 	}
 
 	void Scene::RenderScreenOverlay()
@@ -585,15 +569,14 @@ namespace Nebula{
 			return;
 
 		PreparePostPasses();
-		m_WorldPass = m_PostEffects.empty() ? nullptr : m_PostPasses[0];
+		bool drawsPostEffects = !m_PostEffects.empty() && m_PostPasses[0];
 
-		BeginScene();
+		BeginScene(drawsPostEffects ? m_PostPasses[0] : m_RenderPass);
 		Render();
-		if (!m_WorldPass)
+		if (!drawsPostEffects)
 			RenderScreenOverlay();
 		EndScene();
 
-		m_WorldPass = nullptr;
 		RenderPostEffects();
     }
 
@@ -687,7 +670,7 @@ namespace Nebula{
 			}
 		}
 
-		FlushSprites();
+		FlushDrawQueue();
 
 		Renderer2D::EndScene();
     }

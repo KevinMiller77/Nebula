@@ -52,9 +52,9 @@ namespace Nebula{
         void OnPhysicsUpdate(float ts) {}
         void EvaluateChildren();
 
-        void BeginScene(entt::entity mainCamera = entt::null);
-        void BeginScene(Camera& camera, Mat4f transform);
-        void BeginScene(Mat4f viewProj);
+        void BeginScene(const Ref<RenderPass>& target, entt::entity mainCamera = entt::null);
+        void BeginScene(const Ref<RenderPass>& target, Camera& camera, Mat4f transform);
+        void BeginScene(const Ref<RenderPass>& target, Mat4f viewProj);
 
         virtual void Render(bool screenOverlay = false);
 
@@ -91,7 +91,7 @@ namespace Nebula{
     private:
         enum class QueuedKind { Sprite, TileLayer, Text };
 
-        struct QueuedSprite {
+        struct QueuedDraw {
             int Layer;
             float SortY;
             entt::entity Source;
@@ -102,7 +102,7 @@ namespace Nebula{
 
         void DestroyEntityTree(Entity entity);
         float SpriteSortY(Entity entity, const Mat4f& modelMat);
-        void FlushSprites();
+        void FlushDrawQueue();
         void DrawSprite(Entity entity, const Mat4f& modelMat);
         void DrawText(Entity entity, const Mat4f& modelMat);
         void RenderScreenOverlay();
@@ -111,7 +111,7 @@ namespace Nebula{
         void PreparePostPasses();
         void RenderPostEffects();
 
-        std::vector<QueuedSprite> m_SpriteQueue;
+        std::vector<QueuedDraw> m_DrawQueue;
 
         entt::registry Registry;
         std::string AssociatedFilePath = std::string();
@@ -126,7 +126,6 @@ namespace Nebula{
 
         std::vector<Ref<Material>> m_PostEffects;
         Ref<RenderPass> m_PostPasses[2];
-        Ref<RenderPass> m_WorldPass = nullptr;
     
         friend class Entity;
         friend class SceneSerializer;
