@@ -15,26 +15,26 @@ namespace Thane{
 		Entity(entt::entity handle, Scene* scene);
 		Entity(const Entity& other) = default;
 
-		uint32_t GetID()
+		uint32_t GetID() const
 		{
 			return (uint32_t)EntityHandle;
 		}
 
-		std::string GetStrID()
+		std::string GetStrID() const
 		{
 			return std::to_string((uint32_t)EntityHandle);
 		}
 
-		bool IsValid();
+		bool IsValid() const;
 
 		Scene* GetScene() const { return ParentScene; }
 
 		void SetParent(Entity parent);
 		void ClearParent();
-		Entity GetParent();
+		Entity GetParent() const;
 
 		// With every parent's transform applied
-		TransformComponent GetWorldTransform();
+		TransformComponent GetWorldTransform() const;
 
 		template<typename T, typename... Args>
 		T& AddComponent(Args&&... args)
@@ -43,13 +43,13 @@ namespace Thane{
 		}
 
 		template<typename T>
-		T& GetComponent()
+		T& GetComponent() const
 		{
 			return ParentScene->m_Registry.get<T>(EntityHandle);
 		}
 
 		template<typename T>
-		bool HasComponent()
+		bool HasComponent() const
 		{
 			if (!ParentScene->m_Registry.valid(EntityHandle))
 			{

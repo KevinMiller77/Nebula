@@ -26,7 +26,7 @@ namespace Thane{
 		: EntityHandle(handle), ParentScene(scene) {}
 
 
-	bool Entity::IsValid()
+	bool Entity::IsValid() const
 	{
 		if (!ParentScene) return false;
 
@@ -56,7 +56,7 @@ namespace Thane{
 			AddComponent<RootEntityComponent>();
 	}
 
-	TransformComponent Entity::GetWorldTransform()
+	TransformComponent Entity::GetWorldTransform() const
 	{
 		TransformComponent world = GetComponent<TransformComponent>();
 		if (!HasComponent<RootEntityComponent>())
@@ -65,7 +65,7 @@ namespace Thane{
 		return world;
 	}
 
-	Entity Entity::GetParent()
+	Entity Entity::GetParent() const
 	{
 		if (HasComponent<RootEntityComponent>())
 			return {};

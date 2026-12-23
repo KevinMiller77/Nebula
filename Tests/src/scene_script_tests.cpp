@@ -13,7 +13,6 @@ namespace {
     };
 
     Counts s_Counts;
-    Scene* s_Scene = nullptr;
 
     class Counter : public ScriptableEntity {
     public:
@@ -33,7 +32,7 @@ namespace {
     protected:
         void OnFixedUpdate(float dt) override {
             for (int i = 0; i < 100; i++)
-                s_Scene->CreateEntity("Counter").AddComponent<NativeScriptComponent>().Bind<Counter>();
+                GetScene()->CreateEntity("Counter").AddComponent<NativeScriptComponent>().Bind<Counter>();
         }
     };
 
@@ -42,12 +41,12 @@ namespace {
     class Remover : public ScriptableEntity {
     protected:
         void OnFixedUpdate(float dt) override {
-            s_Scene->RemoveEntity(s_Target);
+            GetScene()->RemoveEntity(s_Target);
             m_StillAlive = true;
         }
 
         void OnDestroy() override {
-            s_Scene->RemoveEntity(s_Target);
+            GetScene()->RemoveEntity(s_Target);
         }
 
     private:
@@ -56,11 +55,15 @@ namespace {
 
     Ref<Scene> NewScene() {
         s_Counts = {};
-        Ref<Scene> scene = CreateRef<Scene>(RenderPassSpecification());
-        s_Scene = scene.get();
-
-        return scene;
+        return CreateRef<Scene>(RenderPassSpecification());
     }
+
+    class SelfRemover : public ScriptableEntity {
+    protected:
+        void OnFixedUpdate(float dt) override {
+            GetScene()->RemoveEntity(GetEntity());
+        }
+    };
 
     template<typename T>
     Entity AddScripted(const Ref<Scene>& scene, const std::string& name = "Counter") {
@@ -72,6 +75,17 @@ namespace {
 }
 
 TEST_SUITE("Scene scripts") {
+    TEST_CASE("A script knows its entity and scene") {
+        Ref<Scene> scene = NewScene();
+        Entity entity = AddScripted<SelfRemover>(scene);
+        Entity other = scene->CreateEntity();
+        scene->OnPlay();
+
+        scene->OnFixedUpdateRuntime(0.1f);
+        CHECK_FALSE(entity.IsValid());
+        CHECK(other.IsValid());
+    }
+
     TEST_CASE("A script runs from play to stop") {
         Ref<Scene> scene = NewScene();
         AddScripted<Counter>(scene);

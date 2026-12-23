@@ -9,8 +9,11 @@ namespace Thane {
 	public:
 		virtual ~ScriptableEntity() {}
 
+		Entity GetEntity() const { return AttachedEntity; }
+		Scene* GetScene() const { return AttachedEntity.GetScene(); }
+
 		template<typename T>
-		T& GetComponent()
+		T& GetComponent() const
 		{
 			return AttachedEntity.GetComponent<T>();
 		}
