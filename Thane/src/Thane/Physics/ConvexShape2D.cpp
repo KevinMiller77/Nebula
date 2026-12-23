@@ -141,4 +141,66 @@ namespace Thane {
 
         return separation;
     }
+
+    static std::optional<CastHit2D> CastAtCorner(const Vec2f& motion, const Vec2f& corner, float radius) {
+        float length = Vec2f::Dot(motion, motion);
+        float along = Vec2f::Dot(motion, corner);
+        float inside = along * along - length * (Vec2f::Dot(corner, corner) - radius * radius);
+        if (length < s_Tiny * s_Tiny || inside < 0.0f)
+            return std::nullopt;
+
+        float fraction = (along - std::sqrt(inside)) / length;
+        Vec2f direction = corner - motion * fraction;
+        float distance = direction.Magnitude();
+        if (distance < s_Tiny)
+            return std::nullopt;
+
+        return CastHit2D { fraction, direction * (1.0f / distance) };
+    }
+
+    static std::optional<CastHit2D> CastAtSide(const Vec2f& motion, const Vec2f& start, const Vec2f& end, float radius) {
+        Vec2f outward = Outward(start, end);
+        float speed = -Vec2f::Dot(outward, motion);
+        if (speed <= 0.0f)
+            return std::nullopt;
+
+        float fraction = -(Vec2f::Dot(outward, start) + radius) / speed;
+
+        Vec2f along = end - start;
+        float across = Vec2f::Dot(motion * fraction - start, along) / Vec2f::Dot(along, along);
+        if (across < 0.0f || across > 1.0f)
+            return std::nullopt;
+
+        return CastHit2D { fraction, outward * -1.0f };
+    }
+
+    std::optional<CastHit2D> ConvexShape2D::Cast(const Vec2f& motion, const ConvexShape2D& target) const {
+        std::vector<Vec2f> offsets = GetOffsets(Points, target.Points);
+        float radius = Radius + target.Radius;
+
+        std::optional<CastHit2D> first;
+        auto keepFirst = [&](const std::optional<CastHit2D>& hit) {
+            if (!hit || hit->Fraction < 0.0f || hit->Fraction > 1.0f || Vec2f::Dot(hit->Direction, motion) <= 0.0f)
+                return;
+
+            if (!first || hit->Fraction < first->Fraction)
+                first = hit;
+        };
+
+        for (size_t i = 0; i < offsets.size(); i++) {
+            keepFirst(CastAtCorner(motion, offsets[i], radius));
+            if (offsets.size() > 1)
+                keepFirst(CastAtSide(motion, offsets[i], offsets[(i + 1) % offsets.size()], radius));
+        }
+
+        return first;
+    }
+
+    ConvexShape2D ConvexShape2D::GetMoved(const Vec2f& offset) const {
+        ConvexShape2D moved = *this;
+        for (Vec2f& point : moved.Points)
+            point += offset;
+
+        return moved;
+    }
 }

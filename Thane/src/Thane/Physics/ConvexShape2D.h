@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <vector>
 
 #include <Math/Math.h>
@@ -14,6 +15,11 @@ namespace Thane {
         Vec2f Point;
     };
 
+    struct CastHit2D {
+        float Fraction = 0.0f;
+        Vec2f Direction;
+    };
+
     struct ConvexShape2D {
         std::vector<Vec2f> Points;
         float Radius = 0.0f;
@@ -21,5 +27,10 @@ namespace Thane {
         AABB2D GetBounds() const;
 
         Separation2D GetSeparation(const ConvexShape2D& other) const;
+
+        // Finds nothing when the shapes already overlap
+        std::optional<CastHit2D> Cast(const Vec2f& motion, const ConvexShape2D& target) const;
+
+        ConvexShape2D GetMoved(const Vec2f& offset) const;
     };
 }

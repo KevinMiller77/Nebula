@@ -12,13 +12,6 @@ namespace {
     const ConvexShape2D s_Capsule = { { { -1.0f, 0.0f }, { 1.0f, 0.0f } }, 0.5f };
     const ConvexShape2D s_Box     = { { { -1.0f, -1.0f }, { 1.0f, -1.0f }, { 1.0f, 1.0f }, { -1.0f, 1.0f } }, 0.0f };
 
-    ConvexShape2D Moved(ConvexShape2D shape, const Vec2f& by) {
-        for (Vec2f& point : shape.Points)
-            point += by;
-
-        return shape;
-    }
-
     void CheckSeparation(const Separation2D& found, float gap, const Vec2f& direction, const Vec2f& point) {
         CHECK(found.Gap == doctest::Approx(gap));
         CHECK(found.Direction.X == doctest::Approx(direction.X));
@@ -56,16 +49,16 @@ namespace {
 
 TEST_SUITE("ConvexShape2D") {
     TEST_CASE("Shapes that are apart know their gap, direction and middle") {
-        CheckSeparation(s_Circle.GetSeparation(Moved(s_Circle, { 3.0f, 0.0f })), 1.0f, { 1.0f, 0.0f }, { 1.5f, 0.0f });
-        CheckSeparation(s_Circle.GetSeparation(Moved(s_Capsule, { 0.0f, 2.0f })), 0.5f, { 0.0f, 1.0f }, { 0.0f, 1.25f });
-        CheckSeparation(s_Capsule.GetSeparation(Moved(s_Box, { 0.0f, -2.0f })), 0.5f, { 0.0f, -1.0f }, { 0.0f, -0.75f });
-        CheckSeparation(s_Box.GetSeparation(Moved(s_Box, { -3.0f, 0.5f })), 1.0f, { -1.0f, 0.0f }, { -1.5f, 0.25f });
+        CheckSeparation(s_Circle.GetSeparation(s_Circle.GetMoved({ 3.0f, 0.0f })), 1.0f, { 1.0f, 0.0f }, { 1.5f, 0.0f });
+        CheckSeparation(s_Circle.GetSeparation(s_Capsule.GetMoved({ 0.0f, 2.0f })), 0.5f, { 0.0f, 1.0f }, { 0.0f, 1.25f });
+        CheckSeparation(s_Capsule.GetSeparation(s_Box.GetMoved({ 0.0f, -2.0f })), 0.5f, { 0.0f, -1.0f }, { 0.0f, -0.75f });
+        CheckSeparation(s_Box.GetSeparation(s_Box.GetMoved({ -3.0f, 0.5f })), 1.0f, { -1.0f, 0.0f }, { -1.5f, 0.25f });
     }
 
     TEST_CASE("Shapes that overlap know the shortest way out") {
-        CheckSeparation(s_Circle.GetSeparation(Moved(s_Circle, { 1.5f, 0.0f })), -0.5f, { 1.0f, 0.0f }, { 0.75f, 0.0f });
-        CheckSeparation(s_Box.GetSeparation(Moved(s_Box, { 0.5f, 1.75f })), -0.25f, { 0.0f, 1.0f }, { 0.25f, 0.875f });
-        CheckSeparation(s_Box.GetSeparation(Moved(s_Circle, { 1.5f, 0.0f })), -0.5f, { 1.0f, 0.0f }, { 0.75f, 0.0f });
+        CheckSeparation(s_Circle.GetSeparation(s_Circle.GetMoved({ 1.5f, 0.0f })), -0.5f, { 1.0f, 0.0f }, { 0.75f, 0.0f });
+        CheckSeparation(s_Box.GetSeparation(s_Box.GetMoved({ 0.5f, 1.75f })), -0.25f, { 0.0f, 1.0f }, { 0.25f, 0.875f });
+        CheckSeparation(s_Box.GetSeparation(s_Circle.GetMoved({ 1.5f, 0.0f })), -0.5f, { 1.0f, 0.0f }, { 0.75f, 0.0f });
 
         CHECK(s_Circle.GetSeparation(s_Circle).Gap == doctest::Approx(-2.0f));
         CHECK(s_Capsule.GetSeparation(s_Capsule).Gap == doctest::Approx(-1.0f));
@@ -103,7 +96,7 @@ TEST_SUITE("ConvexShape2D") {
             Separation2D found = first.GetSeparation(second);
             REQUIRE(second.GetSeparation(first).Gap == doctest::Approx(found.Gap).epsilon(0.001));
 
-            ConvexShape2D freed = Moved(first, found.Direction * found.Gap);
+            ConvexShape2D freed = first.GetMoved(found.Direction * found.Gap);
             REQUIRE(std::abs(freed.GetSeparation(second).Gap) < 0.001f);
         }
     }
@@ -114,6 +107,56 @@ TEST_SUITE("ConvexShape2D") {
         CHECK(bounds.Max == Vec2f(1.5f, 0.5f));
 
         CHECK(bounds.Overlaps(s_Box.GetBounds()));
-        CHECK_FALSE(bounds.Overlaps(Moved(s_Box, { 0.0f, 3.0f }).GetBounds()));
+        CHECK_FALSE(bounds.Overlaps(s_Box.GetMoved({ 0.0f, 3.0f }).GetBounds()));
+    }
+
+    TEST_CASE("A moving shape stops where it first touches") {
+        std::optional<CastHit2D> hit = s_Circle.Cast({ 4.0f, 0.0f }, s_Box.GetMoved({ 4.0f, 0.0f }));
+        REQUIRE(hit);
+        CHECK(hit->Fraction == doctest::Approx(0.5f));
+        CHECK(hit->Direction == Vec2f(1.0f, 0.0f));
+
+        CHECK_FALSE(s_Circle.Cast({ 1.0f, 0.0f }, s_Box.GetMoved({ 4.0f, 0.0f })));
+        CHECK_FALSE(s_Circle.Cast({ -4.0f, 0.0f }, s_Box.GetMoved({ 4.0f, 0.0f })));
+        CHECK_FALSE(s_Circle.Cast({ 0.0f, 0.0f }, s_Box.GetMoved({ 4.0f, 0.0f })));
+    }
+
+    TEST_CASE("A fast shape can't jump over a thin one") {
+        ConvexShape2D wall = { { { 5.0f, -1.0f }, { 5.01f, -1.0f }, { 5.01f, 1.0f }, { 5.0f, 1.0f } }, 0.0f };
+
+        std::optional<CastHit2D> hit = s_Circle.Cast({ 1000.0f, 0.0f }, wall);
+        REQUIRE(hit);
+        CHECK(hit->Fraction * 1000.0f == doctest::Approx(4.0f));
+    }
+
+    TEST_CASE("A shape slides past the end of another") {
+        CHECK_FALSE(s_Box.Cast({ 10.0f, 0.0f }, s_Box.GetMoved({ 5.0f, 2.01f })));
+        CHECK(s_Box.Cast({ 10.0f, 0.0f }, s_Box.GetMoved({ 5.0f, 1.99f })));
+    }
+
+    TEST_CASE("Random moving shapes agree with moving in small steps") {
+        constexpr int Steps = 200;
+        Random::Seed(3);
+
+        for (int i = 0; i < 3000; i++) {
+            ConvexShape2D first = RandomShape(), second = RandomShape();
+            if (first.GetSeparation(second).Gap < 0.01f)
+                continue;
+
+            Vec2f motion = RandomPoint({ 0.0f, 0.0f }, 5.0f);
+            std::optional<CastHit2D> hit = first.Cast(motion, second);
+            if (hit)
+                REQUIRE(std::abs(first.GetMoved(motion * hit->Fraction).GetSeparation(second).Gap) < 0.001f);
+
+            for (int step = 0; step <= Steps; step++) {
+                float fraction = (float)step / Steps;
+                if (first.GetMoved(motion * fraction).GetSeparation(second).Gap > -0.001f)
+                    continue;
+
+                REQUIRE(hit);
+                REQUIRE(hit->Fraction <= fraction);
+                break;
+            }
+        }
     }
 }
