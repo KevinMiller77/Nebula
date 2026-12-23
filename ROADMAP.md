@@ -206,11 +206,25 @@ Everything can still be made in code with no file.
 
 **E5.M1 Physics**
 
+Thane's own physics and collision engine, with no outside library.
+
 | Task | Work | Status |
 |---|---|---|
-| 100 | 2D physics | Planned |
+| 100 | Shape math: do two shapes touch, where, and how deep | Planned |
+| 101 | Colliders: choose the shape, size and place of what an entity bumps with | Planned |
+| 102 | A pivot for flipbooks, so a character stands on its feet | Planned |
+| 103 | Say which shapes block, overlap or ignore each other | Planned |
+| 104 | The physics world, run in fixed steps | Planned |
+| 105 | Collision events for scripts | Planned |
+| 106 | Raycasts, shape casts and overlap checks | Planned |
 | 200 | Sprite and tile collision | Planned |
+| 201 | Move and slide along walls, for any character | Planned |
+| 202 | The player's collider in Four Wilds | Planned |
 | 300 | Spawn and remove entities during play | Done |
+| 400 | Rigid bodies: mass, forces, gravity and spin | Planned |
+| 401 | Friction and bounce | Planned |
+| 402 | Bodies at rest sleep, and fast ones don't pass through walls | Planned |
+| 403 | Joints | Planned |
 
 **E5.M2 Making maps**
 
@@ -219,6 +233,7 @@ Everything can still be made in code with no file.
 | 100 | The Thane app's window | Planned |
 | 101 | Edit in: open an image, font or sound in another program, and saving there updates the asset | Planned |
 | 200 | Collision shape tool | Planned |
+| 201 | Change an entity's collider in the app | Planned |
 | 300 | A tool to paint tile maps | Planned |
 | 400 | Asset hot reload | Planned |
 
@@ -391,5 +406,12 @@ The first game is 2D, so these wait:
 | Lighting: directional, point and spot lights with shadows | Later |
 | Cubemaps and a skybox | Later |
 | glTF import | Later |
+| 3D physics | Later |
 | Skeletal animation | Later |
 | Update a mesh when its `.mtl` file or pictures change | Later |
+
+## Later: side-view games
+
+| Work | Status |
+|---|---|
+| Jumping, slopes, ladders and platforms you can jump up through | Later |
