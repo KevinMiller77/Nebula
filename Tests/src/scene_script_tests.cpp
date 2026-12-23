@@ -159,4 +159,23 @@ TEST_SUITE("Scene scripts") {
         CHECK(s_Counts.Destroyed == 1);
         CHECK(s_Counts.Deleted == 1);
     }
+
+    TEST_CASE("A registered script can be added by name") {
+        ScriptTypes::Register<Counter>("Counter");
+        CHECK(ScriptTypes::GetName<Counter>() == "Counter");
+        CHECK(ScriptTypes::GetName<Spawner>().empty());
+
+        ScriptTypes::Register<Spawner>("Counter");
+        CHECK(ScriptTypes::GetName<Spawner>().empty());
+
+        Ref<Scene> scene = NewScene();
+        Entity entity = scene->CreateEntity("Counter");
+        auto& scripts = entity.AddComponent<NativeScriptComponent>().Bind("Counter").Bind("Unknown").Scripts;
+        CHECK(scripts[1].Name == "Unknown");
+
+        scene->OnPlay();
+        scene->OnFixedUpdateRuntime(0.1f);
+        CHECK(s_Counts.Created == 1);
+        CHECK(s_Counts.Updated == 1);
+    }
 }

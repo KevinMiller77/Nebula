@@ -13,6 +13,7 @@
 
 #include <Utils/GUID.h>
 #include "Scriptable.h"
+#include "ScriptTypes.h"
 #include "SceneCamera.h"
 namespace Thane{
     struct TagComponent
@@ -165,7 +166,8 @@ namespace Thane{
 		struct Slot
 		{
 			ScriptableEntity* Instance = nullptr;
-			ScriptableEntity*(*InstantiateScript)() = nullptr;
+			ScriptTypes::CreateScript InstantiateScript = nullptr;
+			std::string Name;
 		};
 
 		std::vector<Slot> Scripts;
@@ -178,7 +180,7 @@ namespace Thane{
 		NativeScriptComponent(const NativeScriptComponent& other)
 		{
 			for (const Slot& slot : other.Scripts)
-				Scripts.push_back({ nullptr, slot.InstantiateScript });
+				Scripts.push_back({ nullptr, slot.InstantiateScript, slot.Name });
 		}
 
 		NativeScriptComponent& operator=(const NativeScriptComponent& other)
@@ -192,7 +194,15 @@ namespace Thane{
 		template<typename T>
 		NativeScriptComponent& Bind()
 		{
-			Scripts.push_back({ nullptr, []() { return static_cast<ScriptableEntity*>(new T()); } });
+			Scripts.push_back({ nullptr, &ScriptTypes::Create<T>, ScriptTypes::GetName<T>() });
+
+			return *this;
+		}
+
+		// An unknown script never runs, but it keeps its place
+		NativeScriptComponent& Bind(const std::string& name)
+		{
+			Scripts.push_back({ nullptr, ScriptTypes::Find(name), name });
 
 			return *this;
 		}

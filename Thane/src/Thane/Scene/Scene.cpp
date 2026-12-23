@@ -108,7 +108,7 @@ namespace Thane {
 		{
 			for (NativeScriptComponent::Slot& slot : nsc.Scripts)
 			{
-				if (slot.Instance)
+				if (slot.Instance || !slot.InstantiateScript)
 					continue;
 
 				slot.Instance = slot.InstantiateScript();
