@@ -13,8 +13,6 @@
 #include <Utils/Logging.h>
 
 namespace Thane {
-    static constexpr char s_AssetFolder[] = "assets";
-
     namespace LocalFiles {
         constexpr char Folder[]    = ".thane";
         constexpr char Index[]     = "index";
@@ -34,8 +32,8 @@ namespace Thane {
 
     static AssetManagerData s_Data;
 
-    static bool IsAssetPath(const std::filesystem::path& path) {
-        if (path.is_absolute() || path.has_root_path() || !AssetFile::HasExtension(path))
+    static bool StaysInFolder(const std::filesystem::path& path) {
+        if (path.empty() || path.has_root_path())
             return false;
 
         for (const std::filesystem::path& part : path) {
@@ -45,6 +43,15 @@ namespace Thane {
         }
 
         return true;
+    }
+
+    static bool IsAssetPath(const std::filesystem::path& path) {
+        return StaysInFolder(path) && AssetFile::HasExtension(path);
+    }
+
+    static bool IsInside(const std::filesystem::path& path, const std::filesystem::path& folder) {
+        std::filesystem::path relative = path.lexically_relative(folder);
+        return !relative.empty() && *relative.begin() != "..";
     }
 
     static std::string NeededBy() {
@@ -236,7 +243,7 @@ namespace Thane {
         }
     }
 
-    bool AssetManager::Open(const std::filesystem::path& project, const std::filesystem::path& rawFolder) {
+    bool AssetManager::Open(const std::filesystem::path& project, const std::filesystem::path& rawFolder, const std::filesystem::path& assetFolder) {
         s_Data = {};
 
         std::error_code error;
@@ -246,15 +253,26 @@ namespace Thane {
             return false;
         }
 
-        std::filesystem::path folder = root / s_AssetFolder;
-        std::filesystem::create_directory(folder, error);
+        if (!StaysInFolder(assetFolder)) {
+            LOG_ERR("[Asset] The asset folder has to be inside the project, and \"%s\" isn't\n", assetFolder.u8string().c_str());
+            return false;
+        }
+
+        std::filesystem::path folder = (root / assetFolder).lexically_normal();
+        std::filesystem::path raw = (root / rawFolder).lexically_normal();
+        if (IsInside(raw, folder)) {
+            LOG_ERR("[Asset] The raw folder can't be inside the asset folder %s\n", folder.u8string().c_str());
+            return false;
+        }
+
+        std::filesystem::create_directories(folder, error);
         if (error) {
             LOG_ERR("[Asset] Couldn't create %s: %s\n", folder.u8string().c_str(), error.message().c_str());
             return false;
         }
 
         s_Data.Folder = folder;
-        s_Data.RawFolder = (root / rawFolder).lexically_normal();
+        s_Data.RawFolder = raw;
 
         if (!CheckFolder()) {
             s_Data = {};

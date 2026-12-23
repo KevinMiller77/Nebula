@@ -10,7 +10,7 @@
 namespace Thane {
     class AssetManager {
     public:
-        static bool Open(const std::filesystem::path& project, const std::filesystem::path& rawFolder);
+        static bool Open(const std::filesystem::path& project, const std::filesystem::path& rawFolder, const std::filesystem::path& assetFolder = "assets");
 
         static const std::filesystem::path& GetRawFolder();
 

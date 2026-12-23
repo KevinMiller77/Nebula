@@ -72,6 +72,25 @@ TEST_SUITE("AssetManager") {
         AssetManager::Open(folder / "missing", "raw");
     }
 
+    TEST_CASE("The asset folder can have another name") {
+        Project project;
+        REQUIRE(AssetManager::Open(project.Folder.Path(), "raw", "game/content/"));
+
+        REQUIRE(AssetManager::Save(MakeRock("Flat", 3), "Flat.thebble"));
+        CHECK(fs::exists(project.Folder / "game/content/Flat.thebble"));
+    }
+
+    TEST_CASE("An asset folder outside the project or around the raw files is refused") {
+        Project project;
+
+        for (const char* folder : { "", ".", "..", "../other", "/", "content/../..", ".hidden" })
+            CHECK_FALSE(AssetManager::Open(project.Folder.Path(), "raw", folder));
+
+        CHECK_FALSE(AssetManager::Open(project.Folder.Path(), "raw", "raw"));
+        CHECK_FALSE(AssetManager::Open(project.Folder.Path(), "content/raw", "content"));
+        CHECK_FALSE(fs::exists(project.Folder / "content"));
+    }
+
     TEST_CASE("A few loose files, hidden files or a fresh clone don't stop a project") {
         Project project;
         REQUIRE(AssetManager::Save(MakeRock("Flat", 3), "Flat.thebble"));
