@@ -128,7 +128,7 @@ namespace Thane{
     
     MetalShader::MetalShader(const Builtin::BuiltInShader& shaderSrc)
 	{
-        std::string hiddenSrcDir = "./.builtinshadersrc/";
+        std::string hiddenSrcDir = Builtin::SourceFolder;
         m_Name = shaderSrc.name;
 
         if(!std::filesystem::exists(hiddenSrcDir)) {

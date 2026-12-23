@@ -8,11 +8,35 @@
 #include <Graphics/ShaderNames.h>
 
 namespace Thane{
+	namespace ShaderStages {
+		constexpr char Vertex[]   = "vertex";
+		constexpr char Fragment[] = "fragment";
+		constexpr char Pixel[]    = "pixel";
+		constexpr char Compute[]  = "compute";
+	}
+
+	namespace SamplerTypes {
+		constexpr char Sampler2D[]       = "sampler2D";
+		constexpr char Sampler2DMS[]     = "sampler2DMS";
+		constexpr char SamplerCube[]     = "samplerCube";
+		constexpr char Sampler2DShadow[] = "sampler2DShadow";
+	}
+
+	namespace ShaderCache {
+		constexpr char Folder[]         = "cached";
+
+		constexpr char VulkanVertex[]   = ".cached_vulkan.vert";
+		constexpr char VulkanFragment[] = ".cached_vulkan.frag";
+
+		constexpr char OpenGLVertex[]   = ".cached_opengl.vert";
+		constexpr char OpenGLFragment[] = ".cached_opengl.frag";
+	}
+
     static GLenum ShaderTypeFromString(const std::string& type)
 	{
-		if (type == "vertex")
+		if (type == ShaderStages::Vertex)
 			return GL_VERTEX_SHADER;
-		if (type == "fragment" || type == "pixel")
+		if (type == ShaderStages::Fragment || type == ShaderStages::Pixel)
 			return GL_FRAGMENT_SHADER;
 
 		LOG_ERR("Unknown shader type!\n");
@@ -32,7 +56,7 @@ namespace Thane{
 
     
     GLShader::GLShader(const Builtin::BuiltInShader& shaderSrc) {
-        std::string hiddenSrcDir = "./.builtinshadersrc/";
+        std::string hiddenSrcDir = Builtin::SourceFolder;
         m_Name = shaderSrc.name;
 
         if(!std::filesystem::exists(hiddenSrcDir)) {
@@ -343,7 +367,7 @@ namespace Thane{
 		if (!forceCompile)
 		{
 			std::filesystem::path p = m_AssetPath;
-			auto path = p.parent_path() / "cached" / (p.filename().string() + ".cached_vulkan.vert");
+			auto path = p.parent_path() / ShaderCache::Folder / (p.filename().string() + ShaderCache::VulkanVertex);
 			std::string cachedFilePath = path.string();
 
 			FILE* f = fopen(cachedFilePath.c_str(), "rb");
@@ -362,7 +386,7 @@ namespace Thane{
 		if (!forceCompile)
 		{
 			std::filesystem::path p = m_AssetPath;
-			auto path = p.parent_path() / "cached" / (p.filename().string() + ".cached_vulkan.frag");
+			auto path = p.parent_path() / ShaderCache::Folder / (p.filename().string() + ShaderCache::VulkanFragment);
 			std::string cachedFilePath = path.string();
 
 			FILE* f = fopen(cachedFilePath.c_str(), "rb");
@@ -409,12 +433,12 @@ namespace Thane{
 			{
 				std::filesystem::path p = m_AssetPath;
 
-				auto dir = p.parent_path() / "cached";
+				auto dir = p.parent_path() / ShaderCache::Folder;
 				if (!std::filesystem::exists(dir)) {
 					std::filesystem::create_directory(dir);
 				}
 
-				auto path = dir / (p.filename().string() + ".cached_vulkan.vert");
+				auto path = dir / (p.filename().string() + ShaderCache::VulkanVertex);
 				std::string cachedFilePath = path.string();
 				if (std::filesystem::exists(cachedFilePath)) {
 					std::filesystem::remove(cachedFilePath);
@@ -463,12 +487,12 @@ namespace Thane{
 			{
 				std::filesystem::path p = m_AssetPath;
 
-				auto dir = p.parent_path() / "cached";
+				auto dir = p.parent_path() / ShaderCache::Folder;
 				if (!std::filesystem::exists(dir)) {
 					std::filesystem::create_directory(dir);
 				}
 
-				auto path = p.parent_path() / "cached" / (p.filename().string() + ".cached_vulkan.frag");
+				auto path = p.parent_path() / ShaderCache::Folder / (p.filename().string() + ShaderCache::VulkanFragment);
 				std::string cachedFilePath = path.string();
 				
 				if (std::filesystem::exists(cachedFilePath)) {
@@ -506,7 +530,7 @@ namespace Thane{
 			ParseConstantBuffers(glsl);
 
 			std::filesystem::path p = m_AssetPath;
-			auto path = p.parent_path() / "cached" / (p.filename().string() + ".cached_opengl.vert");
+			auto path = p.parent_path() / ShaderCache::Folder / (p.filename().string() + ShaderCache::OpenGLVertex);
 			std::string cachedFilePath = path.string();
 
 			if (forceCompile) {
@@ -545,7 +569,7 @@ namespace Thane{
 
 				{
 					std::filesystem::path p = m_AssetPath;
-					auto path = p.parent_path() / "cached" / (p.filename().string() + ".cached_opengl.vert");
+					auto path = p.parent_path() / ShaderCache::Folder / (p.filename().string() + ShaderCache::OpenGLVertex);
 					std::string cachedFilePath = path.string();
 					FILE* f = fopen(cachedFilePath.c_str(), "wb");
 					fwrite(shaderData[0].data(), sizeof(uint32_t), shaderData[0].size(), f);
@@ -566,7 +590,7 @@ namespace Thane{
 			ParseConstantBuffers(glsl);
 
 			std::filesystem::path p = m_AssetPath;
-			auto path = p.parent_path() / "cached" / (p.filename().string() + ".cached_opengl.frag");
+			auto path = p.parent_path() / ShaderCache::Folder / (p.filename().string() + ShaderCache::OpenGLFragment);
 			std::string cachedFilePath = path.string();
 
 			if (forceCompile) {
@@ -604,7 +628,7 @@ namespace Thane{
 
 				{
 					std::filesystem::path p = m_AssetPath;
-					auto path = p.parent_path() / "cached" / (p.filename().string() + ".cached_opengl.frag");
+					auto path = p.parent_path() / ShaderCache::Folder / (p.filename().string() + ShaderCache::OpenGLFragment);
 					std::string cachedFilePath = path.string();
 
 					FILE* f = fopen(cachedFilePath.c_str(), "wb");
@@ -705,7 +729,7 @@ namespace Thane{
 			assert(eol != std::string::npos && "Syntax error");
 			size_t begin = pos + typeTokenLength + 1;
 			std::string type = source.substr(begin, eol - begin);
-			if (!(type == "vertex" || type == "fragment" || type == "pixel" || type == "compute")) {
+			if (!(type == ShaderStages::Vertex || type == ShaderStages::Fragment || type == ShaderStages::Pixel || type == ShaderStages::Compute)) {
 				assert("Invalid shader type specified");
 			}
 
@@ -815,10 +839,10 @@ namespace Thane{
 
 	static bool IsTypeStringResource(const std::string& type)
 	{
-		if (type == "sampler2D")		return true;
-		if (type == "sampler2DMS")		return true;
-		if (type == "samplerCube")		return true;
-		if (type == "sampler2DShadow")	return true;
+		if (type == SamplerTypes::Sampler2D)		return true;
+		if (type == SamplerTypes::Sampler2DMS)		return true;
+		if (type == SamplerTypes::SamplerCube)		return true;
+		if (type == SamplerTypes::Sampler2DShadow)	return true;
 		return false;
 	}
 
@@ -833,11 +857,11 @@ namespace Thane{
 
 	GLenum GLShader::ShaderTypeFromString(const std::string& type)
 	{
-		if (type == "vertex")
+		if (type == ShaderStages::Vertex)
 			return GL_VERTEX_SHADER;
-		if (type == "fragment" || type == "pixel")
+		if (type == ShaderStages::Fragment || type == ShaderStages::Pixel)
 			return GL_FRAGMENT_SHADER;
-		if (type == "compute")
+		if (type == ShaderStages::Compute)
 			return GL_COMPUTE_SHADER;
 
 		return GL_NONE;

@@ -7,6 +7,8 @@
 namespace Thane{
 	namespace Builtin
 	{
+        inline constexpr char SourceFolder[] = "./.builtinshadersrc/";
+
         struct BuiltInShader {
         const std::string src;
         const std::string name;

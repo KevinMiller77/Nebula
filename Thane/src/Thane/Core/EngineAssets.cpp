@@ -11,6 +11,11 @@
 #endif
 
 namespace Thane {
+    namespace Folders {
+        constexpr char Assets[]          = "ThaneAssets";
+        constexpr char BundleResources[] = "Resources";
+    }
+
     static std::filesystem::path ExecutableDir() {
 #if defined(THN_PLATFORM_MACOS)
         char buffer[4096];
@@ -40,8 +45,8 @@ namespace Thane {
 
         // Shipped builds carry the assets next to the executable, or in the .app's Resources
         std::filesystem::path candidates[] = {
-            exeDir / "ThaneAssets",
-            exeDir / ".." / "Resources" / "ThaneAssets",
+            exeDir / Folders::Assets,
+            exeDir / ".." / Folders::BundleResources / Folders::Assets,
             THN_ENGINE_ASSET_DIR,
         };
 
