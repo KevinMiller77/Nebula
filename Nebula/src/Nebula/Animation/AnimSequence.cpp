@@ -3,17 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-#include <Utils/Logging.h>
-
 namespace Nebula {
-    float Direction::FromVector(const Vec2f& direction) {
-        float angle = std::atan2(direction.Y, direction.X) * 180.0f / MATH_PI;
-        if (angle < 0.0f)
-            angle += 360.0f;
-
-        return angle;
-    }
-
     AnimSequence::AnimSequence(const std::string& name, uint32_t directionCount)
         : m_Name(name), m_Directions(std::max(directionCount, 1u)) {}
 
@@ -51,22 +41,5 @@ namespace Nebula {
         const Ref<Flipbook>& book = GetFlipbook(angle);
 
         return book ? book->GetLength() : 0.0f;
-    }
-
-    Ref<AnimSequence> AnimSource::AddSequence(const std::string& name, uint32_t directionCount) {
-        Ref<AnimSequence> sequence = CreateRef<AnimSequence>(name, directionCount);
-        m_Sequences[name] = sequence;
-
-        return sequence;
-    }
-
-    Ref<AnimSequence> AnimSource::GetSequence(const std::string& name) const {
-        auto it = m_Sequences.find(name);
-        if (it == m_Sequences.end()) {
-            LOG_ERR("[AnimSource] No sequence named %s\n", name.c_str());
-            return nullptr;
-        }
-
-        return it->second;
     }
 }

@@ -4,7 +4,7 @@
 #include <vector>
 
 #include <Core/Ref.h>
-#include "AnimSequence.h"
+#include "AnimSource.h"
 
 namespace Nebula {
     enum class AnimCompare { Greater, GreaterEqual, Less, LessEqual, Equal, NotEqual };

@@ -1,28 +1,14 @@
 #pragma once
 
-#include <map>
 #include <string>
 #include <vector>
 
 #include <Core/Ref.h>
+#include <Math/Direction.h>
 #include <Math/Math.h>
 #include "Flipbook.h"
 
 namespace Nebula {
-    // Angles in degrees, counter-clockwise from +X
-    namespace Direction {
-        constexpr float East = 0.0f;
-        constexpr float NorthEast = 45.0f;
-        constexpr float North = 90.0f;
-        constexpr float NorthWest = 135.0f;
-        constexpr float West = 180.0f;
-        constexpr float SouthWest = 225.0f;
-        constexpr float South = 270.0f;
-        constexpr float SouthEast = 315.0f;
-
-        float FromVector(const Vec2f& direction);
-    }
-
     struct AnimNotify {
         uint32_t Frame = 0;
         std::string Name;
@@ -61,14 +47,5 @@ namespace Nebula {
         std::vector<AnimNotify> m_Notifies;
 
         bool m_Loop = true;
-    };
-
-    class AnimSource {
-    public:
-        Ref<AnimSequence> AddSequence(const std::string& name, uint32_t directionCount = 1);
-        Ref<AnimSequence> GetSequence(const std::string& name) const;
-
-    private:
-        std::map<std::string, Ref<AnimSequence>> m_Sequences;
     };
 }

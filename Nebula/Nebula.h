@@ -28,6 +28,7 @@
 // #include <Audio/AudioCore.h>
 
 #include <Math/Math.h>
+#include <Math/Direction.h>
 
 #include <Graphics/Buffer.h>
 #include <Graphics/Shader.h>
@@ -46,6 +47,7 @@
 
 #include <Animation/Flipbook.h>
 #include <Animation/AnimSequence.h>
+#include <Animation/AnimSource.h>
 #include <Animation/AnimStateMachine.h>
 #include <Animation/AnimInstance.h>
 

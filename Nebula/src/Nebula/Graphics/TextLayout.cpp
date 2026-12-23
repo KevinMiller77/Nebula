@@ -6,19 +6,21 @@
 
 namespace Nebula {
 
-    struct TextChar
-    {
-        char C;
-        Vec4f Color;
-        bool Bold;
-    };
+    namespace {
+        struct TextChar
+        {
+            char C;
+            Vec4f Color;
+            bool Bold;
+        };
 
-    struct TextLine
-    {
-        size_t Begin;
-        size_t End;
-        float Width;
-    };
+        struct TextLine
+        {
+            size_t Begin;
+            size_t End;
+            float Width;
+        };
+    }
 
     static float Advance(const Font& font, char previous, char c, float size)
     {
