@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -37,13 +38,16 @@ namespace Thane {
             bool FlipX = false;
             bool FlipY = false;
 
+            Ref<TileMap> Map;
+
             bool operator==(const ShapeSource& other) const {
-                return ColliderVersion == other.ColliderVersion && Picture == other.Picture && FlipX == other.FlipX && FlipY == other.FlipY;
+                return ColliderVersion == other.ColliderVersion && Picture == other.Picture && FlipX == other.FlipX && FlipY == other.FlipY && Map == other.Map;
             }
         };
 
         struct PlacedCollider {
             Entity Owner;
+            Entity Part;
             Vec2f OwnerPosition;
             bool HasTeleported = false;
 
@@ -61,8 +65,9 @@ namespace Thane {
         void RemoveShapes(PlacedCollider& collider);
 
         void ReadShapes(Entity entity, PlacedCollider& collider);
-        void AddShape(Entity entity, const PlacedCollider& collider, const Collider2D& added, std::vector<PlacedShape2D>& shapes);
-        PlacedShape2D FindOrCreate(const PlacedCollider& collider, const std::string& name, uint32_t tag, const std::vector<PlacedShape2D>& taken);
+        void AddShape(const PlacedCollider& collider, const Collider2D& added, std::vector<PlacedShape2D>& shapes);
+        void AddTiles(const PlacedCollider& collider, std::vector<PlacedShape2D>& shapes);
+        std::optional<PlacedShape2D> FindOrCreate(const PlacedCollider& collider, const std::string& name, const std::string& tag, const std::vector<PlacedShape2D>& taken);
 
         static ShapeSource GetSource(Entity entity);
 

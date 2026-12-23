@@ -52,12 +52,12 @@ namespace Thane {
             nearest = hit;
     }
 
-    static Separation2D GetSeparation(const PlacedShape2D& first, const PlacedShape2D& second) {
-        Separation2D closest = first.Pieces.front().GetSeparation(second.Pieces.front());
-        for (const ConvexShape2D& own : first.Pieces) {
-            for (const ConvexShape2D& other : second.Pieces) {
+    static std::optional<Separation2D> FindSeparation(const PlacedShape2D& first, const PlacedShape2D& second, float reach) {
+        std::optional<Separation2D> closest;
+        for (const ConvexShape2D& own : first.FindPiecesNear(second.Bounds.GetGrown(reach))) {
+            for (const ConvexShape2D& other : second.FindPiecesNear(own.GetBounds().GetGrown(reach))) {
                 Separation2D separation = own.GetSeparation(other);
-                if (separation.Gap < closest.Gap)
+                if (separation.Gap < reach && (!closest || separation.Gap < closest->Gap))
                     closest = separation;
             }
         }
@@ -166,16 +166,16 @@ namespace Thane {
         if (answer == CollisionAnswer::Block)
             reach = m_Touches.count({ first.ID, second.ID }) > 0 ? s_LetGoGap : s_TouchGap;
 
-        Separation2D separation = GetSeparation(first, second);
-        if (separation.Gap >= reach)
+        std::optional<Separation2D> separation = FindSeparation(first, second, reach);
+        if (!separation)
             return std::nullopt;
 
         Touch touch = { answer, GetContact(first, second), GetContact(second, first) };
-        touch.ForFirst.Point = touch.ForSecond.Point = separation.Point;
-        touch.ForFirst.Direction = separation.Direction * -1.0f;
-        touch.ForSecond.Direction = separation.Direction;
+        touch.ForFirst.Point = touch.ForSecond.Point = separation->Point;
+        touch.ForFirst.Direction = separation->Direction * -1.0f;
+        touch.ForSecond.Direction = separation->Direction;
 
-        float speed = Vec2f::Dot(GetVelocity(first.Owner) - GetVelocity(second.Owner), separation.Direction);
+        float speed = Vec2f::Dot(GetVelocity(first.Owner) - GetVelocity(second.Owner), separation->Direction);
         touch.ForFirst.Speed = touch.ForSecond.Speed = std::max(speed, 0.0f);
 
         return touch;
@@ -275,7 +275,7 @@ namespace Thane {
         for (const PlacedShape2D* shape : FindMatching(area, filter)) {
             std::optional<Hit2D> nearest;
             for (const ConvexShape2D& piece : pieces) {
-                for (const ConvexShape2D& target : shape->Pieces)
+                for (const ConvexShape2D& target : shape->FindPiecesNear(area))
                     KeepNearest(piece, motion, target, nearest);
             }
 
@@ -327,7 +327,7 @@ namespace Thane {
         Entity owner = PlacedShapes2D::FindOwner(entity);
         for (const PlacedShape2D* nearby : GetShapesNear(placed.Bounds)) {
             bool blocks = CollisionTags::GetCurrent().GetAnswer(*index, nearby->Tag) == CollisionAnswer::Block;
-            if (blocks && nearby->Owner != owner && GetSeparation(placed, *nearby).Gap < 0.0f)
+            if (blocks && nearby->Owner != owner && FindSeparation(placed, *nearby, 0.0f))
                 return false;
         }
 

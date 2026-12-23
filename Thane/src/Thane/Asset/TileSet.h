@@ -43,6 +43,7 @@ namespace Thane {
         void AddCollider(uint32_t tile, const Collider2D& collider);
         void ClearColliders(uint32_t tile);
         const std::vector<Collider2D>& GetColliders(uint32_t tile) const;
+        std::vector<uint32_t> GetTilesWithColliders() const;
 
         void AddTag(uint32_t tile, const std::string& tag);
         void RemoveTag(uint32_t tile, const std::string& tag);

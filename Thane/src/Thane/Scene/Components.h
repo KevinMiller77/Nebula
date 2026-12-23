@@ -12,6 +12,7 @@
 #include <Physics/ColliderComponent2D.h>
 #include <Physics/MoverComponent2D.h>
 #include <Physics/SpriteColliderComponent.h>
+#include <Physics/TileMapColliderComponent.h>
 #include <Audio/AudioCore.h>
 
 #include <Utils/GUID.h>

@@ -104,6 +104,16 @@ namespace Thane {
         return details != m_Details.end() ? details->second.Colliders : s_None;
     }
 
+    std::vector<uint32_t> TileSet::GetTilesWithColliders() const {
+        std::vector<uint32_t> tiles;
+        for (const auto& [tile, details] : m_Details) {
+            if (!details.Colliders.empty())
+                tiles.push_back(tile);
+        }
+
+        return tiles;
+    }
+
     void TileSet::AddTag(uint32_t tile, const std::string& tag) {
         m_Details[tile].Tags.insert(tag);
         MarkDirty();

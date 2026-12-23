@@ -64,13 +64,15 @@ namespace {
 }
 
 TEST_SUITE("SceneSerializer") {
-    TEST_CASE("A sprite collider that is switched off stays off") {
+    TEST_CASE("Sprite and map colliders that are switched off stay off") {
         Ref<Scene> scene = NewScene();
         Entity tree = scene->CreateEntity("Tree");
         tree.AddComponent<SpriteColliderComponent>().Enabled = false;
+        tree.AddComponent<TileMapColliderComponent>().Enabled = false;
 
         Ref<Scene> copy = SaveAndLoad(scene);
         CHECK_FALSE(Same(copy, tree).GetComponent<SpriteColliderComponent>().Enabled);
+        CHECK_FALSE(Same(copy, tree).GetComponent<TileMapColliderComponent>().Enabled);
     }
 
     TEST_CASE("A mover keeps its velocity") {

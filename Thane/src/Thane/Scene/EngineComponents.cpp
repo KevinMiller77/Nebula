@@ -10,23 +10,24 @@
 
 namespace Thane {
     namespace ComponentNames {
-        constexpr char Transform[]      = "Transform";
-        constexpr char Camera[]         = "Camera";
+        constexpr char Transform[]       = "Transform";
+        constexpr char Camera[]          = "Camera";
 
-        constexpr char SpriteRenderer[] = "SpriteRenderer";
-        constexpr char SpriteAnimator[] = "SpriteAnimator";
-        constexpr char TileMap[]        = "TileMap";
-        constexpr char Text[]           = "Text";
-        constexpr char Mesh[]           = "Mesh";
+        constexpr char SpriteRenderer[]  = "SpriteRenderer";
+        constexpr char SpriteAnimator[]  = "SpriteAnimator";
+        constexpr char TileMap[]         = "TileMap";
+        constexpr char Text[]            = "Text";
+        constexpr char Mesh[]            = "Mesh";
 
-        constexpr char Collider[]       = "Collider2D";
-        constexpr char SpriteCollider[] = "SpriteCollider";
-        constexpr char Mover[]          = "Mover2D";
+        constexpr char Collider[]        = "Collider2D";
+        constexpr char SpriteCollider[]  = "SpriteCollider";
+        constexpr char TileMapCollider[] = "TileMapCollider";
+        constexpr char Mover[]           = "Mover2D";
 
-        constexpr char AudioSource[]    = "AudioSource";
-        constexpr char AudioListener[]  = "AudioListener";
+        constexpr char AudioSource[]     = "AudioSource";
+        constexpr char AudioListener[]   = "AudioListener";
 
-        constexpr char Scripts[]        = "Scripts";
+        constexpr char Scripts[]         = "Scripts";
     }
 
     namespace TransformKeys {
@@ -299,6 +300,14 @@ namespace Thane {
         Read(data, ColliderKeys::Enabled, entity.GetComponent<SpriteColliderComponent>().Enabled);
     }
 
+    static void SaveTileMapCollider(Entity entity, YAML::Node& data) {
+        data[ColliderKeys::Enabled] = entity.GetComponent<TileMapColliderComponent>().Enabled;
+    }
+
+    static void LoadTileMapCollider(Entity entity, const YAML::Node& data) {
+        Read(data, ColliderKeys::Enabled, entity.GetComponent<TileMapColliderComponent>().Enabled);
+    }
+
     static void SaveMover(Entity entity, YAML::Node& data) {
         data[MoverKeys::Velocity] = entity.GetComponent<MoverComponent2D>().Velocity;
     }
@@ -441,6 +450,7 @@ namespace Thane {
 
         Register<ColliderComponent2D>(ComponentNames::Collider, SaveCollider, LoadCollider);
         Register<SpriteColliderComponent>(ComponentNames::SpriteCollider, SaveSpriteCollider, LoadSpriteCollider);
+        Register<TileMapColliderComponent>(ComponentNames::TileMapCollider, SaveTileMapCollider, LoadTileMapCollider);
         Register<MoverComponent2D>(ComponentNames::Mover, SaveMover, LoadMover);
 
         Register<AudioSourceComponent>(ComponentNames::AudioSource, SaveAudioSource, LoadAudioSource);

@@ -219,7 +219,7 @@ Thane's own physics and collision engine, with no outside library.
 | 105 | Collision events for scripts | Done |
 | 106 | Raycasts, shape casts and overlap checks | Done |
 | 107 | Everything has a name. A second `Tree` becomes `Tree1` | Planned |
-| 200 | Sprite and tile collision | Planned |
+| 200 | Sprite and tile collision | Done |
 | 201 | Move and slide along walls, for any character | Planned |
 | 202 | The player's collider in Four Wilds | Planned |
 | 300 | Spawn and remove entities during play | Done |
