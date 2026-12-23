@@ -53,6 +53,7 @@ namespace Thane{
 	{
         Renderer2D::Shutdown();
 		s_Data.m_MeshPipelines.clear();
+		s_ShaderLibrary = nullptr;
 	}
 
 	void Renderer::SubmitMesh(Ref<Mesh> mesh, const Mat4f& transform, Ref<MaterialInstance> overrideMaterial)

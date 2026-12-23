@@ -152,12 +152,10 @@ namespace Thane{
 
 	void Renderer2D::Shutdown()
 	{
-		s_2DData.CurrentMaterial = nullptr;
-		s_2DData.TextMaterial = nullptr;
-		s_2DData.MaterialPipelines.clear();
-
 		delete[] s_2DData.QuadVertexBufferBase;
 		delete[] s_2DData.LineVertexBufferBase;
+
+		s_2DData = Renderer2DData();
 	}
 
 	// Once per frame: earlier passes' vertices may not be read by the GPU yet

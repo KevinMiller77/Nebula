@@ -18,7 +18,7 @@ int main() {
     THN_PROFILE_END_SESSION();
 
     THN_PROFILE_BEGIN_SESSION("Shutdown", "Thane-Shutdown.json");
-    app = nullptr;
+    delete app;
     THN_PROFILE_END_SESSION();
 
     return exitCode;

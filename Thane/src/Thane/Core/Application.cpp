@@ -59,15 +59,13 @@ namespace Thane {
     Application::~Application()
     {
 		THN_PROFILE_FUNCTION();
-        
-    }
+        EngLayerStack.Clear();
+        imGuiLayer = nullptr;
 
-    void Application::Close()
-    {
-        running = false;
-        if (curEngine) {
-            delete curEngine;
-        }
+        Audio::Shutdown();
+        Renderer::Shutdown();
+
+        curEngine = nullptr;
     }
 
     bool Application::OnWindowClose(WindowCloseEvent& e)
@@ -271,6 +269,7 @@ namespace Thane {
             }
         }
 
-        Audio::Shutdown();
+        // While the app is still whole, because layers may use it
+        EngLayerStack.Clear();
     }
 }

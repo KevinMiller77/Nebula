@@ -48,8 +48,8 @@ namespace Thane{
 	class Window
 	{
 	public:
-		Window() {};
-		~Window() {};
+		Window() = default;
+		virtual ~Window() = default;
 		
 		//TODO: Don't using a std::function
 		using EventCallbackFn = std::function<void(Event&)>;

@@ -3,13 +3,16 @@
 namespace Thane {
     LayerStack::~LayerStack()
     {
-    #ifdef THN_PLATFORM_MACOS
-    #else
-        for (Ref<Layer> layer : layers)
-        {
-            layer->OnDetach();
-        }
-    #endif
+        Clear();
+    }
+
+    void LayerStack::Clear()
+    {
+        while (layerInsertIndex > 0)
+            PopLayer(layers[layerInsertIndex - 1]);
+
+        while (!layers.empty())
+            PopOverlay(layers.back());
     }
 
     void LayerStack::PushLayer(Ref<Layer> layer)

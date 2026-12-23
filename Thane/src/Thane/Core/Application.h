@@ -16,7 +16,6 @@
 #include <string>
 #include <vector>
 #include <map>
-#include <thread>
 
 int main();
 
@@ -65,9 +64,6 @@ namespace Thane{
         Application(Application* child, WindowInfo winf, ApplicationSpecification spec = {});
         virtual ~Application();
 
-
-        void Close();
-
         inline static Application* Get() { return curEngine; }
         // Null when ApplicationSpecification::ImGui is off
         inline Ref<ImGuiLayer> GetImGuiLayer() { return Get()->imGuiLayer; }
@@ -97,6 +93,7 @@ namespace Thane{
         void SetFPSAvg(float fps) { fpsNumber = fps; }
         void SetUPSAvg(float ups) { upsNumber = ups; }
 
+        // Ends the run loop after this frame. The app is then deleted
         void RequestExit(int code = 0) { m_ExitCode = code; running = false; }
         int GetExitCode() const { return m_ExitCode; }
 
@@ -109,7 +106,6 @@ namespace Thane{
 
     private:
         static Application* curEngine;
-        static std::thread* thr_EngineThreadProc;
 
         void ProcessEvent(Event& e);
         friend int ::main();
