@@ -1,7 +1,6 @@
 #pragma once
 
 #include <Core/Application.h>
-#include <Debugging/Autopilot.h>
 #include <Debugging/Instrumentor.h>
 #include <Core/Ref.h>
 // #include <Nebula_pch.h>
@@ -17,11 +16,12 @@ int main(int argv, char** argc){
 
     NEB_PROFILE_BEGIN_SESSION("Runtime", "Nebula-Runtime.json");
     app->Run();
+    int exitCode = app->GetExitCode();
     NEB_PROFILE_END_SESSION();
 
     NEB_PROFILE_BEGIN_SESSION("Shutdown", "Nebula-Shutdown.json");
     app = nullptr;
     NEB_PROFILE_END_SESSION();
 
-    return Nebula::Autopilot::GetExitCode();
+    return exitCode;
 }

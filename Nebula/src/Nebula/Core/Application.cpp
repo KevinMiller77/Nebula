@@ -31,7 +31,6 @@ namespace Nebula{
         window->DisableConsole();
 
         Input::Init();
-        Autopilot::Init();
         
         VFS::Init();
 
@@ -41,6 +40,9 @@ namespace Nebula{
 
         imGuiLayer = ImGuiLayer::Create();
         PushOverlay(imGuiLayer);
+
+        // After ImGui, so its recorder is the top overlay and sees every event first
+        Autopilot::Init();
         
         //Frame and update counters
         fps.Start();
@@ -141,7 +143,6 @@ namespace Nebula{
 
     void Application::ProcessEvent(Event& e)
     {
-        Autopilot::Record(e);
         OnAppEvent(e);
 
         EventDispatcher dispatch(e);
@@ -217,18 +218,13 @@ namespace Nebula{
         {
             {
                 NEB_PROFILE_SCOPE("RunLoop");
-                float ts = Autopilot::BeginFrame(window->GetTime(), window->IsMinimized());
-                if (Autopilot::ShouldQuit())
-                {
-                    running = false;
-                    break;
-                }
+                float ts = window->GetTime();
 
                 float avg = FPSTick(ts);
                 fpsNumber = avg;
                 upsNumber = avg;
 
-                if (Autopilot::ShouldUpdate())
+                if (!window->IsMinimized())
                 {
                     {
                         NEB_PROFILE_SCOPE("Update");

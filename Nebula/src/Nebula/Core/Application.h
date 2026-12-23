@@ -36,6 +36,7 @@ namespace Nebula{
         Ref<Window> window;
         Ref<ImGuiLayer> imGuiLayer;
         bool running = true;
+        int exitCode = 0;
 
 
         Application* childInstance;
@@ -74,6 +75,10 @@ namespace Nebula{
 
         void SetFPSAvg(float fps) { fpsNumber = fps; }
         void SetUPSAvg(float ups) { upsNumber = ups; }
+
+        // Ends the run after this frame; main returns the code
+        void RequestExit(int code = 0) { exitCode = code; running = false; }
+        int GetExitCode() const { return exitCode; }
 
         void PushLayer(Ref<Layer> layer);
         void PushOverlay(Ref<Layer> layer);
