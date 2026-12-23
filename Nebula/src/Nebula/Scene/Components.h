@@ -3,6 +3,7 @@
 
 #include <Graphics/Texture.h>
 #include <Graphics/TileSet.h>
+#include <Graphics/Font.h>
 #include <Animation/AnimInstance.h>
 #include <Graphics/Mesh.h>
 #include <Audio/AudioCore.h>
@@ -111,6 +112,20 @@ namespace Nebula{
 			if (!ParentTileMap) LOG_ERR("Tilemap was invalid in Sprite Rendering Tile Load\n");
 			Texture = ParentTileMap->GetTileAt(TilePos.X, TilePos.Y, TileSize.X, TileSize.Y);
 		}
+	};
+
+	struct TextComponent
+	{
+		std::string Text;
+		Ref<Nebula::Font> Font = nullptr;
+		float Size = 1.0f;
+		Vec4f Color { 1.0f, 1.0f, 1.0f, 1.0f };
+		int SortLayer = 0;
+
+		TextComponent() = default;
+		TextComponent(const TextComponent&) = default;
+		TextComponent(const std::string& text, float size = 1.0f)
+			: Text(text), Size(size) {}
 	};
 
 	// Drives the entity's SpriteRendererComponent texture and flip every runtime update
@@ -263,6 +278,7 @@ namespace Nebula{
 	struct RootEntityComponent
 	{
 		bool VisibleOutsideRenderer = true;
+		bool ScreenOverlay = false;
 		
 		RootEntityComponent() = default;
 		RootEntityComponent(const RootEntityComponent&) = default;

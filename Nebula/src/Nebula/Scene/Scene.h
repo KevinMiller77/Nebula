@@ -56,7 +56,7 @@ namespace Nebula{
         void BeginScene(Camera& camera, Mat4f transform);
         void BeginScene(Mat4f viewProj);
 
-        virtual void Render();
+        virtual void Render(bool screenOverlay = false);
 
         void EndScene();
 
@@ -90,17 +90,22 @@ namespace Nebula{
         void RemovePostEffect(const Ref<Material>& effect);
 
     private:
+        enum class QueuedKind { Sprite, TileLayer, Text };
+
         struct QueuedSprite {
             int Layer;
             float SortY;
             entt::entity Source;
             Mat4f Model;
+            QueuedKind Kind;
             int TileLayer;
         };
 
         float SpriteSortY(Entity entity, const Mat4f& modelMat);
         void FlushSprites();
         void DrawSprite(Entity entity, const Mat4f& modelMat);
+        void DrawText(Entity entity, const Mat4f& modelMat);
+        void RenderScreenOverlay();
         void SubmitTileMapLayer(Entity entity, size_t layerIndex);
         void UpdateAnimators(float ts);
         void PreparePostPasses();

@@ -166,13 +166,16 @@ namespace Nebula{
 		Renderer2D::BeginScene(viewProj, false);
 	}
 	
-	void Scene::Render() {
+	void Scene::Render(bool screenOverlay) {
 		auto view = Registry.view<RootEntityComponent>();
 		if (!view.empty())
 		{
 			// The view lists newest first; draw in creation order
 			for (auto it = view.rbegin(); it != view.rend(); ++it)
 			{
+				if (view.get<RootEntityComponent>(*it).ScreenOverlay != screenOverlay)
+					continue;
+
 				Entity toSubmit { *it, this };
 				SubmitEntity(toSubmit);
 			}
@@ -209,7 +212,7 @@ namespace Nebula{
                     case(SpriteRendererComponent::RenderType::QUAD):
                     {
                         float sortY = sprite.YSort ? SpriteSortY(entity, modelMat) + sprite.SortOffset : std::numeric_limits<float>::max();
-                        m_SpriteQueue.push_back({ sprite.SortLayer, sortY, entity, modelMat, -1 });
+                        m_SpriteQueue.push_back({ sprite.SortLayer, sortY, entity, modelMat, QueuedKind::Sprite, -1 });
                         break;
                     }
                     case(SpriteRendererComponent::RenderType::LINE):
@@ -231,8 +234,20 @@ namespace Nebula{
 			for (size_t i = 0; i < layers.size(); i++)
 			{
 				if (layers[i].Visible)
-					m_SpriteQueue.push_back({ layers[i].SortLayer, std::numeric_limits<float>::max(), entity, modelMat, (int)i });
+					m_SpriteQueue.push_back({ layers[i].SortLayer, std::numeric_limits<float>::max(), entity, modelMat, QueuedKind::TileLayer, (int)i });
 			}
+		}
+
+		if (entity.HasComponent<TextComponent>() && !isHidden)
+		{
+			Vec3f position = transform.Translation;
+			if (!entity.HasComponent<RootEntityComponent>())
+			{
+				Vec3f rotation, scale;
+				DecomposeWorld(modelMat * transform.GetTransformation(), position, rotation, scale);
+			}
+
+			m_SpriteQueue.push_back({ entity.GetComponent<TextComponent>().SortLayer, position.Y, entity, modelMat, QueuedKind::Text, -1 });
 		}
 
 		if(entity.HasComponent<MeshComponent>()) {
@@ -287,10 +302,12 @@ namespace Nebula{
 		for (const QueuedSprite& queued : m_SpriteQueue)
 		{
 			Entity entity { queued.Source, this };
-			if (queued.TileLayer >= 0)
-				SubmitTileMapLayer(entity, (size_t)queued.TileLayer);
-			else
-				DrawSprite(entity, queued.Model);
+			switch (queued.Kind)
+			{
+				case QueuedKind::Sprite:    DrawSprite(entity, queued.Model); break;
+				case QueuedKind::TileLayer: SubmitTileMapLayer(entity, (size_t)queued.TileLayer); break;
+				case QueuedKind::Text:      DrawText(entity, queued.Model); break;
+			}
 		}
 
 		m_SpriteQueue.clear();
@@ -312,6 +329,30 @@ namespace Nebula{
 			Renderer2D::DrawQuad(modelMat, (int)entity.GetID(), position, scale, rotation, sprite.Texture, sprite.TilingFactor, sprite.Color, sprite.FlipX, sprite.FlipY);
 		else
 			Renderer2D::DrawQuad(modelMat, (int)entity.GetID(), position, scale, rotation, sprite.Color);
+	}
+
+	void Scene::DrawText(Entity entity, const Mat4f& modelMat)
+	{
+		const auto& transform = entity.GetComponent<TransformComponent>();
+		const auto& text = entity.GetComponent<TextComponent>();
+
+		Vec3f position = transform.Translation;
+		Vec3f rotation = transform.Rotation;
+		Vec3f scale = transform.Scale;
+		if (!entity.HasComponent<RootEntityComponent>())
+			DecomposeWorld(modelMat * transform.GetTransformation(), position, rotation, scale);
+
+		Ref<Font> font = text.Font ? text.Font : Font::GetDefault();
+		Renderer2D::DrawString(text.Text, font, position, text.Size * scale.Y, text.Color, (int)entity.GetID());
+	}
+
+	void Scene::RenderScreenOverlay()
+	{
+		Mat4f windowPointsProj = Mat4f::orthographic(0.0f, (float)ViewportWidth, (float)ViewportHeight, 0.0f, -1.0f, 1.0f).transpose();
+
+		Renderer2D::EndScene();
+		Renderer2D::BeginScene(windowPointsProj, false);
+		Render(true);
 	}
 
 	void Scene::SubmitTileMapLayer(Entity entity, size_t layerIndex)
@@ -540,6 +581,8 @@ namespace Nebula{
 
 		BeginScene();
 		Render();
+		if (!m_WorldPass)
+			RenderScreenOverlay();
 		EndScene();
 
 		m_WorldPass = nullptr;
@@ -603,6 +646,8 @@ namespace Nebula{
 			Renderer2D::BeginScene(Mat4f(1.0f), false);
 			Renderer2D::SetMaterial(m_PostEffects[i]);
 			Renderer2D::DrawQuad(Mat4f(1.0f), -1, position, fullScreen, rotation, source);
+			if (last)
+				RenderScreenOverlay();
 			Renderer2D::EndScene();
 			Renderer::EndRenderPass();
 		}
