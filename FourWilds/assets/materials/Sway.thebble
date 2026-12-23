@@ -1,0 +1,11 @@
+Thebble: 1
+Type: Material
+Id: 5ee10b92-3938-42a4-8b8b-a7ab4f0e59f1
+CodeName: Sway
+TypeVersion: 1
+Data:
+  Shader: d153abea-0e0c-4ae1-809d-670e68d050d1
+  Values:
+    Speed: 1.8
+    Strength: 0.05
+    Time: 0

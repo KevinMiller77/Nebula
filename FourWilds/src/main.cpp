@@ -24,20 +24,17 @@ namespace {
         constexpr char Meadow[] = "Meadow";
     }
 
-    namespace SwayParameters {
-        constexpr char Strength[] = "Strength";
-        constexpr char Speed[]    = "Speed";
-        constexpr char Time[]     = "Time";
+    namespace MaterialNames {
+        constexpr char Sway[]     = "Sway";
+        constexpr char Vignette[] = "Vignette";
+        constexpr char Fade[]     = "Fade";
     }
 
-    namespace VignetteParameters {
-        constexpr char Color[]    = "Color";
-        constexpr char Radius[]   = "Radius";
-        constexpr char Softness[] = "Softness";
+    namespace SwayParameters {
+        constexpr char Time[] = "Time";
     }
 
     namespace FadeParameters {
-        constexpr char Color[]  = "Color";
         constexpr char Amount[] = "Amount";
     }
 }
@@ -51,9 +48,7 @@ public:
         passSpec.ClearColor = { 0.1f, 0.14f, 0.1f, 1.0f };
         m_Scene = CreateRef<Scene>(passSpec);
 
-        m_Sway = Material::Create(Art::Sway.Load()->GetShader());
-        m_Sway->Set(SwayParameters::Strength, 0.05f);
-        m_Sway->Set(SwayParameters::Speed, 1.8f);
+        m_Sway = AssetManager::Load<Material>(MaterialNames::Sway);
 
         m_Scene->CreateEntity<Map::EMap>(EntityNames::Map, AssetManager::Load<TileSet>(TileSetNames::Meadow));
 
@@ -68,15 +63,9 @@ public:
         Player::EPlayer player = m_Scene->CreateEntity<Player::EPlayer>(EntityNames::Player);
         m_Scene->CreateEntity<FollowCamera::ECamera>(EntityNames::Camera, player);
 
-        m_Vignette = Material::Create(Art::Vignette.Load()->GetShader());
-        m_Vignette->Set(VignetteParameters::Color, Vec4f(0.0f, 0.0f, 0.0f, 0.6f));
-        m_Vignette->Set(VignetteParameters::Radius, 0.7f);
-        m_Vignette->Set(VignetteParameters::Softness, 0.45f);
-        m_Scene->AddPostEffect(m_Vignette);
+        m_Scene->AddPostEffect(AssetManager::Load<Material>(MaterialNames::Vignette));
 
-        m_Fade = Material::Create(Art::Fade.Load()->GetShader());
-        m_Fade->Set(FadeParameters::Color, Vec4f(0.0f, 0.0f, 0.0f, 1.0f));
-        m_Fade->Set(FadeParameters::Amount, 1.0f);
+        m_Fade = AssetManager::Load<Material>(MaterialNames::Fade);
         m_Scene->AddPostEffect(m_Fade);
 
         m_Scene->CreateEntity<Title::ETitle>(EntityNames::Title);
@@ -120,7 +109,6 @@ private:
     Ref<Scene> m_Scene;
 
     Ref<Material> m_Sway;
-    Ref<Material> m_Vignette;
     Ref<Material> m_Fade;
 
     float m_Time = 0.0f;

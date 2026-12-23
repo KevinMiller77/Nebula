@@ -1,0 +1,11 @@
+Thebble: 1
+Type: Material
+Id: ad9900a1-7a41-447f-b718-74b13b3dc3f4
+CodeName: Vignette
+TypeVersion: 1
+Data:
+  Shader: 680e8e44-513d-4688-a46a-19327e70bb2a
+  Values:
+    Color: [0, 0, 0, 0.6]
+    Radius: 0.7
+    Softness: 0.45

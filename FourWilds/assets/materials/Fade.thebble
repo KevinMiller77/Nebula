@@ -1,0 +1,10 @@
+Thebble: 1
+Type: Material
+Id: 2f7178d1-4d07-4af9-b178-c5765382e5c6
+CodeName: Fade
+TypeVersion: 1
+Data:
+  Shader: 53c1b018-42d5-4813-9f81-b0184e0201b9
+  Values:
+    Amount: 1
+    Color: [0, 0, 0, 1]
