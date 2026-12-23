@@ -6,6 +6,7 @@
 #include <Core/Window.h>
 #include <Core/NebulaCommon.h>
 #include <Core/Ref.h>
+#include <Core/FramePacer.h>
 #include <Utils/Timer.h>
 #include <Utils/Logging.h>
 #include <ImGui/ImGuiLayer.h>
@@ -43,6 +44,7 @@ namespace Nebula{
 
         ApplicationSpecification spec;
         float fixedAccumulator = 0.0f;
+        FramePacer pacer;
 
 
     protected:

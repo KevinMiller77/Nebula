@@ -251,6 +251,8 @@ namespace Nebula{
 
                 if (!window->IsMinimized())
                 {
+                    ts = pacer.Next(ts, window->GetRefreshInterval(), window->IsVSync());
+
                     {
                         NEB_PROFILE_SCOPE("Update");
                         Renderer2D::BeginFrame();
