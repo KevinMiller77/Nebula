@@ -17,8 +17,9 @@ namespace {
     }
 
     namespace AssetPaths {
-        constexpr char Tileset[]    = "textures/Tileset.png";
-        constexpr char SwayShader[] = "shaders/Sway";
+        constexpr char Tileset[]        = "Imported/Tileset.thebble";
+        constexpr char TilesetPicture[] = "textures/Tileset.png";
+        constexpr char SwayShader[]     = "shaders/Sway";
     }
 
     namespace SwayParameters {
@@ -39,6 +40,19 @@ namespace {
     }
 }
 
+// Delete the thebble to import the picture again
+static Ref<TextureAsset> LoadTileset() {
+    const std::string path = AssetPath(AssetPaths::Tileset);
+    if (std::filesystem::exists(path))
+        return AssetFile::Load<TextureAsset>(path);
+
+    Ref<TextureAsset> tileset = CreateRef<TextureAsset>();
+    if (!tileset->Import(AssetPath(AssetPaths::TilesetPicture)) || !AssetFile::Save(*tileset, path))
+        return nullptr;
+
+    return tileset;
+}
+
 class GameLayer : public Layer {
 public:
     GameLayer() : Layer("GameLayer") {}
@@ -48,7 +62,8 @@ public:
         passSpec.ClearColor = { 0.1f, 0.14f, 0.1f, 1.0f };
         m_Scene = CreateRef<Scene>(passSpec);
 
-        m_Tiles = CreateRef<TileSet>(AssetPath(AssetPaths::Tileset), 32, 32);
+        Ref<TextureAsset> tileset = LoadTileset();
+        m_Tiles = CreateRef<TileSet>(tileset ? tileset->GetTexture() : nullptr, 32, 32);
 
         m_Sway = Material::Create(Shader::Create(AssetPath(AssetPaths::SwayShader)));
         m_Sway->Set(SwayParameters::Strength, 0.05f);
