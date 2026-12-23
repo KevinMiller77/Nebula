@@ -133,6 +133,8 @@ namespace Thane {
 
 		void Serialize(YAML::Node& data) const override;
 		bool Deserialize(const YAML::Node& data, uint32_t version) override;
+
+		static std::vector<std::string> FindProblems(const YAML::Node& data, const ShaderParameters& parameters);
 	public:
 		static Ref<Material> Create(const Ref<Shader>& shader);
 		static Ref<Material> Create(const Ref<ShaderAsset>& shader);

@@ -1,5 +1,7 @@
 #include "Material.h"
 
+#include <set>
+
 #include <yaml-cpp/yaml.h>
 
 #include <Asset/AssetRefYAML.h>
@@ -11,6 +13,13 @@ namespace Thane {
 		constexpr char Shader[]   = "Shader";
 		constexpr char Values[]   = "Values";
 		constexpr char Textures[] = "Textures";
+	}
+
+	namespace MaterialProblems {
+		constexpr char NoValue[]   = "the shader has no value ";
+		constexpr char WrongType[] = " isn't a ";
+		constexpr char NotSaved[]  = " has no saved value";
+		constexpr char NoTexture[] = "the shader has no texture ";
 	}
 
 	//////////////////////////////////////////////////////////////////////////////////
@@ -264,6 +273,62 @@ namespace Thane {
 			SetTexture(texture.first.as<std::string>(), texture.second.as<AssetRef<TextureAsset>>());
 
 		return true;
+	}
+
+	static bool CanHold(ShaderUniformType type, const YAML::Node& value)
+	{
+		try
+		{
+			switch (type)
+			{
+				case ShaderUniformType::Bool:	value.as<bool>(); break;
+				case ShaderUniformType::Int:	value.as<int>(); break;
+				case ShaderUniformType::Float:	value.as<float>(); break;
+				case ShaderUniformType::Vec2:	value.as<Vec2f>(); break;
+				case ShaderUniformType::Vec3:	value.as<Vec3f>(); break;
+				case ShaderUniformType::Vec4:	value.as<Vec4f>(); break;
+				default: break;
+			}
+
+			return true;
+		}
+		catch (const YAML::Exception&)
+		{
+			return false;
+		}
+	}
+
+	std::vector<std::string> Material::FindProblems(const YAML::Node& data, const ShaderParameters& parameters)
+	{
+		std::vector<std::string> problems;
+
+		std::set<std::string> saved;
+		for (const auto& value : data[MaterialKeys::Values])
+		{
+			std::string name = value.first.as<std::string>();
+			saved.insert(name);
+
+			auto parameter = parameters.Values.find(name);
+			if (parameter == parameters.Values.end())
+				problems.push_back(MaterialProblems::NoValue + name);
+			else if (!CanHold(parameter->second, value.second))
+				problems.push_back(name + MaterialProblems::WrongType + ShaderParameters::GetTypeName(parameter->second));
+		}
+
+		for (const auto& [name, type] : parameters.Values)
+		{
+			if (!saved.count(name))
+				problems.push_back(name + MaterialProblems::NotSaved);
+		}
+
+		for (const auto& texture : data[MaterialKeys::Textures])
+		{
+			std::string name = texture.first.as<std::string>();
+			if (!parameters.Textures.count(name))
+				problems.push_back(MaterialProblems::NoTexture + name);
+		}
+
+		return problems;
 	}
 
 	static void BindAll(const std::vector<Ref<Texture>>& textures)
