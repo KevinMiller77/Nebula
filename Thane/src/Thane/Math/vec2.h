@@ -21,6 +21,8 @@ namespace Thane{
         float Dot(const Vec2<T>& other)                                     { return (float)(X * other.X + Y * other.Y); }
         static float Dot(const Vec2<T>& left, const Vec2<T>& right)         { return (float)(left.X * right.X + left.Y * right.Y); }
 
+        static float Cross(const Vec2<T>& left, const Vec2<T>& right)       { return (float)(left.X * right.Y - left.Y * right.X); }
+
         float Magnitude()                                                   { return (float)sqrt((float)(X * X + Y * Y)); }
         static float Magnitude(const Vec2& in)                              { return (float)sqrt((float)(in.X * in.X + in.Y * in.Y)); }
 
