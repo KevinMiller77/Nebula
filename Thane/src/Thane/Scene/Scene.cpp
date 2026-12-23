@@ -319,9 +319,9 @@ namespace Thane {
             }
 		}
 
-		if (entity.HasComponent<TileMapComponent>())
+		if (entity.HasComponent<TileMapComponent>() && entity.GetComponent<TileMapComponent>().Map)
 		{
-			const auto& layers = entity.GetComponent<TileMapComponent>().Layers;
+			const auto& layers = entity.GetComponent<TileMapComponent>().Map->GetLayers();
 			for (size_t i = 0; i < layers.size(); i++)
 			{
 				if (layers[i].Visible)
@@ -436,8 +436,9 @@ namespace Thane {
 	void Scene::DrawTileMapLayer(Entity entity, const Mat4f& modelMat, size_t layerIndex)
 	{
 		THN_PROFILE_FUNCTION();
-		const auto& map = entity.GetComponent<TileMapComponent>();
-		if (!map.Tiles || map.Tiles->GetTileCount() == 0)
+		const TileMap& map = *entity.GetComponent<TileMapComponent>().Map;
+		const Ref<TileSet>& tiles = map.GetTileSet();
+		if (!tiles || tiles->GetTileCount() == 0)
 			return;
 
 		TransformComponent world = WorldTransform(entity, modelMat);
@@ -445,21 +446,21 @@ namespace Thane {
 
 		Renderer2D::SetMaterial(nullptr);
 
-		float tileWidth = map.TileSize * world.Scale.X;
-		float tileHeight = map.TileSize * world.Scale.Y;
+		float tileWidth = map.GetTileSize() * world.Scale.X;
+		float tileHeight = map.GetTileSize() * world.Scale.Y;
 		Vec3f tileScale = { tileWidth, tileHeight, 1.0f };
 
-		const TileMapLayer& layer = map.Layers[layerIndex];
+		const TileMapLayer& layer = map.GetLayers()[layerIndex];
 
-		for (uint32_t y = 0; y < map.Height; y++)
+		for (uint32_t y = 0; y < map.GetHeight(); y++)
 		{
-			for (uint32_t x = 0; x < map.Width; x++)
+			for (uint32_t x = 0; x < map.GetWidth(); x++)
 			{
-				int32_t tile = layer.Tiles[y * map.Width + x];
+				int32_t tile = layer.Tiles[y * map.GetWidth() + x];
 				if (tile < 0)
 					continue;
 
-				const Ref<Texture2D>& texture = map.Tiles->GetTile((uint32_t)tile);
+				const Ref<Texture2D>& texture = tiles->GetTile((uint32_t)tile);
 				if (!texture)
 					continue;
 

@@ -189,7 +189,7 @@ Everything can still be made in code with no file.
 | 302 | Animation sequences, and the source that names them | Done |
 | 303 | Animation state machines | Done |
 | 304 | Sounds | Done |
-| 305 | Tile maps | Planned |
+| 305 | Tile maps | Done |
 | 306 | Cube textures | Planned |
 | 307 | Meshes | Planned |
 | 400 | Draw collision shapes over the game | Planned |
@@ -218,7 +218,7 @@ Everything can still be made in code with no file.
 | 100 | The Thane app's window | Planned |
 | 101 | Edit in: open an image, font or sound in another program, and saving there updates the asset | Planned |
 | 200 | Collision shape tool | Planned |
-| 300 | Tile maps, and a tool to paint them. The maps work, the tool is left | Started |
+| 300 | A tool to paint tile maps | Planned |
 | 400 | Asset hot reload | Planned |
 
 **E5.M3 The player**

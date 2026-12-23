@@ -20,7 +20,7 @@ namespace {
         constexpr char Pine[] = "Pine";
     }
 
-    namespace TileSetNames {
+    namespace TileMapNames {
         constexpr char Meadow[] = "Meadow";
     }
 
@@ -50,7 +50,7 @@ public:
 
         m_Sway = AssetManager::Load<Material>(MaterialNames::Sway);
 
-        m_Scene->CreateEntity<Map::EMap>(EntityNames::Map, AssetManager::Load<TileSet>(TileSetNames::Meadow));
+        m_Scene->CreateEntity<Map::EMap>(EntityNames::Map, AssetManager::Load<TileMap>(TileMapNames::Meadow));
 
         const Vec2f pines[] = {
             { -12.0f, 5.5f }, { -10.5f, 6.0f }, { -13.0f, -6.0f }, { 11.0f, 5.0f },

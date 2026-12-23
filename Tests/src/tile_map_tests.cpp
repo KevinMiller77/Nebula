@@ -1,0 +1,68 @@
+#include <doctest/doctest.h>
+
+#include <yaml-cpp/yaml.h>
+
+#include <Asset/TileMap.h>
+
+using namespace Thane;
+
+namespace {
+    YAML::Node Saved(const TileMap& map) {
+        YAML::Node data;
+        map.Serialize(data);
+
+        return YAML::Load(YAML::Dump(data));
+    }
+}
+
+TEST_SUITE("TileMap") {
+    TEST_CASE("Tiles outside the map are ignored") {
+        TileMap map(CreateRef<TileSet>(), 3, 2);
+        map.AddLayer("Ground", 1);
+        map.Fill(0, 2, 0, 5, 5, 7);
+        map.SetTile(1, 0, 0, 7);
+
+        CHECK(map.GetTile(0, 1, 0) == 1);
+        CHECK(map.GetTile(0, 2, 1) == 7);
+        CHECK(map.GetTile(0, 3, 0) == TileMap::Empty);
+        CHECK(map.GetTile(1, 0, 0) == TileMap::Empty);
+    }
+
+    TEST_CASE("Saving keeps everything") {
+        Ref<TileSet> tiles = CreateRef<TileSet>();
+        TileMap map(tiles, 3, 2, 0.5f);
+        map.AddLayer("Ground", 4);
+        map.AddLayer("Decor");
+        map.SetTile(1, 2, 1, 12);
+        map.SetLayerTint(1, { 1.0f, 0.5f, 0.25f, 1.0f });
+        map.SetLayerVisible(1, false);
+        map.SetLayerSortLayer(1, -3);
+
+        YAML::Node data = Saved(map);
+        CHECK(data["TileSet"].as<std::string>() == tiles->GetID().ToString());
+        CHECK(data["Layers"][1]["Rows"][1].as<std::string>() == "-1 -1 12");
+
+        TileMap loaded;
+        REQUIRE(loaded.Deserialize(data, 1));
+        CHECK(loaded.GetWidth() == 3);
+        CHECK(loaded.GetHeight() == 2);
+        CHECK(loaded.GetTileSize() == 0.5f);
+        CHECK(loaded.GetTile(1, 2, 1) == 12);
+        CHECK(YAML::Dump(Saved(loaded)["Layers"]) == YAML::Dump(data["Layers"]));
+    }
+
+    TEST_CASE("Rows that don't fit the size are refused") {
+        TileMap map(CreateRef<TileSet>(), 2, 2);
+        map.AddLayer("Ground", 0);
+        YAML::Node data = Saved(map);
+        YAML::Node rows = data["Layers"][0]["Rows"];
+
+        SUBCASE("Short row") { rows[1] = "0"; }
+        SUBCASE("Long row") { rows[1] = "0 0 0"; }
+        SUBCASE("Not a number") { rows[1] = "0 x"; }
+        SUBCASE("Extra row") { rows.push_back("0 0"); }
+        SUBCASE("No size") { data["Size"][0] = 0; }
+
+        CHECK_FALSE(TileMap().Deserialize(data, 1));
+    }
+}

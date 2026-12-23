@@ -2,7 +2,7 @@
 #include <Math/Math.h>
 
 #include <Asset/Sprite.h>
-#include <Asset/TileSet.h>
+#include <Asset/TileMap.h>
 #include <Graphics/Texture.h>
 #include <Graphics/Font.h>
 #include <Graphics/TextLayout.h>
@@ -130,60 +130,15 @@ namespace Thane{
 			: Animator(CreateRef<AnimInstance>(stateMachine)) {}
 	};
 
-	struct TileMapLayer
-	{
-		std::string Name;
-
-		std::vector<int32_t> Tiles;
-
-		Vec4f Tint { 1.0f, 1.0f, 1.0f, 1.0f };
-		bool Visible = true;
-
-		int SortLayer = 0;
-	};
-
-	// Row 0 is the top row; the translation is the map's top-left corner
+	// The translation is the map's top-left corner
 	struct TileMapComponent
 	{
-		static constexpr int32_t Empty = -1;
-
-		Ref<TileSet> Tiles = nullptr;
-
-		uint32_t Width = 0;
-		uint32_t Height = 0;
-		float TileSize = 1.0f;
-
-		std::vector<TileMapLayer> Layers;
+		Ref<TileMap> Map = nullptr;
 
 		TileMapComponent() = default;
 		TileMapComponent(const TileMapComponent&) = default;
-		TileMapComponent(const Ref<TileSet>& tiles, uint32_t width, uint32_t height, float tileSize = 1.0f)
-			: Tiles(tiles), Width(width), Height(height), TileSize(tileSize) {}
-
-		TileMapLayer& AddLayer(const std::string& name, int32_t fill = Empty)
-		{
-			Layers.push_back({ name, std::vector<int32_t>(Width * Height, fill) });
-			return Layers.back();
-		}
-
-		int32_t GetTile(uint32_t layer, uint32_t x, uint32_t y) const
-		{
-			if (layer >= Layers.size() || x >= Width || y >= Height) return Empty;
-			return Layers[layer].Tiles[y * Width + x];
-		}
-
-		void SetTile(uint32_t layer, uint32_t x, uint32_t y, int32_t tile)
-		{
-			if (layer >= Layers.size() || x >= Width || y >= Height) return;
-			Layers[layer].Tiles[y * Width + x] = tile;
-		}
-
-		void Fill(uint32_t layer, uint32_t x, uint32_t y, uint32_t width, uint32_t height, int32_t tile)
-		{
-			for (uint32_t row = y; row < y + height; row++)
-				for (uint32_t column = x; column < x + width; column++)
-					SetTile(layer, column, row, tile);
-		}
+		TileMapComponent(const Ref<TileMap>& map)
+			: Map(map) {}
 	};
 
 	struct MeshComponent {

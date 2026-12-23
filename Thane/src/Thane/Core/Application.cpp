@@ -45,6 +45,7 @@ namespace Thane {
         AssetTypes::Register<Material>();
         AssetTypes::Register<Sprite>();
         AssetTypes::Register<TileSet>();
+        AssetTypes::Register<TileMap>();
         AssetTypes::Register<Flipbook>();
         AssetTypes::Register<AnimSequence>();
         AssetTypes::Register<AnimSource>();
