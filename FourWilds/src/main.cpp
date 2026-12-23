@@ -7,6 +7,38 @@
 using namespace Thane;
 using FourWilds::AssetPath;
 
+namespace {
+    namespace EntityNames {
+        constexpr char Map[]    = "Map";
+        constexpr char Pine[]   = "Pine";
+        constexpr char Player[] = "Player";
+        constexpr char Camera[] = "Camera";
+        constexpr char Title[]  = "Title";
+    }
+
+    namespace AssetPaths {
+        constexpr char Tileset[]    = "textures/Tileset.png";
+        constexpr char SwayShader[] = "shaders/Sway";
+    }
+
+    namespace SwayParameters {
+        constexpr char Strength[] = "Strength";
+        constexpr char Speed[]    = "Speed";
+        constexpr char Time[]     = "Time";
+    }
+
+    namespace VignetteParameters {
+        constexpr char Color[]    = "Color";
+        constexpr char Radius[]   = "Radius";
+        constexpr char Softness[] = "Softness";
+    }
+
+    namespace FadeParameters {
+        constexpr char Color[]  = "Color";
+        constexpr char Amount[] = "Amount";
+    }
+}
+
 class GameLayer : public Layer {
 public:
     GameLayer() : Layer("GameLayer") {}
@@ -16,37 +48,36 @@ public:
         passSpec.ClearColor = { 0.1f, 0.14f, 0.1f, 1.0f };
         m_Scene = CreateRef<Scene>(passSpec);
 
-        m_Tiles = CreateRef<TileSet>(AssetPath("textures/Tileset.png"), 32, 32);
+        m_Tiles = CreateRef<TileSet>(AssetPath(AssetPaths::Tileset), 32, 32);
 
-        m_Sway = Material::Create(Shader::Create(AssetPath("shaders/Sway")));
-        m_Sway->Set("Strength", 0.05f);
-        m_Sway->Set("Speed", 1.8f);
+        m_Sway = Material::Create(Shader::Create(AssetPath(AssetPaths::SwayShader)));
+        m_Sway->Set(SwayParameters::Strength, 0.05f);
+        m_Sway->Set(SwayParameters::Speed, 1.8f);
 
-        m_Scene->CreateEntity<Map::EMap>("Map", m_Tiles);
+        m_Scene->CreateEntity<Map::EMap>(EntityNames::Map, m_Tiles);
 
-        AddSprite("Pine", { -12.0f, 6.5f }, 2.0f, m_Tiles->GetTile(2, 4), m_Sway);
-        AddSprite("Pine", { -10.5f, 7.0f }, 2.0f, m_Tiles->GetTile(2, 4), m_Sway);
-        AddSprite("Pine", { -13.0f, -5.0f }, 2.0f, m_Tiles->GetTile(2, 4), m_Sway);
-        AddSprite("Pine", { 11.0f, 6.0f }, 2.0f, m_Tiles->GetTile(2, 4), m_Sway);
-        AddSprite("Pine", { 12.5f, 5.0f }, 2.0f, m_Tiles->GetTile(2, 4), m_Sway);
-        AddSprite("Pine", { 10.0f, -6.0f }, 2.0f, m_Tiles->GetTile(2, 4), m_Sway);
-        AddSprite("Pine", { -4.0f, -7.0f }, 2.0f, m_Tiles->GetTile(2, 4), m_Sway);
+        const Vec2f pines[] = {
+            { -12.0f, 6.5f }, { -10.5f, 7.0f }, { -13.0f, -5.0f }, { 11.0f, 6.0f },
+            { 12.5f, 5.0f }, { 10.0f, -6.0f }, { -4.0f, -7.0f }
+        };
+        for (const Vec2f& position : pines)
+            AddSprite(EntityNames::Pine, position, 2.0f, m_Tiles->GetTile(2, 4), m_Sway);
 
-        Player::EPlayer player = m_Scene->CreateEntity<Player::EPlayer>("Player");
-        m_Scene->CreateEntity<FollowCamera::ECamera>("Camera", player);
+        Player::EPlayer player = m_Scene->CreateEntity<Player::EPlayer>(EntityNames::Player);
+        m_Scene->CreateEntity<FollowCamera::ECamera>(EntityNames::Camera, player);
 
-        m_Vignette = Material::Create(Shader::Create(EngineAssets::Path("shaders/post/Vignette")));
-        m_Vignette->Set("Color", Vec4f(0.0f, 0.0f, 0.0f, 0.6f));
-        m_Vignette->Set("Radius", 0.7f);
-        m_Vignette->Set("Softness", 0.45f);
+        m_Vignette = Material::Create(Shader::Create(EngineAssets::Path(ShaderPaths::Vignette)));
+        m_Vignette->Set(VignetteParameters::Color, Vec4f(0.0f, 0.0f, 0.0f, 0.6f));
+        m_Vignette->Set(VignetteParameters::Radius, 0.7f);
+        m_Vignette->Set(VignetteParameters::Softness, 0.45f);
         m_Scene->AddPostEffect(m_Vignette);
 
-        m_Fade = Material::Create(Shader::Create(EngineAssets::Path("shaders/post/Fade")));
-        m_Fade->Set("Color", Vec4f(0.0f, 0.0f, 0.0f, 1.0f));
-        m_Fade->Set("Amount", 1.0f);
+        m_Fade = Material::Create(Shader::Create(EngineAssets::Path(ShaderPaths::Fade)));
+        m_Fade->Set(FadeParameters::Color, Vec4f(0.0f, 0.0f, 0.0f, 1.0f));
+        m_Fade->Set(FadeParameters::Amount, 1.0f);
         m_Scene->AddPostEffect(m_Fade);
 
-        m_Scene->CreateEntity<Title::ETitle>("Title");
+        m_Scene->CreateEntity<Title::ETitle>(EntityNames::Title);
 
         m_Scene->OnPlay();
     }
@@ -61,10 +92,10 @@ public:
 
     void OnUpdate(float ts) override {
         m_Time += ts;
-        m_Sway->Set("Time", m_Time);
+        m_Sway->Set(SwayParameters::Time, m_Time);
 
         if (m_Fade) {
-            m_Fade->Set("Amount", 1.0f - m_Time / FourWilds::FadeInSeconds);
+            m_Fade->Set(FadeParameters::Amount, 1.0f - m_Time / FourWilds::FadeInSeconds);
             if (m_Time >= FourWilds::FadeInSeconds) {
                 m_Scene->RemovePostEffect(m_Fade);
                 m_Fade = nullptr;
@@ -106,7 +137,7 @@ static ApplicationSpecification GameSpec() {
 
 class FourWildsApp : public Application {
 public:
-    FourWildsApp() : Application(this, WindowInfo("Four Wilds", 1280, 720), GameSpec()) {
+    FourWildsApp() : Application(this, WindowInfo(FourWilds::GameName, 1280, 720), GameSpec()) {
         PushLayer(CreateRef<GameLayer>());
     }
 };

@@ -3,6 +3,38 @@
 using namespace Thane;
 
 namespace Player {
+    namespace Animations {
+        constexpr char Idle[] = "Idle";
+        constexpr char Walk[] = "Walk";
+    }
+
+    namespace Parameters {
+        constexpr char Speed[] = "Speed";
+    }
+
+    namespace Notifies {
+        constexpr char Step[] = "Step";
+    }
+
+    namespace ArtFolders {
+        constexpr char Character[] = "textures/MC/";
+
+        constexpr char South[]     = "/south";
+        constexpr char North[]     = "/north";
+        constexpr char West[]      = "/west";
+    }
+
+    // There is no art facing east, so it mirrors west
+    static void AddFacings(const Ref<AnimSequence>& sequence, const std::string& animation, float framesPerSecond) {
+        std::string folder = FourWilds::AssetPath(ArtFolders::Character) + animation;
+        Ref<Flipbook> west = Flipbook::FromFolder(folder + ArtFolders::West, framesPerSecond);
+
+        sequence->SetDirection(Direction::South, Flipbook::FromFolder(folder + ArtFolders::South, framesPerSecond));
+        sequence->SetDirection(Direction::North, Flipbook::FromFolder(folder + ArtFolders::North, framesPerSecond));
+        sequence->SetDirection(Direction::West, west);
+        sequence->SetDirection(Direction::East, west, true);
+    }
+
     void Movement::OnUpdate(float ts) {
         Vec2f input = { 0.0f, 0.0f };
         if (Input::IsKeyPressed(KeyCode::A) || Input::IsKeyPressed(KeyCode::Left))  input.X -= 1.0f;
@@ -26,14 +58,14 @@ namespace Player {
     void Animation::OnUpdate(float ts) {
         auto& movement = GetComponent<MovementInfo>();
         auto& animator = GetComponent<SpriteAnimatorComponent>();
-        animator.Animator->SetFloat("Speed", movement.Speed);
+        animator.Animator->SetFloat(Parameters::Speed, movement.Speed);
         animator.Animator->SetFacing(movement.Direction);
     }
 
     void Footsteps::OnCreate() {
         auto& animator = GetComponent<SpriteAnimatorComponent>();
         animator.Animator->OnNotify = [this](const std::string& name) {
-            if (name == "Step")
+            if (name == Notifies::Step)
                 LOG_INF("[FourWilds] Step %u\n", ++m_Steps);
         };
     }
@@ -51,30 +83,21 @@ namespace Player {
     }
 
     Ref<AnimStateMachine> EPlayer::BuildPlayerAnimations() {
-        std::string mc = FourWilds::AssetPath("textures/MC/");
         Ref<AnimSource> source = CreateRef<AnimSource>();
 
-        Ref<AnimSequence> idle = source->AddSequence("Idle", 4);
-        Ref<Flipbook> idleWest = Flipbook::FromFolder(mc + "Idle/west", 5.0f);
-        idle->SetDirection(Direction::South, Flipbook::FromFolder(mc + "Idle/south", 5.0f));
-        idle->SetDirection(Direction::North, Flipbook::FromFolder(mc + "Idle/north", 5.0f));
-        idle->SetDirection(Direction::West, idleWest);
-        idle->SetDirection(Direction::East, idleWest, true);
+        Ref<AnimSequence> idle = source->AddSequence(Animations::Idle, 4);
+        AddFacings(idle, Animations::Idle, 5.0f);
 
-        Ref<AnimSequence> walk = source->AddSequence("Walk", 4);
-        Ref<Flipbook> walkWest = Flipbook::FromFolder(mc + "Walk/west", 10.0f);
-        walk->SetDirection(Direction::South, Flipbook::FromFolder(mc + "Walk/south", 10.0f));
-        walk->SetDirection(Direction::North, Flipbook::FromFolder(mc + "Walk/north", 10.0f));
-        walk->SetDirection(Direction::West, walkWest);
-        walk->SetDirection(Direction::East, walkWest, true);
-        walk->AddNotify(1, "Step");
-        walk->AddNotify(4, "Step");
+        Ref<AnimSequence> walk = source->AddSequence(Animations::Walk, 4);
+        AddFacings(walk, Animations::Walk, 10.0f);
+        walk->AddNotify(1, Notifies::Step);
+        walk->AddNotify(4, Notifies::Step);
 
         Ref<AnimStateMachine> stateMachine = CreateRef<AnimStateMachine>(source);
-        stateMachine->AddState("Idle", "Idle");
-        stateMachine->AddState("Walk", "Walk");
-        stateMachine->AddTransition("Idle", "Walk").When("Speed", AnimCompare::Greater, 0.1f);
-        stateMachine->AddTransition("Walk", "Idle").When("Speed", AnimCompare::LessEqual, 0.1f);
+        stateMachine->AddState(Animations::Idle, Animations::Idle);
+        stateMachine->AddState(Animations::Walk, Animations::Walk);
+        stateMachine->AddTransition(Animations::Idle, Animations::Walk).When(Parameters::Speed, AnimCompare::Greater, 0.1f);
+        stateMachine->AddTransition(Animations::Walk, Animations::Idle).When(Parameters::Speed, AnimCompare::LessEqual, 0.1f);
 
         return stateMachine;
     }

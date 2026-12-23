@@ -22,7 +22,7 @@ namespace Title {
     ETitle::ETitle(Thane::Entity entity) : Entity(entity) {
         GetComponent<RootEntityComponent>().ScreenOverlay = true;
 
-        auto& text = AddComponent<TextComponent>("Four Wilds", 64.0f);
+        auto& text = AddComponent<TextComponent>(FourWilds::GameName, 64.0f);
         text.Align = TextAlign::Center;
 
         AddComponent<NativeScriptComponent>().Bind<Fade>();

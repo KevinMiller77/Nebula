@@ -3,13 +3,18 @@
 using namespace Thane;
 
 namespace Map {
+    namespace LayerNames {
+        constexpr char Ground[] = "Ground";
+        constexpr char Decor[]  = "Decor";
+    }
+
     EMap::EMap(Thane::Entity entity, const Ref<TileSet>& tiles) : Entity(entity) {
         GetComponent<TransformComponent>().Translation = { -(float)Width / 2.0f, (float)Height / 2.0f, 0.0f };
 
         auto& map = AddComponent<TileMapComponent>(tiles, Width, Height);
         auto tile = [&tiles](uint32_t column, uint32_t row) { return tiles->Index(column, row); };
-        map.AddLayer("Ground", tile(0, 0));
-        map.AddLayer("Decor");
+        map.AddLayer(LayerNames::Ground, tile(0, 0));
+        map.AddLayer(LayerNames::Decor);
 
         RandomGenerator random(1337);
         for (uint32_t y = 0; y < Height; y++) {
