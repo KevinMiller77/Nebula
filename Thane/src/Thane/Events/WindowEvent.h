@@ -14,7 +14,7 @@ namespace Thane{
 
         inline Vec2u GetScreenSize() const { return screenSize; } 
 
-        EVENT_CLASS_TYPE(EventType::WindowResize)
+        EVENT_CLASS_TYPE(WindowResize)
         EVENT_CLASS_CATEGORY(EventCategoryWindow)
     };
 
@@ -23,7 +23,7 @@ namespace Thane{
     public:
         WindowFocusEvent() {}
 
-        EVENT_CLASS_TYPE(EventType::WindowFocus)
+        EVENT_CLASS_TYPE(WindowFocus)
         EVENT_CLASS_CATEGORY(EventCategoryWindow)
     };
 
@@ -32,8 +32,7 @@ namespace Thane{
     public:
         WindowLostFocusEvent() {}
 
-        
-        EVENT_CLASS_TYPE(EventType::WindowFocus)
+        EVENT_CLASS_TYPE(WindowLostFocus)
         EVENT_CLASS_CATEGORY(EventCategoryWindow)
     };
 
@@ -43,7 +42,7 @@ namespace Thane{
     public:
         WindowCloseEvent() = default;
 
-        EVENT_CLASS_TYPE(EventType::WindowClose)
+        EVENT_CLASS_TYPE(WindowClose)
         EVENT_CLASS_CATEGORY(EventCategoryWindow)
     };
 }

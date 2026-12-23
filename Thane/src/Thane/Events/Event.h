@@ -10,6 +10,7 @@
 #include "InputCodes.h"
 
 #include <functional>
+#include <string>
 
 namespace Thane{
     enum class EventType
@@ -32,7 +33,7 @@ namespace Thane{
 
 
     //Check the type and name of any event
-    #define EVENT_CLASS_TYPE(type) static EventType GetStaticType() { return (EventType) type; } \
+    #define EVENT_CLASS_TYPE(type) static EventType GetStaticType() { return EventType::type; } \
                                                         virtual EventType GetEventType() const override { return GetStaticType(); } \
                                                         virtual const char* GetName() const override { return #type; }
 
@@ -48,7 +49,7 @@ namespace Thane{
         virtual EventType GetEventType() const = 0;
         virtual const char* GetName() const = 0;
         virtual int GetCategoryFlags() const = 0;
-        virtual const char* ToString() const { return GetName(); }
+        virtual std::string ToString() const { return GetName(); }
 
         inline bool IsInCategory(EventCategory cat)
         {
@@ -78,7 +79,9 @@ namespace Thane{
         {
             if (curEvent.GetEventType() == T::GetStaticType())
             {
-                curEvent.eventHandled = func(static_cast<T&>(curEvent));
+                if (func(static_cast<T&>(curEvent)))
+                    curEvent.Handle();
+
                 return true;
             }
             return false;

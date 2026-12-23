@@ -14,7 +14,7 @@ namespace Thane{
 
         inline const Vec2f getPos() const { return position; }
 
-        EVENT_CLASS_TYPE(EventType::MouseMoved)
+        EVENT_CLASS_TYPE(MouseMoved)
         EVENT_CLASS_CATEGORY(EventCategoryMouse | EventCategoryInput)
     };
 
@@ -30,7 +30,7 @@ namespace Thane{
         inline const float GetXOffset() const { return XOffset; }
         inline const float GetYOffset() const { return YOffset;}
 
-        EVENT_CLASS_TYPE(EventType::MouseScrolled)
+        EVENT_CLASS_TYPE(MouseScrolled)
         EVENT_CLASS_CATEGORY(EventCategoryMouse | EventCategoryInput)
     };
 
@@ -45,7 +45,7 @@ namespace Thane{
 
         inline MouseCode getButton() { return ButtonIQ; }
         
-        EVENT_CLASS_CATEGORY(EventCategoryMouse | EventCategoryInput)
+        EVENT_CLASS_CATEGORY(EventCategoryMouse | EventCategoryMouseButton | EventCategoryInput)
     };
 
 
@@ -56,7 +56,7 @@ namespace Thane{
         MouseButtonPressedEvent(MouseCode button)
             : MouseButtonEvent(button)  {}
         
-        EVENT_CLASS_TYPE(EventType::MouseButtonPressed);
+        EVENT_CLASS_TYPE(MouseButtonPressed);
     };
 
     class MouseButtonReleasedEvent : public MouseButtonEvent
@@ -66,6 +66,6 @@ namespace Thane{
         MouseButtonReleasedEvent(MouseCode button)
             : MouseButtonEvent(button)  {}
         
-        EVENT_CLASS_TYPE(EventType::MouseButtonReleased);
+        EVENT_CLASS_TYPE(MouseButtonReleased);
     };
 }
