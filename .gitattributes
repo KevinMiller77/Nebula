@@ -1,0 +1,2 @@
+# Shell scripts must keep LF, or bash fails on a Windows checkout with autocrlf
+*.sh text eol=lf
