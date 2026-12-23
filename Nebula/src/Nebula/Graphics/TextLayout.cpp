@@ -1,6 +1,8 @@
 #include "TextLayout.h"
 
 #include <cstdint>
+#include <cstdlib>
+#include <vector>
 
 namespace Nebula {
 
@@ -8,6 +10,7 @@ namespace Nebula {
     {
         char C;
         Vec4f Color;
+        bool Bold;
     };
 
     struct TextLine
@@ -73,12 +76,77 @@ namespace Nebula {
         return lines;
     }
 
+    static bool ParseColor(const std::string& hex, Vec4f& color)
+    {
+        if ((hex.size() != 7 && hex.size() != 9) || hex[0] != '#')
+            return false;
+
+        char* end = nullptr;
+        unsigned long value = std::strtoul(hex.c_str() + 1, &end, 16);
+        if (*end != '\0')
+            return false;
+
+        if (hex.size() == 7)
+            value = (value << 8) | 0xff;
+
+        color = { ((value >> 24) & 0xff) / 255.0f, ((value >> 16) & 0xff) / 255.0f, ((value >> 8) & 0xff) / 255.0f, (value & 0xff) / 255.0f };
+        return true;
+    }
+
+    static std::vector<TextChar> ParseRichText(const std::string& text, const TextParams& params)
+    {
+        std::vector<TextChar> chars;
+        std::vector<Vec4f> colors = { params.Color };
+        int bold = 0;
+
+        for (size_t i = 0; i < text.size(); i++) {
+            if (text[i] == '[') {
+                if (i + 1 < text.size() && text[i + 1] == '[') {
+                    chars.push_back({ '[', colors.back(), bold > 0 });
+                    i++;
+                    continue;
+                }
+
+                size_t close = text.find(']', i);
+                if (close != std::string::npos) {
+                    std::string tag = text.substr(i + 1, close - i - 1);
+                    Vec4f color;
+
+                    bool known = true;
+                    if (tag == "b")
+                        bold++;
+                    else if (tag == "/b")
+                        bold = bold > 0 ? bold - 1 : 0;
+                    else if (tag == "/color" && colors.size() > 1)
+                        colors.pop_back();
+                    else if (tag.rfind("color=", 0) == 0 && ParseColor(tag.substr(6), color))
+                        colors.push_back(color);
+                    else
+                        known = false;
+
+                    if (known) {
+                        i = close;
+                        continue;
+                    }
+                }
+            }
+
+            chars.push_back({ text[i], colors.back(), bold > 0 });
+        }
+
+        return chars;
+    }
+
     std::vector<PlacedGlyph> LayoutText(const std::string& text, const Font& font, const TextParams& params)
     {
         std::vector<TextChar> chars;
-        chars.reserve(text.size());
-        for (char c : text)
-            chars.push_back({ c, params.Color });
+        if (params.RichText) {
+            chars = ParseRichText(text, params);
+        } else {
+            chars.reserve(text.size());
+            for (char c : text)
+                chars.push_back({ c, params.Color, false });
+        }
 
         std::vector<PlacedGlyph> placed;
         std::vector<TextLine> lines = BreakLines(chars, font, params);
@@ -105,7 +173,7 @@ namespace Nebula {
                     x += font.GetKerning(previous, chars[i].C) * params.Size;
 
                 if (glyph->Texture)
-                    placed.push_back({ glyph, { x, y }, chars[i].Color });
+                    placed.push_back({ glyph, { x, y }, chars[i].Color, chars[i].Bold });
 
                 x += glyph->Advance * params.Size;
                 previous = chars[i].C;

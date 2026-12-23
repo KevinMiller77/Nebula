@@ -123,6 +123,7 @@ namespace Nebula{
 		Vec4f Color { 1.0f, 1.0f, 1.0f, 1.0f };
 		float MaxWidth = 0.0f;
 		TextAlign Align = TextAlign::Left;
+		bool RichText = false;
 		int SortLayer = 0;
 
 		TextComponent() = default;

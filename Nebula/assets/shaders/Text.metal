@@ -85,7 +85,9 @@ fragment FragmentOutput fragmentMain(VertexOutput input [[stage_in]], array<text
 
     // About one screen pixel of edge at any size
     float edge = fwidth(distance);
-    float alpha = smoothstep(0.5 - edge, 0.5 + edge, distance);
+    bool bold = input.TilingFactor > 1.5;
+    float threshold = bold ? 0.42 : 0.5;
+    float alpha = smoothstep(threshold - edge, threshold + edge, distance);
 
     FragmentOutput Output = {0};
     Output.Color = float4(input.Color.rgb, input.Color.a * alpha);

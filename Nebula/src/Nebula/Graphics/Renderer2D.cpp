@@ -331,7 +331,8 @@ namespace Nebula{
 				position.Z
 			};
 			Vec3f scale = { glyph.Size.X * size, glyph.Size.Y * size, 1.0f };
-			DrawQuad(Mat4f(1.0f), entityID, center, scale, noRotation, glyph.Texture, 1.0f, placed.Color);
+			float weightInTilingFactor = placed.Bold ? 2.0f : 1.0f;
+			DrawQuad(Mat4f(1.0f), entityID, center, scale, noRotation, glyph.Texture, weightInTilingFactor, placed.Color);
 		}
 
 		SetMaterial(nullptr);

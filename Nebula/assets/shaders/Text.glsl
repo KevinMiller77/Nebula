@@ -92,7 +92,9 @@ void main()
 
     // About one screen pixel of edge at any size
     float edge = fwidth(distance);
-    float alpha = smoothstep(0.5 - edge, 0.5 + edge, distance);
+    bool bold = Input.TilingFactor > 1.5;
+    float threshold = bold ? 0.42 : 0.5;
+    float alpha = smoothstep(threshold - edge, threshold + edge, distance);
 
     color = vec4(Input.Color.rgb, Input.Color.a * alpha);
     o_EntityID = alpha < 0.001 ? -1 : f_EntityID;

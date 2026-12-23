@@ -16,6 +16,7 @@ namespace Nebula {
         Vec4f Color = { 1.0f, 1.0f, 1.0f, 1.0f };
         float MaxWidth = 0.0f;
         TextAlign Align = TextAlign::Left;
+        bool RichText = false;
     };
 
     struct PlacedGlyph
@@ -23,6 +24,7 @@ namespace Nebula {
         const Nebula::Glyph* Glyph;
         Vec2f Pen;
         Vec4f Color;
+        bool Bold;
     };
 
     std::vector<PlacedGlyph> LayoutText(const std::string& text, const Font& font, const TextParams& params);

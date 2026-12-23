@@ -347,6 +347,7 @@ namespace Nebula{
 		params.Color = text.Color;
 		params.MaxWidth = text.MaxWidth * scale.Y;
 		params.Align = text.Align;
+		params.RichText = text.RichText;
 
 		Ref<Font> font = text.Font ? text.Font : Font::GetDefault();
 		Renderer2D::DrawString(text.Text, font, position, params, (int)entity.GetID());
