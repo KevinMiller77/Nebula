@@ -157,8 +157,13 @@ shapes drawn over the game.
 
 ## E5: A walkable world
 
-**E5.M1 Physics**: 100 2D physics, 200 sprite and tile collision, 300 spawn and remove
-entities during play.
+**E5.M1 Physics**
+
+| Task | Work | Status |
+|---|---|---|
+| 100 | 2D physics | Planned |
+| 200 | Sprite and tile collision | Planned |
+| 300 | Spawn and remove entities during play | Done |
 
 **E5.M2 Making maps**: 100 the Thane app's window, 200 collision shape tool, 300 tile maps
 and a tool to paint them (tile maps work, the tool doesn't exist yet), 400 asset hot reload.
@@ -220,4 +225,9 @@ inside the window.
 
 ## Later: 3D
 
-The first game is 2D, so these wait: cubemaps, glTF import and skeletal animation.
+The first game is 2D, so these wait:
+
+- Lighting: directional, point and spot lights with shadows
+- Cubemaps and a skybox
+- glTF import
+- Skeletal animation
