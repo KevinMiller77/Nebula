@@ -392,7 +392,7 @@ namespace Thane{
 			tc.Rotation = transformComponent["Rotation"].as<Vec3f>();
 			tc.Scale = transformComponent["Scale"].as<Vec3f>();
 			tc.LineCoords[0] = transformComponent["Line v0"].as<Vec3f>();
-			tc.LineCoords[1] = transformComponent["Line v0"].as<Vec3f>();
+			tc.LineCoords[1] = transformComponent["Line v1"].as<Vec3f>();
 			tc.InheritScale = transformComponent["Inherit"].as<bool>();
 		}
 

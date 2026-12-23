@@ -1,0 +1,30 @@
+#include <doctest/doctest.h>
+
+#include <Thane.h>
+
+#include "temp_folder.h"
+
+using namespace Thane;
+
+TEST_SUITE("SceneSerializer") {
+    TEST_CASE("A line keeps both of its points") {
+        TempFolder folder;
+        std::string path = (folder / "Line.scene").string();
+
+        Ref<Scene> saved = CreateRef<Scene>(RenderPassSpecification());
+        auto& line = saved->CreateEntity("Line").GetComponent<TransformComponent>();
+        line.LineCoords[0] = { 1.0f, 2.0f, 3.0f };
+        line.LineCoords[1] = { 4.0f, 5.0f, 6.0f };
+        SceneSerializer(saved).SerializeTxt(path);
+
+        Ref<Scene> loaded = CreateRef<Scene>(RenderPassSpecification());
+        REQUIRE(SceneSerializer(loaded).DeserializeTxt(path));
+
+        auto entities = loaded->GetView<TransformComponent>();
+        REQUIRE(entities.size() == 1);
+        auto& transform = entities.get<TransformComponent>(*entities.begin());
+        CHECK(transform.LineCoords[0].X == 1.0f);
+        CHECK(transform.LineCoords[1].X == 4.0f);
+        CHECK(transform.LineCoords[1].Z == 6.0f);
+    }
+}
