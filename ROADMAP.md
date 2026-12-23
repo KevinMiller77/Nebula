@@ -53,6 +53,7 @@ an epic of its own, because each tool is built with the system it edits. None of
 |---|---|
 | E4.M4.200 | Terminal commands, such as `thane new` and `thane import` |
 | E5.M2.100 | The window: open a project, see its assets, import by dragging files in |
+| E5.M2.101 | Open an asset in another program. Saving there updates the asset |
 | E5.M2.200 | Draw collision shapes |
 | E5.M2.300 | Paint tile maps |
 | E7.M3.200 | Place and edit things in a scene |
@@ -207,6 +208,7 @@ Everything can still be made in code with no file.
 | Task | Work | Status |
 |---|---|---|
 | 100 | The Thane app's window | Planned |
+| 101 | Edit in: open an image, font or sound in another program, and saving there updates the asset | Planned |
 | 200 | Collision shape tool | Planned |
 | 300 | Tile maps, and a tool to paint them. The maps work, the tool is left | Started |
 | 400 | Asset hot reload | Planned |
