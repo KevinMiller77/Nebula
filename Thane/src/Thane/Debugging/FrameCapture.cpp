@@ -16,6 +16,7 @@
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include <stb_image_write.h>
 
+#include <Debugging/DebugVariables.h>
 #include <Utils/Logging.h>
 
 namespace Thane {
@@ -155,12 +156,12 @@ namespace Thane {
     }
 
     void FrameCapture::Init() {
-        const char* enabled = std::getenv("THANE_DEBUG_CAP_ENABLED");
+        const char* enabled = std::getenv(DebugVariables::CaptureEnabled);
         if (!enabled || std::string(enabled) != "1")
             return;
 
         double fps = 10.0;
-        if (const char* value = std::getenv("THANE_DEBUG_CAP_FPS")) {
+        if (const char* value = std::getenv(DebugVariables::CaptureFPS)) {
             char* end = nullptr;
             double parsed = std::strtod(value, &end);
             if (end != value && parsed >= 0.0)
@@ -169,7 +170,7 @@ namespace Thane {
                 LOG_WRN("[FrameCapture] Ignoring THANE_DEBUG_CAP_FPS=%s, using 10\n", value);
         }
 
-        const char* dirValue = std::getenv("THANE_DEBUG_CAP_DIR");
+        const char* dirValue = std::getenv(DebugVariables::CaptureDir);
         std::filesystem::path dir = dirValue ? std::filesystem::path(dirValue) : DefaultDir();
 
         std::error_code error;

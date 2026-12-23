@@ -14,6 +14,7 @@
 
 #include <Events/InputCodes.h>
 #include <Events/KeyEvent.h>
+#include <Debugging/DebugVariables.h>
 #include <Utils/Logging.h>
 #include <Platform/Graphics/Metal/MetalRendererAPI.h>
 #include <Platform/Graphics/Metal/MetalContext.h>
@@ -26,8 +27,24 @@
 
 namespace Thane {
 
+    namespace Notifications {
+        constexpr char AppDidFinishLaunching[] = "NSApplicationDidFinishLaunchingNotification";
+
+        constexpr char DidResize[]             = "NSWindowDidResizeNotification";
+        constexpr char DidZoom[]               = "NSWindowDidZoomNotification";
+        constexpr char WillClose[]             = "NSWindowWillCloseNotification";
+
+        constexpr char WillEnterFullScreen[]   = "NSWindowWillEnterFullScreenNotification";
+        constexpr char DidEnterFullScreen[]    = "NSWindowDidEnterFullScreenNotification";
+        constexpr char WillExitFullScreen[]    = "NSWindowWillExitFullScreenNotification";
+        constexpr char DidExitFullScreen[]     = "NSWindowDidExitFullScreenNotification";
+
+        constexpr char DidMiniaturize[]        = "NSWindowDidMiniaturizeNotification";
+        constexpr char DidDeminiaturize[]      = "NSWindowDidDeminiaturizeNotification";
+    }
+
     static bool OpensInBackground() {
-        const char* value = std::getenv("THANE_DEBUG_BACKGROUND");
+        const char* value = std::getenv(DebugVariables::Background);
         return value && std::strcmp(value, "1") == 0;
     }
 
@@ -60,13 +77,13 @@ namespace Thane {
 
         // Application launched, lets try to create a window
         std::string name = pNotification->name()->utf8String();
-        if (name == "NSApplicationDidFinishLaunchingNotification") {
+        if (name == Notifications::AppDidFinishLaunching) {
             LOG_INF("[MacOS] App launched. Stopping the app to take control of main event loop.\n");
             
         }
 
         // Window closed, we should likely terminate.
-        if (name == "NSWindowWillCloseNotification") {
+        if (name == Notifications::WillClose) {
             LOG_INF("[MacOS] App terminating\n");
             // Window closed, we should likely close the app
             WindowCloseEvent event = WindowCloseEvent();
@@ -74,7 +91,7 @@ namespace Thane {
         }
 
         // Window changed size
-        if (name == "NSWindowDidResizeNotification") {
+        if (name == Notifications::DidResize) {
             NS::Rect frame = m_Window->frame();
 
             m_PendingWidth  = (uint32)frame.size.width;
@@ -86,11 +103,11 @@ namespace Thane {
         // the window and invalidate the current drawable. Force a descriptor
         // refresh by nulling the main render pass so Prepare() fetches a fresh
         // one, and treat it as a pending resize just like a drag resize.
-        if (name == "NSWindowDidZoomNotification" ||
-            name == "NSWindowWillEnterFullScreenNotification" ||
-            name == "NSWindowDidEnterFullScreenNotification" ||
-            name == "NSWindowWillExitFullScreenNotification" ||
-            name == "NSWindowDidExitFullScreenNotification")
+        if (name == Notifications::DidZoom ||
+            name == Notifications::WillEnterFullScreen ||
+            name == Notifications::DidEnterFullScreen ||
+            name == Notifications::WillExitFullScreen ||
+            name == Notifications::DidExitFullScreen)
         {
             LOG_INF("[MacOS] Window zoom/fullscreen transition: %s\n", name.c_str());
 
@@ -104,21 +121,21 @@ namespace Thane {
             MetalRendererAPI::InvalidateMainRenderPass();
         }
 
-        if (name == "NSWindowDidMiniaturizeNotification")
+        if (name == Notifications::DidMiniaturize)
             m_Data.minimized = true;
 
-        if (name == "NSWindowDidDeminiaturizeNotification") {
+        if (name == Notifications::DidDeminiaturize) {
             m_Data.minimized = false;
             m_Data.wasMinimized = true;
         }
 
-        if (name == "NSWindowDidEnterFullScreenNotification")
+        if (name == Notifications::DidEnterFullScreen)
             m_Data.fullscreen = true;
 
-        if (name == "NSWindowDidExitFullScreenNotification")
+        if (name == Notifications::DidExitFullScreen)
             m_Data.fullscreen = false;
 
-        if (name == "NSWindowDidZoomNotification" || name == "NSWindowDidResizeNotification")
+        if (name == Notifications::DidZoom || name == Notifications::DidResize)
             m_Data.maximized = m_Window->isZoomed();
 
         // TODO (Kevin): Support more notification types
