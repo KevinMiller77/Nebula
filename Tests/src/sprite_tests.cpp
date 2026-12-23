@@ -18,7 +18,7 @@ namespace {
     constexpr char s_TextureKey[] = "Texture";
     constexpr char s_BrokenID[]   = "12345";
 
-    const std::string s_Picture = "P6 1 2 255\n" + std::string("\xff\0\0\0\0\xff", 6);
+    const std::string s_Picture   = "P6 1 2 255\n" + std::string("\xff\0\0\0\0\xff", 6);
 
     struct Project {
         TempFolder Folder;
@@ -59,6 +59,10 @@ TEST_SUITE("Sprite") {
         CHECK(sprite->GetCenterFromPivot() == Vec2f(0.5f, 2.0f));
         CHECK(sprite->GetCenterFromPivot(true, false) == Vec2f(-0.5f, 2.0f));
         CHECK(sprite->GetCenterFromPivot(false, true) == Vec2f(0.5f, -2.0f));
+
+        CHECK(sprite->GetPixelFromPivot({ 8.0f, 0.0f }) == Vec2f(0.0f, 0.0f));
+        CHECK(sprite->GetPixelFromPivot({ 24.0f, 16.0f }) == Vec2f(1.0f, 1.0f));
+        CHECK(sprite->GetPixelFromPivot({ 24.0f, 16.0f }, true, true) == Vec2f(-1.0f, -1.0f));
     }
 
     TEST_CASE("Everything in a sprite is saved") {

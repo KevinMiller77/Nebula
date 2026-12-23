@@ -38,6 +38,7 @@ namespace Thane {
 
         Vec2f GetWorldSize() const;
         Vec2f GetCenterFromPivot(bool flipX = false, bool flipY = false) const;
+        Vec2f GetPixelFromPivot(const Vec2f& pixel, bool flipX = false, bool flipY = false) const;
 
         void Serialize(YAML::Node& data) const override;
         bool Deserialize(const YAML::Node& data, uint32_t version) override;

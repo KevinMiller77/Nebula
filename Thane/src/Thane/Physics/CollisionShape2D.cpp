@@ -1,5 +1,7 @@
 #include "CollisionShape2D.h"
 
+#include <cmath>
+
 #include <yaml-cpp/yaml.h>
 
 #include <Math/MathYAML.h>
@@ -24,6 +26,29 @@ namespace Thane {
         { CollisionShape2D::ShapeType::Circle,  ShapeTypeNames::Circle },
         { CollisionShape2D::ShapeType::Capsule, ShapeTypeNames::Capsule }
     };
+
+    std::vector<Vec2f> CollisionShape2D::GetOutline() const {
+        constexpr int StepsPerHalfCircle = 12;
+
+        if (Type == ShapeType::Polygon)
+            return Points;
+
+        Vec2f start = Points.front(), end = Points.back();
+        float direction = std::atan2(end.Y - start.Y, end.X - start.X);
+
+        std::vector<Vec2f> outline;
+        auto addHalfCircle = [&](const Vec2f& center, float middleAngle) {
+            for (int step = 0; step <= StepsPerHalfCircle; step++) {
+                float angle = middleAngle + MATH_PI * ((float)step / StepsPerHalfCircle - 0.5f);
+                outline.push_back({ center.X + Radius * std::cos(angle), center.Y + Radius * std::sin(angle) });
+            }
+        };
+
+        addHalfCircle(end, direction);
+        addHalfCircle(start, direction + MATH_PI);
+
+        return outline;
+    }
 
     CollisionShape2D CollisionShape2D::Polygon(const std::vector<Vec2f>& corners, const std::string& tag) {
         return { ShapeType::Polygon, corners, 0.0f, tag };

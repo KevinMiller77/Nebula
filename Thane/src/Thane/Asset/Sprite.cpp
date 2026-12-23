@@ -84,10 +84,13 @@ namespace Thane {
     }
 
     Vec2f Sprite::GetCenterFromPivot(bool flipX, bool flipY) const {
-        Vec2f size = GetPixelSize(), pivot = GetPivot();
-        Vec2f center((size.X * 0.5f - pivot.X) / m_PixelsPerUnit, (size.Y * 0.5f - pivot.Y) / m_PixelsPerUnit);
+        return GetPixelFromPivot(GetPixelSize() * 0.5f, flipX, flipY);
+    }
 
-        return { flipX ? -center.X : center.X, flipY ? -center.Y : center.Y };
+    Vec2f Sprite::GetPixelFromPivot(const Vec2f& pixel, bool flipX, bool flipY) const {
+        Vec2f offset = (pixel - GetPivot()) * (1.0f / m_PixelsPerUnit);
+
+        return { flipX ? -offset.X : offset.X, flipY ? -offset.Y : offset.Y };
     }
 
     void Sprite::Serialize(YAML::Node& data) const {

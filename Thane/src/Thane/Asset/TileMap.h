@@ -49,6 +49,8 @@ namespace Thane {
         void Fill(uint32_t layer, uint32_t x, uint32_t y, uint32_t width, uint32_t height, int32_t tile);
         int32_t GetTile(uint32_t layer, uint32_t x, uint32_t y) const;
 
+        Vec2f GetPixelFromCorner(uint32_t x, uint32_t y, const Vec2f& pixel) const;
+
         void Serialize(YAML::Node& data) const override;
         bool Deserialize(const YAML::Node& data, uint32_t version) override;
 

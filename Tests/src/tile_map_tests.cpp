@@ -28,6 +28,14 @@ TEST_SUITE("TileMap") {
         CHECK(map.GetTile(1, 0, 0) == TileMap::Empty);
     }
 
+    TEST_CASE("Tile pixels are placed from the map's top-left corner") {
+        TileMap map(CreateRef<TileSet>(Ref<TextureAsset>(), 32, 16), 3, 2, 2.0f);
+
+        CHECK(map.GetPixelFromCorner(0, 0, { 0.0f, 16.0f }) == Vec2f(0.0f, 0.0f));
+        CHECK(map.GetPixelFromCorner(0, 0, { 0.0f, 0.0f }) == Vec2f(0.0f, -2.0f));
+        CHECK(map.GetPixelFromCorner(2, 1, { 16.0f, 8.0f }) == Vec2f(5.0f, -3.0f));
+    }
+
     TEST_CASE("Saving keeps everything") {
         Ref<TileSet> tiles = CreateRef<TileSet>();
         TileMap map(tiles, 3, 2, 0.5f);

@@ -15,6 +15,8 @@ namespace Thane {
 
         std::string Tag;
 
+        std::vector<Vec2f> GetOutline() const;
+
         static CollisionShape2D Polygon(const std::vector<Vec2f>& corners, const std::string& tag);
         static CollisionShape2D Box(const Vec2f& corner, const Vec2f& size, const std::string& tag);
         static CollisionShape2D Circle(const Vec2f& center, float radius, const std::string& tag);

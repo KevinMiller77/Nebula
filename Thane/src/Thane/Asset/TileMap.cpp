@@ -69,6 +69,14 @@ namespace Thane {
         return Contains(layer, x, y) ? m_Layers[layer].Tiles[(size_t)y * m_Width + x] : Empty;
     }
 
+    Vec2f TileMap::GetPixelFromCorner(uint32_t x, uint32_t y, const Vec2f& pixel) const {
+        const TileSet& tiles = *GetTileSet();
+        float right = (float)x + pixel.X / (float)tiles.GetTileWidth();
+        float up = pixel.Y / (float)tiles.GetTileHeight() - (float)(y + 1);
+
+        return { right * m_TileSize, up * m_TileSize };
+    }
+
     void TileMap::Serialize(YAML::Node& data) const {
         data[TileMapKeys::TileSet] = m_TileSet;
         data[TileMapKeys::Size] = Vec2i((int)m_Width, (int)m_Height);
