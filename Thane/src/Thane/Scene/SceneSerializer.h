@@ -13,10 +13,8 @@ namespace Thane{
         SceneSerializer(Ref<Scene> scene) : SceneAttached(scene) {}
 
         void SerializeTxt(std::string path);
-        void SerializeBin(std::string path);
 
         bool DeserializeTxt(std::string path);
-        bool DeserializeBin(std::string path);
         Entity DeserializeEntity(YAML::detail::iterator_value& entity);
     private:
         Ref<Scene> SceneAttached;

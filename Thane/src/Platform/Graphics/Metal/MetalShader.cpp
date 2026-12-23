@@ -128,27 +128,6 @@ namespace Thane {
 		Reload();
 	}
 
-    
-    MetalShader::MetalShader(const Builtin::BuiltInShader& shaderSrc)
-	{
-        std::string hiddenSrcDir = Builtin::SourceFolder;
-        m_Name = shaderSrc.name;
-
-        if(!std::filesystem::exists(hiddenSrcDir)) {
-            std::filesystem::create_directory(hiddenSrcDir);
-        }
-
-
-        std::ofstream outFile(hiddenSrcDir + shaderSrc.name + ShaderExtensions::Metal);
-        if (outFile) {
-            outFile.write(shaderSrc.src.c_str(), shaderSrc.src.size());
-            outFile.close();
-
-            m_AssetPath = std::filesystem::absolute(hiddenSrcDir + shaderSrc.name + ShaderExtensions::Metal).string(); 
-
-            Reload();
-        }
-    }
 
     MetalShader::~MetalShader()
 	{

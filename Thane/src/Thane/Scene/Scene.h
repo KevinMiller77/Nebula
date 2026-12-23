@@ -12,7 +12,6 @@
 #include <Graphics/RenderPass.h>
 
 #include <Core/Ref.h>
-#include <deque>
 
 
 namespace Thane{
@@ -20,13 +19,6 @@ namespace Thane{
     class Material;
     class ScriptableEntity;
 
-
-    enum class SceneStatus
-    {
-        NOT_STARTED = 0,
-        PLAYING = 1,
-        PAUSED = 2,
-    };
     
     class Scene
     {
@@ -54,8 +46,6 @@ namespace Thane{
         virtual void OnUpdateRuntime(float ts);
         virtual void OnUpdateEditor(float ts, EditorCamera& camera);
 
-        // Currently Unused
-        void OnPhysicsUpdate(float ts) {}
         void EvaluateChildren();
 
         void BeginScene(const Ref<RenderPass>& target, entt::entity mainCamera = entt::null);
@@ -67,17 +57,6 @@ namespace Thane{
         void EndScene();
 
         virtual void SubmitEntity(Entity entity, const Mat4f& modelMat = Mat4f(1.0f));
-
-        struct WideRenderLayer
-        {
-            std::deque<entt::entity> e = std::deque<entt::entity>();
-            std::deque<Mat4f> t = std::deque<Mat4f>();
-        };
-
-        // TODO: Remove
-        virtual void RenderWide(Mat4f transform);
-        virtual WideRenderLayer SubmitEntityWide(Entity entity, const Mat4f& modelMat = Mat4f(1.0f));
-        //
 
         virtual void OnStop();
         virtual void OnViewportResize(uint32_t width, uint32_t height);
@@ -156,6 +135,5 @@ namespace Thane{
     
         friend class Entity;
         friend class SceneSerializer;
-		friend class SceneHierarchyPanel;
     };
 }

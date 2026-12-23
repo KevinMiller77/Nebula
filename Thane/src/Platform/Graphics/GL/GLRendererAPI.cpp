@@ -85,27 +85,6 @@ namespace Thane{
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
     }
 
-    
-    void GLRendererAPI::DrawIndexed(const int numIndices, PrimativeType type) { 
-
-        switch(type)
-        {
-            case(PrimativeType::TRIANGLES):
-            {
-                glDrawElements(GL_TRIANGLES, numIndices, GL_UNSIGNED_INT, nullptr);
-                break;
-            }
-            case(PrimativeType::LINES):
-            {
-                glDrawElements(GL_LINES, numIndices, GL_UNSIGNED_INT, nullptr);
-                break;
-            }
-            default:
-                break;
-        }
-
-        glBindTexture(GL_TEXTURE_2D, 0);
-    }
 
     void GLRendererAPI::DrawElementsBaseVertex(PrimativeType mode, uint32_t size, PrimativeDataType type, void* indices, uint32_t base) {
         

@@ -3,7 +3,6 @@
 #include <Thane.h>
 #include <vector>
 #include <array>
-#include <Graphics/OrthographicCamera.h>
 #include <Core/VFS.h>
 #include <Core/Ref.h>
 #include "EditorCamera.h"

@@ -279,7 +279,6 @@ namespace Thane{
 	struct ParentEntityComponent
 	{
 		std::vector<Entity> children;
-		bool deleteSelf = false;
 
 		ParentEntityComponent() = default;
 		ParentEntityComponent(const ParentEntityComponent&) = default;

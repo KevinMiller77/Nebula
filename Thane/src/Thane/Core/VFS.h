@@ -1,21 +1,12 @@
 #pragma once
 
-#include "NFile.h"
+#include <cstdio>
 #include <filesystem>
+#include <string>
 
 #include <Utils/Logging.h>
 
 namespace Thane{
-    enum class VFSerr
-    {
-        NONE = 0,
-        FILESYSTEM_NOT_MOUNTED = 1,
-        INVALID_PATH = 2,
-        ALREADY_MOUNTED = 3,
-        UNKNOWN_ERROR = 4
-
-    };
-
     std::string ReplaceAll(std::string str, const std::string& from, const std::string& to);
     class VFS
     {
@@ -23,11 +14,6 @@ namespace Thane{
         static void Init();
 
 
-        static NFile CreateFile(std::string path, std::string name = "");
-        static NFile OpenFile();
-        static NFile AppendFile();
-
-        static bool CD(std::string newDir);
         static bool Mount(const std::string root);
         static void Unmount();
 
@@ -43,23 +29,8 @@ namespace Thane{
 
         static void freopen(std::string file, const char* mode, FILE* stream);
 
-        friend class VFSExplorer;
     private:
         static bool Mounted;
         static std::string AbsoluteRoot;
-    };
-
-    class VFSExplorer
-    {
-    public:
-        // dir is from the root of the currently mounted VFS
-        VFSExplorer(std::string dir);
-
-        std::string GetCurPath();
-        std::string GetSelectedObject();
-
-    private:
-        std::string Selection;
-        std::string CurDirectory;
     };
 }

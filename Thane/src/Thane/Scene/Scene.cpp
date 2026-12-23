@@ -480,69 +480,6 @@ namespace Thane {
 		}
 	}
 
-	void Scene::RenderWide(Mat4f transform)
-	{
-		WideRenderLayer nextLayer = WideRenderLayer();
-
-		auto view = Registry.view<RootEntityComponent>();
-		if (!view.empty())
-		{
-			for (auto entity : view)
-			{
-				Entity toSubmit { entity, this };
-
-				WideRenderLayer tempWRL = SubmitEntityWide(toSubmit);
-				for (auto k : tempWRL.e)
-					nextLayer.e.push_back(k);
-				for (auto k : tempWRL.t)
-					nextLayer.t.push_back(k);
-			}
-		}
-
-		while (nextLayer.e.size() != 0)
-		{
-			Entity entity = { nextLayer.e.front(), this } ; nextLayer.e.pop_front();
-			Mat4f transf = nextLayer.t.front(); nextLayer.t.pop_front();
-
-			WideRenderLayer tempWRL = SubmitEntityWide(entity, transf);
-			for (auto k : tempWRL.e)
-				nextLayer.e.push_back(k);
-			for (auto k : tempWRL.t)
-				nextLayer.t.push_back(k);
-		}
-
-	}
-
-	Scene::WideRenderLayer Scene::SubmitEntityWide(Entity entity, const Mat4f& modelMat)
-	{
-		THN_PROFILE_FUNCTION();
-		
-		WideRenderLayer out = WideRenderLayer();
-
-		auto transform = entity.GetComponent<TransformComponent>();
-
-		if (entity.HasComponent<SpriteRendererComponent>())
-		{
-			DrawSprite(entity, modelMat);
-		}
-
-		if (entity.HasComponent<ParentEntityComponent>())
-		{
-			Mat4f newModel = modelMat * transform.GetTransformation();
-
-			auto& children = entity.GetComponent<ParentEntityComponent>().children;
-			for (auto child : children)
-			{
-				Entity toSubmit{ child, this };
-
-				out.e.push_back(toSubmit);
-				out.t.push_back(newModel);
-			}
-		}
-
-		return out;
-	}
-    
 	void Scene::OnFixedUpdateRuntime(float dt)
 	{
 		THN_PROFILE_FUNCTION();

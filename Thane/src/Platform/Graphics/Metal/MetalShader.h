@@ -34,7 +34,6 @@ namespace Thane{
         MetalShader() = default;
         // MetalShader(const std::string filepath);
         MetalShader(const std::string& shaderSrc);
-        MetalShader(const Builtin::BuiltInShader& shaderSrc);
         virtual ~MetalShader() override;
 
         virtual void Bind() override;

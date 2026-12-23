@@ -358,37 +358,6 @@ namespace Thane {
         return result;
     }
 
-    void MetalRendererAPI::DrawIndexed(const int numIndices, PrimativeType type)
-    {
-        THN_PROFILE_FUNCTION();
-        if (s_Context->m_RenderCommandEncoder == nullptr) {
-            Prepare();
-        }
-
-        // No drawable yet (mid-resize): skip the draw
-        if (s_Context->m_RenderCommandEncoder == nullptr)
-            return;
-
-        {
-            THN_PROFILE_SCOPE("MetalRendererAPI::DrawIndexed::SetVertexBuffer");
-            s_Context->m_RenderCommandEncoder->setVertexBuffer(s_Context->m_VertexBuffer, 0, 0);
-        }
-
-        switch (type)
-        {
-            case PrimativeType::TRIANGLES:
-                s_Context->m_RenderCommandEncoder->drawIndexedPrimitives(MTL::PrimitiveTypeTriangle, numIndices, MTL::IndexTypeUInt32, s_Context->m_IndexBuffer, 0, 3);
-                break;
-
-            case PrimativeType::LINES:
-                s_Context->m_RenderCommandEncoder->drawIndexedPrimitives(MTL::PrimitiveTypeLine, numIndices, MTL::IndexTypeUInt32, s_Context->m_IndexBuffer, 0, 2);
-                break;
-
-            default:
-                break;
-        }
-    }
-
     void MetalRendererAPI::DrawElementsBaseVertex(PrimativeType mode, uint32_t size, PrimativeDataType type, void* indices, uint32_t base)
     {
         THN_PROFILE_FUNCTION();
@@ -401,7 +370,7 @@ namespace Thane {
             return;
 
         {
-            THN_PROFILE_SCOPE("MetalRendererAPI::DrawIndexed::SetVertexBuffer");
+            THN_PROFILE_SCOPE("MetalRendererAPI::DrawElementsBaseVertex::SetVertexBuffer");
             s_Context->m_RenderCommandEncoder->setVertexBuffer(s_Context->m_VertexBuffer, 0, 0);
         }
         

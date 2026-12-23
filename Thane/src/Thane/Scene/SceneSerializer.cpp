@@ -419,10 +419,6 @@ namespace Thane{
 		fout << out.c_str();
 	}
 
-    void SceneSerializer::SerializeBin(std::string path)
-	{
-	}
-
 
 	//	Map to ensure that we dont load the same tilemap a million times
 	std::unordered_map<std::string, Ref<TileMap>> deserializeTileMaps;
@@ -632,9 +628,4 @@ namespace Thane{
 		return deserializedEntity;
 	}
 
-    
-	bool SceneSerializer::DeserializeBin(std::string path)
-	{
-		return false;
-	}
 }

@@ -41,24 +41,6 @@ namespace Thane{
 		}
     }
 
-    Ref<Shader> Shader::Create(const Builtin::BuiltInShader& shaderSrc)
-    {
-        switch (RendererAPI::GetAPI())
-		{
-			case RendererAPI::API::None:    LOG_ERR("RendererAPI::None is currently not supported!\n"); return nullptr;
-#ifdef THN_GAPI_OPENGL
-			case RendererAPI::API::OpenGL:  return CreateRef<GLShader>(shaderSrc);
-#endif
-#ifdef THN_GAPI_METAL
-			case RendererAPI::API::Metal:   return CreateRef<MetalShader>(shaderSrc);
-#endif
-            default:                        return nullptr;
-		}
-
-		LOG_ERR("[Shader] Unknown RendererAPI!\n");
-		return nullptr;
-    }   
-
     ShaderUniform::ShaderUniform(const std::string& name, ShaderUniformType type, uint32_t size, uint32_t offset)
 		: m_Name(name), m_Type(type), m_Size(size), m_Offset(offset)
 	{

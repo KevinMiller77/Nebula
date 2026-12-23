@@ -56,26 +56,6 @@ namespace Thane{
 		Reload();
 	}
 
-    
-    GLShader::GLShader(const Builtin::BuiltInShader& shaderSrc) {
-        std::string hiddenSrcDir = Builtin::SourceFolder;
-        m_Name = shaderSrc.name;
-
-        if(!std::filesystem::exists(hiddenSrcDir)) {
-            std::filesystem::create_directory(hiddenSrcDir);
-        }
-
-
-        std::ofstream outFile(hiddenSrcDir + shaderSrc.name + ShaderExtensions::OpenGL);
-        if (outFile) {
-            outFile.write(shaderSrc.src.c_str(), shaderSrc.src.size());
-            outFile.close();
-
-            m_AssetPath = std::filesystem::absolute(hiddenSrcDir + shaderSrc.name + ShaderExtensions::OpenGL).string(); 
-
-            Reload();
-        }
-    }
 
     // GLShader::GLShader(const std::string name, const std::string& vertexSrc, const std::string& fragmentSrc)
     //     :   m_Name(name)

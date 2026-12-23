@@ -42,16 +42,10 @@ namespace Thane{
         
         void ShowMenuBar(bool show) {m_MenuBarEnabled = show;}
 
-        void BlockEvents(bool block) { m_BlockEvents = block; }
-
-        static void SetStyle(ImGuiStyle* stylePtr);
-        
         static Ref<ImGuiLayer> Create();
 
     protected:
         static Ref<ImGuiRenderer> m_Renderer;
-
-        bool m_BlockEvents = true;
 
         //Dock props
         ImGuiDockNodeFlags dockspace_flags = ImGuiDockNodeFlags_None;

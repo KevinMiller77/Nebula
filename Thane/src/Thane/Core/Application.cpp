@@ -1,5 +1,7 @@
 #include "Application.h"
 
+#include <deque>
+
 #include <Thane.h>
 #include <Debugging/Autopilot.h>
 #include <Debugging/FrameCapture.h>

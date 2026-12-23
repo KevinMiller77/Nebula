@@ -8,7 +8,7 @@
 #include <Core/Ref.h>
 #include <Graphics/ShaderUniform.h>
 #include <filesystem>
-#include "BuiltinShaders.h"
+#include "ShaderNames.h"
 
 namespace Thane{
     enum class UniformType
@@ -162,7 +162,6 @@ namespace Thane{
 
         // static Ref<Shader> Create(const std::string name, const std::string& vertexSrc, const std::string& fragmentSrc);
         static Ref<Shader> Create(const std::string& pathWithoutExtension);
-        static Ref<Shader> Create(const Builtin::BuiltInShader& shaderSrc);
 
         static std::string FileExtension();
         

@@ -17,10 +17,6 @@ namespace Thane {
         Binary
     };
 
-    enum BinaryFileType {
-        BYTE, INT, FLOAT
-    };
-
     const std::unordered_map<FileType, std::vector<std::string>> iFileExtensions = { { FileType::AudioSource, {"wav", "mp3", "flac", "ogg"} } , { FileType::Image, {"bmp", "png", "jpg"} }, { FileType::Mesh, {"fbx", "obj"} }, { FileType::Text, {"txt"} }, { FileType::Binary, {"bin"} } }; 
 
     FileType GetFileTypeByName(std::string name);
@@ -36,21 +32,6 @@ namespace Thane {
     class MeshFile : public ThaneFile {
     public:
         Ref<iMeshScene> meshScene;        
-    };
-    // struct AudioFile : ThaneFile {
-
-    // };
-    // struct ImageFile : ThaneFile {
-        
-    // };
-    // struct TextFile : ThaneFile {
-        
-    // };
-    class BinaryFile : public ThaneFile {
-    public:
-        BinaryFileType type;
-        uint32_t size;
-        void* data;
     };
 
 }

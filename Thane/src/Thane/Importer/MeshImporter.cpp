@@ -1,5 +1,7 @@
 #include "MeshImporter.h"
 
+#include <fstream>
+
 namespace Thane {
     namespace Importer {
 

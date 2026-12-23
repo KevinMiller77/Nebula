@@ -11,32 +11,11 @@ namespace Thane{
         AbsoluteRoot = std::string();
     }
     
-    // NFile VFS::CreateFile(std::string path, std::string name)
-	// {
-
-	// }
-
-    // NFile VFS::OpenFile()
-	// {
-
-	// }
-
-    // NFile VFS::AppendFile()
-	// {
-
-	// }
-
-    
     void VFS::freopen(std::string file, const char* mode, FILE* stream)
     {
         std::string tmp = AbsoluteRoot + file;
         ::freopen(tmp.c_str(), mode, stream);
     }
-
-    bool VFS::CD(std::string newDir)
-	{
-        return true;
-	}
 
     std::string ReplaceAll(std::string str, const std::string& from, const std::string& to) 
     {

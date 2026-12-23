@@ -55,10 +55,6 @@ namespace Thane{
             m_API->EndMainPass();
         }
 
-        static void DrawIndexed(const int numVertices, PrimativeType type)
-        {
-            m_API->DrawIndexed(numVertices, type);
-        }
 
 
         static void DrawElementsBaseVertex(PrimativeType mode, uint32_t size, PrimativeDataType type, void* indices, uint32_t base)
