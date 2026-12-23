@@ -131,7 +131,7 @@ namespace Thane {
     }
 
     void AudioSource::Stop() {
-        if (!m_Sound)
+        if (!m_Sound || !s_Engine)
             return;
 
         ma_sound_stop(m_Sound);

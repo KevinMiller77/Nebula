@@ -9,9 +9,7 @@
 #include <windowsx.h>
 #include <dwmapi.h>
 
-#include <stb_image/stb_image.h>
-
-
+#include <Graphics/Image.h>
 #include <Core/VFS.h>
 #include <Thane_pch.h>
 
@@ -21,6 +19,7 @@
 #define HINST_THISCOMPONENT ((HINSTANCE)&__ImageBase)
 
 HWND s_WindowHandle;
+static HICON s_Icon = nullptr;
 
 extern LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 const DWORD s_DefaultWindowedStyle = WS_OVERLAPPEDWINDOW | WS_VISIBLE | WS_CLIPCHILDREN;
@@ -305,8 +304,10 @@ namespace Thane{
 
     
     Vec2u WindowsWindow::GetMaxWindowSize() {
-        int windowWidth = GetDeviceCaps(GetDC(s_WindowHandle), HORZRES);
-        int windowHeight = GetDeviceCaps(GetDC(s_WindowHandle), VERTRES);
+        HDC hdc = GetDC(s_WindowHandle);
+        int windowWidth = GetDeviceCaps(hdc, HORZRES);
+        int windowHeight = GetDeviceCaps(hdc, VERTRES);
+        ReleaseDC(s_WindowHandle, hdc);
 
         return Vec2u(windowWidth, windowHeight);
     }
@@ -573,89 +574,57 @@ namespace Thane{
 
     void WindowsWindow::SetIcon(std::string filepath)
     {
-        int width, height, channels;
-		stbi_set_flip_vertically_on_load(1);
-		stbi_uc* data = nullptr;
-		{
-			data = stbi_load(filepath.c_str(), &width, &height, &channels, 0);
-		}
-        if(!data) 
-        {
-            LOG_ERR("Failed to load image for icon!\n");
-        }
-        else
-        {
-            LOG_INF("Loaded image for icon\n");
-        }
+        Image image = Image::Load(filepath);
+        if (!image.Loaded)
+            return;
 
-        // Set win32 window icon using stbi image input
-
-        BITMAPINFO bmi;
-        memset(&bmi, 0, sizeof(bmi));
+        BITMAPINFO bmi = {};
         bmi.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
-        bmi.bmiHeader.biWidth = width;
-        bmi.bmiHeader.biHeight = height;
+        bmi.bmiHeader.biWidth = image.Width;
+        bmi.bmiHeader.biHeight = image.Height;
         bmi.bmiHeader.biPlanes = 1;
         bmi.bmiHeader.biBitCount = 32;
         bmi.bmiHeader.biCompression = BI_RGB;
-        bmi.bmiHeader.biSizeImage = width * height * 4;
 
-        HDC hdc = GetDC(s_WindowHandle);
-        if(!hdc) {
-            LOG_ERR("Failed to get dc for icon\n");
-            HandleError();
-            return;
-        }
-
-        HBITMAP hbm = CreateDIBSection(hdc, &bmi, DIB_RGB_COLORS, NULL, NULL, 0);
-        if(!hbm) {
+        uint8_t* bgra = nullptr;
+        HBITMAP color = CreateDIBSection(nullptr, &bmi, DIB_RGB_COLORS, (void**)&bgra, nullptr, 0);
+        if (!color) {
             LOG_ERR("Failed to create bitmap for icon\n");
             HandleError();
             return;
         }
-        HDC hdcMem = CreateCompatibleDC(hdc);
-        if(!hdcMem) {
-            LOG_ERR("Failed to create compatible dc for icon\n");
-            HandleError();
-            return;
+
+        for (size_t i = 0; i < image.Pixels.size(); i += 4)
+        {
+            bgra[i + 0] = image.Pixels[i + 2];
+            bgra[i + 1] = image.Pixels[i + 1];
+            bgra[i + 2] = image.Pixels[i + 0];
+            bgra[i + 3] = image.Pixels[i + 3];
         }
 
-        HBITMAP hbmOld = (HBITMAP)SelectObject(hdcMem, hbm);
-        if(!hbmOld) {
-            LOG_ERR("Failed to select object for icon\n");
-            HandleError();
-            return;
-        }
+        // Windows needs a mask even though the alpha channel decides what shows
+        HBITMAP mask = CreateBitmap(image.Width, image.Height, 1, 1, nullptr);
 
-        // Draw icon to hdc
-        if(!StretchDIBits(hdcMem, 0, 0, width, height, 0, 0, width, height, data, &bmi, DIB_RGB_COLORS, SRCCOPY)) {
-            LOG_ERR("Failed to draw icon to dc\n");
-            HandleError();
-            return;
-        }
-
-        // Using the BITMAPINFOHEADER to specify the icon bitmap.
-        ICONINFO iconInfo;
-        memset(&iconInfo, 0, sizeof(ICONINFO));
+        ICONINFO iconInfo = {};
         iconInfo.fIcon = TRUE;
-        iconInfo.hbmColor = hbm;
-        iconInfo.hbmMask = hbm;
-    
-        // Set icon
-        HICON hIcon = CreateIconIndirect(&iconInfo);
-        if(!hIcon) {
+        iconInfo.hbmColor = color;
+        iconInfo.hbmMask = mask;
+
+        HICON icon = CreateIconIndirect(&iconInfo);
+        DeleteObject(color);
+        DeleteObject(mask);
+
+        if (!icon) {
             LOG_ERR("Failed to create icon\n");
             HandleError();
             return;
         }
-        SetClassLongPtr(s_WindowHandle, GCLP_HICON, (LONG_PTR)hIcon);
 
-        // Cleanup
-        SelectObject(hdcMem, hbmOld);
-        DeleteObject(hbm);
-        DeleteDC(hdcMem);
-        ReleaseDC(s_WindowHandle, hdc);
+        SetClassLongPtr(s_WindowHandle, GCLP_HICON, (LONG_PTR)icon);
 
+        if (s_Icon)
+            DestroyIcon(s_Icon);
+        s_Icon = icon;
     }
 
     void WindowsWindow::MaximizeWindow()

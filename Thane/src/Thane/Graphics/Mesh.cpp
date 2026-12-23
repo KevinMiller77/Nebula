@@ -117,12 +117,12 @@ namespace Thane {
                     Vertex vertex;
 					vertex.Position = l_Positions[i_Positions[vertexIdx]];
 					//vertex.Normal = l_Normals[i_Normals[vertexIdx]];
-					aabb.Min.X = min(vertex.Position.X, aabb.Min.X);
-					aabb.Min.Y = min(vertex.Position.Y, aabb.Min.Y);
-					aabb.Min.Z = min(vertex.Position.Z, aabb.Min.Z);
-					aabb.Max.X = max(vertex.Position.X, aabb.Max.X);
-					aabb.Max.Y = max(vertex.Position.Y, aabb.Max.Y);
-					aabb.Max.Z = max(vertex.Position.Z, aabb.Max.Z);
+					aabb.Min.X = std::min(vertex.Position.X, aabb.Min.X);
+					aabb.Min.Y = std::min(vertex.Position.Y, aabb.Min.Y);
+					aabb.Min.Z = std::min(vertex.Position.Z, aabb.Min.Z);
+					aabb.Max.X = std::max(vertex.Position.X, aabb.Max.X);
+					aabb.Max.Y = std::max(vertex.Position.Y, aabb.Max.Y);
+					aabb.Max.Z = std::max(vertex.Position.Z, aabb.Max.Z);
 
 					if (i_Bitangent.size())
 					{
@@ -432,7 +432,7 @@ namespace Thane {
 		
         float Factor = (animationTime - (float)nodeAnim.mPositionKeys[PositionIndex].mKeyTime) / DeltaTime;
 		assert((Factor <= 1.0f && "Factor must be below 1.0f"));
-		Factor = clamp(Factor, 0.0f, 1.0f);
+		Factor = std::clamp(Factor, 0.0f, 1.0f);
 		
         const Vec3f& Start = nodeAnim.mPositionKeys[PositionIndex].mPosition;
 		const Vec3f& End = nodeAnim.mPositionKeys[NextPositionIndex].mPosition;
@@ -444,7 +444,7 @@ namespace Thane {
 
 	Vec3f Mesh::InterpolateRotation(float animationTime, const iNodeAnimation& nodeAnim)
 	{
-		if (nodeAnim.mPositionKeys.size() == 1)
+		if (nodeAnim.mRotationKeys.size() == 1)
 		{
 			// No interpolation necessary for single value
 			Vec3f v = nodeAnim.mRotationKeys[0].mRotation;
@@ -455,11 +455,11 @@ namespace Thane {
 		uint32_t NextRotationIndex = (RotationIndex + 1);
 		assert((NextRotationIndex < nodeAnim.mRotationKeys.size()));
 		
-        float DeltaTime = (float)(nodeAnim.mPositionKeys[NextRotationIndex].mKeyTime - nodeAnim.mRotationKeys[RotationIndex].mKeyTime);
+        float DeltaTime = (float)(nodeAnim.mRotationKeys[NextRotationIndex].mKeyTime - nodeAnim.mRotationKeys[RotationIndex].mKeyTime);
 		
         float Factor = (animationTime - (float)nodeAnim.mRotationKeys[RotationIndex].mKeyTime) / DeltaTime;
 		assert((Factor <= 1.0f && "Factor must be below 1.0f"));
-		Factor = clamp(Factor, 0.0f, 1.0f);
+		Factor = std::clamp(Factor, 0.0f, 1.0f);
 		
         const Vec3f& Start = nodeAnim.mRotationKeys[RotationIndex].mRotation;
 		const Vec3f& End = nodeAnim.mRotationKeys[NextRotationIndex].mRotation;
@@ -486,7 +486,7 @@ namespace Thane {
 		
         assert((factor <= 1.0f && "Factor must be below 1.0f"));
 		
-        factor = clamp(factor, 0.0f, 1.0f);
+        factor = std::clamp(factor, 0.0f, 1.0f);
 		const auto& start = nodeAnim.mScaleKeys[index].mScale;
 		const auto& end = nodeAnim.mScaleKeys[nextIndex].mScale;
 		
@@ -499,7 +499,7 @@ namespace Thane {
 	void Mesh::ReadNodeHierarchy(float AnimationTime, Ref<iMeshNode> pNode, const Mat4f& parentTransform)
 	{
 		std::string name = pNode->mName;
-		const iSceneAnimation animation = m_Scene->mAnimations[0];
+		const iSceneAnimation& animation = m_Scene->mAnimations[0];
 		Mat4f nodeTransform(pNode->mTransform);
 		const iNodeAnimation* nodeAnim = FindNodeAnim(animation, name);
 
@@ -535,18 +535,14 @@ namespace Thane {
         }
     }
 
-	const iNodeAnimation* Mesh::FindNodeAnim(const iSceneAnimation animation, const std::string& nodeName)
+	const iNodeAnimation* Mesh::FindNodeAnim(const iSceneAnimation& animation, const std::string& nodeName)
 	{
-		for (uint32_t i = 0; i < animation.mNumChannels; i++)
+		for (const iNodeAnimation& channel : animation.mChannels)
 		{
-			iNodeAnimation* nodeAnim = new iNodeAnimation();
-            *nodeAnim = animation.mChannels[i];
-			if (nodeAnim->mName == nodeName) {
-				return nodeAnim;
-            }
-            
-            delete nodeAnim;
+			if (channel.mName == nodeName)
+				return &channel;
 		}
+
 		return nullptr;
 	} 
 

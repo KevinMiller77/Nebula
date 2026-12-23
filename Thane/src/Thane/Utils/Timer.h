@@ -4,55 +4,35 @@
 
 
 namespace Thane{
-    using namespace std;
-    using namespace chrono;
-
     class Timer
     {
-    private:
-        uint32 frames;
-        duration<double> timeSpan;
-        steady_clock::time_point mainTimerStart;
-        steady_clock::time_point mainTimer;
-
     public:
-        Timer()
-        {
-            frames = 0;
-            mainTimerStart = steady_clock::now();
-        }
-
         void Start()
         {
-            timeSpan = (duration<double>)(0);
-            mainTimerStart = steady_clock::now();
-            frames = 0;
+            Reset();
+            m_Frames = 0;
         }
 
         void Reset()
         {
-            mainTimerStart = steady_clock::now();
+            m_Start = Clock::now();
         }
 
-        double GetTimePassed() { 
-            timeSpan = (steady_clock::now() - mainTimerStart);
-            return timeSpan.count();
+        double GetTimePassed() const
+        {
+            return std::chrono::duration<double>(Clock::now() - m_Start).count();
         }
 
+        // Counts a frame. Returns the frames in the last second once a second, and 0 the rest of the time
         uint32 FrameKeep()
         {
-            frames++;
-            if (GetTimePassed() >= 1.0f)
-            {
-                uint32 thisgoround = frames;
-                Reset();
-                frames = 0;
-                return thisgoround;
-            }
-            else
-            {
+            m_Frames++;
+            if (GetTimePassed() < 1.0)
                 return 0;
-            }
+
+            uint32 frames = m_Frames;
+            Start();
+            return frames;
         }
 
         double GetTimePassedReset()
@@ -62,8 +42,15 @@ namespace Thane{
             return time;
         }
 
-        uint64_t GetTimeMS() {
-            return (uint64_t)(GetTimePassed() * 1000.0f);
+        uint64_t GetTimeMS() const
+        {
+            return (uint64_t)(GetTimePassed() * 1000.0);
         }
+
+    private:
+        using Clock = std::chrono::steady_clock;
+
+        Clock::time_point m_Start = Clock::now();
+        uint32 m_Frames = 0;
     };
 }

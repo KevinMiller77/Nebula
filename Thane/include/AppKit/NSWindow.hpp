@@ -280,13 +280,9 @@ inline BOOL acceptsFirstResponder(id self, SEL _cmd) {
 	return YES;
 }
 
-inline void customKeyDown(id self, SEL _cmd, id theEvent) {
-    std::cout << "Key down event received." << std::endl;
-}
-
-inline void customKeyUp(id self, SEL _cmd, id theEvent) {
-    std::cout << "Key up event received." << std::endl;
-}
+// Empty, because the default ones beep on every key
+inline void customKeyDown(id self, SEL _cmd, id theEvent) {}
+inline void customKeyUp(id self, SEL _cmd, id theEvent) {}
 
 _NS_INLINE NS::Window* NS::Window::alloc()
 {

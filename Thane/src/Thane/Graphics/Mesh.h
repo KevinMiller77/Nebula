@@ -129,7 +129,7 @@ namespace Thane {
         void TraverseNodes();
         void TraverseNodes(Ref<iMeshNode> pNode, const Mat4f& parentTransform = Mat4f(1.0), uint32_t level = 0);
 
-        const iNodeAnimation* FindNodeAnim(const iSceneAnimation animation, const std::string& nodeName);
+        const iNodeAnimation* FindNodeAnim(const iSceneAnimation& animation, const std::string& nodeName);
 		uint32_t FindPosition(float AnimationTime, const iNodeAnimation& pNodeAnim);
 		uint32_t FindRotation(float AnimationTime, const iNodeAnimation& pNodeAnim);
 		uint32_t FindScaling(float AnimationTime, const iNodeAnimation&  pNodeAnim);

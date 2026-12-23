@@ -67,8 +67,7 @@ namespace Thane{
 		{
 			NONE,
 			LINE,
-			QUAD,
-			SOMETHING_MORE_IDK_IS_THIS_ALL_THERE_IS_TO_LIFE
+			QUAD
 		};
 		
 
