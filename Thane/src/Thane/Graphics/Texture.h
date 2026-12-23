@@ -60,22 +60,6 @@ namespace Thane{
 		bool m_Valid = true;
 	};
 
-	class TileMap
-	{
-	public:
-		TileMap(std::string path, int xTilePixels, int yTilePixels);
-		TileMap(Ref<Texture2D> tex, int xTilePixels, int yTilePixels);
-
-		Ref<Texture2D> GetTexture() { return m_ParentTexture; }
-		inline Vec2i GetResolution() { return { m_XTilePixels, m_YTilePixels }; }
-
-		Ref<Texture2D> GetTileAt(int x, int y, int xSize = 1, int ySize = 1);
-
-	private:
-		Ref<Texture2D> m_ParentTexture;
-		int m_XTilePixels, m_YTilePixels;
-	};
-
     class TextureCube : public Texture
 	{
 	public:

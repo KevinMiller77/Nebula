@@ -91,29 +91,12 @@ namespace Thane{
         bool YSort = true;
         float SortOffset = 0.0f;
 
-		// Tilemap entrance info
-		bool IsTileMap = false;
-		Ref<TileMap> ParentTileMap = nullptr;
-		Vec2i TilePos = {0, 0};
-		Vec2i TileSize = {1, 1};
-
 		SpriteRendererComponent() = default;
 		SpriteRendererComponent(const SpriteRendererComponent&) = default;
 		SpriteRendererComponent(const Vec4f& color)
 			: Color(color) {}
         SpriteRendererComponent(Texture2D* texture, const Vec4f& color, float tilingFactor = 1.0f)
 			: Color(color), Texture(texture), TilingFactor(tilingFactor) {}
-		SpriteRendererComponent(Ref<TileMap> tileMap, Vec2i tilePos, Vec2i tileSize, const Vec4f& color, float tilingFactor = 1.0f)
-			: Color(color), TilingFactor(tilingFactor), TilePos(tilePos), TileSize(tileSize), ParentTileMap(tileMap),  IsTileMap(true)
-			{ LoadSelectedTile(); }
-
-		void LoadSelectedTile()
-		{
-			if (!IsTileMap) return;
-
-			if (!ParentTileMap) LOG_ERR("Tilemap was invalid in Sprite Rendering Tile Load\n");
-			Texture = ParentTileMap->GetTileAt(TilePos.X, TilePos.Y, TileSize.X, TileSize.Y);
-		}
 	};
 
 	struct TextComponent

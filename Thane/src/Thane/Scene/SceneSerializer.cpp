@@ -305,15 +305,6 @@ namespace Thane{
 				out << YAML::Key << SpriteKeys::TexturePath << YAML::Value << VFS::Path(tex->GetPath());
 				out << YAML::Key << SpriteKeys::TextureWidth << YAML::Value << tex->GetWidth();
 				out << YAML::Key << SpriteKeys::TextureHeight << YAML::Value << tex->GetHeight();
-
-				out << YAML::Key << SpriteKeys::IsTileMap << YAML::Value << spriteRendererComponent.IsTileMap;
-				if (spriteRendererComponent.IsTileMap)
-				{
-					out << YAML::Key << SpriteKeys::TilePosition << YAML::Value << spriteRendererComponent.TilePos;
-					out << YAML::Key << SpriteKeys::TileSize << YAML::Value << spriteRendererComponent.TileSize;
-					out << YAML::Key << SpriteKeys::TileResolution << YAML::Value << spriteRendererComponent.ParentTileMap->GetResolution();
-				}
-				
 			}
 			
 			out << YAML::EndMap; // SpriteRendererComponent
@@ -419,10 +410,6 @@ namespace Thane{
 		fout << out.c_str();
 	}
 
-
-	//	Map to ensure that we dont load the same tilemap a million times
-	std::unordered_map<std::string, Ref<TileMap>> deserializeTileMaps;
-
     bool SceneSerializer::DeserializeTxt(std::string path)
 	{
 		std::ifstream stream(path);
@@ -443,7 +430,6 @@ namespace Thane{
 				s_DeserializedMaterials.push_back(DeserializeMaterial(material, shaders));
 		}
 
-		deserializeTileMaps.clear();
 		auto entities = data[SceneKeys::Entities];
 		if (entities)
 		{
@@ -452,7 +438,6 @@ namespace Thane{
 				DeserializeEntity(entity);
 			}
 		}
-		deserializeTileMaps.clear();
 		s_DeserializedMaterials.clear();
 
 		return true;
@@ -537,31 +522,15 @@ namespace Thane{
 				}
 				else
 				{
-					src.IsTileMap = spriteRendererComponent[SpriteKeys::IsTileMap].as<bool>();
-					if (spriteRendererComponent[SpriteKeys::IsTileMap].as<bool>())
-					{
-						Ref<TileMap> tm;
-						if (deserializeTileMaps.find(path) != deserializeTileMaps.end())
-						{
-							tm = deserializeTileMaps[path];
-						}	
-						else
-						{
-							Vec2i res = spriteRendererComponent[SpriteKeys::TileResolution].as<Vec2i>();
-							tm = CreateRef<TileMap>(VFS::AbsolutePath(path), res.X, res.Y);
-							deserializeTileMaps[path] = tm;
-						}
-						src.TilePos = spriteRendererComponent[SpriteKeys::TilePosition].as<Vec2i>();
-						src.TileSize = spriteRendererComponent[SpriteKeys::TileSize].as<Vec2i>();
-						src.ParentTileMap = tm;
+					src.Texture = Texture2D::Create(VFS::AbsolutePath(path));
 
-						src.Texture = tm->GetTileAt(src.TilePos.X, src.TilePos.Y, src.TileSize.X, src.TileSize.Y);
-					}
-					else
+					if (spriteRendererComponent[SpriteKeys::IsTileMap].as<bool>(false))
 					{
-						src.Texture = Texture2D::Create(VFS::AbsolutePath(path));
+						Vec2i tile = spriteRendererComponent[SpriteKeys::TilePosition].as<Vec2i>();
+						Vec2i tileCount = spriteRendererComponent[SpriteKeys::TileSize].as<Vec2i>();
+						Vec2i tilePixels = spriteRendererComponent[SpriteKeys::TileResolution].as<Vec2i>();
+						src.Texture = src.Texture->GetSubTexture(tile.X * tilePixels.X, tile.Y * tilePixels.Y, tileCount.X * tilePixels.X, tileCount.Y * tilePixels.Y);
 					}
-					
 				}
 			}
 		}
