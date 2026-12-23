@@ -64,8 +64,6 @@ namespace Thane{
 	struct SpriteRendererComponent
 	{
 
-		// Render type is really only here in order to draw lines internally
-		// TODO: Expose this in the ui
 		enum class RenderType
 		{
 			NONE,
@@ -97,7 +95,7 @@ namespace Thane{
 		SpriteRendererComponent(const SpriteRendererComponent&) = default;
 		SpriteRendererComponent(const Vec4f& color)
 			: Color(color) {}
-        SpriteRendererComponent(Texture2D* texture, const Vec4f& color, float tilingFactor = 1.0f)
+        SpriteRendererComponent(const Ref<Texture2D>& texture, const Vec4f& color, float tilingFactor = 1.0f)
 			: Color(color), Texture(texture), TilingFactor(tilingFactor) {}
 	};
 
@@ -144,7 +142,7 @@ namespace Thane{
 	};
 
 	struct MeshComponent {
-		AssetRef<Mesh> m_Mesh;
+		AssetRef<Thane::Mesh> Mesh;
 
 		MeshComponent() = default;
 		MeshComponent(const MeshComponent&) = default;
@@ -228,7 +226,7 @@ namespace Thane{
 
 	struct ParentEntityComponent
 	{
-		std::vector<Entity> children;
+		std::vector<Entity> Children;
 
 		ParentEntityComponent() = default;
 		ParentEntityComponent(const ParentEntityComponent&) = default;

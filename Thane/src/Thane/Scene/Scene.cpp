@@ -209,7 +209,7 @@ namespace Thane {
 	{
 		if (entity.HasComponent<ParentEntityComponent>())
 		{
-			std::vector<Entity> children = entity.GetComponent<ParentEntityComponent>().children;
+			std::vector<Entity> children = entity.GetComponent<ParentEntityComponent>().Children;
 			for (Entity child : children)
 			{
 				if (child.IsValid())
@@ -349,7 +349,7 @@ namespace Thane {
 		}
 
 		if(entity.HasComponent<MeshComponent>()) {
-			Ref<Mesh> mesh = entity.GetComponent<MeshComponent>().m_Mesh.Get();
+			Ref<Mesh> mesh = entity.GetComponent<MeshComponent>().Mesh.Get();
 			if (mesh) {
 				Renderer::SubmitMesh(mesh, modelMat * transform.GetTransformation(), nullptr, (int)entity.GetID());
 			}
@@ -357,7 +357,7 @@ namespace Thane {
 
 		if (entity.HasComponent<ParentEntityComponent>() && !isHidden)
 		{
-			auto& children = entity.GetComponent<ParentEntityComponent>().children;
+			auto& children = entity.GetComponent<ParentEntityComponent>().Children;
 			for (auto child : children)
 			{
 				Entity toSubmit{ child, this };
@@ -662,7 +662,7 @@ namespace Thane {
 		auto parentsView = m_Registry.view<ParentEntityComponent>();
 		for (auto parentEntity : parentsView)
 		{
-			auto& children = parentsView.get<ParentEntityComponent>(parentEntity).children;
+			auto& children = parentsView.get<ParentEntityComponent>(parentEntity).Children;
 			children.erase(std::remove_if(children.begin(), children.end(), [](Entity child) { return !child.IsValid(); }), children.end());
 		}
 	}

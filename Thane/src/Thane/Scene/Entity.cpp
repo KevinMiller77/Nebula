@@ -40,7 +40,7 @@ namespace Thane{
 		if (HasComponent<RootEntityComponent>())
 			RemoveComponent<RootEntityComponent>();
 
-		auto& children = ParentScene->m_Registry.get_or_emplace<ParentEntityComponent>(parent).children;
+		auto& children = ParentScene->m_Registry.get_or_emplace<ParentEntityComponent>(parent).Children;
 		children.push_back(*this);
 	}
 
@@ -48,7 +48,7 @@ namespace Thane{
 	{
 		Entity parent = GetParent();
 		if (parent) {
-			auto& children = parent.GetComponent<ParentEntityComponent>().children;
+			auto& children = parent.GetComponent<ParentEntityComponent>().Children;
 			children.erase(std::remove(children.begin(), children.end(), *this), children.end());
 		}
 
@@ -72,7 +72,7 @@ namespace Thane{
 
 		auto parents = ParentScene->m_Registry.view<ParentEntityComponent>();
 		for (auto handle : parents) {
-			const auto& children = parents.get<ParentEntityComponent>(handle).children;
+			const auto& children = parents.get<ParentEntityComponent>(handle).Children;
 			if (std::find(children.begin(), children.end(), *this) != children.end())
 				return { handle, ParentScene };
 		}

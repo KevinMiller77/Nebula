@@ -152,7 +152,7 @@ TEST_SUITE("SceneSerializer") {
         Ref<Sound> birds = CreateRef<Sound>();
         Ref<Mesh> tree = CreateRef<Mesh>();
         entity.AddComponent<AudioSourceComponent>().Source = AudioSource::Create(birds, false, true, 0.5f);
-        entity.AddComponent<MeshComponent>().m_Mesh = tree;
+        entity.AddComponent<MeshComponent>().Mesh = tree;
 
         Ref<Scene> loadedScene = SaveAndLoad(scene);
         Entity loaded = Same(loadedScene, entity);
@@ -160,7 +160,7 @@ TEST_SUITE("SceneSerializer") {
         CHECK(source->GetSound().GetID() == birds->GetID());
         CHECK(source->GetLoop());
         CHECK(source->GetGain() == 0.5f);
-        CHECK(loaded.GetComponent<MeshComponent>().m_Mesh.GetID() == tree->GetID());
+        CHECK(loaded.GetComponent<MeshComponent>().Mesh.GetID() == tree->GetID());
     }
 
     TEST_CASE("A game's component can refer to another entity") {

@@ -86,7 +86,7 @@ namespace Thane {
         WarnAboutUnregistered(entity);
 
         if (entity.HasComponent<ParentEntityComponent>()) {
-            for (Entity child : entity.GetComponent<ParentEntityComponent>().children) {
+            for (Entity child : entity.GetComponent<ParentEntityComponent>().Children) {
                 if (child.IsValid())
                     saved[EntityKeys::Children].push_back(SaveEntity(child));
             }

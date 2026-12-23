@@ -263,11 +263,11 @@ namespace Thane {
     }
 
     static void SaveMesh(Entity entity, YAML::Node& data) {
-        WriteLink(data, DrawKeys::Mesh, entity.GetComponent<MeshComponent>().m_Mesh);
+        WriteLink(data, DrawKeys::Mesh, entity.GetComponent<MeshComponent>().Mesh);
     }
 
     static void LoadMesh(Entity entity, const YAML::Node& data) {
-        Read(data, DrawKeys::Mesh, entity.GetComponent<MeshComponent>().m_Mesh);
+        Read(data, DrawKeys::Mesh, entity.GetComponent<MeshComponent>().Mesh);
     }
 
     static void SaveAudioSource(Entity entity, YAML::Node& data) {
