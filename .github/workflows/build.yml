@@ -34,7 +34,7 @@ jobs:
         run: ./scripts/premake.ps1 --fatal vs2026
 
       - name: Build Debug
-        run: msbuild Nebula.slnx -m -p:Configuration=Debug
+        run: msbuild Thane.slnx -m -p:Configuration=Debug
 
       - name: Build Release
-        run: msbuild Nebula.slnx -m -p:Configuration=Release
+        run: msbuild Thane.slnx -m -p:Configuration=Release

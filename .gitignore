@@ -21,9 +21,9 @@ scripts/.cache/
 compile_commands.json
 premake5
 *.gputrace
-Nebula-Runtime.json
-Nebula-Shutdown.json
-Nebula-Startup.json
+Thane-Runtime.json
+Thane-Shutdown.json
+Thane-Startup.json
 NebulaStudio.zip
 
 console.txt
@@ -39,11 +39,11 @@ ext/freetype/bin
 .vs/
 .cache/
 */Makefile
-Nebula/ext/SPIRV-Tools/*
-Nebula/ext/glslang/*
-NebulaStudio/NebulaEditorSettings.yaml
-NebulaStudio/assets/shaders/cached/
-NebulaStudio/imgui.ini
+Thane/ext/SPIRV-Tools/*
+Thane/ext/glslang/*
+ThaneStudio/ThaneEditorSettings.yaml
+ThaneStudio/assets/shaders/cached/
+ThaneStudio/imgui.ini
 settings.local.json
 imgui.ini
 Makefile

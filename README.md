@@ -1,8 +1,8 @@
-# Nebula
+# Thane
 
-Nebula is a C++17 game engine built from scratch to learn rendering, engine
+Thane is a C++17 game engine built from scratch to learn rendering, engine
 architecture and tooling. It has its own math library, an entity-component scene system,
-a batched 2D renderer, the start of a PBR 3D renderer and audio. **Nebula Studio**, its
+a batched 2D renderer, the start of a PBR 3D renderer and audio. **Thane Studio**, its
 Dear ImGui editor, lives in its own repository with this one as a submodule.
 
 It runs on **macOS with a native Metal backend**, written in pure C++ through Apple's
@@ -11,7 +11,7 @@ metal-cpp with no hand-written Objective-C, and on **Windows with OpenGL**.
 > **Status: work in progress.** macOS is feature complete for the current scope. The
 > Windows build is being brought back up. The goal is a 2D RPG built on the engine.
 
-![Nebula Studio](screenshots/mainEditor.png)
+![Thane Studio](screenshots/mainEditor.png)
 <sub>Screenshot from the 2020 OpenGL build.</sub>
 
 ---
@@ -44,7 +44,7 @@ metal-cpp with no hand-written Objective-C, and on **Windows with OpenGL**.
 - **Event system** (window, keyboard, mouse) and polled `Input`
 - **Hand-written math library:** `Vec2/3/4`, `Mat3/4`, `Quat`, `AABB`
 - **Virtual file system** for project-relative asset paths
-- **Profiling:** Chrome-trace instrumentation (`NEB_PROFILE_*`) and Metal GPU capture
+- **Profiling:** Chrome-trace instrumentation (`THN_PROFILE_*`) and Metal GPU capture
 - **Metal rendering:** depth testing, alpha blending, MSAA, entity picking
 - **Audio** (miniaudio): wav, mp3, flac and ogg, spatial sources and a listener
 - **Window management on macOS:** resize, fullscreen, minimize/maximize, VSync, icon,
@@ -93,7 +93,7 @@ make -j16                          # Debug build
 make -j16 config=release           # Release build
 ```
 
-On Windows (VS 2026), run `scripts\premake.ps1 vs2026` and build `Nebula.slnx`. The OpenGL
+On Windows (VS 2026), run `scripts\premake.ps1 vs2026` and build `Thane.slnx`. The OpenGL
 path also compiles glslang, SPIRV-Tools and shaderc from source, so the first build takes
 a while.
 
@@ -107,36 +107,36 @@ CallOfTheForest is a small 2D platformer that shows the engine's features. VS Co
 can use the bundled tasks (`build`, `run`, `run mtl dbg`) and the `(Mac) Debug` launch
 configuration (lldb-dap with the Metal validation layer).
 
-The editor is built from the NebulaStudio repository.
+The editor is built from the ThaneStudio repository.
 
 ## Using the engine without the editor
 
-A game links `NebulaEngine`, subclasses `Nebula::Application`, and defines
+A game links `ThaneEngine`, subclasses `Thane::Application`, and defines
 `CreateApplication()`. The engine provides `main()`.
 
 ```cpp
-#include <Nebula.h>
+#include <Thane.h>
 
-class MyGame : public Nebula::Application {
+class MyGame : public Thane::Application {
 public:
-    MyGame() : Application(this, Nebula::WindowInfo("My Game", 1280, 720)) {
+    MyGame() : Application(this, Thane::WindowInfo("My Game", 1280, 720)) {
         PushLayer(CreateRef<MyGameLayer>());
     }
 };
 
-Nebula::Application* CreateApplication() { return new MyGame(); }
+Thane::Application* CreateApplication() { return new MyGame(); }
 ```
 
 ## Repository layout
 
 ```
-Nebula/                 Engine static library (NebulaEngine)
-  src/Nebula/           Platform-agnostic engine: Core, Events, Graphics, Scene, Math, Utils
+Thane/                  Engine static library (ThaneEngine)
+  src/Thane/            Platform-agnostic engine: Core, Events, Graphics, Scene, Math, Utils
   src/Platform/         Metal + OpenGL backends, macOS/Linux/Windows windowing
   include/              metal-cpp, AppKit/MetalKit C++ bindings, EnTT, yaml-cpp headers
   ext/                  Dependencies (git submodules) + premake scripts
   assets/               Built-in engine assets (shaders)
-  premake5.lua          Engine build module: dependencies, NebulaEngine, NebulaApp()
+  premake5.lua          Engine build module: dependencies, ThaneEngine, ThaneApp()
 CallOfTheForest/        2D tech demo
 scripts/                premake binaries and setup scripts
 premake5.lua            Workspace: the engine module plus CallOfTheForest

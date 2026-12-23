@@ -1,37 +1,37 @@
-[submodule "Nebula/ext/shaderc"]
+[submodule "Thane/ext/shaderc"]
 	path = Thane/ext/shaderc
 	url = https://github.com/google/shaderc.git
-[submodule "Nebula/ext/glslang"]
+[submodule "Thane/ext/glslang"]
 	path = Thane/ext/glslang
 	url = https://github.com/KhronosGroup/glslang.git
-[submodule "Nebula/ext/SPIRV-Headers"]
+[submodule "Thane/ext/SPIRV-Headers"]
 	path = Thane/ext/SPIRV-Headers
 	url = https://github.com/KhronosGroup/SPIRV-Headers.git
 [submodule "SPIRV-Tools"]
 	path = SPIRV-Tools
 	url = https://github.com/KhronosGroup/SPIRV-Tools.git
-[submodule "Nebula/ext/SPIRV-Tools"]
+[submodule "Thane/ext/SPIRV-Tools"]
 	path = Thane/ext/SPIRV-Tools
 	url = https://github.com/KhronosGroup/SPIRV-Tools.git
-[submodule "Nebula/ext/nfd"]
+[submodule "Thane/ext/nfd"]
 	path = Thane/ext/nfd
 	url = https://github.com/mlabbe/nativefiledialog.git
-[submodule "Nebula/ext/imgui"]
+[submodule "Thane/ext/imgui"]
 	path = Thane/ext/imgui
 	url = https://github.com/ocornut/imgui.git
 	branch = origin/docking
-[submodule "Nebula/ext/imguizmo"]
+[submodule "Thane/ext/imguizmo"]
 	path = Thane/ext/imguizmo
 	url = https://github.com/CedricGuillemet/ImGuizmo.git
-[submodule "Nebula/ext/SPIRV-Cross"]
+[submodule "Thane/ext/SPIRV-Cross"]
 	path = Thane/ext/SPIRV-Cross
 	url = https://github.com/KhronosGroup/SPIRV-Cross.git
-[submodule "Nebula/ext/stb_image"]
+[submodule "Thane/ext/stb_image"]
 	path = Thane/ext/stb_image
 	url = https://github.com/nothings/stb.git
-[submodule "Nebula/ext/yaml-cpp"]
+[submodule "Thane/ext/yaml-cpp"]
 	path = Thane/ext/yaml-cpp
 	url = https://github.com/jbeder/yaml-cpp.git
-[submodule "Nebula/ext/miniaudio"]
+[submodule "Thane/ext/miniaudio"]
 	path = Thane/ext/miniaudio
 	url = https://github.com/mackron/miniaudio.git

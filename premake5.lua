@@ -1,4 +1,4 @@
-workspace "Nebula"
+workspace "Thane"
     startproject "CallOfTheForest"
     configurations 
     { 

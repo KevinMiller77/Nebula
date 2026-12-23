@@ -1,7 +1,7 @@
 @ECHO off
 CLS
 
-ECHO ---- Nebula Build Tool by Kevin Miller (2020) ----
+ECHO ---- Thane Build Tool by Kevin Miller (2020) ----
 ECHO --------------------------------------------------
 ECHO.
 
@@ -105,13 +105,13 @@ EXIT /B 0
 REM -----------------------------------------------------------------------------
 :NebRunNS
 PUSHD %~DP0
-PUSHD ..\NebulaStudio
-IF NOT EXIST ..\bin\Debug\windowsx86_64\NebulaStudio\NebulaStudio.exe (
+PUSHD ..\ThaneStudio
+IF NOT EXIST ..\bin\Debug\windowsx86_64\ThaneStudio\ThaneStudio.exe (
     ECHO !! You have not compiled the application yet or complilation was unsuccessful !!
     ECHO.
     EXIT /B 0
 )
-START CMD /C ..\bin\Debug\windowsx86_64\NebulaStudio\NebulaStudio.exe
+START CMD /C ..\bin\Debug\windowsx86_64\ThaneStudio\ThaneStudio.exe
 EXIT /B 0
 
 :NebRunSS
@@ -177,23 +177,23 @@ PUSHD %~DP0
 PUSHD ..\
 
 REM If the vs proj dne, try to build it
-IF NOT EXIST "Nebula.sln" (
+IF NOT EXIST "Thane.sln" (
     ECHO Error! You forgot to generate the VS2019 project first.
     ECHO Please run [make.bat gen] before proceeding
     ECHO.
     EXIT /B 0
 )
 
-IF EXIST ..\bin\Debug\windowsx86_64\NebulaStudio\NebulaStudio.exe (
+IF EXIST ..\bin\Debug\windowsx86_64\ThaneStudio\ThaneStudio.exe (
     DEL /Q *.exe
 )
 
 REM Build using msbuild
 ECHO - Building with MSVC
 IF EXIST "c:\Program Files (x86)\Microsoft Visual Studio\2019\Community\MSBuild\Current\Bin\MSBuild.exe" (
-    "c:\Program Files (x86)\Microsoft Visual Studio\2019\Community\MSBuild\Current\Bin\MSBuild.exe" /m Nebula.sln
+    "c:\Program Files (x86)\Microsoft Visual Studio\2019\Community\MSBuild\Current\Bin\MSBuild.exe" /m Thane.sln
 ) ELSE IF EXIST "c:\Program Files (x86)\Microsoft Visual Studio\2019\Enterprise\MSBuild\Current\Bin\MSBuild.exe" (
-    "c:\Program Files (x86)\Microsoft Visual Studio\2019\Enterprise\MSBuild\Current\Bin\MSBuild.exe" /m Nebula.sln
+    "c:\Program Files (x86)\Microsoft Visual Studio\2019\Enterprise\MSBuild\Current\Bin\MSBuild.exe" /m Thane.sln
 )
 POPD
 POPD
