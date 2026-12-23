@@ -30,7 +30,7 @@ namespace {
 
     private:
         void Hear(const std::string& event, const Contact2D& contact) {
-            s_Heard.push_back(event + GetComponent<TagComponent>().Tag);
+            s_Heard.push_back(event + GetEntity().GetName());
             s_Contacts.push_back(contact);
 
             if (s_OnBegin && (event == ContactBegin || event == OverlapBegin))

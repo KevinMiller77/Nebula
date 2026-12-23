@@ -47,7 +47,7 @@ Data:
           SortOffset: 0
         SpriteCollider:
           Enabled: true
-    - Name: Pine
+    - Name: Pine1
       Id: c7b55ad6-2098-4408-883c-d994143b6d43
       Components:
         Transform:
@@ -71,7 +71,7 @@ Data:
           SortOffset: 0
         SpriteCollider:
           Enabled: true
-    - Name: Pine
+    - Name: Pine2
       Id: 7f0ee996-f5a5-4ed2-91e1-8c2db37036eb
       Components:
         Transform:
@@ -95,7 +95,7 @@ Data:
           SortOffset: 0
         SpriteCollider:
           Enabled: true
-    - Name: Pine
+    - Name: Pine3
       Id: 3db036a2-2ea7-4dce-8c1a-ce7611dd7929
       Components:
         Transform:
@@ -119,7 +119,7 @@ Data:
           SortOffset: 0
         SpriteCollider:
           Enabled: true
-    - Name: Pine
+    - Name: Pine4
       Id: 2e840834-eee8-4312-9e4f-f0f1fcaeadd2
       Components:
         Transform:
@@ -143,7 +143,7 @@ Data:
           SortOffset: 0
         SpriteCollider:
           Enabled: true
-    - Name: Pine
+    - Name: Pine5
       Id: 91d37c7d-6968-45ee-936a-5fc4846f15c4
       Components:
         Transform:
@@ -167,7 +167,7 @@ Data:
           SortOffset: 0
         SpriteCollider:
           Enabled: true
-    - Name: Pine
+    - Name: Pine6
       Id: 32dc330e-223c-480f-bf46-bf350504515f
       Components:
         Transform:

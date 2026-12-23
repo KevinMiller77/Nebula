@@ -16,8 +16,6 @@
 #include <Scene/Entity.h>
 
 namespace Thane {
-    static constexpr char s_DefaultEntityName[] = "Entity";
-
 	static TransformComponent WorldTransform(Entity entity, const Mat4f& modelMat)
 	{
 		TransformComponent world = entity.GetScene()->GetPhysics().GetDrawnLocal(entity);
@@ -47,8 +45,9 @@ namespace Thane {
         Entity entity = Entity(m_Registry.create(), this);
 		entity.AddComponent<TransformComponent>();
 		entity.AddComponent<RootEntityComponent>();
-		auto& tag = entity.AddComponent<TagComponent>();
-		tag.Tag = name.empty() ? s_DefaultEntityName : name;
+		entity.AddComponent<TagComponent>();
+		entity.SetName(name);
+
 		return entity;
     }
 

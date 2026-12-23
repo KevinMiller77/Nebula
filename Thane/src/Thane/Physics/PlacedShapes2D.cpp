@@ -14,16 +14,12 @@ namespace Thane {
         return first.Translation == second.Translation && first.Rotation == second.Rotation && first.Scale == second.Scale;
     }
 
-    static const char* GetName(Entity entity) {
-        return entity.GetComponent<TagComponent>().Tag.c_str();
-    }
-
     static void ReportMissingPicture(Entity entity) {
         if (entity.HasComponent<SpriteColliderComponent>() && !(entity.HasComponent<SpriteRendererComponent>() && entity.GetComponent<SpriteRendererComponent>().Sprite.Get()))
-            LOG_WRN("[Physics] %s has a sprite collider but shows no sprite\n", GetName(entity));
+            LOG_WRN("[Physics] %s has a sprite collider but shows no sprite\n", entity.GetName().c_str());
 
         if (entity.HasComponent<TileMapColliderComponent>() && !(entity.HasComponent<TileMapComponent>() && entity.GetComponent<TileMapComponent>().Map.Get()))
-            LOG_WRN("[Physics] %s has a tile map collider but no map\n", GetName(entity));
+            LOG_WRN("[Physics] %s has a tile map collider but no map\n", entity.GetName().c_str());
     }
 
     bool PlacedShapes2D::IsMoving(Entity owner) {
@@ -64,7 +60,7 @@ namespace Thane {
             collider.HasTeleported = false;
 
             if (collider.TeleportsInARow == s_SuspiciousTeleports)
-                LOG_WRN("[Physics] %s is moved by a script every step. Give it a mover, or it only teleports and stops for nothing\n", GetName(collider.Owner));
+                LOG_WRN("[Physics] %s is moved by a script every step. Give it a mover, or it only teleports and stops for nothing\n", collider.Owner.GetName().c_str());
         }
         m_LastSteppedID = m_LastID;
     }
@@ -244,7 +240,7 @@ namespace Thane {
     }
 
     std::optional<PlacedShape2D> PlacedShapes2D::FindOrCreate(const PlacedCollider& collider, const std::string& name, const std::string& tag, const std::vector<PlacedShape2D>& taken) {
-        std::optional<uint32_t> index = CollisionTags::GetCurrent().FindOrReport(tag, collider.Part.GetComponent<TagComponent>().Tag);
+        std::optional<uint32_t> index = CollisionTags::GetCurrent().FindOrReport(tag, collider.Part.GetName());
         if (!index)
             return std::nullopt;
 

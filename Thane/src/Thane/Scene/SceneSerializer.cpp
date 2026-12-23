@@ -54,15 +54,13 @@ namespace Thane {
         });
 
         if (missing > 0)
-            LOG_WRN("[Scene] %s has %zu components that aren't registered, so they aren't saved\n", entity.GetComponent<TagComponent>().Tag.c_str(), missing);
+            LOG_WRN("[Scene] %s has %zu components that aren't registered, so they aren't saved\n", entity.GetName().c_str(), missing);
     }
 
     YAML::Node SceneSerializer::SaveEntity(Entity entity) {
-        const TagComponent& tag = entity.GetComponent<TagComponent>();
-
         YAML::Node saved;
-        saved[EntityKeys::Name] = tag.Tag;
-        saved[EntityKeys::ID] = tag.ID.ToString();
+        saved[EntityKeys::Name] = entity.GetName();
+        saved[EntityKeys::ID] = entity.GetComponent<TagComponent>().ID.ToString();
         if (entity.HasComponent<RootEntityComponent>() && entity.GetComponent<RootEntityComponent>().ScreenOverlay)
             saved[EntityKeys::ScreenOverlay] = true;
 
@@ -110,18 +108,19 @@ namespace Thane {
 
     static void CreateEntities(Scene& scene, const YAML::Node& data, Entity parent, std::vector<SavedEntity>& created, std::unordered_set<GUID>& ids) {
         for (const YAML::Node& saved : data) {
-            Entity entity = scene.CreateEntity(saved[EntityKeys::Name].as<std::string>(""));
+            Entity entity = scene.CreateEntity();
             if (parent)
                 entity.SetParent(parent);
             else
                 entity.GetComponent<RootEntityComponent>().ScreenOverlay = saved[EntityKeys::ScreenOverlay].as<bool>(false);
 
-            TagComponent& tag = entity.GetComponent<TagComponent>();
+            entity.SetName(saved[EntityKeys::Name].as<std::string>(""));
+
             GUID id = GUID::FromString(saved[EntityKeys::ID].as<std::string>(""));
             if (id.IsValid() && ids.insert(id).second)
-                tag.ID = id;
+                entity.GetComponent<TagComponent>().ID = id;
             else if (id.IsValid())
-                LOG_ERR("[Scene] %s has the same ID as another entity, so it gets a new one\n", tag.Tag.c_str());
+                LOG_ERR("[Scene] %s has the same ID as another entity, so it gets a new one\n", entity.GetName().c_str());
 
             created.push_back({ entity, saved });
             CreateEntities(scene, saved[EntityKeys::Children], entity, created, ids);
@@ -129,11 +128,9 @@ namespace Thane {
     }
 
     static void LoadComponent(Entity entity, const std::string& name, const YAML::Node& data) {
-        const std::string& tag = entity.GetComponent<TagComponent>().Tag;
-
         const ComponentType* type = ComponentTypes::Find(name);
         if (!type) {
-            LOG_ERR("[Scene] The component %s on %s isn't registered, so it does nothing\n", name.c_str(), tag.c_str());
+            LOG_ERR("[Scene] The component %s on %s isn't registered, so it does nothing\n", name.c_str(), entity.GetName().c_str());
             if (!entity.HasComponent<UnknownComponents>())
                 entity.AddComponent<UnknownComponents>();
             entity.GetComponent<UnknownComponents>().DataByName[name] = YAML::Clone(data);
@@ -147,7 +144,7 @@ namespace Thane {
         try {
             type->Load(entity, data);
         } catch (const YAML::Exception& error) {
-            LOG_ERR("[Scene] The component %s on %s is broken: %s\n", name.c_str(), tag.c_str(), error.what());
+            LOG_ERR("[Scene] The component %s on %s is broken: %s\n", name.c_str(), entity.GetName().c_str(), error.what());
         }
     }
 

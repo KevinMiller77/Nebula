@@ -3,10 +3,13 @@
 #include "Components.h"
 
 #include <Physics/PhysicsWorld2D.h>
+#include <Utils/UniqueName.h>
 
 #include <algorithm>
 
 namespace Thane{
+	static constexpr char s_DefaultName[] = "Entity";
+
 	Mat4f TransformComponent::GetChildSpace(const Mat4f& space, const TransformComponent& child) const
 	{
 		if (child.InheritScale)
@@ -56,18 +59,50 @@ namespace Thane{
 		return ParentScene->m_Registry.valid(EntityHandle);
 	}
 
+	const std::string& Entity::GetName() const
+	{
+		return GetComponent<TagComponent>().Tag;
+	}
+
+	void Entity::SetName(const std::string& name)
+	{
+		UniqueName unique(name, s_DefaultName);
+		auto avoid = [&](Entity sibling) {
+			if (sibling != *this && sibling.IsValid())
+				unique.Avoid(sibling.GetName());
+		};
+
+		if (Entity parent = GetParent()) {
+			for (Entity child : parent.GetComponent<ParentEntityComponent>().Children)
+				avoid(child);
+		} else {
+			for (entt::entity root : ParentScene->GetView<RootEntityComponent>())
+				avoid({ root, ParentScene });
+		}
+
+		GetComponent<TagComponent>().Tag = unique.Get();
+	}
+
 	void Entity::SetParent(Entity parent)
 	{
-		ClearParent();
+		LeaveParent();
 
 		if (HasComponent<RootEntityComponent>())
 			RemoveComponent<RootEntityComponent>();
 
 		auto& children = ParentScene->m_Registry.get_or_emplace<ParentEntityComponent>(parent).Children;
 		children.push_back(*this);
+
+		SetName(GetName());
 	}
 
 	void Entity::ClearParent()
+	{
+		LeaveParent();
+		SetName(GetName());
+	}
+
+	void Entity::LeaveParent()
 	{
 		Entity parent = GetParent();
 		if (parent) {

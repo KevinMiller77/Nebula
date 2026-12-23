@@ -217,13 +217,13 @@ namespace Thane {
             Entity mover(*handle, &m_Scene);
             if (!mover.HasComponent<RootEntityComponent>()) {
                 if (m_ReportedMovers.insert(mover).second)
-                    LOG_ERR("[Physics] %s has a parent, so its mover doesn't move it\n", mover.GetComponent<TagComponent>().Tag.c_str());
+                    LOG_ERR("[Physics] %s has a parent, so its mover doesn't move it\n", mover.GetName().c_str());
 
                 continue;
             }
 
             if (shapes[mover].empty() && m_ReportedMovers.insert(mover).second)
-                LOG_WRN("[Physics] %s has a mover but no shape, so nothing stops it\n", mover.GetComponent<TagComponent>().Tag.c_str());
+                LOG_WRN("[Physics] %s has a mover but no shape, so nothing stops it\n", mover.GetName().c_str());
 
             MoveMover(mover, shapes[mover], GetVelocity(mover) * dt);
         }
@@ -471,7 +471,7 @@ namespace Thane {
     }
 
     bool PhysicsWorld2D::Fits(Entity entity, const CollisionShape2D& shape, const std::string& tag) {
-        std::optional<uint32_t> index = CollisionTags::GetCurrent().FindOrReport(tag, entity.GetComponent<TagComponent>().Tag);
+        std::optional<uint32_t> index = CollisionTags::GetCurrent().FindOrReport(tag, entity.GetName());
         if (!index)
             return true;
 

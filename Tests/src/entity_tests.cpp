@@ -33,4 +33,45 @@ TEST_SUITE("Entity") {
         CHECK(child.GetWorldTransform().Translation.Y == 1.0f);
         CHECK_FALSE(child.GetParent());
     }
+
+    TEST_CASE("Entities with the same parent never have the same name") {
+        Ref<Scene> scene = CreateRef<Scene>(RenderPassSpecification());
+        Entity first = scene->CreateEntity("Pine");
+        Entity second = scene->CreateEntity("Pine");
+        CHECK(first.GetName() == "Pine");
+        CHECK(second.GetName() == "Pine1");
+        CHECK(scene->CreateEntity().GetName() == "Entity");
+        CHECK(scene->CreateEntity("").GetName() == "Entity1");
+
+        second.SetName("Oak");
+        CHECK(second.GetName() == "Oak");
+        second.SetName("Oak");
+        CHECK(second.GetName() == "Oak");
+        second.SetName("Pine");
+        CHECK(second.GetName() == "Pine1");
+
+        scene->RemoveEntity(first);
+        CHECK(scene->CreateEntity("Pine").GetName() == "Pine");
+    }
+
+    TEST_CASE("A child's name only has to differ from its siblings") {
+        Ref<Scene> scene = CreateRef<Scene>(RenderPassSpecification());
+        Entity knight = scene->CreateEntity("Knight");
+        Entity thief = scene->CreateEntity("Thief");
+
+        Entity sword = scene->CreateEntity("Sword");
+        sword.SetParent(knight);
+        Entity other = scene->CreateEntity("Sword");
+        CHECK(other.GetName() == "Sword");
+
+        other.SetParent(thief);
+        CHECK(other.GetName() == "Sword");
+        other.SetParent(knight);
+        CHECK(other.GetName() == "Sword1");
+
+        Entity dropped = scene->CreateEntity("Sword");
+        sword.ClearParent();
+        CHECK(dropped.GetName() == "Sword");
+        CHECK(sword.GetName() == "Sword1");
+    }
 }

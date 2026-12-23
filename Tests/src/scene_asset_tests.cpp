@@ -50,7 +50,7 @@ TEST_SUITE("SceneAsset") {
 
         REQUIRE(AssetManager::Open(project.Folder.Path(), "raw"));
         Ref<Scene> loaded = AssetManager::Load<SceneAsset>(s_Meadow)->CreateScene();
-        CHECK(FirstEntity(loaded).GetComponent<TagComponent>().Tag == s_Tree);
+        CHECK(FirstEntity(loaded).GetName() == s_Tree);
         CHECK(FirstEntity(loaded).GetComponent<SpriteRendererComponent>().Sprite.GetID() == tree->GetID());
     }
 

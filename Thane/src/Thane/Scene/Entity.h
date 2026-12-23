@@ -29,6 +29,10 @@ namespace Thane{
 
 		Scene* GetScene() const { return ParentScene; }
 
+		// No two entities with the same parent have the same name. A taken one gets a number
+		const std::string& GetName() const;
+		void SetName(const std::string& name);
+
 		void SetParent(Entity parent);
 		void ClearParent();
 		Entity GetParent() const;
@@ -82,6 +86,8 @@ namespace Thane{
 			return !(*this == other);
 		}
 	private:
+		void LeaveParent();
+
 		entt::entity EntityHandle{ entt::null };
 		Scene* ParentScene = nullptr;
 	};

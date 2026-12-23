@@ -244,7 +244,7 @@ namespace Thane {
         if (!animatorPicksPicture) {
             WriteLink(data, DrawKeys::Sprite, sprite.Sprite);
             if (sprite.Texture && !sprite.Sprite.GetID().IsValid())
-                LOG_ERR("[Scene] The texture on %s isn't saved. Give it a Sprite instead\n", entity.GetComponent<TagComponent>().Tag.c_str());
+                LOG_ERR("[Scene] The texture on %s isn't saved. Give it a Sprite instead\n", entity.GetName().c_str());
         }
 
         WriteLink(data, DrawKeys::Material, sprite.Material);
@@ -422,7 +422,7 @@ namespace Thane {
     static void SaveScripts(Entity entity, YAML::Node& data) {
         for (const NativeScriptComponent::Slot& script : entity.GetComponent<NativeScriptComponent>().Scripts) {
             if (script.Name.empty())
-                LOG_ERR("[Scene] A script on %s isn't saved. Register it before it is bound\n", entity.GetComponent<TagComponent>().Tag.c_str());
+                LOG_ERR("[Scene] A script on %s isn't saved. Register it before it is bound\n", entity.GetName().c_str());
             else
                 data.push_back(script.Name);
         }
@@ -432,7 +432,7 @@ namespace Thane {
         for (const YAML::Node& script : data) {
             std::string name = script.as<std::string>();
             if (!ScriptTypes::Find(name))
-                LOG_ERR("[Scene] The script %s on %s isn't registered, so it doesn't run\n", name.c_str(), entity.GetComponent<TagComponent>().Tag.c_str());
+                LOG_ERR("[Scene] The script %s on %s isn't registered, so it doesn't run\n", name.c_str(), entity.GetName().c_str());
 
             entity.GetComponent<NativeScriptComponent>().Bind(name);
         }

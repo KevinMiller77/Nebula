@@ -102,6 +102,19 @@ TEST_SUITE("SceneSerializer") {
         CHECK_FALSE(loaded.Find("Blade")->Enabled);
     }
 
+    TEST_CASE("A child can have the same name as an entity without a parent") {
+        Ref<Scene> scene = NewScene();
+        Entity knight = scene->CreateEntity("Knight");
+        Entity held = scene->CreateEntity("Sword");
+        held.SetParent(knight);
+        Entity dropped = scene->CreateEntity("Sword");
+        dropped.GetComponent<TransformComponent>().Translation.X = 1.0f;
+
+        Ref<Scene> copy = SaveAndLoad(scene);
+        CHECK(Same(copy, held).GetName() == "Sword");
+        CHECK(Same(copy, dropped).GetName() == "Sword");
+    }
+
     TEST_CASE("Entities keep their ID, order, transform and children") {
         Ref<Scene> scene = NewScene();
         Entity tree = scene->CreateEntity("Tree");
@@ -235,7 +248,7 @@ TEST_SUITE("SceneSerializer") {
 
         Ref<Scene> loaded = SceneSerializer::Deserialize(data);
         CHECK(loaded->GetView<TransformComponent>().size() == 2);
-        CHECK(Same(loaded, first).GetComponent<TagComponent>().Tag == "First");
+        CHECK(Same(loaded, first).GetName() == "First");
     }
 
     TEST_CASE("Animators, tile maps and text are saved") {

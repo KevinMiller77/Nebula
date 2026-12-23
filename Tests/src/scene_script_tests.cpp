@@ -24,7 +24,7 @@ namespace {
 
         void OnDestroy() override {
             s_Counts.Destroyed++;
-            CHECK(GetComponent<TagComponent>().Tag == "Counter");
+            CHECK(GetEntity().GetName().rfind("Counter", 0) == 0);
         }
     };
 
