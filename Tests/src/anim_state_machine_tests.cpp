@@ -27,6 +27,15 @@ namespace {
 }
 
 TEST_SUITE("AnimStateMachine") {
+    TEST_CASE("Every state has a name of its own") {
+        AnimStateMachine machine;
+        machine.AddState("Idle", "Idle");
+        machine.AddState("Idle", "Idle");
+        machine.AddState("", "Idle");
+        CHECK(machine.GetState(1).Name == "Idle1");
+        CHECK(machine.GetState(2).Name == "State");
+    }
+
     TEST_CASE("States follow their conditions") {
         Ref<AnimStateMachine> machine = CreateRef<AnimStateMachine>(MakeSource());
         machine->AddState("Idle", "Idle");

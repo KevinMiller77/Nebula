@@ -2,8 +2,11 @@
 
 #include <fstream>
 
+#include <Utils/UniqueName.h>
+
 namespace Thane {
     namespace Importer {
+        static constexpr char s_DefaultNodeName[] = "Node";
 
         namespace MtlKeywords {
             constexpr char NewMaterial[]         = "newmtl";
@@ -374,8 +377,12 @@ namespace Thane {
                     return;
                 }
                 else {
+                    UniqueName unique(name, s_DefaultNodeName);
+                    for (const Ref<iMeshNode>& node : outMeshScene->mMeshes)
+                        unique.Avoid(node->mName);
+
                     currentSubNodeRef = CreateRef<iMeshNode>();
-                    currentSubNodeRef->mName = name;
+                    currentSubNodeRef->mName = unique.Get();
 
                     NodeOpen = true;
                 }
@@ -446,9 +453,8 @@ namespace Thane {
                     smoothingEnabled = tokensOnLine.at(1) == ObjKeywords::On ? true : false;
                 }
                 else if (tokensOnLine[0] == ObjKeywords::Face) {
-                    // If a face begins and no node is open, open one with a throwaway name
                     if (!NodeOpen) {
-                        l_InitNewNode("Unnamed Node.00" + std::to_string(outMeshScene->mNumMeshes));
+                        l_InitNewNode(s_DefaultNodeName);
                     }
 
                     std::vector<Ref<iMeshFace>> parsedFaces = ParseFaces(tokensOnLine, smoothingEnabled, currentSubNodeRef);

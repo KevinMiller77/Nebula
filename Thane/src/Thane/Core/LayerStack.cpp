@@ -1,6 +1,19 @@
 #include "LayerStack.h"
 
+#include <Utils/UniqueName.h>
+
 namespace Thane {
+    static constexpr char s_DefaultLayerName[] = "Layer";
+
+    void LayerStack::MakeNameUnique(Layer& layer) const
+    {
+        UniqueName unique(layer.GetName(), s_DefaultLayerName);
+        for (const Ref<Layer>& other : layers)
+            unique.Avoid(other->GetName());
+
+        layer.SetName(unique.Get());
+    }
+
     LayerStack::~LayerStack()
     {
         Clear();
@@ -17,12 +30,14 @@ namespace Thane {
 
     void LayerStack::PushLayer(Ref<Layer> layer)
     {
+        MakeNameUnique(*layer);
         layers.emplace(layers.begin() + layerInsertIndex, layer);
         layerInsertIndex++;
     }
 
     void LayerStack::PushOverlay(Ref<Layer> overlay)
     {
+        MakeNameUnique(*overlay);
         layers.emplace_back(overlay);
     }
 

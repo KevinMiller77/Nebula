@@ -101,4 +101,13 @@ TEST_SUITE("AnimSource") {
         CHECK(loaded.GetSequence("Walk"));
         CHECK_FALSE(loaded.GetSequence("Run"));
     }
+
+    TEST_CASE("A sequence never takes the place of another one") {
+        AnimSource source;
+        Ref<AnimSequence> walk = CreateRef<AnimSequence>();
+        CHECK(source.AddSequence("Walk", walk) == "Walk");
+        CHECK(source.AddSequence("Walk", CreateRef<AnimSequence>()) == "Walk1");
+        CHECK(source.AddSequence("", CreateRef<AnimSequence>()) == "Sequence");
+        CHECK(source.GetSequence("Walk") == walk);
+    }
 }

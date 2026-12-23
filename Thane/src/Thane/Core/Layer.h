@@ -19,6 +19,7 @@ namespace Thane {
 		virtual void OnEvent(Event& event) {}
 
 		const std::string& GetName() const { return name; }
+		void SetName(const std::string& newName) { name = newName; }
 	protected:
 		std::string name;
 	};

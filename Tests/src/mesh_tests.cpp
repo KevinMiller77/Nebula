@@ -118,4 +118,16 @@ TEST_SUITE("Mesh") {
         REQUIRE(loaded.Deserialize(data, 1));
         CHECK_FALSE(loaded.DeserializeChunks(chunks, 1));
     }
+
+    TEST_CASE("Every part of a mesh has a name of its own") {
+        Model model;
+        model.Write("tree.obj", s_Corners + "f 1/1/1 2/2/1 3/2/1\no Leaf\nf 1/1/1 2/2/1 3/2/1\no Leaf\nf 1/1/1 2/2/1 3/2/1\n");
+        Mesh mesh;
+        REQUIRE(mesh.Import(model.Folder / "tree.obj"));
+
+        REQUIRE(mesh.GetSubmeshes().size() == 3);
+        CHECK(mesh.GetSubmeshes()[0].NodeName == "Node");
+        CHECK(mesh.GetSubmeshes()[1].NodeName == "Leaf");
+        CHECK(mesh.GetSubmeshes()[2].NodeName == "Leaf1");
+    }
 }

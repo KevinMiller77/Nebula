@@ -5,9 +5,11 @@
 #include <Asset/AssetRefYAML.h>
 #include <Utils/EnumNames.h>
 #include <Utils/Logging.h>
+#include <Utils/UniqueName.h>
 
 namespace Thane {
-    static constexpr char s_AnyStateName[] = "*";
+    static constexpr char s_AnyStateName[]     = "*";
+    static constexpr char s_DefaultStateName[] = "State";
 
     namespace StateMachineKeys {
         constexpr char Source[]      = "Source";
@@ -122,7 +124,7 @@ namespace Thane {
     }
 
     uint32_t AnimStateMachine::AddState(const std::string& name, const std::string& sequenceName, float playRate) {
-        m_States.push_back({ name, sequenceName, GetSource() ? GetSource()->GetSequence(sequenceName) : nullptr, playRate });
+        m_States.push_back({ GetUniqueName(name, s_DefaultStateName, m_States), sequenceName, GetSource() ? GetSource()->GetSequence(sequenceName) : nullptr, playRate });
         MarkDirty();
 
         return (uint32_t)m_States.size() - 1;

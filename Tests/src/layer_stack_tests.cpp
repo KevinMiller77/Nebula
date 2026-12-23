@@ -31,4 +31,15 @@ TEST_SUITE("LayerStack") {
 
         CHECK(detached == "BAYX");
     }
+
+    TEST_CASE("Layers and overlays share one set of names") {
+        LayerStack stack;
+        stack.PushLayer(CreateRef<Layer>("Game"));
+        stack.PushOverlay(CreateRef<Layer>("Game"));
+        stack.PushLayer(CreateRef<Layer>(""));
+
+        CHECK(stack[0]->GetName() == "Game");
+        CHECK(stack[1]->GetName() == "Layer");
+        CHECK(stack[2]->GetName() == "Game1");
+    }
 }

@@ -9,6 +9,7 @@
 
 namespace Thane {
     static constexpr int s_MaxDirections = 360;
+    static constexpr char s_DefaultNotifyName[] = "Notify";
 
     namespace AnimSequenceKeys {
         constexpr char DirectionCount[]  = "DirectionCount";
@@ -52,7 +53,7 @@ namespace Thane {
     }
 
     void AnimSequence::AddNotify(uint32_t frame, const std::string& name) {
-        m_Notifies.push_back({ frame, name });
+        m_Notifies.push_back({ frame, name.empty() ? s_DefaultNotifyName : name });
         MarkDirty();
     }
 

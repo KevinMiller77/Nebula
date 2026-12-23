@@ -6,9 +6,11 @@
 
 #include <Asset/AssetRefYAML.h>
 #include <Math/MathYAML.h>
+#include <Utils/UniqueName.h>
 
 namespace Thane {
     static constexpr int s_MaxSide = 16384;
+    static constexpr char s_DefaultLayerName[] = "Layer";
 
     namespace TileMapKeys {
         constexpr char TileSet[]   = "TileSet";
@@ -27,7 +29,7 @@ namespace Thane {
         : m_TileSet(tiles), m_Width(width), m_Height(height), m_TileSize(tileSize) {}
 
     void TileMap::AddLayer(const std::string& name, int32_t fill) {
-        m_Layers.push_back({ name, std::vector<int32_t>((size_t)m_Width * m_Height, fill) });
+        m_Layers.push_back({ GetUniqueName(name, s_DefaultLayerName, m_Layers), std::vector<int32_t>((size_t)m_Width * m_Height, fill) });
         MarkDirty();
     }
 
@@ -112,7 +114,7 @@ namespace Thane {
 
         for (const YAML::Node& saved : data[TileMapKeys::Layers]) {
             TileMapLayer layer;
-            layer.Name = saved[TileMapKeys::Name].as<std::string>();
+            layer.Name = GetUniqueName(saved[TileMapKeys::Name].as<std::string>(""), s_DefaultLayerName, m_Layers);
             layer.Tint = saved[TileMapKeys::Tint].as<Vec4f>(layer.Tint);
             layer.Visible = saved[TileMapKeys::Visible].as<bool>(true);
             layer.SortLayer = saved[TileMapKeys::SortLayer].as<int>(0);

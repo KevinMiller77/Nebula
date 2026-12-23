@@ -4,15 +4,24 @@
 
 #include <Asset/AssetRefYAML.h>
 #include <Utils/Logging.h>
+#include <Utils/UniqueName.h>
 
 namespace Thane {
+    static constexpr char s_DefaultSequenceName[] = "Sequence";
+
     namespace AnimSourceKeys {
         constexpr char Sequences[] = "Sequences";
     }
 
-    void AnimSource::AddSequence(const std::string& name, const Ref<AnimSequence>& sequence) {
-        m_Sequences[name] = sequence;
+    std::string AnimSource::AddSequence(const std::string& name, const Ref<AnimSequence>& sequence) {
+        UniqueName unique(name, s_DefaultSequenceName);
+        for (const auto& [taken, other] : m_Sequences)
+            unique.Avoid(taken);
+
+        m_Sequences[unique.Get()] = sequence;
         MarkDirty();
+
+        return unique.Get();
     }
 
     Ref<AnimSequence> AnimSource::AddSequence(const std::string& name, uint32_t directionCount) {

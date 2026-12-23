@@ -7,6 +7,10 @@
 using namespace Thane;
 
 namespace {
+    constexpr char Layers[] = "Layers";
+    constexpr char Name[]   = "Name";
+    constexpr char Ground[] = "Ground";
+
     YAML::Node Saved(const TileMap& map) {
         YAML::Node data;
         map.Serialize(data);
@@ -26,6 +30,24 @@ TEST_SUITE("TileMap") {
         CHECK(map.GetTile(0, 2, 1) == 7);
         CHECK(map.GetTile(0, 3, 0) == TileMap::Empty);
         CHECK(map.GetTile(1, 0, 0) == TileMap::Empty);
+    }
+
+    TEST_CASE("Every layer has a name of its own, also in a file someone edited") {
+        TileMap map(CreateRef<TileSet>(), 1, 1);
+        map.AddLayer(Ground);
+        map.AddLayer(Ground);
+        map.AddLayer("");
+        CHECK(map.GetLayers()[1].Name == "Ground1");
+        CHECK(map.GetLayers()[2].Name == "Layer");
+
+        YAML::Node data = Saved(map);
+        data[Layers][1][Name] = Ground;
+        data[Layers][2].remove(Name);
+
+        TileMap loaded;
+        REQUIRE(loaded.Deserialize(data, 1));
+        CHECK(loaded.GetLayers()[1].Name == "Ground1");
+        CHECK(loaded.GetLayers()[2].Name == "Layer");
     }
 
     TEST_CASE("Tile pixels are placed from the map's top-left corner") {
