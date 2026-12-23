@@ -36,6 +36,9 @@ namespace Thane{
 		// With every parent's transform applied
 		TransformComponent GetWorldTransform() const;
 
+		// Where it is drawn this frame: between the last two physics steps
+		TransformComponent GetDrawnTransform() const;
+
 		template<typename T, typename... Args>
 		T& AddComponent(Args&&... args)
 		{

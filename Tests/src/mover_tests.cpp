@@ -111,4 +111,35 @@ TEST_SUITE("Movers") {
         CHECK(first.X == second.X);
         CHECK(first.Y == second.Y);
     }
+
+    TEST_CASE("Between two steps it is drawn between two places") {
+        Field field;
+        Entity mover = field.AddMover(0.0f, { 60.0f, 0.0f });
+        Entity hat = field.AddBox(0.5f, CollisionTags::Trigger);
+        hat.SetParent(mover);
+        field.Run(2);
+
+        PhysicsWorld2D& physics = field.Area->GetPhysics();
+        physics.BeginFrame(Step, 0.25f);
+        CHECK(mover.GetDrawnTransform().Translation.X == doctest::Approx(1.25f));
+        CHECK(hat.GetDrawnTransform().Translation.X == doctest::Approx(1.75f));
+        CHECK(field.GetX(mover) == doctest::Approx(2.0f));
+
+        SUBCASE("A teleport isn't drawn as a slide") {
+            mover.GetComponent<TransformComponent>().Translation.X = 50.0f;
+            CHECK(mover.GetDrawnTransform().Translation.X == 50.0f);
+
+            field.Run(1);
+            physics.BeginFrame(Step, 0.0f);
+            CHECK(mover.GetDrawnTransform().Translation.X == 50.0f);
+        }
+
+        SUBCASE("When the steps stop, it is drawn where it is") {
+            physics.BeginFrame(Step * 0.5f, 0.75f);
+            CHECK(mover.GetDrawnTransform().Translation.X == doctest::Approx(1.75f));
+
+            physics.BeginFrame(Step, 0.25f);
+            CHECK(mover.GetDrawnTransform().Translation.X == doctest::Approx(2.0f));
+        }
+    }
 }

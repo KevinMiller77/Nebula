@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <optional>
-#include <unordered_map>
 
 #include <Utils/Logging.h>
 
@@ -115,6 +114,9 @@ namespace Thane {
     }
 
     void PhysicsWorld2D::Step(float dt) {
+        m_StepLength = dt;
+        m_HasStepped = true;
+
         m_Shapes.Refresh();
         TouchMap alreadyInside = FindTouches(m_Shapes.GetArrived());
 
@@ -178,9 +180,32 @@ namespace Thane {
     void PhysicsWorld2D::Reset() {
         m_Shapes.Clear();
         m_Touches.clear();
+        m_LastMoves.clear();
+    }
+
+    void PhysicsWorld2D::BeginFrame(float ts, float alpha) {
+        m_TimeSinceStep = m_HasStepped ? 0.0f : m_TimeSinceStep + ts;
+        m_HasStepped = false;
+
+        bool isPaused = m_TimeSinceStep > m_StepLength;
+        m_DrawAlpha = isPaused ? 1.0f : alpha;
+    }
+
+    TransformComponent PhysicsWorld2D::GetDrawnLocal(Entity entity) const {
+        TransformComponent transform = entity.GetComponent<TransformComponent>();
+
+        auto last = m_LastMoves.find(entity);
+        if (last == m_LastMoves.end() || transform.Translation != last->second.To)
+            return transform;
+
+        transform.Translation = last->second.From + (last->second.To - last->second.From) * Vec3f(m_DrawAlpha);
+
+        return transform;
     }
 
     void PhysicsWorld2D::MoveMovers(float dt) {
+        m_LastMoves.clear();
+
         std::unordered_map<entt::entity, std::vector<uint32_t>> shapes;
         for (uint32_t id : m_Shapes.GetMoving())
             shapes[m_Shapes.Get(id).Owner].push_back(id);
@@ -214,7 +239,10 @@ namespace Thane {
 
         NoteMeetings(shapes, path);
 
-        mover.GetComponent<TransformComponent>().Translation += { moved.X, moved.Y, 0.0f };
+        Vec3f& position = mover.GetComponent<TransformComponent>().Translation;
+        Vec3f from = position;
+        position += { moved.X, moved.Y, 0.0f };
+        m_LastMoves[mover] = { from, position };
 
         std::vector<Entity> parts;
         for (uint32_t id : shapes)

@@ -2,6 +2,8 @@
 #include "Scene.h"
 #include "Components.h"
 
+#include <Physics/PhysicsWorld2D.h>
+
 #include <algorithm>
 
 namespace Thane{
@@ -13,13 +15,34 @@ namespace Thane{
 		return space * Mat4f::translation(Translation) * Quat(Rotation).AsMat4f();
 	}
 
-	static Mat4f GetParentSpace(Entity entity)
+	using GetLocal = TransformComponent (*)(Entity);
+
+	static TransformComponent GetTransform(Entity entity)
+	{
+		return entity.GetComponent<TransformComponent>();
+	}
+
+	static TransformComponent GetDrawn(Entity entity)
+	{
+		return entity.GetScene()->GetPhysics().GetDrawnLocal(entity);
+	}
+
+	static Mat4f GetParentSpace(Entity entity, GetLocal getLocal)
 	{
 		Entity parent = entity.GetParent();
 		if (!parent)
 			return Mat4f(1.0f);
 
-		return parent.GetComponent<TransformComponent>().GetChildSpace(GetParentSpace(parent), entity.GetComponent<TransformComponent>());
+		return getLocal(parent).GetChildSpace(GetParentSpace(parent, getLocal), entity.GetComponent<TransformComponent>());
+	}
+
+	static TransformComponent GetInWorld(Entity entity, GetLocal getLocal)
+	{
+		TransformComponent world = getLocal(entity);
+		if (!entity.HasComponent<RootEntityComponent>())
+			world.SetTransformation(GetParentSpace(entity, getLocal) * world.GetTransformation());
+
+		return world;
 	}
 
     Entity::Entity(entt::entity handle, Thane::Scene* scene)
@@ -58,11 +81,12 @@ namespace Thane{
 
 	TransformComponent Entity::GetWorldTransform() const
 	{
-		TransformComponent world = GetComponent<TransformComponent>();
-		if (!HasComponent<RootEntityComponent>())
-			world.SetTransformation(GetParentSpace(*this) * world.GetTransformation());
+		return GetInWorld(*this, &GetTransform);
+	}
 
-		return world;
+	TransformComponent Entity::GetDrawnTransform() const
+	{
+		return GetInWorld(*this, &GetDrawn);
 	}
 
 	Entity Entity::GetParent() const

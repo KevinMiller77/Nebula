@@ -5,6 +5,7 @@
 #include <map>
 #include <optional>
 #include <set>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -24,6 +25,10 @@ namespace Thane {
 
         void Step(float dt);
         void Reset();
+
+        // Alpha is how far the time is between the last two steps
+        void BeginFrame(float ts, float alpha);
+        TransformComponent GetDrawnLocal(Entity entity) const;
 
         std::optional<Hit2D> Raycast(const Vec2f& from, const Vec2f& to, const QueryFilter2D& filter);
         std::vector<Hit2D> RaycastAll(const Vec2f& from, const Vec2f& to, const QueryFilter2D& filter);
@@ -47,6 +52,11 @@ namespace Thane {
 
             bool FirstHeard = false;
             bool SecondHeard = false;
+        };
+
+        struct Move {
+            Vec3f From;
+            Vec3f To;
         };
 
         using ShapePair = std::pair<uint32_t, uint32_t>;
@@ -77,6 +87,13 @@ namespace Thane {
         PlacedShapes2D m_Shapes;
         TouchMap m_Touches;
         TouchMap m_MetOnTheWay;
+
+        std::unordered_map<entt::entity, Move> m_LastMoves;
+        float m_StepLength = 0.0f;
+        float m_TimeSinceStep = 0.0f;
+        bool m_HasStepped = false;
+        float m_DrawAlpha = 1.0f;
+
         std::set<entt::entity> m_ReportedMovers;
         std::set<std::string> m_ReportedTags;
     };

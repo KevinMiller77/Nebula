@@ -7,12 +7,8 @@
 #include <Physics/CollisionTags.h>
 
 namespace Thane {
-    static bool IsSame(const Vec3f& first, const Vec3f& second) {
-        return first.X == second.X && first.Y == second.Y && first.Z == second.Z;
-    }
-
     static bool IsSamePlace(const TransformComponent& first, const TransformComponent& second) {
-        return IsSame(first.Translation, second.Translation) && IsSame(first.Rotation, second.Rotation) && IsSame(first.Scale, second.Scale);
+        return first.Translation == second.Translation && first.Rotation == second.Rotation && first.Scale == second.Scale;
     }
 
     bool PlacedShapes2D::IsMoving(Entity owner) {

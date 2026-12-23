@@ -20,7 +20,7 @@ namespace Thane {
 
 	static TransformComponent WorldTransform(Entity entity, const Mat4f& modelMat)
 	{
-		TransformComponent world = entity.GetComponent<TransformComponent>();
+		TransformComponent world = entity.GetScene()->GetPhysics().GetDrawnLocal(entity);
 		if (entity.HasComponent<RootEntityComponent>())
 			return world;
 
@@ -315,7 +315,7 @@ namespace Thane {
 	{
 		auto colliders = m_Registry.view<ColliderComponent2D>();
 		for (auto entity : colliders)
-			ShapeOutlines::DrawCollider(colliders.get<ColliderComponent2D>(entity), Entity{ entity, this }.GetWorldTransform());
+			ShapeOutlines::DrawCollider(colliders.get<ColliderComponent2D>(entity), Entity{ entity, this }.GetDrawnTransform());
 	}
 
 	void Scene::EndScene() {
@@ -326,7 +326,7 @@ namespace Thane {
 	void Scene::SubmitEntity(Entity entity, const Mat4f& modelMat)
 	{
 		THN_PROFILE_FUNCTION();
-		auto transform = entity.GetComponent<TransformComponent>();
+		TransformComponent transform = m_Physics->GetDrawnLocal(entity);
 
 		bool hasSRC = entity.HasComponent<SpriteRendererComponent>(); 
 
@@ -557,6 +557,8 @@ namespace Thane {
 		if (!m_RenderPass->GetSpecification().TargetFramebuffer)
 			MatchWindowSize();
 
+		m_Physics->BeginFrame(ts, Application::Get()->GetFixedAlpha());
+
 		// Update scripts
 		{
 			THN_PROFILE_SCOPE("Update scripts");
@@ -630,7 +632,7 @@ namespace Thane {
 		if (!main.FixedAspectRatio)
 			main.Camera.SetViewportSize(m_ViewportWidth, m_ViewportHeight);
 
-		m_MainCameraTransform = Entity{ m_MainCamera, this }.GetWorldTransform().GetTransformation();
+		m_MainCameraTransform = Entity{ m_MainCamera, this }.GetDrawnTransform().GetTransformation();
 	}
 
 	void Scene::AddPostEffect(const AssetRef<Material>& effect)
