@@ -1,50 +1,77 @@
 #include "GUID.h"
 
-namespace Thane{
-    static unsigned long x=123456789, y=362436069, z=521288629;
+#include <cctype>
+#include <random>
 
-    unsigned long xorshf96() 
-    {
-        unsigned long t;
-        x ^= x << 16;
-        x ^= x >> 5;
-        x ^= x << 1;
+namespace Thane {
+    namespace {
+        constexpr size_t TextLength = 36;
 
-        t = x;
-        x = y;
-        y = z;
-        z = t ^ x ^ y;
+        bool IsDash(size_t index) {
+            return index == 8 || index == 13 || index == 18 || index == 23;
+        }
 
-        return z;
+        uint64_t WithVersion(uint64_t high, uint64_t version) {
+            return (high & ~0xF000ull) | (version << 12);
+        }
+
+        uint64_t WithVariant(uint64_t low) {
+            return (low & ~(0xC0ull << 56)) | (0x80ull << 56);
+        }
     }
-    
-    namespace GUID
-    {
-        bool GUIDExits(GUID_t item)
-        {
-            if (GUID_Map.find(item) == GUID_Map.end())
-            {
-                return false;
+
+    GUID GUID::Generate() {
+        std::random_device random;
+        auto next = [&random] { return ((uint64_t)random() << 32) | random(); };
+
+        uint64_t high = next();
+        uint64_t low = next();
+        return GUID(WithVersion(high, 4), WithVariant(low));
+    }
+
+    GUID GUID::FromString(const std::string& text) {
+        if (text.size() != TextLength)
+            return GUID();
+
+        uint64_t halves[2] = {};
+        int digits = 0;
+
+        for (size_t i = 0; i < TextLength; i++) {
+            if (IsDash(i)) {
+                if (text[i] != '-')
+                    return GUID();
+                continue;
             }
-            return true;
-        }
-        
-        GUID_t Generate()
-        {
-            GUID_t randNum = xorshf96();
-            if (GUIDExits(randNum))
-            {
-                return Generate();
-            }
-            GUID_Map[randNum] = true;
-            return randNum;
+
+            unsigned char c = (unsigned char)text[i];
+            if (!std::isxdigit(c))
+                return GUID();
+
+            uint64_t value = std::isdigit(c) ? c - '0' : std::tolower(c) - 'a' + 10;
+            uint64_t& half = halves[digits / 16];
+            half = (half << 4) | value;
+            digits++;
         }
 
-        
-        void Delete(GUID_t item)
-        {
-            
+        return GUID(halves[0], halves[1]);
+    }
+
+    std::string GUID::ToString() const {
+        std::string text;
+        text.reserve(TextLength);
+
+        int digits = 0;
+        for (size_t i = 0; i < TextLength; i++) {
+            if (IsDash(i)) {
+                text += '-';
+                continue;
+            }
+
+            uint64_t half = digits < 16 ? m_High : m_Low;
+            text += "0123456789abcdef"[(half >> (60 - 4 * (digits % 16))) & 0xF];
+            digits++;
         }
-         
-    } 
+
+        return text;
+    }
 }

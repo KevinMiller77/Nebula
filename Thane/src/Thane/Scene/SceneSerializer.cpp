@@ -217,7 +217,7 @@ namespace Thane{
 		out << YAML::BeginMap; // Entity
 
 		auto& tagComp = entity.GetComponent<TagComponent>();
-		out << YAML::Key << "Entity" << YAML::Value << tagComp.UUID;
+		out << YAML::Key << "Entity" << YAML::Value << tagComp.ID.ToString();
 
 		out << YAML::Key << "TagComponent";
 			out << YAML::BeginMap; // TagComponent
@@ -463,8 +463,6 @@ namespace Thane{
 	
 	Entity SceneSerializer::DeserializeEntity(YAML::detail::iterator_value& entity)
 	{
-		uint64_t uuid = entity["Entity"].as<uint64_t>();
-
 		std::string name;
 		auto tagComponent = entity["TagComponent"];
 		if (tagComponent)
@@ -474,6 +472,9 @@ namespace Thane{
 
 		Entity deserializedEntity = SceneAttached->CreateEntity(name);
 
+		GUID id = GUID::FromString(entity["Entity"].as<std::string>());
+		if (id.IsValid())
+			deserializedEntity.GetComponent<TagComponent>().ID = id;
 
 		auto transformComponent = entity["TransformComponent"];
 		if (transformComponent)

@@ -16,12 +16,12 @@ namespace Thane{
     struct TagComponent
 	{
 		std::string Tag;
-		uint64_t UUID = xorshf96();
+		GUID ID = GUID::Generate();
 
 		TagComponent() = default;
 		TagComponent(const TagComponent&) = default;
 		TagComponent(const std::string& tag)
-			: Tag(tag), UUID(xorshf96()) {}
+			: Tag(tag) {}
 	};
 
 	struct TransformComponent

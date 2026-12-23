@@ -1,17 +1,40 @@
 #pragma once
-#include <unordered_map>
 
-namespace Thane{
-    typedef unsigned long GUID_t;
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <string>
 
-    unsigned long xorshf96();
-    
-    namespace GUID
-    {
-        static std::unordered_map<GUID_t, bool> GUID_Map;
+namespace Thane {
+    // 128 bits, written like 7f3c9a1e-5b2d-4c11-9e0a-3d6f2b8c4a71
+    class GUID {
+    public:
+        GUID() = default;
 
-        bool GUIDExits(GUID_t item);
-        GUID_t Generate();
-        void Delete(GUID_t item);
-    } 
+        static GUID Generate();
+        // Invalid if the text isn't a GUID
+        static GUID FromString(const std::string& text);
+
+        std::string ToString() const;
+        bool IsValid() const { return m_High != 0 || m_Low != 0; }
+
+        bool operator==(const GUID& other) const { return m_High == other.m_High && m_Low == other.m_Low; }
+        bool operator!=(const GUID& other) const { return !(*this == other); }
+        bool operator<(const GUID& other) const { return m_High != other.m_High ? m_High < other.m_High : m_Low < other.m_Low; }
+
+    private:
+        GUID(uint64_t high, uint64_t low) : m_High(high), m_Low(low) {}
+
+        uint64_t m_High = 0;
+        uint64_t m_Low = 0;
+
+        friend struct std::hash<GUID>;
+    };
+}
+
+namespace std {
+    template<>
+    struct hash<Thane::GUID> {
+        size_t operator()(const Thane::GUID& id) const { return (size_t)(id.m_High ^ id.m_Low); }
+    };
 }
