@@ -2,6 +2,7 @@
 
 #include <yaml-cpp/yaml.h>
 
+#include <Asset/AssetRefYAML.h>
 #include <Math/MathYAML.h>
 #include <Utils/Logging.h>
 
@@ -90,7 +91,7 @@ namespace Thane {
     }
 
     void Sprite::Serialize(YAML::Node& data) const {
-        data[SpriteKeys::Texture] = m_Texture.GetID().ToString();
+        data[SpriteKeys::Texture] = m_Texture;
         if (m_Region)
             data[SpriteKeys::Region] = *m_Region;
         if (m_Pivot)
@@ -118,7 +119,7 @@ namespace Thane {
         if (data[SpriteKeys::Shapes])
             m_Shapes = data[SpriteKeys::Shapes].as<std::vector<CollisionShape2D>>();
 
-        m_Texture = AssetRef<TextureAsset>(GUID::FromString(data[SpriteKeys::Texture].as<std::string>()));
+        m_Texture = data[SpriteKeys::Texture].as<AssetRef<TextureAsset>>();
 
         return true;
     }

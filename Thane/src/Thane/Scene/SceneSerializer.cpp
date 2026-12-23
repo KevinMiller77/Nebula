@@ -7,6 +7,7 @@
 
 #include <yaml-cpp/yaml.h>
 
+#include <Asset/AssetRefYAML.h>
 #include <Graphics/Material.h>
 #include <Math/MathYAML.h>
 #include <Scene/Components.h>
@@ -97,7 +98,7 @@ namespace Thane {
     void SceneSerializer::Serialize(Scene& scene, YAML::Node& data) {
         data[SceneKeys::ClearColor] = scene.m_RenderPass->GetSpecification().ClearColor;
         for (const AssetRef<Material>& effect : scene.m_PostEffects)
-            data[SceneKeys::PostEffects].push_back(effect.GetID().ToString());
+            data[SceneKeys::PostEffects].push_back(effect);
 
         // The view lists newest first, and entities draw in creation order
         auto roots = scene.Registry.view<RootEntityComponent>();
@@ -157,7 +158,7 @@ namespace Thane {
         Ref<Scene> scene = CreateRef<Scene>(spec);
 
         for (const YAML::Node& effect : data[SceneKeys::PostEffects])
-            scene->AddPostEffect(AssetRef<Material>(GUID::FromString(effect.as<std::string>(""))));
+            scene->AddPostEffect(effect.as<AssetRef<Material>>());
 
         // Every entity exists before any component loads, so components can refer to other entities
         std::vector<SavedEntity> created;

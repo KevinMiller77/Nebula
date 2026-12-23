@@ -4,6 +4,7 @@
 
 #include <yaml-cpp/yaml.h>
 
+#include <Asset/AssetRefYAML.h>
 #include <Graphics/Image.h>
 #include <Utils/FileIO.h>
 #include <Utils/Logging.h>
@@ -140,9 +141,9 @@ namespace Thane {
             YAML::Node saved;
 
             if (frame.Sprite.GetID().IsValid()) {
-                saved[FlipbookKeys::Sprite] = frame.Sprite.GetID().ToString();
+                saved[FlipbookKeys::Sprite] = frame.Sprite;
             } else if (frame.Tiles.GetID().IsValid()) {
-                saved[FlipbookKeys::TileSet] = frame.Tiles.GetID().ToString();
+                saved[FlipbookKeys::TileSet] = frame.Tiles;
                 saved[FlipbookKeys::Tile] = frame.Tile;
             } else if (!frame.Picture.File.empty()) {
                 saved[FlipbookKeys::Picture] = frame.Picture.Name;
@@ -166,9 +167,9 @@ namespace Thane {
                 return false;
 
             if (saved[FlipbookKeys::Sprite]) {
-                frame.Sprite = AssetRef<Sprite>(GUID::FromString(saved[FlipbookKeys::Sprite].as<std::string>()));
+                frame.Sprite = saved[FlipbookKeys::Sprite].as<AssetRef<Sprite>>();
             } else if (saved[FlipbookKeys::TileSet]) {
-                frame.Tiles = AssetRef<TileSet>(GUID::FromString(saved[FlipbookKeys::TileSet].as<std::string>()));
+                frame.Tiles = saved[FlipbookKeys::TileSet].as<AssetRef<TileSet>>();
                 frame.Tile = saved[FlipbookKeys::Tile].as<uint32_t>();
             } else {
                 frame.Picture.Name = saved[FlipbookKeys::Picture].as<std::string>();

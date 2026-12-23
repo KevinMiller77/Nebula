@@ -4,6 +4,7 @@
 
 #include <yaml-cpp/yaml.h>
 
+#include <Asset/AssetRefYAML.h>
 #include <Math/MathYAML.h>
 #include <Scene/Components.h>
 #include <Utils/Logging.h>
@@ -154,21 +155,7 @@ namespace Thane {
     template<typename T>
     static void WriteLink(YAML::Node& data, const char* key, const AssetRef<T>& link) {
         if (link.GetID().IsValid())
-            data[key] = link.GetID().ToString();
-    }
-
-    template<typename T>
-    static AssetRef<T> ReadLink(const YAML::Node& data, const char* key) {
-        if (!data[key])
-            return {};
-
-        GUID id = GUID::FromString(data[key].as<std::string>());
-        if (!id.IsValid()) {
-            LOG_ERR("[Scene] The ID for %s is broken\n", key);
-            return {};
-        }
-
-        return AssetRef<T>(id);
+            data[key] = link;
     }
 
     static void SaveTransform(Entity entity, YAML::Node& data) {
@@ -271,8 +258,8 @@ namespace Thane {
         Read(data, DrawKeys::Hidden, sprite.Hidden);
         Read(data, DrawKeys::Color, sprite.Color);
 
-        sprite.Sprite = ReadLink<Sprite>(data, DrawKeys::Sprite);
-        sprite.Material = ReadLink<Material>(data, DrawKeys::Material);
+        Read(data, DrawKeys::Sprite, sprite.Sprite);
+        Read(data, DrawKeys::Material, sprite.Material);
         Read(data, DrawKeys::TilingFactor, sprite.TilingFactor);
         Read(data, DrawKeys::FlipX, sprite.FlipX);
         Read(data, DrawKeys::FlipY, sprite.FlipY);
@@ -287,7 +274,7 @@ namespace Thane {
     }
 
     static void LoadMesh(Entity entity, const YAML::Node& data) {
-        entity.GetComponent<MeshComponent>().m_Mesh = ReadLink<Mesh>(data, DrawKeys::Mesh);
+        Read(data, DrawKeys::Mesh, entity.GetComponent<MeshComponent>().m_Mesh);
     }
 
     static void SaveAudioSource(Entity entity, YAML::Node& data) {
@@ -307,6 +294,9 @@ namespace Thane {
         auto& component = entity.GetComponent<AudioSourceComponent>();
         Read(data, AudioKeys::PlayOnStart, component.PlayOnStart);
 
+        AssetRef<Sound> sound;
+        Read(data, AudioKeys::Sound, sound);
+
         bool loop = false, spatial = false;
         float gain = 1.0f, pitch = 1.0f;
         Read(data, AudioKeys::Loop, loop);
@@ -314,7 +304,7 @@ namespace Thane {
         Read(data, AudioKeys::Gain, gain);
         Read(data, AudioKeys::Pitch, pitch);
 
-        component.Source = AudioSource::Create(ReadLink<Sound>(data, AudioKeys::Sound), spatial, loop, gain, pitch);
+        component.Source = AudioSource::Create(sound, spatial, loop, gain, pitch);
     }
 
     static void SaveAudioListener(Entity entity, YAML::Node& data) {
@@ -336,7 +326,9 @@ namespace Thane {
     }
 
     static void LoadSpriteAnimator(Entity entity, const YAML::Node& data) {
-        Ref<AnimInstance> animator = CreateRef<AnimInstance>(ReadLink<AnimStateMachine>(data, AnimatorKeys::StateMachine));
+        AssetRef<AnimStateMachine> stateMachine;
+        Read(data, AnimatorKeys::StateMachine, stateMachine);
+        Ref<AnimInstance> animator = CreateRef<AnimInstance>(stateMachine);
 
         float facing = animator->GetFacingAngle();
         Read(data, AnimatorKeys::Facing, facing);
@@ -351,7 +343,7 @@ namespace Thane {
     }
 
     static void LoadTileMap(Entity entity, const YAML::Node& data) {
-        entity.GetComponent<TileMapComponent>().Map = ReadLink<TileMap>(data, DrawKeys::TileMap);
+        Read(data, DrawKeys::TileMap, entity.GetComponent<TileMapComponent>().Map);
     }
 
     static void SaveText(Entity entity, YAML::Node& data) {
@@ -375,7 +367,7 @@ namespace Thane {
         auto& text = entity.GetComponent<TextComponent>();
 
         Read(data, TextKeys::Text, text.Text);
-        text.Font = ReadLink<FontAsset>(data, TextKeys::Font);
+        Read(data, TextKeys::Font, text.Font);
         ReadName(data, TextKeys::Align, s_AlignNames, text.Align);
 
         Read(data, TextKeys::Size, text.Size);

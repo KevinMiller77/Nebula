@@ -4,6 +4,7 @@
 
 #include <yaml-cpp/yaml.h>
 
+#include <Asset/AssetRefYAML.h>
 #include <Math/MathYAML.h>
 
 namespace Thane {
@@ -69,7 +70,7 @@ namespace Thane {
     }
 
     void TileMap::Serialize(YAML::Node& data) const {
-        data[TileMapKeys::TileSet] = m_TileSet.GetID().ToString();
+        data[TileMapKeys::TileSet] = m_TileSet;
         data[TileMapKeys::Size] = Vec2i((int)m_Width, (int)m_Height);
         data[TileMapKeys::TileSize] = m_TileSize;
 
@@ -126,7 +127,7 @@ namespace Thane {
             m_Layers.push_back(std::move(layer));
         }
 
-        m_TileSet = AssetRef<TileSet>(GUID::FromString(data[TileMapKeys::TileSet].as<std::string>()));
+        m_TileSet = data[TileMapKeys::TileSet].as<AssetRef<TileSet>>();
 
         return true;
     }

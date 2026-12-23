@@ -1,5 +1,7 @@
 #include <doctest/doctest.h>
 
+#include <yaml-cpp/yaml.h>
+
 #include <Asset/AssetFile.h>
 #include <Asset/AssetManager.h>
 #include <Asset/AssetTypes.h>
@@ -13,6 +15,9 @@ using namespace Thane;
 namespace fs = std::filesystem;
 
 namespace {
+    constexpr char s_TextureKey[] = "Texture";
+    constexpr char s_BrokenID[]   = "12345";
+
     const std::string s_Picture = "P6 1 2 255\n" + std::string("\xff\0\0\0\0\xff", 6);
 
     struct Project {
@@ -100,6 +105,27 @@ TEST_SUITE("Sprite") {
 
         REQUIRE(AssetManager::Save(sprite, "Sprite.thebble"));
         CHECK(ReadText(project.Folder / "assets/Sprite.thebble").find(textureID) != std::string::npos);
+    }
+
+    TEST_CASE("A sprite without a usable link still loads") {
+        Sprite sprite;
+        YAML::Node data;
+
+        SUBCASE("No texture") {
+            sprite.Serialize(data);
+            CHECK(data[s_TextureKey].IsNull());
+        }
+        SUBCASE("Broken ID") {
+            sprite.Serialize(data);
+            data[s_TextureKey] = s_BrokenID;
+        }
+
+        Sprite loaded;
+        REQUIRE(loaded.Deserialize(data, 1));
+
+        YAML::Node savedAgain;
+        loaded.Serialize(savedAgain);
+        CHECK(savedAgain[s_TextureKey].IsNull());
     }
 
     TEST_CASE("Broken sprites aren't loaded") {

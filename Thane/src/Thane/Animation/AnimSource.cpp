@@ -2,6 +2,7 @@
 
 #include <yaml-cpp/yaml.h>
 
+#include <Asset/AssetRefYAML.h>
 #include <Utils/Logging.h>
 
 namespace Thane {
@@ -33,12 +34,12 @@ namespace Thane {
 
     void AnimSource::Serialize(YAML::Node& data) const {
         for (const auto& [name, sequence] : m_Sequences)
-            data[AnimSourceKeys::Sequences][name] = sequence.GetID().ToString();
+            data[AnimSourceKeys::Sequences][name] = sequence;
     }
 
     bool AnimSource::Deserialize(const YAML::Node& data, uint32_t version) {
         for (const auto& saved : data[AnimSourceKeys::Sequences])
-            m_Sequences[saved.first.as<std::string>()] = AssetRef<AnimSequence>(GUID::FromString(saved.second.as<std::string>()));
+            m_Sequences[saved.first.as<std::string>()] = saved.second.as<AssetRef<AnimSequence>>();
 
         return true;
     }

@@ -2,6 +2,7 @@
 
 #include <yaml-cpp/yaml.h>
 
+#include <Asset/AssetRefYAML.h>
 #include <Graphics/ShaderParameters.h>
 #include <Math/MathYAML.h>
 
@@ -240,7 +241,7 @@ namespace Thane {
 		if (!m_ShaderAsset.Get())
 			LOG_ERR("[Material] %s was made from a plain shader, so its file can't be loaded. Make it from a ShaderAsset\n", GetCodeName().c_str());
 
-		data[MaterialKeys::Shader] = m_ShaderAsset.GetID().ToString();
+		data[MaterialKeys::Shader] = m_ShaderAsset;
 
 		YAML::Node values(YAML::NodeType::Map);
 		SerializeValues(values);
@@ -248,19 +249,19 @@ namespace Thane {
 			data[MaterialKeys::Values] = values;
 
 		for (const auto& [name, texture] : m_TextureAssets)
-			data[MaterialKeys::Textures][name] = texture.GetID().ToString();
+			data[MaterialKeys::Textures][name] = texture;
 	}
 
 	bool Material::Deserialize(const YAML::Node& data, uint32_t version)
 	{
-		SetShader(AssetRef<ShaderAsset>(GUID::FromString(data[MaterialKeys::Shader].as<std::string>())));
+		SetShader(data[MaterialKeys::Shader].as<AssetRef<ShaderAsset>>());
 		if (!m_Shader)
 			return false;
 
 		DeserializeValues(data[MaterialKeys::Values] ? data[MaterialKeys::Values] : YAML::Node(YAML::NodeType::Map));
 
 		for (const auto& texture : data[MaterialKeys::Textures])
-			SetTexture(texture.first.as<std::string>(), AssetRef<TextureAsset>(GUID::FromString(texture.second.as<std::string>())));
+			SetTexture(texture.first.as<std::string>(), texture.second.as<AssetRef<TextureAsset>>());
 
 		return true;
 	}

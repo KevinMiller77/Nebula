@@ -5,6 +5,8 @@
 
 #include <yaml-cpp/yaml.h>
 
+#include <Asset/AssetRefYAML.h>
+
 namespace Thane {
     static constexpr int s_MaxDirections = 360;
 
@@ -92,7 +94,7 @@ namespace Thane {
 
             YAML::Node saved;
             saved[AnimSequenceKeys::Angle] = 360.0f * (float)i / (float)m_Directions.size();
-            saved[AnimSequenceKeys::Flipbook] = direction.Book.GetID().ToString();
+            saved[AnimSequenceKeys::Flipbook] = direction.Book;
             if (direction.FlipX)
                 saved[AnimSequenceKeys::FlipX] = true;
 
@@ -122,7 +124,7 @@ namespace Thane {
         m_Directions.resize((size_t)directionCount);
         for (const YAML::Node& saved : data[AnimSequenceKeys::Directions]) {
             DirectionEntry& direction = m_Directions[SlotFor(saved[AnimSequenceKeys::Angle].as<float>())];
-            direction.Book = AssetRef<Flipbook>(GUID::FromString(saved[AnimSequenceKeys::Flipbook].as<std::string>()));
+            direction.Book = saved[AnimSequenceKeys::Flipbook].as<AssetRef<Flipbook>>();
             direction.FlipX = saved[AnimSequenceKeys::FlipX].as<bool>(false);
         }
 

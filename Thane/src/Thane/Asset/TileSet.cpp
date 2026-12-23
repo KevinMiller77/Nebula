@@ -2,6 +2,7 @@
 
 #include <yaml-cpp/yaml.h>
 
+#include <Asset/AssetRefYAML.h>
 #include <Math/MathYAML.h>
 #include <Utils/Logging.h>
 
@@ -120,7 +121,7 @@ namespace Thane {
     }
 
     void TileSet::Serialize(YAML::Node& data) const {
-        data[TileSetKeys::Texture] = m_Texture.GetID().ToString();
+        data[TileSetKeys::Texture] = m_Texture;
         data[TileSetKeys::TileSize] = Vec2i((int)m_TileWidth, (int)m_TileHeight);
         data[TileSetKeys::Margin] = m_Margin;
         data[TileSetKeys::Spacing] = m_Spacing;
@@ -169,7 +170,7 @@ namespace Thane {
                 details.Shapes = node[TileSetKeys::Shapes].as<std::vector<CollisionShape2D>>();
         }
 
-        m_Texture = AssetRef<TextureAsset>(GUID::FromString(data[TileSetKeys::Texture].as<std::string>()));
+        m_Texture = data[TileSetKeys::Texture].as<AssetRef<TextureAsset>>();
 
         return true;
     }

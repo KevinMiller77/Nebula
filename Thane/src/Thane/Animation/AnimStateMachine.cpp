@@ -4,6 +4,7 @@
 
 #include <yaml-cpp/yaml.h>
 
+#include <Asset/AssetRefYAML.h>
 #include <Utils/Logging.h>
 
 namespace Thane {
@@ -169,7 +170,7 @@ namespace Thane {
     }
 
     void AnimStateMachine::Serialize(YAML::Node& data) const {
-        data[StateMachineKeys::Source] = m_Source.GetID().ToString();
+        data[StateMachineKeys::Source] = m_Source;
         if (m_EntryState < m_States.size())
             data[StateMachineKeys::EntryState] = m_States[m_EntryState].Name;
 
@@ -197,7 +198,7 @@ namespace Thane {
     }
 
     bool AnimStateMachine::Deserialize(const YAML::Node& data, uint32_t version) {
-        m_Source = AssetRef<AnimSource>(GUID::FromString(data[StateMachineKeys::Source].as<std::string>()));
+        m_Source = data[StateMachineKeys::Source].as<AssetRef<AnimSource>>();
 
         for (const YAML::Node& saved : data[StateMachineKeys::States])
             AddState(saved[StateMachineKeys::Name].as<std::string>(), saved[StateMachineKeys::Sequence].as<std::string>(), saved[StateMachineKeys::PlayRate].as<float>(1.0f));
