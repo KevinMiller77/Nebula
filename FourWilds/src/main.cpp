@@ -1,3 +1,4 @@
+#include <art.h>
 #include <fourwilds_common.h>
 #include <follow_camera.h>
 #include <map.h>
@@ -16,14 +17,8 @@ namespace {
         constexpr char Title[]  = "Title";
     }
 
-    namespace AssetNames {
-        constexpr char Tileset[] = "Tileset";
-    }
-
     namespace AssetPaths {
-        constexpr char Tileset[]        = "textures/Tileset.thebble";
-        constexpr char TilesetPicture[] = "textures/Tileset.png";
-        constexpr char SwayShader[]     = "shaders/Sway";
+        constexpr char SwayShader[] = "shaders/Sway";
     }
 
     namespace SwayParameters {
@@ -44,19 +39,6 @@ namespace {
     }
 }
 
-// Delete the thebble to import the picture again
-static Ref<TextureAsset> LoadTileset() {
-    if (AssetManager::Exists<TextureAsset>(AssetNames::Tileset))
-        return AssetManager::Load<TextureAsset>(AssetNames::Tileset);
-
-    Ref<TextureAsset> tileset = CreateRef<TextureAsset>();
-    tileset->SetCodeName(AssetNames::Tileset);
-    if (tileset->Import(AssetPath(AssetPaths::TilesetPicture)))
-        AssetManager::Save(tileset, AssetPaths::Tileset);
-
-    return tileset;
-}
-
 class GameLayer : public Layer {
 public:
     GameLayer() : Layer("GameLayer") {}
@@ -66,7 +48,7 @@ public:
         passSpec.ClearColor = { 0.1f, 0.14f, 0.1f, 1.0f };
         m_Scene = CreateRef<Scene>(passSpec);
 
-        m_Tiles = CreateRef<TileSet>(LoadTileset()->GetTexture(), 32, 32);
+        m_Tiles = CreateRef<TileSet>(Art::Tileset.Load()->GetTexture(), 32, 32);
 
         m_Sway = Material::Create(Shader::Create(AssetPath(AssetPaths::SwayShader)));
         m_Sway->Set(SwayParameters::Strength, 0.05f);
