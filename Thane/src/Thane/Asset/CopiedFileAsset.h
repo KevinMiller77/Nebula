@@ -16,6 +16,7 @@ namespace Thane {
         void SerializeChunks(std::vector<BinaryAssetChunk>& chunks) const override;
         bool DeserializeChunks(std::vector<BinaryAssetChunk> chunks, uint32_t version) override;
 
+        void SetFile(std::vector<uint8_t> file);
         const std::vector<uint8_t>& GetFile() const { return m_File; }
 
     protected:

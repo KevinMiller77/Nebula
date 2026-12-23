@@ -5,7 +5,9 @@
 #include <yaml-cpp/yaml.h>
 
 #include <Asset/AssetRefYAML.h>
+#include <Asset/TextureAsset.h>
 #include <Graphics/Image.h>
+#include <Math/MathYAML.h>
 #include <Utils/FileIO.h>
 #include <Utils/Logging.h>
 
@@ -13,14 +15,17 @@ namespace Thane {
     static constexpr char s_PictureExtension[] = ".png";
 
     namespace FlipbookKeys {
-        constexpr char Frames[]    = "Frames";
+        constexpr char Pivot[]         = "Pivot";
+        constexpr char PixelsPerUnit[] = "PixelsPerUnit";
 
-        constexpr char Picture[]   = "Picture";
-        constexpr char Sprite[]    = "Sprite";
-        constexpr char TileSet[]   = "TileSet";
-        constexpr char Tile[]      = "Tile";
+        constexpr char Frames[]        = "Frames";
 
-        constexpr char HoldTicks[] = "HoldTicks";
+        constexpr char Picture[]       = "Picture";
+        constexpr char Sprite[]        = "Sprite";
+        constexpr char TileSet[]       = "TileSet";
+        constexpr char Tile[]          = "Tile";
+
+        constexpr char HoldTicks[]     = "HoldTicks";
     }
 
     bool Flipbook::Import(const std::filesystem::path& folder) {
@@ -99,17 +104,50 @@ namespace Thane {
         MarkDirty();
     }
 
+    void Flipbook::SetPivot(const Vec2f& pivot) {
+        m_Pivot = pivot;
+        ResetPictureSprites();
+        MarkDirty();
+    }
+
+    void Flipbook::SetPixelsPerUnit(float pixels) {
+        m_PixelsPerUnit = pixels;
+        ResetPictureSprites();
+        MarkDirty();
+    }
+
+    void Flipbook::ResetPictureSprites() {
+        for (FlipbookFrame& frame : m_Frames)
+            frame.PictureSprite = nullptr;
+    }
+
+    const Ref<Sprite>& Flipbook::GetSprite(uint32_t index) const {
+        FlipbookFrame& frame = m_Frames[index];
+        if (frame.Picture.File.empty())
+            return frame.Sprite.Get();
+
+        if (!frame.PictureSprite) {
+            Ref<TextureAsset> picture = CreateRef<TextureAsset>();
+            picture->SetFile(frame.Picture.File);
+
+            frame.PictureSprite = Sprite::Create(picture);
+            frame.PictureSprite->SetPixelsPerUnit(m_PixelsPerUnit);
+            if (m_Pivot)
+                frame.PictureSprite->SetPivot(*m_Pivot);
+        }
+
+        return frame.PictureSprite;
+    }
+
     const Ref<Texture2D>& Flipbook::GetTexture(uint32_t index) const {
         FlipbookFrame& frame = m_Frames[index];
         if (frame.Texture)
             return frame.Texture;
 
-        if (frame.Sprite.Get())
-            frame.Texture = frame.Sprite.Get()->GetTexture();
+        if (const Ref<Sprite>& sprite = GetSprite(index))
+            frame.Texture = sprite->GetTexture();
         else if (frame.Tiles.Get())
             frame.Texture = frame.Tiles.Get()->GetTile(frame.Tile);
-        else if (!frame.Picture.File.empty())
-            frame.Texture = Texture2D::Create(Image::Decode(frame.Picture.File));
 
         return frame.Texture;
     }
@@ -137,6 +175,10 @@ namespace Thane {
     }
 
     void Flipbook::Serialize(YAML::Node& data) const {
+        if (m_Pivot)
+            data[FlipbookKeys::Pivot] = *m_Pivot;
+        data[FlipbookKeys::PixelsPerUnit] = m_PixelsPerUnit;
+
         for (const FlipbookFrame& frame : m_Frames) {
             YAML::Node saved;
 
@@ -160,6 +202,13 @@ namespace Thane {
     }
 
     bool Flipbook::Deserialize(const YAML::Node& data, uint32_t version) {
+        m_PixelsPerUnit = data[FlipbookKeys::PixelsPerUnit].as<float>(m_PixelsPerUnit);
+        if (!(m_PixelsPerUnit > 0.0f))
+            return false;
+
+        if (data[FlipbookKeys::Pivot])
+            m_Pivot = data[FlipbookKeys::Pivot].as<Vec2f>();
+
         for (const YAML::Node& saved : data[FlipbookKeys::Frames]) {
             FlipbookFrame frame;
             frame.HoldTicks = saved[FlipbookKeys::HoldTicks].as<uint32_t>(1);

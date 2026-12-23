@@ -3,9 +3,6 @@
 #include <fourwilds_common.h>
 
 namespace Player {
-    // The MC's art is 80x80 per frame; a tile is 32 px and one world unit
-    constexpr float MCScale = 80.0f / 32.0f;
-
     // Data components
     struct MovementInfo {
         Thane::Vec2f Direction = { 0.0f, 0.0f };

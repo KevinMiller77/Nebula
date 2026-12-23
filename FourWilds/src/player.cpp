@@ -51,8 +51,6 @@ namespace Player {
     }
 
     EPlayer::EPlayer(Thane::Entity entity) : Entity(entity) {
-        GetComponent<TransformComponent>().Scale = { MCScale, MCScale, 1.0f };
-
         AddComponent<SpriteRendererComponent>();
         AddComponent<SpriteAnimatorComponent>(AssetManager::Load<AnimStateMachine>(StateMachineNames::Player));
         AddComponent<MovementInfo>();

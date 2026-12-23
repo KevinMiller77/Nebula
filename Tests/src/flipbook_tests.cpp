@@ -100,6 +100,30 @@ TEST_SUITE("Flipbook") {
         CHECK(book.GetTickCount() == 5);
     }
 
+    TEST_CASE("Pictures stand on the flipbook's pivot, also after importing again") {
+        Project project;
+        AssetHandle<Flipbook> walk { "Walk", "walk" };
+        project.Start();
+
+        {
+            Ref<Flipbook> book = walk.Load();
+            CHECK(book->GetSprite(0)->GetPixelsPerUnit() == Sprite::DefaultPixelsPerUnit);
+
+            book->SetPivot({ 3.0f, 2.0f });
+            book->SetPixelsPerUnit(16.0f);
+            CHECK(book->GetSprite(0)->GetPivot() == Vec2f(3.0f, 2.0f));
+            REQUIRE(AssetManager::Save(book, "Walk.thebble"));
+        }
+
+        project.Write("walk/2.png", s_Red);
+        project.Start();
+
+        Ref<Flipbook> loaded = walk.Load();
+        REQUIRE(loaded->GetFrameCount() == 3);
+        CHECK(loaded->GetSprite(2)->GetPivot() == Vec2f(3.0f, 2.0f));
+        CHECK(loaded->GetSprite(2)->GetPixelsPerUnit() == 16.0f);
+    }
+
     TEST_CASE("A folder that can't be used changes nothing") {
         Project project;
         Flipbook book;

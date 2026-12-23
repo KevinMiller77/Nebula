@@ -195,7 +195,7 @@ namespace Thane {
         uint32_t frame = 0;
         const Flipbook* book = GetActiveFlipbook(frame);
 
-        return book ? book->GetFrame(frame).Sprite.Get() : nullptr;
+        return book ? book->GetSprite(frame) : nullptr;
     }
 
     Ref<Texture2D> AnimInstance::GetTexture() const {

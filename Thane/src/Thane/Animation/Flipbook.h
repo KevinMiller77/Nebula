@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -23,6 +24,7 @@ namespace Thane {
         AssetRef<TileSet> Tiles;
         uint32_t Tile = 0;
 
+        Ref<Thane::Sprite> PictureSprite;
         Ref<Texture2D> Texture;
 
         uint32_t HoldTicks = 1;
@@ -42,8 +44,13 @@ namespace Thane {
 
         void SetHoldTicks(uint32_t frame, uint32_t holdTicks);
 
+        // For its pictures. A frame made from a Sprite keeps its own
+        void SetPivot(const Vec2f& pivot);
+        void SetPixelsPerUnit(float pixels);
+
         uint32_t GetFrameCount() const { return (uint32_t)m_Frames.size(); }
         const FlipbookFrame& GetFrame(uint32_t index) const { return m_Frames[index]; }
+        const Ref<Sprite>& GetSprite(uint32_t index) const;
         const Ref<Texture2D>& GetTexture(uint32_t index) const;
 
         uint32_t GetTickCount() const;
@@ -57,6 +64,10 @@ namespace Thane {
 
     private:
         void AddFrame(FlipbookFrame frame, uint32_t holdTicks);
+        void ResetPictureSprites();
+
+        std::optional<Vec2f> m_Pivot;
+        float m_PixelsPerUnit = Sprite::DefaultPixelsPerUnit;
 
         mutable std::vector<FlipbookFrame> m_Frames;
     };

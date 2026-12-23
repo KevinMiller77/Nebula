@@ -19,11 +19,15 @@ namespace Thane {
             return false;
         }
 
+        SetFile(std::move(file));
+
+        return true;
+    }
+
+    void CopiedFileAsset::SetFile(std::vector<uint8_t> file) {
         m_File = std::move(file);
         OnFileChanged();
         MarkDirty();
-
-        return true;
     }
 
     void CopiedFileAsset::SerializeChunks(std::vector<BinaryAssetChunk>& chunks) const {

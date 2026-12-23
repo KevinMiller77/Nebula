@@ -211,9 +211,9 @@ Thane's own physics and collision engine, with no outside library.
 
 | Task | Work | Status |
 |---|---|---|
-| 100 | Shape math: do two shapes touch, where, and how deep | Planned |
-| 101 | Colliders: choose the shape, size and place of what an entity bumps with | Planned |
-| 102 | A pivot for flipbooks, so a character stands on its feet | Planned |
+| 100 | Shape math: do two shapes touch, where, and how deep | Done |
+| 101 | Colliders: choose the shape, size and place of what an entity bumps with | Done |
+| 102 | A pivot for flipbooks, so a character stands on its feet | Done |
 | 103 | Tags for shapes, also your own, and which ones block, overlap or ignore each other | Planned |
 | 104 | The physics world, run in fixed steps | Planned |
 | 105 | Collision events for scripts | Planned |
