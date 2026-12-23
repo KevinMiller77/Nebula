@@ -154,6 +154,7 @@ namespace Nebula{
 	void Renderer2D::Shutdown()
 	{
 		s_2DData.CurrentMaterial = nullptr;
+		s_2DData.TextMaterial = nullptr;
 		s_2DData.MaterialPipelines.clear();
 
 		delete[] s_2DData.QuadVertexBufferBase;
@@ -298,6 +299,52 @@ namespace Nebula{
 
 		FlushQuads();
 		s_2DData.CurrentMaterial = material;
+	}
+
+	void Renderer2D::DrawString(const std::string& text, const Ref<Font>& font, const Vec3f& position, float size, const Vec4f& color, int entityID)
+	{
+		if (!font)
+			return;
+
+		if (!s_2DData.TextMaterial)
+			s_2DData.TextMaterial = Material::Create(Shader::Create(EngineAssets::ShaderPath("shaders/Text")));
+
+		SetMaterial(s_2DData.TextMaterial);
+
+		Vec3f noRotation = { 0.0f, 0.0f, 0.0f };
+		float x = position.X;
+		float y = position.Y;
+		char previous = 0;
+
+		for (char c : text)
+		{
+			if (c == '\n')
+			{
+				x = position.X;
+				y -= font->GetLineHeight() * size;
+				previous = 0;
+				continue;
+			}
+
+			const Glyph* glyph = font->GetGlyph(c);
+			if (!glyph)
+				continue;
+
+			if (previous)
+				x += font->GetKerning(previous, c) * size;
+
+			if (glyph->Texture)
+			{
+				Vec3f center = { x + (glyph->Offset.X + glyph->Size.X * 0.5f) * size, y + (glyph->Offset.Y + glyph->Size.Y * 0.5f) * size, position.Z };
+				Vec3f scale = { glyph->Size.X * size, glyph->Size.Y * size, 1.0f };
+				DrawQuad(Mat4f(1.0f), entityID, center, scale, noRotation, glyph->Texture, 1.0f, color);
+			}
+
+			x += glyph->Advance * size;
+			previous = c;
+		}
+
+		SetMaterial(nullptr);
 	}
 
 	Ref<Pipeline> Renderer2D::GetMaterialPipeline(const Ref<Shader>& shader)

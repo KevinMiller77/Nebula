@@ -42,6 +42,7 @@
 #include <Graphics/OrthographicCameraController.h>
 #include <Graphics/Framebuffer.h>
 #include <Graphics/TileSet.h>
+#include <Graphics/Font.h>
 
 #include <Animation/Flipbook.h>
 #include <Animation/AnimSequence.h>

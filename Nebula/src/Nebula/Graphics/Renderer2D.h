@@ -9,6 +9,7 @@
 #include "EditorCamera.h"
 #include "Pipeline.h"
 #include "Material.h"
+#include "Font.h"
 #include <map>
 
 
@@ -90,6 +91,7 @@ namespace Nebula{
         bool DepthTest = true;
 
 		Ref<Material> CurrentMaterial;
+		Ref<Material> TextMaterial;
 		std::map<std::pair<Shader*, bool>, Ref<Pipeline>> MaterialPipelines;
 
 		Renderer2DStatistics Stats;
@@ -128,6 +130,9 @@ namespace Nebula{
 
 		// Quads drawn after this use the material's shader; null goes back to the default
 		static void SetMaterial(const Ref<Material>& material);
+
+		// Position is the first line's baseline, left end; size is the font size in world units
+		static void DrawString(const std::string& text, const Ref<Font>& font, const Vec3f& position, float size, const Vec4f& color = Vec4f(1.0f), int entityID = -1);
 
 		// Stats
 		static void ResetStats();
