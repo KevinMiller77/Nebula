@@ -115,6 +115,21 @@ namespace Thane {
         return header;
     }
 
+    static bool WriteThebble(const std::filesystem::path& path, const YAML::Node& root, const std::vector<BinaryAssetChunk>& chunks) {
+        YAML::Emitter out;
+        out << root;
+        if (!out.good()) {
+            LogError(path, "couldn't be saved: " + out.GetLastError());
+            return false;
+        }
+
+        std::string contents = std::string(out.c_str()) + '\n';
+        if (!chunks.empty())
+            contents = BinaryAssetFile::Write(contents, chunks);
+
+        return SaveFile(path, contents);
+    }
+
     bool AssetFile::HasExtension(const std::filesystem::path& path) {
         return path.extension() == AssetExtensions::Thebble || path.extension() == AssetExtensions::Thicket;
     }
@@ -134,21 +149,9 @@ namespace Thane {
         root[AssetFileKeys::TypeVersion] = asset.GetTypeVersion();
         root[AssetFileKeys::Data] = data;
 
-        YAML::Emitter out;
-        out << root;
-        if (!out.good()) {
-            LogError(path, "couldn't be saved: " + out.GetLastError());
-            return false;
-        }
-
-        std::string contents = std::string(out.c_str()) + '\n';
-
         std::vector<BinaryAssetChunk> chunks;
         asset.SerializeChunks(chunks);
-        if (!chunks.empty())
-            contents = BinaryAssetFile::Write(contents, chunks);
-
-        if (!SaveFile(path, contents))
+        if (!WriteThebble(path, root, chunks))
             return false;
 
         asset.m_Dirty = false;
@@ -208,6 +211,43 @@ namespace Thane {
         } catch (const YAML::Exception& error) {
             LogError(path, error.what());
             return std::nullopt;
+        }
+    }
+
+    bool AssetFile::ReadData(const std::filesystem::path& path, YAML::Node& data) {
+        std::vector<BinaryAssetChunk> chunks;
+        std::optional<std::string> text = ReadThebble(path, &chunks);
+        if (!text)
+            return false;
+
+        try {
+            data.reset(YAML::Load(*text)[AssetFileKeys::Data]);
+            return true;
+        } catch (const YAML::Exception& error) {
+            LogError(path, error.what());
+            return false;
+        }
+    }
+
+    bool AssetFile::Copy(const std::filesystem::path& from, const std::filesystem::path& to, const std::string& codeName) {
+        std::vector<BinaryAssetChunk> chunks;
+        std::optional<std::string> text = ReadThebble(from, &chunks);
+        if (!text)
+            return false;
+
+        try {
+            YAML::Node root = YAML::Load(*text);
+            if (!ParseHeader(root, from))
+                return false;
+
+            root[AssetFileKeys::ID] = GUID::Generate().ToString();
+            if (root[AssetFileKeys::CodeName])
+                root[AssetFileKeys::CodeName] = codeName;
+
+            return WriteThebble(to, root, chunks);
+        } catch (const YAML::Exception& error) {
+            LogError(from, error.what());
+            return false;
         }
     }
 }

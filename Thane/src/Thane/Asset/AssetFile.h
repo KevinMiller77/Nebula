@@ -29,5 +29,8 @@ namespace Thane {
         static Ref<T> Load(const std::filesystem::path& path) { return std::dynamic_pointer_cast<T>(Load(path)); }
 
         static std::optional<AssetHeader> ReadHeader(const std::filesystem::path& path);
+        static bool ReadData(const std::filesystem::path& path, YAML::Node& data);
+
+        static bool Copy(const std::filesystem::path& from, const std::filesystem::path& to, const std::string& codeName);
     };
 }

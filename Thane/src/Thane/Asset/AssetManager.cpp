@@ -171,6 +171,27 @@ namespace Thane {
         return (IsAssetPath(path) ? path : name).generic_u8string();
     }
 
+    static bool ImportInto(const Ref<ImportedAsset>& asset, const std::filesystem::path& source, const FileStamp& stamp, std::string path) {
+        if (!asset->Import(source))
+            return false;
+
+        if (asset->IsDirty()) {
+            if (const AssetEntry* entry = s_Data.Registry.Find(asset->GetID()))
+                path = entry->Path;
+            else if (path.empty())
+                path = NewAssetPath(source, asset->GetCodeName());
+
+            if (!SaveAsset(asset, path))
+                return false;
+
+            LOG_INF("[Asset] Imported %s into %s\n", source.u8string().c_str(), path.c_str());
+        }
+
+        s_Data.Registry.SetSourceStamp(asset->GetID(), stamp);
+
+        return true;
+    }
+
     static void ImportIfChanged(const AssetDeclaration& declared) {
         std::filesystem::path source = s_Data.RawFolder / std::filesystem::u8path(declared.Source);
         std::optional<FileStamp> stamp = GetStamp(source);
@@ -195,18 +216,7 @@ namespace Thane {
         }
 
         asset->SetCodeName(declared.CodeName);
-        if (!asset->Import(source))
-            return;
-
-        if (asset->IsDirty()) {
-            std::string path = entry ? entry->Path : NewAssetPath(source, declared.CodeName);
-            if (!SaveAsset(asset, path))
-                return;
-
-            LOG_INF("[Asset] Imported %s into %s\n", source.u8string().c_str(), path.c_str());
-        }
-
-        s_Data.Registry.SetSourceStamp(asset->GetID(), *stamp);
+        ImportInto(asset, source, *stamp, "");
     }
 
     static bool CheckFolder() {
@@ -290,8 +300,20 @@ namespace Thane {
         return true;
     }
 
+    const std::filesystem::path& AssetManager::GetAssetFolder() {
+        return s_Data.Folder;
+    }
+
     const std::filesystem::path& AssetManager::GetRawFolder() {
         return s_Data.RawFolder;
+    }
+
+    std::vector<AssetEntry> AssetManager::GetAll() {
+        return s_Data.Registry.GetAll();
+    }
+
+    Ref<Asset> AssetManager::Load(const AssetEntry& entry) {
+        return LoadEntry(entry);
     }
 
     Ref<Asset> AssetManager::LoadByName(const std::string& type, const std::string& codeName) {
@@ -331,5 +353,29 @@ namespace Thane {
         s_Data.Registry.SaveIndex();
 
         return true;
+    }
+
+    bool AssetManager::Import(const Ref<ImportedAsset>& asset, const std::filesystem::path& source, const std::string& path) {
+        std::error_code error;
+        std::filesystem::path file = std::filesystem::weakly_canonical(source, error);
+
+        std::optional<FileStamp> stamp = GetStamp(file);
+        if (!stamp) {
+            LOG_ERR("[Asset] There is no %s to import\n", source.u8string().c_str());
+            return false;
+        }
+        stamp->Path = file.lexically_proximate(s_Data.RawFolder).generic_u8string();
+
+        if (!ImportInto(asset, file, *stamp, path))
+            return false;
+
+        s_Data.Registry.SaveIndex();
+
+        return true;
+    }
+
+    std::filesystem::path AssetManager::GetSource(const GUID& id) {
+        std::string source = s_Data.Registry.GetSourceStamp(id).Path;
+        return source.empty() ? std::filesystem::path() : (s_Data.RawFolder / std::filesystem::u8path(source)).lexically_normal();
     }
 }

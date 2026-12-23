@@ -188,4 +188,39 @@ TEST_SUITE("AssetHandle") {
         CHECK(fs::exists(project.Folder / "assets/Rock.thebble"));
         CHECK(fs::exists(project.Folder / "assets/Pond.thebble"));
     }
+
+    TEST_CASE("A file is imported without a handle, and remembers where it came from") {
+        Project project;
+        project.Start();
+
+        Ref<Note> tree = CreateRef<Note>();
+        tree->SetCodeName("Tree");
+        REQUIRE(AssetManager::Import(tree, project.Folder / "raw/notes/tree.txt"));
+
+        std::vector<AssetEntry> assets = AssetManager::GetAll();
+        REQUIRE(assets.size() == 1);
+        CHECK(assets[0].Path == "notes/Tree.thebble");
+        CHECK(AssetManager::Load(assets[0]) == tree);
+
+        project.Write("raw/notes/tree.txt", "birch");
+        project.Start();
+        fs::path source = AssetManager::GetSource(tree->GetID());
+        CHECK(fs::equivalent(source, project.Folder / "raw/notes/tree.txt"));
+        REQUIRE(AssetManager::Import(AssetManager::Load<Note>("Tree"), source));
+        CHECK(AssetManager::Load<Note>("Tree")->GetText() == "birch");
+        CHECK(AssetManager::GetAll()[0].Header.ID == tree->GetID());
+    }
+
+    TEST_CASE("A file from outside the project is imported to the chosen place") {
+        Project project;
+        project.Start();
+        TempFolder downloads;
+        REQUIRE(SaveFile(downloads / "rock.txt", "flat"));
+
+        Ref<Note> rock = CreateRef<Note>();
+        CHECK_FALSE(AssetManager::Import(rock, downloads / "missing.txt", "Rock.thebble"));
+        REQUIRE(AssetManager::Import(rock, downloads / "rock.txt", "stones/Rock.thebble"));
+        CHECK(fs::exists(project.Folder / "assets/stones/Rock.thebble"));
+        CHECK(fs::equivalent(AssetManager::GetSource(rock->GetID()), downloads / "rock.txt"));
+    }
 }

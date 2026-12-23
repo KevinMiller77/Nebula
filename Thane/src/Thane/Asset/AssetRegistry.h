@@ -32,6 +32,7 @@ namespace Thane {
 
         void SaveIndex() const;
 
+        std::vector<AssetEntry> GetAll() const;
         const AssetEntry* Find(const GUID& id) const;
         const AssetEntry* Find(const std::string& type, const std::string& codeName) const;
 

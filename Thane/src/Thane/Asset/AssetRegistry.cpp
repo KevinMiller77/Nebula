@@ -144,6 +144,16 @@ namespace Thane {
         m_LastSeen[id].CodeName = entry.Header.CodeName;
     }
 
+    std::vector<AssetEntry> AssetRegistry::GetAll() const {
+        std::vector<AssetEntry> entries;
+        for (const auto& [id, entry] : m_Entries)
+            entries.push_back(entry);
+
+        std::sort(entries.begin(), entries.end(), [](const AssetEntry& a, const AssetEntry& b) { return a.Path < b.Path; });
+
+        return entries;
+    }
+
     const AssetEntry* AssetRegistry::Find(const GUID& id) const {
         auto entry = m_Entries.find(id);
         return entry != m_Entries.end() ? &entry->second : nullptr;

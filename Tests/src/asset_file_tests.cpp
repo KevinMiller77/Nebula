@@ -269,4 +269,38 @@ TEST_SUITE("AssetFile") {
         CHECK_FALSE(LoadRock(Replaced(s_Rock, "2.5", "-1")));
         CHECK_FALSE(LoadRock(Replaced(s_Rock, "  Label", "<<<<<<< HEAD\n  Label")));
     }
+
+    TEST_CASE("A copy has its own ID and name, and the same content") {
+        TempFolder folder;
+        AssetTypes::Register<Rock>();
+        REQUIRE(SaveFile(folder / "Rock.thebble", s_Rock));
+        Ref<Rock> rock = AssetFile::Load<Rock>(folder / "Rock.thebble");
+        REQUIRE(rock);
+
+        REQUIRE(AssetFile::Copy(folder / "Rock.thebble", folder / "Second.thebble", "Second"));
+        Ref<Rock> copy = AssetFile::Load<Rock>(folder / "Second.thebble");
+        REQUIRE(copy);
+        CHECK(copy->GetID() != rock->GetID());
+        CHECK(copy->GetCodeName() == "Second");
+        CHECK(copy->Label == rock->Label);
+        CHECK(copy->Weight == rock->Weight);
+
+        CHECK_FALSE(AssetFile::Copy(folder / "Missing.thebble", folder / "Third.thebble", "Third"));
+        CHECK_FALSE(std::filesystem::exists(folder / "Third.thebble"));
+    }
+
+    TEST_CASE("A copy keeps the bytes of a binary asset") {
+        TempFolder folder;
+        AssetTypes::Register<Picture>();
+
+        Picture picture;
+        picture.Width = 8;
+        picture.Pixels = { 1, 2, 3, 4, 5, 6, 7, 8 };
+        REQUIRE(AssetFile::Save(picture, folder / "Picture.thebble"));
+
+        REQUIRE(AssetFile::Copy(folder / "Picture.thebble", folder / "Second.thebble", "Second"));
+        Ref<Picture> copy = AssetFile::Load<Picture>(folder / "Second.thebble");
+        REQUIRE(copy);
+        CHECK(copy->Pixels == picture.Pixels);
+    }
 }
