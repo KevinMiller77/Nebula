@@ -35,6 +35,8 @@ namespace Thane{
 
         // Also removes its children. Safe to call from a script, even on its own entity
         virtual void RemoveEntity(const Entity entity);
+        Entity FindEntity(const GUID& id);
+
         virtual bool IsPrimaryCamera(Entity cameraEntity);
         virtual Entity GetPrimaryCamera();
         virtual void SetPrimaryCamera(Entity entity);

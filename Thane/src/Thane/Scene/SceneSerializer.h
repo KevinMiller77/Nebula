@@ -1,22 +1,20 @@
 #pragma once
-#include <Core/PlatformInfo.h>
-#include <Scene/Scene.h>
+
 #include <Core/Ref.h>
+#include <Scene/Scene.h>
 
-#include "yaml-cpp/yaml.h"
-#include <fstream>
+namespace YAML {
+    class Node;
+}
 
-namespace Thane{
-    class SceneSerializer
-    {
+namespace Thane {
+    class SceneSerializer {
     public:
-        SceneSerializer(Ref<Scene> scene) : SceneAttached(scene) {}
+        static void Serialize(Scene& scene, YAML::Node& data);
+        static Ref<Scene> Deserialize(const YAML::Node& data, const Ref<Framebuffer>& target = nullptr);
 
-        void SerializeTxt(std::string path);
-
-        bool DeserializeTxt(std::string path);
-        Entity DeserializeEntity(YAML::detail::iterator_value& entity);
     private:
-        Ref<Scene> SceneAttached;
+        static YAML::Node SaveEntity(Entity entity);
+        static void WarnAboutUnregistered(Entity entity);
     };
 }

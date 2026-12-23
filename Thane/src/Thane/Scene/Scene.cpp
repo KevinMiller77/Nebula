@@ -43,6 +43,18 @@ namespace Thane {
 		return entity;
     }
 
+	Entity Scene::FindEntity(const GUID& id)
+	{
+		auto tags = Registry.view<TagComponent>();
+		for (auto entity : tags)
+		{
+			if (tags.get<TagComponent>(entity).ID == id)
+				return { entity, this };
+		}
+
+		return {};
+	}
+
 	Entity Scene::GetPrimaryCamera() 
 	{ 
 		return { SceneMainCameraEntity, this }; 
