@@ -42,9 +42,21 @@ TEST_SUITE("FileIO") {
         CHECK(folder.FileCount() == 1);
     }
 
-    TEST_CASE("Loading a missing file fails") {
+    TEST_CASE("Loading a missing file or a folder fails") {
         TempFolder folder;
         std::string loaded;
         CHECK_FALSE(Thane::LoadFile(folder / "missing", loaded));
+
+        std::filesystem::create_directory(folder / "inside");
+        CHECK_FALSE(Thane::LoadFile(folder / "inside", loaded));
+    }
+
+    TEST_CASE("Empty files load") {
+        TempFolder folder;
+        REQUIRE(Thane::SaveFile(folder / "empty", ""));
+
+        std::string loaded = "old";
+        CHECK(Thane::LoadFile(folder / "empty", loaded));
+        CHECK(loaded.empty());
     }
 }

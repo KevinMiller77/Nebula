@@ -2,7 +2,6 @@
 
 #include <cstdio>
 #include <fstream>
-#include <iterator>
 
 #include <Utils/GUID.h>
 #include <Utils/Logging.h>
@@ -49,14 +48,18 @@ namespace Thane {
     template<typename Contents>
     static bool ReadAll(const std::filesystem::path& path, Contents& contents) {
         std::ifstream file(path, std::ios::binary);
-        if (!file) {
+        std::error_code error;
+        uintmax_t size = std::filesystem::file_size(path, error);
+
+        if (!file || error) {
             LOG_ERR("[FileIO] Couldn't open %s\n", path.u8string().c_str());
             return false;
         }
 
-        contents.assign(std::istreambuf_iterator<char>(file), {});
+        contents.resize((size_t)size);
+        file.read((char*)contents.data(), (std::streamsize)size);
 
-        return !file.bad();
+        return file.good();
     }
 
     bool LoadFile(const std::filesystem::path& path, std::string& contents) {
