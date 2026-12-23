@@ -34,7 +34,11 @@ namespace {
 
         fs::path Path(const std::string& name) const { return Folder / ("assets/" + name); }
 
-        void Scan() { Registry.Scan(Folder / "assets", Folder / "index"); }
+        void Scan() {
+            Registry.Scan(Folder / "assets", Folder / "index");
+            Registry.SaveIndex();
+        }
+
         void ForgetIndex() { fs::remove(Folder / "index"); }
 
         template<typename T = Rock>
@@ -160,6 +164,23 @@ TEST_SUITE("AssetRegistry") {
         assets.ForgetIndex();
         assets.Scan();
         CHECK(assets.Find("Rock", "Oak") == "Another.thebble");
+    }
+
+    TEST_CASE("Sources are remembered until the asset is deleted") {
+        AssetFolder assets;
+        GUID id = assets.Make("Rock.thebble");
+        assets.Scan();
+        CHECK(assets.Registry.GetSource(id) == FileStamp());
+
+        assets.Registry.SetSource(id, { 120, -5 });
+        assets.Registry.SaveIndex();
+        assets.Move("Rock.thebble", "Moved.thebble");
+        assets.Scan();
+        CHECK(assets.Registry.GetSource(id) == FileStamp { 120, -5 });
+
+        fs::remove(assets.Path("Moved.thebble"));
+        assets.Scan();
+        CHECK(assets.Registry.GetSource(id) == FileStamp());
     }
 
     TEST_CASE("Misspelled code names find the closest one of the type") {

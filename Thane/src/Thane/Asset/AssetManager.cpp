@@ -65,6 +65,7 @@ namespace Thane {
             SaveFile(local / LocalFiles::GitIgnore, LocalFiles::IgnoreAll);
 
         s_Data.Registry.Scan(s_Data.Folder, local / LocalFiles::Index);
+        s_Data.Registry.SaveIndex();
 
         return true;
     }
@@ -135,6 +136,7 @@ namespace Thane {
             return false;
 
         s_Data.Registry.Add(entry);
+        s_Data.Registry.SaveIndex();
         s_Data.Loaded[asset->GetID()] = asset;
 
         return true;

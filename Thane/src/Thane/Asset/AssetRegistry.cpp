@@ -10,9 +10,12 @@
 
 namespace Thane {
     namespace AssetIndexKeys {
-        constexpr char ID[]       = "Id";
-        constexpr char Path[]     = "Path";
-        constexpr char CodeName[] = "CodeName";
+        constexpr char ID[]             = "Id";
+        constexpr char Path[]           = "Path";
+        constexpr char CodeName[]       = "CodeName";
+
+        constexpr char SourceSize[]     = "SourceSize";
+        constexpr char SourceModified[] = "SourceModified";
     }
 
     static bool IsHidden(const std::filesystem::path& path) {
@@ -91,8 +94,6 @@ namespace Thane {
 
         for (const auto& [id, entry] : m_Entries)
             m_LastSeen[id].CodeName = Find(entry.Header.Type, entry.Header.CodeName) == &entry ? entry.Header.CodeName : "";
-
-        SaveIndex();
     }
 
     void AssetRegistry::AddOriginal(const std::vector<AssetEntry>& sameID) {
@@ -154,8 +155,8 @@ namespace Thane {
         if (!entry.Header.CodeName.empty())
             m_CodeNames[{ entry.Header.Type, entry.Header.CodeName }] = id;
 
-        m_LastSeen[id] = { entry.Path, entry.Header.CodeName };
-        SaveIndex();
+        m_LastSeen[id].Path = entry.Path;
+        m_LastSeen[id].CodeName = entry.Header.CodeName;
     }
 
     const AssetEntry* AssetRegistry::Find(const GUID& id) const {
@@ -183,6 +184,15 @@ namespace Thane {
         return closest;
     }
 
+    FileStamp AssetRegistry::GetSource(const GUID& id) const {
+        auto lastSeen = m_LastSeen.find(id);
+        return lastSeen != m_LastSeen.end() ? lastSeen->second.Source : FileStamp();
+    }
+
+    void AssetRegistry::SetSource(const GUID& id, const FileStamp& source) {
+        m_LastSeen[id].Source = source;
+    }
+
     void AssetRegistry::LoadIndex() {
         m_LastSeen.clear();
 
@@ -194,7 +204,11 @@ namespace Thane {
         try {
             for (const YAML::Node& asset : YAML::Load(text)) {
                 GUID id = GUID::FromString(asset[AssetIndexKeys::ID].as<std::string>());
-                m_LastSeen[id] = { asset[AssetIndexKeys::Path].as<std::string>(), asset[AssetIndexKeys::CodeName].as<std::string>("") };
+                LastSeen& lastSeen = m_LastSeen[id];
+                lastSeen.Path = asset[AssetIndexKeys::Path].as<std::string>();
+                lastSeen.CodeName = asset[AssetIndexKeys::CodeName].as<std::string>("");
+                lastSeen.Source.Size = asset[AssetIndexKeys::SourceSize].as<uint64_t>(0);
+                lastSeen.Source.Modified = asset[AssetIndexKeys::SourceModified].as<int64_t>(0);
             }
         } catch (const YAML::Exception&) {
             LOG_WRN("[Asset] %s is broken, so it is made again\n", m_IndexFile.u8string().c_str());
@@ -211,6 +225,10 @@ namespace Thane {
             out << YAML::Key << AssetIndexKeys::Path << YAML::Value << lastSeen.Path;
             if (!lastSeen.CodeName.empty())
                 out << YAML::Key << AssetIndexKeys::CodeName << YAML::Value << lastSeen.CodeName;
+            if (!(lastSeen.Source == FileStamp())) {
+                out << YAML::Key << AssetIndexKeys::SourceSize << YAML::Value << lastSeen.Source.Size;
+                out << YAML::Key << AssetIndexKeys::SourceModified << YAML::Value << lastSeen.Source.Modified;
+            }
             out << YAML::EndMap;
         }
         out << YAML::EndSeq;
