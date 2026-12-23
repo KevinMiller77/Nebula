@@ -160,9 +160,15 @@ private:
     uint32_t m_ViewportHeight = 0;
 };
 
+static ApplicationSpecification GameSpec() {
+    ApplicationSpecification spec;
+    spec.ImGui = false;
+    return spec;
+}
+
 class CallOfTheForest : public Application {
 public:
-    CallOfTheForest() : Application(this, WindowInfo("Call of the Forest", 1280, 720)) {
+    CallOfTheForest() : Application(this, WindowInfo("Call of the Forest", 1280, 720), GameSpec()) {
         PushLayer(CreateRef<GameLayer>());
     }
 };

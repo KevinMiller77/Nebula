@@ -8,7 +8,7 @@ namespace Nebula{
     Application* Application::curEngine = nullptr;
 
 
-    Application::Application(Application* child, WindowInfo winf)
+    Application::Application(Application* child, WindowInfo winf, ApplicationSpecification spec)
         : childInstance(child)
     {
 		NEB_PROFILE_FUNCTION();
@@ -38,8 +38,11 @@ namespace Nebula{
 
         Renderer::Init(window->GetContext());
 
-        imGuiLayer = ImGuiLayer::Create();
-        PushOverlay(imGuiLayer);
+        if (spec.ImGui)
+        {
+            imGuiLayer = ImGuiLayer::Create();
+            PushOverlay(imGuiLayer);
+        }
 
         // After ImGui, so its recorder is the top overlay and sees every event first
         Autopilot::Init();
@@ -231,9 +234,16 @@ namespace Nebula{
                         Renderer2D::BeginFrame();
                         OnUpdate(ts);
                     }
+                    if (imGuiLayer)
                     {
                         NEB_PROFILE_SCOPE("ImGui Render");
                         OnImGuiRender();
+                    }
+                    else
+                    {
+                        // ImGui's End presents the frame when ImGui is on
+                        RendererConfig::BeginMainPass(false, {});
+                        RendererConfig::Commit();
                     }
                 }
 

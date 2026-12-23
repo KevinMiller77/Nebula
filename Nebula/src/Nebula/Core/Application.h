@@ -20,6 +20,12 @@
 int main(int argv, char** argc);
 
 namespace Nebula{
+    struct ApplicationSpecification
+    {
+        // Off for games: no ImGui context, overlay or dockspace, and no OnImGuiRender calls
+        bool ImGui = true;
+    };
+
     class Application
     {
         
@@ -47,13 +53,14 @@ namespace Nebula{
         bool OnWindowResize(WindowResizeEvent& e);
 
     public:
-        Application(Application* child, WindowInfo winf);
+        Application(Application* child, WindowInfo winf, ApplicationSpecification spec = {});
         virtual ~Application();
 
 
         void Close();
 
         inline static Application* Get() { return curEngine; }
+        // Null when ApplicationSpecification::ImGui is off
         inline Ref<ImGuiLayer> GetImGuiLayer() { return Get()->imGuiLayer; }
         inline Ref<Window> GetWindow() { return window; }
 
