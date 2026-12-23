@@ -55,6 +55,10 @@
 #include <Graphics/Framebuffer.h>
 #include <Graphics/Font.h>
 
+#include <Physics/ColliderComponent2D.h>
+#include <Physics/CollisionTags.h>
+#include <Physics/PhysicsWorld2D.h>
+
 #include <Animation/Flipbook.h>
 #include <Animation/AnimSequence.h>
 #include <Animation/AnimSource.h>

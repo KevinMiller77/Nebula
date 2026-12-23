@@ -18,6 +18,7 @@
 namespace Thane{
     class Entity;
     class Material;
+    class PhysicsWorld2D;
     class ScriptableEntity;
 
     
@@ -66,6 +67,8 @@ namespace Thane{
 
         template <typename T>
         inline entt::basic_view<entt::entity, entt::exclude_t<>, T> GetView() { return m_Registry.view<T>(); }
+
+        PhysicsWorld2D& GetPhysics() { return *m_Physics; }
 
         Ref<Framebuffer> GetFrameBuffer() { return m_RenderPass->GetSpecification().TargetFramebuffer; }
 
@@ -116,6 +119,7 @@ namespace Thane{
         std::vector<QueuedDraw> m_DrawQueue;
 
         entt::registry m_Registry;
+        std::unique_ptr<PhysicsWorld2D> m_Physics;
 
         bool m_Playing = false;
         uint32_t m_ScriptDepth = 0;

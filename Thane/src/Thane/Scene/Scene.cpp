@@ -11,6 +11,7 @@
 #include <Debugging/ShapeOutlines.h>
 #include <Graphics/Renderer.h>
 #include <Graphics/Renderer2D.h>
+#include <Physics/PhysicsWorld2D.h>
 #include <Scene/Components.h>
 #include <Scene/Entity.h>
 
@@ -29,6 +30,7 @@ namespace Thane {
 	}
 
     Scene::Scene(RenderPassSpecification spec)
+		: m_Physics(std::make_unique<PhysicsWorld2D>(*this))
     {
 		m_RenderPass = RenderPass::Create(spec);
 		m_Registry.on_destroy<NativeScriptComponent>().connect<&Scene::OnScriptsRemoved>(*this);
