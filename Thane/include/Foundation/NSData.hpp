@@ -32,9 +32,26 @@ namespace NS
 class Data : public Copying<Data>
 {
 public:
+    static Data* alloc();
+    Data*        init(const void* pBytes, UInteger length);
+
     void*    mutableBytes() const;
     UInteger length() const;
 };
+}
+
+//-------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+_NS_INLINE NS::Data* NS::Data::alloc()
+{
+    return Object::alloc<Data>(_NS_PRIVATE_CLS(NSData));
+}
+
+//-------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+_NS_INLINE NS::Data* NS::Data::init(const void* pBytes, UInteger length)
+{
+    return Object::sendMessage<Data*>(this, _NS_PRIVATE_SEL(initWithBytes_length_), pBytes, length);
 }
 
 //-------------------------------------------------------------------------------------------------------------------------------------------------------------

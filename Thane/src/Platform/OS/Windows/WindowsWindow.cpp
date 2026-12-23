@@ -572,9 +572,9 @@ namespace Thane{
         return (float)timing.rateRefresh.uiDenominator / (float)timing.rateRefresh.uiNumerator;
     }
 
-    void WindowsWindow::SetIcon(std::string filepath)
+    void WindowsWindow::SetIcon(const std::vector<uint8_t>& imageFile)
     {
-        Image image = Image::Load(filepath);
+        Image image = Image::Decode(imageFile);
         if (!image.Loaded)
             return;
 
@@ -700,7 +700,7 @@ namespace Thane{
     void WindowsWindow::SetResizeable(bool resizeable) {};
     uint32* WindowsWindow::GetWidthPtr() const { return nullptr; }
     uint32* WindowsWindow::GetHeightPtr() const { return nullptr; }
-    void WindowsWindow::SetIcon(std::string filepath) {}
+    void WindowsWindow::SetIcon(const std::vector<uint8_t>& imageFile) {}
     void WindowsWindow::MaximizeWindow() {}
     void WindowsWindow::RestoreWindow()  {} 
     void WindowsWindow::MinimizeWindow() {}

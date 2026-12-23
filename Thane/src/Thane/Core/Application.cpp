@@ -12,6 +12,7 @@
 #include <Debugging/Instrumentor.h>
 #include <Graphics/Renderer.h>
 #include <Scene/ComponentTypes.h>
+#include <Utils/FileIO.h>
 
 namespace Thane {
     static constexpr char s_DefaultIconPath[] = "icons/thane_512x512_rounded.png";
@@ -40,7 +41,10 @@ namespace Thane {
 
         window = Window::Create(winf);
         window->DisableConsole();
-        window->SetIcon(EngineAssets::Path(s_DefaultIconPath));
+
+        std::vector<uint8_t> icon;
+        if (LoadFile(EngineAssets::Path(s_DefaultIconPath), icon))
+            window->SetIcon(icon);
 
         Input::Init();
         

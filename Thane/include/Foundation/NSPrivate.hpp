@@ -71,6 +71,7 @@ namespace Private
         _NS_PRIVATE_DEF_CLS(NSAutoreleasePool);
         _NS_PRIVATE_DEF_CLS(NSBundle);
         _NS_PRIVATE_DEF_CLS(NSCondition);
+        _NS_PRIVATE_DEF_CLS(NSData);
         _NS_PRIVATE_DEF_CLS(NSDate);
         _NS_PRIVATE_DEF_CLS(NSDictionary);
         _NS_PRIVATE_DEF_CLS(NSError);
@@ -233,6 +234,8 @@ namespace Private
             "initFileURLWithPath:");
         _NS_PRIVATE_DEF_SEL(initWithBool_,
             "initWithBool:");
+        _NS_PRIVATE_DEF_SEL(initWithBytes_length_,
+            "initWithBytes:length:");
         _NS_PRIVATE_DEF_SEL(initWithBytes_objCType_,
             "initWithBytes:objCType:");
         _NS_PRIVATE_DEF_SEL(initWithBytesNoCopy_length_encoding_freeWhenDone_,

@@ -60,7 +60,7 @@ namespace Thane{
         uint32* GetWidthPtr() const override;
         uint32* GetHeightPtr() const override;
 
-		virtual void SetIcon(std::string filepath) override;
+		virtual void SetIcon(const std::vector<uint8_t>& imageFile) override;
 
 		virtual void MaximizeWindow() override;
         virtual void RestoreWindow()  override; 

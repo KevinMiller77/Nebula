@@ -592,11 +592,13 @@ namespace Thane {
         m_Window->setStyleMask(mask);
     }
 
-    void MacWindow::SetIcon(std::string filepath) {
-        NS::String* path = NS::String::string(filepath.c_str(), NS::UTF8StringEncoding);
-        NS::Image* icon = NS::Image::alloc()->initWithContentsOfFile(path);
+    void MacWindow::SetIcon(const std::vector<uint8_t>& imageFile) {
+        NS::Data* data = NS::Data::alloc()->init(imageFile.data(), imageFile.size());
+        NS::Image* icon = NS::Image::alloc()->initWithData(data);
+        data->release();
+
         if (!icon) {
-            LOG_ERR("[MacOS] Could not load icon %s\n", filepath.c_str());
+            LOG_ERR("[MacOS] The icon isn't a picture\n");
             return;
         }
 

@@ -2,6 +2,7 @@
 
 // #include <functional>
 #include <string>
+#include <vector>
 
 #include <Events/Event.h>
 #include <Events/KeyEvent.h>
@@ -75,7 +76,7 @@ namespace Thane{
 		// Seconds; 0 if unknown
 		virtual float GetRefreshInterval() const { return 0.0f; }
 
-		virtual void SetIcon(std::string filepath) = 0;
+		virtual void SetIcon(const std::vector<uint8_t>& imageFile) = 0;
 
 		virtual void* GetNativeWindow() = 0;
 		virtual Ref<GraphicsContext> GetContext() = 0;

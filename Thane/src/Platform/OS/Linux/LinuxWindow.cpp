@@ -275,13 +275,13 @@ namespace Thane{
         return data.vsync;
     }
 
-    void LinuxWindow::SetIcon(std::string filepath)
+    void LinuxWindow::SetIcon(const std::vector<uint8_t>& imageFile)
     {
         int width, height, channels;
 		stbi_set_flip_vertically_on_load(1);
 		stbi_uc* data = nullptr;
 		{
-			data = stbi_load(filepath.c_str(), &width, &height, &channels, 0);
+			data = stbi_load_from_memory(imageFile.data(), (int)imageFile.size(), &width, &height, &channels, 0);
 		}
         if(!data) 
         {
