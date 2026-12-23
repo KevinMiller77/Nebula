@@ -4,6 +4,7 @@
 #include <map>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include <Asset/AssetFile.h>
@@ -26,17 +27,28 @@ namespace Thane {
 
         // Null if there is none
         const AssetEntry* Find(const GUID& id) const;
+        const AssetEntry* Find(const std::string& type, const std::string& codeName) const;
+
+        // For error messages. Empty if no asset of the type has a code name
+        std::string ClosestCodeName(const std::string& type, const std::string& codeName) const;
 
     private:
+        struct LastSeen {
+            std::string Path;
+            std::string CodeName;
+        };
+
         void AddOriginal(const std::vector<AssetEntry>& sameID);
+        void ClaimCodeName(const AssetEntry& entry);
 
         void LoadIndex();
         void SaveIndex() const;
 
         std::unordered_map<GUID, AssetEntry> m_Entries;
+        // By type, then code name
+        std::map<std::pair<std::string, std::string>, GUID> m_CodeNames;
 
         std::filesystem::path m_IndexFile;
-        // The paths, by ID
-        std::map<GUID, std::string> m_LastSeen;
+        std::map<GUID, LastSeen> m_LastSeen;
     };
 }

@@ -20,6 +20,12 @@ namespace {
         bool Deserialize(const YAML::Node& data, uint32_t version) override { return true; }
     };
 
+    class Tree : public Rock {
+    public:
+        static constexpr const char* TypeName = "Tree";
+        const char* GetTypeName() const override { return TypeName; }
+    };
+
     struct AssetFolder {
         TempFolder Folder;
         AssetRegistry Registry;
@@ -31,8 +37,10 @@ namespace {
         void Scan() { Registry.Scan(Folder / "assets", Folder / "index"); }
         void ForgetIndex() { fs::remove(Folder / "index"); }
 
-        GUID Make(const std::string& path) {
-            Rock asset;
+        template<typename T = Rock>
+        GUID Make(const std::string& path, const std::string& codeName = "") {
+            T asset;
+            asset.SetCodeName(codeName);
             REQUIRE(AssetFile::Save(asset, Path(path)));
             return asset.GetID();
         }
@@ -48,22 +56,27 @@ namespace {
             const AssetEntry* entry = Registry.Find(id);
             return entry ? entry->Path : "";
         }
+
+        std::string Find(const std::string& type, const std::string& codeName) const {
+            const AssetEntry* entry = Registry.Find(type, codeName);
+            return entry ? entry->Path : "";
+        }
     };
 }
 
 TEST_SUITE("AssetRegistry") {
     TEST_CASE("Assets are found after files and folders move") {
         AssetFolder assets;
-        GUID flat = assets.Make("Rocks/Flat.thebble");
-        GUID round = assets.Make("Rocks/Round.thebble");
+        GUID flat = assets.Make("Rocks/Flat.thebble", "Flat");
+        GUID round = assets.Make("Rocks/Round.thebble", "Round");
         assets.Scan();
         CHECK(assets.Find(flat) == "Rocks/Flat.thebble");
-        CHECK(assets.Find(round) == "Rocks/Round.thebble");
+        CHECK(assets.Find("Rock", "Round") == "Rocks/Round.thebble");
 
         assets.Move("Rocks", "Nature/Stones");
         assets.Scan();
         CHECK(assets.Find(flat) == "Nature/Stones/Flat.thebble");
-        CHECK(assets.Find(round) == "Nature/Stones/Round.thebble");
+        CHECK(assets.Find("Rock", "Round") == "Nature/Stones/Round.thebble");
 
         assets.Move("Nature/Stones/Flat.thebble", "Temp.thebble");
         assets.Move("Nature/Stones/Round.thebble", "Nature/Stones/Flat.thebble");
@@ -75,7 +88,7 @@ TEST_SUITE("AssetRegistry") {
 
     TEST_CASE("A copy is ignored") {
         AssetFolder assets;
-        GUID id = assets.Make("Rocks/Rock.thebble");
+        GUID id = assets.Make("Rocks/Rock.thebble", "Rock");
         assets.Scan();
 
         assets.Copy("Rocks/Rock.thebble", "A copy.thebble");
@@ -83,6 +96,7 @@ TEST_SUITE("AssetRegistry") {
         for (int start = 0; start < 2; start++) {
             assets.Scan();
             CHECK(assets.Find(id) == "Rocks/Rock.thebble");
+            CHECK(assets.Find("Rock", "Rock") == "Rocks/Rock.thebble");
         }
     }
 
@@ -127,6 +141,38 @@ TEST_SUITE("AssetRegistry") {
         CHECK(assets.Find(id) == "Rock.thebble");
     }
 
+    TEST_CASE("The first asset with a code name keeps it") {
+        AssetFolder assets;
+        assets.Make("Oak.thebble", "Oak");
+        assets.Make<Tree>("Tree.thebble", "Oak");
+        assets.Scan();
+        CHECK(assets.Find("Rock", "Oak") == "Oak.thebble");
+        CHECK(assets.Find("Tree", "Oak") == "Tree.thebble");
+        CHECK(assets.Find("Rock", "Pine") == "");
+
+        assets.Make("Another.thebble", "Oak");
+        for (int start = 0; start < 2; start++) {
+            assets.Scan();
+            CHECK(assets.Find("Rock", "Oak") == "Oak.thebble");
+        }
+
+        assets.ForgetIndex();
+        assets.Scan();
+        CHECK(assets.Find("Rock", "Oak") == "Another.thebble");
+    }
+
+    TEST_CASE("Misspelled code names find the closest one of the type") {
+        AssetFolder assets;
+        assets.Make("Oak.thebble", "Oak");
+        assets.Make("Birch.thebble", "Birch");
+        assets.Make<Tree>("Tree.thebble", "Brich");
+        assets.Scan();
+
+        CHECK(assets.Registry.ClosestCodeName("Rock", "Brich") == "Birch");
+        CHECK(assets.Registry.ClosestCodeName("Rock", "oak") == "Oak");
+        CHECK(assets.Registry.ClosestCodeName("Sound", "Oak") == "");
+    }
+
     TEST_CASE("Broken and hidden files are skipped") {
         AssetFolder assets;
         GUID good = assets.Make("Good.thebble");
@@ -144,8 +190,14 @@ TEST_SUITE("AssetRegistry") {
         AssetFolder assets;
         assets.Scan();
 
-        AssetHeader header { "Rock", 1, GUID::Generate() };
+        AssetHeader header { "Rock", 1, GUID::Generate(), "Pebble" };
         assets.Registry.Add({ header, "Pebble.thebble" });
+        CHECK(assets.Find("Rock", "Pebble") == "Pebble.thebble");
+
+        header.CodeName = "Boulder";
+        assets.Registry.Add({ header, "Pebble.thebble" });
+        CHECK(assets.Find("Rock", "Pebble") == "");
+        CHECK(assets.Find("Rock", "Boulder") == "Pebble.thebble");
         CHECK(assets.Find(header.ID) == "Pebble.thebble");
     }
 }

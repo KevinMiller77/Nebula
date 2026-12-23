@@ -1,6 +1,7 @@
 #include "AssetRegistry.h"
 
 #include <algorithm>
+#include <numeric>
 
 #include <yaml-cpp/yaml.h>
 
@@ -9,8 +10,9 @@
 
 namespace Thane {
     namespace AssetIndexKeys {
-        constexpr char ID[]   = "Id";
-        constexpr char Path[] = "Path";
+        constexpr char ID[]       = "Id";
+        constexpr char Path[]     = "Path";
+        constexpr char CodeName[] = "CodeName";
     }
 
     static bool IsHidden(const std::filesystem::path& path) {
@@ -44,8 +46,28 @@ namespace Thane {
         return entries;
     }
 
+    // How many letters to add, remove or change to get from one word to the other
+    static size_t EditDistance(const std::string& from, const std::string& to) {
+        std::vector<size_t> row(to.size() + 1);
+        std::iota(row.begin(), row.end(), 0);
+
+        for (size_t i = 0; i < from.size(); i++) {
+            size_t diagonal = row[0];
+            row[0] = i + 1;
+
+            for (size_t j = 0; j < to.size(); j++) {
+                size_t changed = diagonal + (from[i] != to[j]);
+                diagonal = row[j + 1];
+                row[j + 1] = std::min({ changed, row[j] + 1, diagonal + 1 });
+            }
+        }
+
+        return row.back();
+    }
+
     void AssetRegistry::Scan(const std::filesystem::path& folder, const std::filesystem::path& indexFile) {
         m_Entries.clear();
+        m_CodeNames.clear();
 
         m_IndexFile = indexFile;
         LoadIndex();
@@ -59,16 +81,24 @@ namespace Thane {
         for (const auto& [id, sameID] : filesByID)
             AddOriginal(sameID);
 
+        for (const AssetEntry& file : files) {
+            if (Find(file.Header.ID)->Path == file.Path)
+                ClaimCodeName(file);
+        }
+
+        for (const auto& [id, entry] : m_Entries)
+            m_LastSeen[id].CodeName = Find(entry.Header.Type, entry.Header.CodeName) == &entry ? entry.Header.CodeName : "";
+
         SaveIndex();
     }
 
     void AssetRegistry::AddOriginal(const std::vector<AssetEntry>& sameID) {
         const GUID& id = sameID[0].Header.ID;
-        std::string& lastSeen = m_LastSeen[id];
+        LastSeen& lastSeen = m_LastSeen[id];
 
         auto original = sameID.begin();
         if (sameID.size() > 1) {
-            original = std::find_if(sameID.begin(), sameID.end(), [&](const AssetEntry& file) { return file.Path == lastSeen; });
+            original = std::find_if(sameID.begin(), sameID.end(), [&](const AssetEntry& file) { return file.Path == lastSeen.Path; });
 
             // The index must not learn this guess, or the next start would take it for the original
             if (original == sameID.end()) {
@@ -86,18 +116,68 @@ namespace Thane {
         }
 
         m_Entries[id] = *original;
-        lastSeen = original->Path;
+        lastSeen.Path = original->Path;
+    }
+
+    void AssetRegistry::ClaimCodeName(const AssetEntry& entry) {
+        const std::string& name = entry.Header.CodeName;
+        if (name.empty())
+            return;
+
+        GUID& owner = m_CodeNames[{ entry.Header.Type, name }];
+        if (!owner.IsValid()) {
+            owner = entry.Header.ID;
+            return;
+        }
+
+        LOG_ERR("[Asset] %s and %s are both a %s with the code name %s\n",
+                m_Entries[owner].Path.c_str(), entry.Path.c_str(), entry.Header.Type.c_str(), name.c_str());
+
+        // Whoever had the name first keeps it
+        if (m_LastSeen[entry.Header.ID].CodeName == name && m_LastSeen[owner].CodeName != name)
+            owner = entry.Header.ID;
     }
 
     void AssetRegistry::Add(const AssetEntry& entry) {
-        m_Entries[entry.Header.ID] = entry;
-        m_LastSeen[entry.Header.ID] = entry.Path;
+        const GUID& id = entry.Header.ID;
+
+        if (const AssetEntry* old = Find(id)) {
+            auto name = m_CodeNames.find({ old->Header.Type, old->Header.CodeName });
+            if (name != m_CodeNames.end() && name->second == id)
+                m_CodeNames.erase(name);
+        }
+
+        m_Entries[id] = entry;
+        if (!entry.Header.CodeName.empty())
+            m_CodeNames[{ entry.Header.Type, entry.Header.CodeName }] = id;
+
+        m_LastSeen[id] = { entry.Path, entry.Header.CodeName };
         SaveIndex();
     }
 
     const AssetEntry* AssetRegistry::Find(const GUID& id) const {
         auto entry = m_Entries.find(id);
         return entry != m_Entries.end() ? &entry->second : nullptr;
+    }
+
+    const AssetEntry* AssetRegistry::Find(const std::string& type, const std::string& codeName) const {
+        auto id = m_CodeNames.find({ type, codeName });
+        return id != m_CodeNames.end() ? Find(id->second) : nullptr;
+    }
+
+    std::string AssetRegistry::ClosestCodeName(const std::string& type, const std::string& codeName) const {
+        std::string closest;
+        size_t closestDistance = SIZE_MAX;
+
+        for (const auto& [key, id] : m_CodeNames) {
+            size_t distance = EditDistance(codeName, key.second);
+            if (key.first == type && distance < closestDistance) {
+                closest = key.second;
+                closestDistance = distance;
+            }
+        }
+
+        return closest;
     }
 
     void AssetRegistry::LoadIndex() {
@@ -111,7 +191,7 @@ namespace Thane {
         try {
             for (const YAML::Node& asset : YAML::Load(text)) {
                 GUID id = GUID::FromString(asset[AssetIndexKeys::ID].as<std::string>());
-                m_LastSeen[id] = asset[AssetIndexKeys::Path].as<std::string>();
+                m_LastSeen[id] = { asset[AssetIndexKeys::Path].as<std::string>(), asset[AssetIndexKeys::CodeName].as<std::string>("") };
             }
         } catch (const YAML::Exception&) {
             LOG_WRN("[Asset] %s is broken, so it is made again\n", m_IndexFile.u8string().c_str());
@@ -125,7 +205,9 @@ namespace Thane {
         for (const auto& [id, lastSeen] : m_LastSeen) {
             out << YAML::BeginMap;
             out << YAML::Key << AssetIndexKeys::ID << YAML::Value << id.ToString();
-            out << YAML::Key << AssetIndexKeys::Path << YAML::Value << lastSeen;
+            out << YAML::Key << AssetIndexKeys::Path << YAML::Value << lastSeen.Path;
+            if (!lastSeen.CodeName.empty())
+                out << YAML::Key << AssetIndexKeys::CodeName << YAML::Value << lastSeen.CodeName;
             out << YAML::EndMap;
         }
         out << YAML::EndSeq;
