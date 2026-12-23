@@ -3,7 +3,7 @@
 #include <AppKit/NSWindow.hpp>
 #include <Nebula_pch.h>
 
-namespace Nebula {
+namespace Thane {
 
     MetalContext::MetalContext(void* window)
     {
@@ -12,7 +12,7 @@ namespace Nebula {
 
     void MetalContext::Init()
     {
-        NEB_PROFILE_FUNCTION();
+        THN_PROFILE_FUNCTION();
 
 
         if(!InitContext_Int(m_Window)) {

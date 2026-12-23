@@ -3,7 +3,7 @@
 #include <Utils/Logging.h>
 #include <glad/glad.h>
 
-namespace Nebula{
+namespace Thane{
     static void APIENTRY GLMessageCallback(
 		unsigned source,
 		unsigned type,

@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-namespace Nebula {
+namespace Thane {
     namespace {
         constexpr size_t MaxHistory = 2000;
 

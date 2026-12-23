@@ -14,7 +14,7 @@
 #include <map>
 
 
-namespace Nebula{
+namespace Thane{
 	struct QuadVertex
 	{
 		Vec3f Translation;

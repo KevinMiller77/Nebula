@@ -3,7 +3,7 @@
 
 
 //Probably phasing this out
-namespace Nebula{
+namespace Thane{
     class TextureLibrary
     {
     public:

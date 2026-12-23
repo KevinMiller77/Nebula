@@ -2,7 +2,7 @@
 
 #include "Entity.h"
 
-namespace Nebula {
+namespace Thane {
 
 	class ScriptableEntity
 	{

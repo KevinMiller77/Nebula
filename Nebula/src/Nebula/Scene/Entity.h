@@ -5,7 +5,7 @@
 #include <string>
 #include "Scene.h"
 
-namespace Nebula{
+namespace Thane{
     class Entity
 	{
 	public:

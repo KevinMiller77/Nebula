@@ -5,23 +5,23 @@
 #include <Core/Ref.h>
 // #include <Nebula_pch.h>
 
-extern Nebula::Application* CreateApplication();
+extern Thane::Application* CreateApplication();
 
 int main(int argv, char** argc){
-    NEB_PROFILE_BEGIN_SESSION("Start App", "Nebula-Startup.json");
+    THN_PROFILE_BEGIN_SESSION("Start App", "Thane-Startup.json");
     auto app = CreateApplication();
-    NEB_PROFILE_END_SESSION();
+    THN_PROFILE_END_SESSION();
 
     LOG_INF("Running app\n");
 
-    NEB_PROFILE_BEGIN_SESSION("Runtime", "Nebula-Runtime.json");
+    THN_PROFILE_BEGIN_SESSION("Runtime", "Thane-Runtime.json");
     app->Run();
     int exitCode = app->GetExitCode();
-    NEB_PROFILE_END_SESSION();
+    THN_PROFILE_END_SESSION();
 
-    NEB_PROFILE_BEGIN_SESSION("Shutdown", "Nebula-Shutdown.json");
+    THN_PROFILE_BEGIN_SESSION("Shutdown", "Thane-Shutdown.json");
     app = nullptr;
-    NEB_PROFILE_END_SESSION();
+    THN_PROFILE_END_SESSION();
 
     return exitCode;
 }

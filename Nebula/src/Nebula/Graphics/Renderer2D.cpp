@@ -1,7 +1,7 @@
 #include "Renderer2D.h"
 #include "BuiltinShaders.h"
 #include <Core/EngineAssets.h>
-namespace Nebula{
+namespace Thane{
 	static Renderer2DData s_2DData;
 
 	static Ref<Pipeline> CreateAlphaPipeline(const Ref<Shader>& shader, const BufferLayout& layout, bool depthTest)

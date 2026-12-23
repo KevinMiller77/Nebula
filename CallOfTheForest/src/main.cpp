@@ -4,7 +4,7 @@
 #include <player.h>
 #include <title.h>
 
-using namespace Nebula;
+using namespace Thane;
 using CotF::AssetPath;
 
 class GameLayer : public Layer {
@@ -111,6 +111,6 @@ public:
     }
 };
 
-Nebula::Application* CreateApplication() {
+Thane::Application* CreateApplication() {
     return new CallOfTheForest();
 }

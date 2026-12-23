@@ -1,6 +1,6 @@
 #include "MeshImporter.h"
 
-namespace Nebula {
+namespace Thane {
     namespace Importer {
 
         void TokenizeLine(std::vector<std::string>& tokenDst, const std::string& line) {

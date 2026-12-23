@@ -4,7 +4,7 @@
 #include <Core/NebulaCommon.h>
 #include <Core/Ref.h>
 
-namespace Nebula{
+namespace Thane{
     class RendererConfig
     {
     public:

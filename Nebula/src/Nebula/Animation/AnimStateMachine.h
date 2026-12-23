@@ -6,7 +6,7 @@
 #include <Core/Ref.h>
 #include "AnimSource.h"
 
-namespace Nebula {
+namespace Thane {
     enum class AnimCompare { Greater, GreaterEqual, Less, LessEqual, Equal, NotEqual };
 
     struct AnimCondition {

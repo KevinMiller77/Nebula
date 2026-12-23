@@ -2,9 +2,9 @@
 
 #include <Core/PlatformInfo.h>
 
-namespace Nebula {
-    #ifdef NEB_PLATFORM_WINDOWS
-    std::unordered_map<int, KeyCode> WindowsInput::KeyCodeMapWinToNeb = {
+namespace Thane {
+    #ifdef THN_PLATFORM_WINDOWS
+    std::unordered_map<int, KeyCode> WindowsInput::KeyCodeMapWinToThane = {
         { VK_SPACE, KeyCode::Space},
 		{ VK_OEM_7, KeyCode::Apostrophe}, /* ' */
 		{ VK_OEM_COMMA, KeyCode::Comma}, /* , */
@@ -123,7 +123,7 @@ namespace Nebula {
 		{ VK_MENU, KeyCode::Alt}
     };
 
-    std::unordered_map<KeyCode, int> WindowsInput::KeyCodeMapNebToWin = {
+    std::unordered_map<KeyCode, int> WindowsInput::KeyCodeMapThaneToWin = {
         { KeyCode::Space, VK_SPACE },
 		{ KeyCode::Apostrophe, VK_OEM_7 }, /* ' */
 		{ KeyCode::Comma, VK_OEM_COMMA }, /* , */
@@ -240,7 +240,7 @@ namespace Nebula {
 		{ KeyCode::RightControl, VK_RCONTROL }
     };
 
-    std::unordered_map<MouseCode, int> WindowsInput::MouseCodeMapNebToWin = {
+    std::unordered_map<MouseCode, int> WindowsInput::MouseCodeMapThaneToWin = {
         { MouseCode::ButtonNext,    VK_XBUTTON1 },
         { MouseCode::ButtonLast,    VK_XBUTTON2 },
         { MouseCode::ButtonLeft,    VK_LBUTTON },
@@ -248,7 +248,7 @@ namespace Nebula {
         { MouseCode::ButtonMiddle,  VK_MBUTTON }
     };
 
-    std::unordered_map<int, MouseCode> WindowsInput::MouseCodeMapWinToNeb = {
+    std::unordered_map<int, MouseCode> WindowsInput::MouseCodeMapWinToThane = {
         { VK_XBUTTON1, MouseCode::ButtonNext },
         { VK_XBUTTON2, MouseCode::ButtonLast },
         { VK_LBUTTON , MouseCode::ButtonLeft },
@@ -256,10 +256,10 @@ namespace Nebula {
         { VK_MBUTTON , MouseCode::ButtonMiddle }
     };
     #else
-    std::unordered_map<int, KeyCode> WindowsInput::KeyCodeMapWinToNeb = std::unordered_map<int, KeyCode>();
-    std::unordered_map<KeyCode, int> WindowsInput::KeyCodeMapNebToWin = std::unordered_map<KeyCode, int>();
+    std::unordered_map<int, KeyCode> WindowsInput::KeyCodeMapWinToThane = std::unordered_map<int, KeyCode>();
+    std::unordered_map<KeyCode, int> WindowsInput::KeyCodeMapThaneToWin = std::unordered_map<KeyCode, int>();
 
-    std::unordered_map<int, MouseCode> WindowsInput::MouseCodeMapWinToNeb = std::unordered_map<int, MouseCode>();
-    std::unordered_map<MouseCode, int> WindowsInput::MouseCodeMapNebToWin = std::unordered_map<MouseCode, int>();
+    std::unordered_map<int, MouseCode> WindowsInput::MouseCodeMapWinToThane = std::unordered_map<int, MouseCode>();
+    std::unordered_map<MouseCode, int> WindowsInput::MouseCodeMapThaneToWin = std::unordered_map<MouseCode, int>();
     #endif
 }

@@ -9,7 +9,7 @@
 #include "Material.h"
 #include <Importer/Importer.h>
 
-namespace Nebula {
+namespace Thane {
 
     struct Vertex {
         Vec3f Position;

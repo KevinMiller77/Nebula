@@ -1,6 +1,6 @@
 #include <player.h>
 
-using namespace Nebula;
+using namespace Thane;
 
 namespace Player {
     void Movement::OnUpdate(float ts) {
@@ -38,7 +38,7 @@ namespace Player {
         };
     }
 
-    EPlayer::EPlayer(Nebula::Entity entity) : Entity(entity) {
+    EPlayer::EPlayer(Thane::Entity entity) : Entity(entity) {
         GetComponent<TransformComponent>().Scale = { MCScale, MCScale, 1.0f };
 
         AddComponent<SpriteRendererComponent>();

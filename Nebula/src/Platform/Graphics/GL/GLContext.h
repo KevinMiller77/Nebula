@@ -5,7 +5,7 @@
 
 struct GLFWwindow;
 
-namespace Nebula{
+namespace Thane{
     class GLContext : public GraphicsContext
     {
     public:

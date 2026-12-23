@@ -7,7 +7,7 @@
 #include <Graphics/TileSet.h>
 #include <Utils/Logging.h>
 
-namespace Nebula {
+namespace Thane {
     Ref<Flipbook> Flipbook::FromFiles(const std::vector<std::string>& paths, float framesPerSecond) {
         Ref<Flipbook> flipbook = CreateRef<Flipbook>(framesPerSecond);
         for (const std::string& path : paths) {

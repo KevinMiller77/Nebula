@@ -4,7 +4,7 @@
 #include <Utils/Logging.h>
 #include <Math/math.h>
 
-namespace Nebula{
+namespace Thane{
     class GraphicsContext
     {
     public:

@@ -6,7 +6,7 @@
 
 #include <Core/Ref.h>
 
-namespace Nebula {
+namespace Thane {
 
     enum class FileType {
         None,
@@ -25,7 +25,7 @@ namespace Nebula {
 
     FileType GetFileTypeByName(std::string name);
 
-    class NebulaFile {
+    class ThaneFile {
     public:
         FileType type;
         std::string filepath;
@@ -33,20 +33,20 @@ namespace Nebula {
     };
 
     struct iMeshScene;
-    class MeshFile : public NebulaFile {
+    class MeshFile : public ThaneFile {
     public:
         Ref<iMeshScene> meshScene;        
     };
-    // struct AudioFile : NebulaFile {
+    // struct AudioFile : ThaneFile {
 
     // };
-    // struct ImageFile : NebulaFile {
+    // struct ImageFile : ThaneFile {
         
     // };
-    // struct TextFile : NebulaFile {
+    // struct TextFile : ThaneFile {
         
     // };
-    class BinaryFile : public NebulaFile {
+    class BinaryFile : public ThaneFile {
     public:
         BinaryFileType type;
         uint32_t size;

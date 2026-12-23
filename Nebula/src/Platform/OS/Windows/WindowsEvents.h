@@ -1,6 +1,6 @@
 #pragma once
 
-namespace Nebula {
+namespace Thane {
 
     enum class ResizeEventType {
         None,

@@ -4,7 +4,7 @@
 #include "Vec4.h"
 #include <Utils/Logging.h>
 
-namespace Nebula{
+namespace Thane{
     template <typename T> 
     struct Mat4
     {

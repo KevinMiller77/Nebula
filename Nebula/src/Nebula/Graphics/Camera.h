@@ -2,7 +2,7 @@
 
 #include <Math/Math.h>
 
-namespace Nebula{
+namespace Thane{
     class Camera
     {
     public:

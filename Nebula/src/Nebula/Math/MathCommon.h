@@ -4,7 +4,7 @@
 #include <math.h>
 #include <limits>
 
-namespace Nebula{
+namespace Thane{
     template<typename T>
     T NMin(T a, T b)
     {

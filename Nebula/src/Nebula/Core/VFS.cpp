@@ -1,6 +1,6 @@
 #include "VFS.h"
 
-namespace Nebula{
+namespace Thane{
     
     bool VFS::Mounted;
     std::string VFS::AbsoluteRoot;

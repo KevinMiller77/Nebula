@@ -1,6 +1,6 @@
 #include "Importer.h"
 
-namespace Nebula {
+namespace Thane {
     namespace Importer {
 
         FileType GetFileTypeByName(const std::string& name) {
@@ -14,7 +14,7 @@ namespace Nebula {
             return FileType::None;
         }
 
-        Ref<NebulaFile> ImportFile(const std::string& filepath) {
+        Ref<ThaneFile> ImportFile(const std::string& filepath) {
             switch(GetFileTypeByName(filepath)) {
                 case (FileType::Mesh): {
                     return s_ImportMesh(filepath);

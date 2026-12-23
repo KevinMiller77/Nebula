@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace Nebula {
+namespace Thane {
     AnimSequence::AnimSequence(const std::string& name, uint32_t directionCount)
         : m_Name(name), m_Directions(std::max(directionCount, 1u)) {}
 

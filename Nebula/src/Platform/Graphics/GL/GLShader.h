@@ -8,7 +8,7 @@
 
 typedef uint32_t GLenum;
 
-namespace Nebula{
+namespace Thane{
     class GLShader : public Shader, public std::enable_shared_from_this<GLShader>
     {
     public:

@@ -8,7 +8,7 @@
 #include <string>
 #include <unordered_map>
 
-namespace Nebula {
+namespace Thane {
 
     // Sizes are in ems: at size 1, ascent to descent spans one unit
     struct Glyph

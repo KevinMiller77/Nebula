@@ -11,7 +11,7 @@
 
 #include <functional>
 
-namespace Nebula{
+namespace Thane{
     enum class EventType
     {
         None = 0,

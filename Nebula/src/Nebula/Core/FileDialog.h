@@ -2,7 +2,7 @@
 #include <Core/VFS.h>
 #include "nfd.h"
 
-namespace Nebula{
+namespace Thane{
     class FileDialogs
     {
     public:

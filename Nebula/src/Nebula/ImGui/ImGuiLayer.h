@@ -10,7 +10,7 @@
 
 #include <../ext/imgui/imgui.h>
 
-namespace Nebula{
+namespace Thane{
     
     class ImGuiRenderer
     {

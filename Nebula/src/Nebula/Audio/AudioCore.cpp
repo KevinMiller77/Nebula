@@ -4,7 +4,7 @@
 
 #include <Utils/Logging.h>
 
-namespace Nebula {
+namespace Thane {
     static ma_engine* s_Engine = nullptr;
 
     void Audio::Init() {

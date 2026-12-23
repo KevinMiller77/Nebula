@@ -4,7 +4,7 @@
 #include <Core/PlatformInfo.h>
 #include <imgui.h>
 
-#ifdef NEB_PLATFORM_WINDOWS
+#ifdef THN_PLATFORM_WINDOWS
     #include <Windows.h>
 #endif 
 
@@ -20,12 +20,12 @@
 
 #include <Nebula_pch.h>
 
-namespace Nebula{
+namespace Thane{
 
-#ifdef NEB_PLATFORM_WINDOWS
+#ifdef THN_PLATFORM_WINDOWS
     void WindowsImGuiLayer::OnAttach()
     {
-		NEB_PROFILE_FUNCTION();
+		THN_PROFILE_FUNCTION();
         // Setup Dear ImGui context
         IMGUI_CHECKVERSION();
         ImGui::CreateContext();
@@ -45,7 +45,7 @@ namespace Nebula{
         
         //ImGui::StyleColorsClassic();
 
-        NebImGui::AttemptAtStyle_Init();
+        ThaneImGui::AttemptAtStyle_Init();
 
         // When viewports are enabled we tweak WindowRounding/WindowBg so platform windows can look identical to regular ones.
         ImGuiStyle& style = ImGui::GetStyle();
@@ -65,7 +65,7 @@ namespace Nebula{
 
     void WindowsImGuiLayer::OnDetach()
     {
-		NEB_PROFILE_FUNCTION();
+		THN_PROFILE_FUNCTION();
         m_Renderer->Shutdown();
         ImGui_ImplWin32_Shutdown();
         ImGui::DestroyContext();
@@ -73,7 +73,7 @@ namespace Nebula{
 
     void WindowsImGuiLayer::Begin()
     {
-		NEB_PROFILE_FUNCTION();
+		THN_PROFILE_FUNCTION();
         m_Renderer->NewFrame();
         ImGui_ImplWin32_NewFrame();
         ImGui::NewFrame();
@@ -86,7 +86,7 @@ namespace Nebula{
     void WindowsImGuiLayer::End()
     {
         ImGui::End();
-		NEB_PROFILE_FUNCTION();
+		THN_PROFILE_FUNCTION();
         ImGuiIO& io = ImGui::GetIO();
         Application* app = Application::Get();
         io.DisplaySize = ImVec2((float)app->GetWindow()->GetWidth(), (float)app->GetWindow()->GetHeight());

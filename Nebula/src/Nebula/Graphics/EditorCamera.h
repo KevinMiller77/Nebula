@@ -7,7 +7,7 @@
 #include <Events/KeyEvent.h>
 #include <Events/MouseEvent.h>
 
-namespace Nebula {
+namespace Thane {
 
 	class EditorCamera : public Camera
 	{

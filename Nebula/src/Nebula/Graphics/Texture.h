@@ -4,7 +4,7 @@
 #include <Core/Ref.h>
 #include <Math/Math.h>
 
-namespace Nebula{
+namespace Thane{
 
     enum class TextureFormat
 	{

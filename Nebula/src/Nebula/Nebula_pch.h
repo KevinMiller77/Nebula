@@ -1,6 +1,6 @@
 #pragma once
 
-#ifdef NEB_PLATFORM_WINDOWS
+#ifdef THN_PLATFORM_WINDOWS
 	#ifndef NOMINMAX
 		#define NOMINMAX
 	#endif
@@ -26,6 +26,6 @@
 
 #include <Debugging/Instrumentor.h>
 
-#ifdef NEB_PLATFORM_WINDOWS
+#ifdef THN_PLATFORM_WINDOWS
     #include <Windows.h>
 #endif

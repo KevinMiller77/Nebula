@@ -2,7 +2,7 @@
 
 #include <Graphics/RenderPass.h>
 
-namespace Nebula {
+namespace Thane {
 
 	class GLRenderPass : public RenderPass
 	{

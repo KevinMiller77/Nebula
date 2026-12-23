@@ -4,7 +4,7 @@
 #include <Metal/Metal.hpp>
 #include <Platform/Graphics/Metal/MetalRendererAPI.h>
 
-namespace Nebula {
+namespace Thane {
     class MetalVertexBuffer : public VertexBuffer {
     public:
         MetalVertexBuffer(uint32_t size);

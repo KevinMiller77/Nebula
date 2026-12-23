@@ -6,7 +6,7 @@
 #include <shaderc/shaderc.hpp>
 #include <Graphics/Renderer.h>
 
-namespace Nebula{
+namespace Thane{
     static GLenum ShaderTypeFromString(const std::string& type)
 	{
 		if (type == "vertex")

@@ -6,9 +6,9 @@
 #include <Graphics/Renderer.h>
 #include <stb_image/stb_image.h>
 
-namespace Nebula {
+namespace Thane {
 
-    static GLenum NebToOpenGLTextureFormat(TextureFormat format)
+    static GLenum ThaneToOpenGLTextureFormat(TextureFormat format)
 	{
 		switch (format)
 		{
@@ -32,7 +32,7 @@ namespace Nebula {
 		Renderer::Submit([instance, levels]() mutable
 		{
 			glCreateTextures(GL_TEXTURE_CUBE_MAP, 1, &instance->m_RendererID);
-			glTextureStorage2D(instance->m_RendererID, levels, NebToOpenGLTextureFormat(instance->m_Format), instance->m_Width, instance->m_Height);
+			glTextureStorage2D(instance->m_RendererID, levels, ThaneToOpenGLTextureFormat(instance->m_Format), instance->m_Width, instance->m_Height);
 			glTextureParameteri(instance->m_RendererID, GL_TEXTURE_MIN_FILTER, levels > 1 ? GL_LINEAR_MIPMAP_LINEAR : GL_LINEAR);
 			glTextureParameteri(instance->m_RendererID, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 			glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
@@ -117,7 +117,7 @@ namespace Nebula {
 			glTexParameteri(GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
 			// glTextureParameterf(instance->m_RendererID, GL_TEXTURE_MAX_ANISOTROPY, RendererAPI::GetCapabilities().MaxAnisotropy);
 
-			auto format = NebToOpenGLTextureFormat(instance->m_Format);
+			auto format = ThaneToOpenGLTextureFormat(instance->m_Format);
 			glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X, 0, format, faceWidth, faceHeight, 0, format, GL_UNSIGNED_BYTE, faces[2]);
 			glTexImage2D(GL_TEXTURE_CUBE_MAP_NEGATIVE_X, 0, format, faceWidth, faceHeight, 0, format, GL_UNSIGNED_BYTE, faces[0]);
 

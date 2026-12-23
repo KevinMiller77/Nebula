@@ -6,7 +6,7 @@
 #include <Core/Ref.h>
 #include <Graphics/Texture.h>
 
-namespace Nebula {
+namespace Thane {
     class TileSet;
 
     struct FlipbookFrame {

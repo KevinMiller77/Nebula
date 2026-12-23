@@ -3,7 +3,7 @@
 
 #include <Core/PlatformInfo.h>
 
-#ifdef NEB_PLATFORM_WINDOWS
+#ifdef THN_PLATFORM_WINDOWS
 
 #include <Windows.h>
 #include <windowsx.h>
@@ -28,8 +28,8 @@ const DWORD s_DefaultFullscreenStyle = WS_POPUP | WS_VISIBLE;
 
 #endif
 
-namespace Nebula{
-    #ifdef NEB_PLATFORM_WINDOWS
+namespace Thane{
+    #ifdef THN_PLATFORM_WINDOWS
     WindowsData WindowsWindow::data = WindowsData();
     Ref<WindowsWindow> winRef;
 
@@ -53,19 +53,19 @@ namespace Nebula{
                 bool repeat = hitCount > 1;
 
 
-                if (WindowsInput::KeyCodeMapWinToNeb.find(wParam) != WindowsInput::KeyCodeMapWinToNeb.end()) {
-                    Input::SetKeyPressed(WindowsInput::KeyCodeMapWinToNeb[wParam]);
-                    KeyPressedEvent event((int)WindowsInput::KeyCodeMapWinToNeb[wParam], hitCount - 1);
+                if (WindowsInput::KeyCodeMapWinToThane.find(wParam) != WindowsInput::KeyCodeMapWinToThane.end()) {
+                    Input::SetKeyPressed(WindowsInput::KeyCodeMapWinToThane[wParam]);
+                    KeyPressedEvent event((int)WindowsInput::KeyCodeMapWinToThane[wParam], hitCount - 1);
                     winRef->data.EventCallback(event);
                 }
                 break;
             } 
             case WM_SYSKEYUP:
             case WM_KEYUP: {
-                if (WindowsInput::KeyCodeMapWinToNeb.find(wParam) != WindowsInput::KeyCodeMapWinToNeb.end()) {
-                    KeyReleasedEvent event((int)WindowsInput::KeyCodeMapWinToNeb[wParam]);
+                if (WindowsInput::KeyCodeMapWinToThane.find(wParam) != WindowsInput::KeyCodeMapWinToThane.end()) {
+                    KeyReleasedEvent event((int)WindowsInput::KeyCodeMapWinToThane[wParam]);
                     winRef->data.EventCallback(event);
-                    Input::SetKeyReleased(WindowsInput::KeyCodeMapWinToNeb[wParam]);
+                    Input::SetKeyReleased(WindowsInput::KeyCodeMapWinToThane[wParam]);
                 }
                 break;
             }
@@ -207,7 +207,7 @@ namespace Nebula{
     WindowsWindow::WindowsWindow(WindowInfo inf)
         : m_Context(nullptr)
     {
-        NEB_PROFILE_FUNCTION();
+        THN_PROFILE_FUNCTION();
         data.height = inf.Height; 
         data.width = inf.Width;
         data.fullscreen = !inf.windowed;
@@ -223,8 +223,8 @@ namespace Nebula{
 
         LOG_INF("Creating window\n");
 
-        LPCSTR WNDCLASS_NAME_CSTR = "NebulaWindowClass";
-        const wchar_t WNDCLASS_NAME[] = L"NebulaWindowClass";
+        LPCSTR WNDCLASS_NAME_CSTR = "ThaneWindowClass";
+        const wchar_t WNDCLASS_NAME[] = L"ThaneWindowClass";
 
         WNDCLASSEX wc = { sizeof(WNDCLASSEX), 
                         CS_CLASSDC | CS_OWNDC, 
@@ -388,7 +388,7 @@ namespace Nebula{
         BOOL composition, opaque;
         DWORD color;
 
-        if (!NEB_IsWindowsVistaOrGreater()) {
+        if (!THN_IsWindowsVistaOrGreater()) {
             return;
         }
 
@@ -396,7 +396,7 @@ namespace Nebula{
             return;
         }
 
-        if (enabled && (NEB_IsWindows8OrGreater() ||
+        if (enabled && (THN_IsWindows8OrGreater() ||
             (SUCCEEDED(DwmGetColorizationColor(&color, &opaque)) && !opaque)))
         {
             HRGN region = CreateRectRgn(0, 0, -1, -1);
@@ -440,7 +440,7 @@ namespace Nebula{
         fflush(stdout);
         fflush(stderr);
 
-        NEB_PROFILE_FUNCTION();
+        THN_PROFILE_FUNCTION();
         bool minimized = IsIconic(s_WindowHandle);
         data.wasMinimized = data.minimized && !minimized;
         data.minimized = minimized;
@@ -532,7 +532,7 @@ namespace Nebula{
 
     void WindowsWindow::ShutDown()
     {
-        NEB_PROFILE_FUNCTION();
+        THN_PROFILE_FUNCTION();
         DestroyWindow(s_WindowHandle);
     }
 
@@ -678,11 +678,11 @@ namespace Nebula{
 
     bool WindowsInput::IsKeyPressedAsyncInt(KeyCode key) 
     {
-        return GetAsyncKeyState(KeyCodeMapNebToWin[key]) & 0x8000;
+        return GetAsyncKeyState(KeyCodeMapThaneToWin[key]) & 0x8000;
     }
     bool WindowsInput::IsMouseButtonPressedAsyncInt(MouseCode key) 
     { 
-        return GetAsyncKeyState(MouseCodeMapNebToWin[key]) & 0x8000;
+        return GetAsyncKeyState(MouseCodeMapThaneToWin[key]) & 0x8000;
     }
 
     Vec2f WindowsInput::GetMousePosInt() 

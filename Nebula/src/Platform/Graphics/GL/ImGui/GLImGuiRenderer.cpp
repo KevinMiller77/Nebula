@@ -8,7 +8,7 @@
 #include <imgui.h>
 #include <backends/imgui_impl_opengl3.h>
 
-namespace Nebula{
+namespace Thane{
 
     bool GLImGuiRenderer::Init() { 
         return ImGui_ImplOpenGL3_Init("#version 410");

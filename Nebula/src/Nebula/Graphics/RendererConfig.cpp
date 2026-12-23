@@ -1,5 +1,5 @@
 #include "RendererConfig.h"
 
-namespace Nebula{
+namespace Thane{
     Ref<RendererAPI> RendererConfig::m_API = RendererAPI::Create(); 
 }

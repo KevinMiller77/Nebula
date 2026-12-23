@@ -2,7 +2,7 @@
 
 #include <Graphics/Pipeline.h>
 
-namespace Nebula {
+namespace Thane {
     class GLPipeline : public Pipeline{
     public:
         GLPipeline(const PipelineSpecification& spec);

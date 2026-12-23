@@ -6,11 +6,11 @@
 #include <glad/glad.h>
 #include <Utils/Logging.h>
 
-namespace Nebula{
+namespace Thane{
     GLTexture2D::GLTexture2D(uint32_t width, uint32_t height, bool child)
 		: Width(width), Height(height), ChildTexture(child)
 	{
-		NEB_PROFILE_FUNCTION();
+		THN_PROFILE_FUNCTION();
 		Path = std::string();
 		IntFormat = GL_RGBA8;
 		DataFormat = GL_RGBA;
@@ -29,7 +29,7 @@ namespace Nebula{
 		: Path(path), ChildTexture(child)
 	{
 		m_Valid = true;
-		NEB_PROFILE_FUNCTION();
+		THN_PROFILE_FUNCTION();
 		int width, height, channels;
 		stbi_set_flip_vertically_on_load(1);
 		stbi_uc* data = nullptr;
@@ -114,7 +114,7 @@ namespace Nebula{
 
 	void GLTexture2D::SetData(void* data, uint32_t size)
 	{
-		NEB_PROFILE_FUNCTION();
+		THN_PROFILE_FUNCTION();
 		uint32_t bpp = DataFormat == GL_RGBA ? 4 : 3;
 		if(!(size == Width * Height * bpp)) LOG_ERR("Data must be entire texture!\n");
 		glTextureSubImage2D(ID, 0, 0, 0, Width, Height, DataFormat, GL_UNSIGNED_BYTE, data);

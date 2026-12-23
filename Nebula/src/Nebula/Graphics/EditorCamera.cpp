@@ -5,7 +5,7 @@
 #include <algorithm>
 
 
-namespace Nebula {
+namespace Thane {
     float fMin(float a, float b) {
         return a < b ? a : b;
     }
@@ -164,8 +164,8 @@ namespace Nebula {
 	void EditorCamera::OnEvent(Event& e)
 	{
 		EventDispatcher dispatcher(e);
-		dispatcher.Dispatch<MouseScrolledEvent>(NEB_BIND_EVENT_FN(EditorCamera::OnMouseScroll));
-        dispatcher.Dispatch<KeyPressedEvent>(NEB_BIND_EVENT_FN(EditorCamera::OnKeyPressed));
+		dispatcher.Dispatch<MouseScrolledEvent>(THN_BIND_EVENT_FN(EditorCamera::OnMouseScroll));
+        dispatcher.Dispatch<KeyPressedEvent>(THN_BIND_EVENT_FN(EditorCamera::OnKeyPressed));
 	}
 
 	bool EditorCamera::OnMouseScroll(MouseScrolledEvent& e)

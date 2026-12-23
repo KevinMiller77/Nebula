@@ -10,7 +10,7 @@
 #include <Platform/Graphics/Metal/MetalContext.h>
 
 
-namespace Nebula{
+namespace Thane{
     MetalTexture2D::MetalTexture2D(uint32_t width, uint32_t height, bool child)
 		: m_Width(width), m_Height(height), m_ChildTexture(child)
 	{
@@ -19,7 +19,7 @@ namespace Nebula{
 			return;
 		}
 
-		NEB_PROFILE_FUNCTION();
+		THN_PROFILE_FUNCTION();
 		m_Path = std::string();
 		m_IntFormat = MTL::PixelFormatRGBA8Unorm;
 
@@ -61,7 +61,7 @@ namespace Nebula{
 		}
 
 		m_Valid = true;
-		NEB_PROFILE_FUNCTION();
+		THN_PROFILE_FUNCTION();
 		int width, height, channels;
 		stbi_set_flip_vertically_on_load(1);
 		stbi_uc* data = nullptr;
@@ -170,7 +170,7 @@ namespace Nebula{
 
 	void MetalTexture2D::SetData(void* data, uint32_t size)
 	{
-		NEB_PROFILE_FUNCTION();
+		THN_PROFILE_FUNCTION();
 		
 		if (!m_Texture) {
 			LOG_ERR("[Metal][Texture2D] Attempted to set a Metal texture data but texture is not initialzed!\n");

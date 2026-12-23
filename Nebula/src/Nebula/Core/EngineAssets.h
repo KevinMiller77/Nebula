@@ -1,7 +1,7 @@
 #pragma once
 #include <string>
 
-namespace Nebula {
+namespace Thane {
     // Built-in engine assets (shaders, fonts), found without relying on the working directory.
     class EngineAssets {
     public:

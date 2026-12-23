@@ -11,7 +11,7 @@
 
 #include <cstring>
 
-namespace Nebula{
+namespace Thane{
 
 
     GLContext::GLContext(void* window)
@@ -21,7 +21,7 @@ namespace Nebula{
 
     void GLContext::Init()
     {
-        NEB_PROFILE_FUNCTION();
+        THN_PROFILE_FUNCTION();
 
 
         if(!InitContext_Int(s_Window)) {

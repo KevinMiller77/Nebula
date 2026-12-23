@@ -1,7 +1,7 @@
 #pragma once
 
-namespace Nebula{
-    namespace NebImGui
+namespace Thane{
+    namespace ThaneImGui
     {
         void AttemptAtStyle_Init();
     }

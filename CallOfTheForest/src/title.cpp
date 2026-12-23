@@ -1,6 +1,6 @@
 #include <title.h>
 
-using namespace Nebula;
+using namespace Thane;
 
 namespace Title {
     void Fade::OnUpdate(float ts) {
@@ -19,7 +19,7 @@ namespace Title {
         text.Hidden = alpha <= 0.0f;
     }
 
-    ETitle::ETitle(Nebula::Entity entity) : Entity(entity) {
+    ETitle::ETitle(Thane::Entity entity) : Entity(entity) {
         GetComponent<RootEntityComponent>().ScreenOverlay = true;
 
         auto& text = AddComponent<TextComponent>("Call of the Forest", 64.0f);

@@ -13,7 +13,7 @@
 #include <iterator>
 #include <vector>
 
-namespace Nebula {
+namespace Thane {
 
     static constexpr float BakeHeight = 64.0f;
     static constexpr int Padding = 8;

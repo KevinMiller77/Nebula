@@ -6,9 +6,9 @@
 #include <Carbon/Carbon.h>
 #include <imgui.h>
 
-namespace Nebula {
-    #ifdef NEB_PLATFORM_MACOS
-    std::unordered_map<int, KeyCode> MacInput::KeyCodeMapMacToNeb = {
+namespace Thane {
+    #ifdef THN_PLATFORM_MACOS
+    std::unordered_map<int, KeyCode> MacInput::KeyCodeMapMacToThane = {
         { kVK_Space, KeyCode::Space },
         { kVK_ANSI_Quote, KeyCode::Apostrophe },
         { kVK_ANSI_Comma, KeyCode::Comma },
@@ -121,7 +121,7 @@ namespace Nebula {
         { kVK_RightControl, KeyCode::RightControl },
     };
 
-    std::unordered_map<KeyCode, int> MacInput::KeyCodeMapNebToMac = {
+    std::unordered_map<KeyCode, int> MacInput::KeyCodeMapThaneToMac = {
         { KeyCode::Space, kVK_Space },
         { KeyCode::Apostrophe, kVK_ANSI_Quote },
         { KeyCode::Comma, kVK_ANSI_Comma },
@@ -234,7 +234,7 @@ namespace Nebula {
         { KeyCode::RightControl, kVK_RightControl },
     };
 
-    std::unordered_map<MouseCode, int> MacInput::MouseCodeMapNebToMac = {
+    std::unordered_map<MouseCode, int> MacInput::MouseCodeMapThaneToMac = {
         { MouseCode::ButtonNext,   0x00  },
         { MouseCode::ButtonLast,   0x01  },
         { MouseCode::ButtonLeft,   0x02  },
@@ -242,7 +242,7 @@ namespace Nebula {
         { MouseCode::ButtonMiddle, 0x04  }
     };
 
-    std::unordered_map<int, MouseCode> MacInput::MouseCodeMapMacToNeb = {
+    std::unordered_map<int, MouseCode> MacInput::MouseCodeMapMacToThane = {
         {0x00 , MouseCode::ButtonNext },
         {0x01 , MouseCode::ButtonLast },
         {0x02 , MouseCode::ButtonLeft },
@@ -251,10 +251,10 @@ namespace Nebula {
     };
 
     #else
-    std::unordered_map<int, KeyCode> MacInput::KeyCodeMapMacToNeb = std::unordered_map<int, KeyCode>();
-    std::unordered_map<KeyCode, int> MacInput::KeyCodeMapNebToMac = std::unordered_map<KeyCode, int>();
+    std::unordered_map<int, KeyCode> MacInput::KeyCodeMapMacToThane = std::unordered_map<int, KeyCode>();
+    std::unordered_map<KeyCode, int> MacInput::KeyCodeMapThaneToMac = std::unordered_map<KeyCode, int>();
 
-    std::unordered_map<int, MouseCode> MacInput::MouseCodeMapMacToNeb = std::unordered_map<int, MouseCode>();
-    std::unordered_map<MouseCode, int> MacInput::MouseCodeMapNebToMac = std::unordered_map<MouseCode, int>();
+    std::unordered_map<int, MouseCode> MacInput::MouseCodeMapMacToThane = std::unordered_map<int, MouseCode>();
+    std::unordered_map<MouseCode, int> MacInput::MouseCodeMapThaneToMac = std::unordered_map<MouseCode, int>();
     #endif
 }

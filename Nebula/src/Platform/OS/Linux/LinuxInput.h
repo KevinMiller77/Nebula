@@ -3,9 +3,9 @@
 #include <Core/Input.h>
 #include <unordered_map>
 
-namespace Nebula {
+namespace Thane {
 
-    // Map to convert all nebula KeyCodes to Windows virtual key codes
+    // Map to convert all thane KeyCodes to Windows virtual key codes
 
     class WindowsInput : public Input
     {
@@ -17,10 +17,10 @@ namespace Nebula {
             virtual Vec2f GetMousePosInt() override;
             virtual void SetMousePosInt(Vec2f newPos) override;
 
-            static std::unordered_map<int, KeyCode> KeyCodeMapWinToNeb;
-            static std::unordered_map<KeyCode, int> KeyCodeMapNebToWin;
+            static std::unordered_map<int, KeyCode> KeyCodeMapWinToThane;
+            static std::unordered_map<KeyCode, int> KeyCodeMapThaneToWin;
 
-            static std::unordered_map<int, MouseCode> MouseCodeMapWinToNeb;
-            static std::unordered_map<MouseCode, int> MouseCodeMapNebToWin;
+            static std::unordered_map<int, MouseCode> MouseCodeMapWinToThane;
+            static std::unordered_map<MouseCode, int> MouseCodeMapThaneToWin;
     };
 }

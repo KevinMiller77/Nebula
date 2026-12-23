@@ -5,7 +5,7 @@
 
 #include <Metal/Metal.hpp>
 
-namespace Nebula {
+namespace Thane {
     static constexpr uint32_t MaxColorAttachments = 4;
 
     static MTL::VertexFormat ToMetalVertexFormat(ShaderDataType type) {

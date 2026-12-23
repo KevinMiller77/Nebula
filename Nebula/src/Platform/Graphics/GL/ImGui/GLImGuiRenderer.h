@@ -2,7 +2,7 @@
 
 #include <ImGui/ImGuiLayer.h>
 
-namespace Nebula{
+namespace Thane{
     class GLImGuiRenderer : public ImGuiRenderer
     {
         public:

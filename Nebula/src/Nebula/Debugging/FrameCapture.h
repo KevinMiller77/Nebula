@@ -4,7 +4,7 @@
 #include <functional>
 #include <vector>
 
-namespace Nebula {
+namespace Thane {
     class FrameCapture {
     public:
         enum class Layout { RGBA, BGRA };

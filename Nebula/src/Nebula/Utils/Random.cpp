@@ -1,6 +1,6 @@
 #include "Random.h"
 
-namespace Nebula {
+namespace Thane {
     namespace {
         RandomGenerator s_Shared;
     }

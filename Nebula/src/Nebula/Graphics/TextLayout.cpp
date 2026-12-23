@@ -4,7 +4,7 @@
 #include <cstdlib>
 #include <vector>
 
-namespace Nebula {
+namespace Thane {
 
     namespace {
         struct TextChar

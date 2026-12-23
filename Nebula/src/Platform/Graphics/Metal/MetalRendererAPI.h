@@ -11,7 +11,7 @@
 #include <Platform/Graphics/Metal/MetalTexture2D.h>
 
 
-namespace Nebula {
+namespace Thane {
     class MetalContext;
     class MetalRendererAPI : public RendererAPI {
     public:

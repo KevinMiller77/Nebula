@@ -3,7 +3,7 @@
 #include <Core/NebulaCommon.h>
 
 
-namespace Nebula{
+namespace Thane{
     using namespace std;
     using namespace chrono;
 

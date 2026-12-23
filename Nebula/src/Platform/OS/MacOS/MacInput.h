@@ -3,7 +3,7 @@
 #include <Core/Input.h>
 #include <unordered_map>
 
-namespace Nebula {
+namespace Thane {
 
     class MacInput : public Input
     {
@@ -15,10 +15,10 @@ namespace Nebula {
             virtual Vec2f GetMousePosInt() override;
             virtual void SetMousePosInt(Vec2f newPos) override;
 
-            static std::unordered_map<int, KeyCode> KeyCodeMapMacToNeb;
-            static std::unordered_map<KeyCode, int> KeyCodeMapNebToMac;
+            static std::unordered_map<int, KeyCode> KeyCodeMapMacToThane;
+            static std::unordered_map<KeyCode, int> KeyCodeMapThaneToMac;
 
-            static std::unordered_map<int, MouseCode> MouseCodeMapMacToNeb;
-            static std::unordered_map<MouseCode, int> MouseCodeMapNebToMac;
+            static std::unordered_map<int, MouseCode> MouseCodeMapMacToThane;
+            static std::unordered_map<MouseCode, int> MouseCodeMapThaneToMac;
     };
 }

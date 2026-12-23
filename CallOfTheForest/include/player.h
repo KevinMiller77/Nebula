@@ -8,12 +8,12 @@ namespace Player {
 
     // Data components
     struct MovementInfo {
-        Nebula::Vec2f Direction = { 0.0f, 0.0f };
+        Thane::Vec2f Direction = { 0.0f, 0.0f };
         float Speed = 0.0f;
     };
 
     // Script components
-    class Movement : public Nebula::ScriptableEntity {
+    class Movement : public Thane::ScriptableEntity {
     protected:
         void OnUpdate(float ts) override;
 
@@ -21,12 +21,12 @@ namespace Player {
         float m_WalkSpeed = 3.5f;
     };
 
-    class Animation : public Nebula::ScriptableEntity {
+    class Animation : public Thane::ScriptableEntity {
     protected:
         void OnUpdate(float ts) override;
     };
 
-    class Footsteps : public Nebula::ScriptableEntity {
+    class Footsteps : public Thane::ScriptableEntity {
     protected:
         void OnCreate() override;
 
@@ -34,11 +34,11 @@ namespace Player {
         uint32_t m_Steps = 0;
     };
 
-    struct EPlayer : Nebula::Entity {
+    struct EPlayer : Thane::Entity {
         EPlayer() = default;
-        EPlayer(Nebula::Entity entity);
+        EPlayer(Thane::Entity entity);
 
     private:
-        static Ref<Nebula::AnimStateMachine> BuildPlayerAnimations();
+        static Ref<Thane::AnimStateMachine> BuildPlayerAnimations();
     };
 }

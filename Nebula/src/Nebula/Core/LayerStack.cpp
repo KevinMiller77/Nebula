@@ -1,9 +1,9 @@
 #include "LayerStack.h"
 
-namespace Nebula {
+namespace Thane {
     LayerStack::~LayerStack()
     {
-    #ifdef NEB_PLATFORM_MACOS
+    #ifdef THN_PLATFORM_MACOS
     #else
         for (Ref<Layer> layer : layers)
         {

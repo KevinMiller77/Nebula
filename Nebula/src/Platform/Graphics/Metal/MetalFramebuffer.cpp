@@ -16,7 +16,7 @@
 #include <cstddef>
 #include <objc/NSObjCRuntime.h>
 
-namespace Nebula {
+namespace Thane {
     MetalFramebuffer::MetalFramebuffer(const FramebufferSpecification& spec)
         : m_Specification(spec)
     {

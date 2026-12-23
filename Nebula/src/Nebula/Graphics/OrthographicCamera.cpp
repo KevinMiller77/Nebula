@@ -1,7 +1,7 @@
 #include "OrthographicCamera.h"
 #include <Utils/Logging.h>
 
-namespace Nebula {
+namespace Thane {
 
 	OrthographicCamera::OrthographicCamera(float left, float right, float bottom, float top)
 		: Camera(Mat4f::orthographic(left, right, bottom, top, -1.0f, 1.0f)), ViewMatrix(1.0f)

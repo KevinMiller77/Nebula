@@ -26,12 +26,12 @@ extern bool ImGui_ImplOSX_Init_CPP(void* view);
 extern void ImGui_ImplOSX_Shutdown_CPP();
 extern void ImGui_ImplOSX_NewFrame_CPP(void* view);
 
-namespace Nebula{
+namespace Thane{
 
-#ifdef NEB_PLATFORM_MACOS
+#ifdef THN_PLATFORM_MACOS
     void MacImGuiLayer::OnAttach()
     {
-		NEB_PROFILE_FUNCTION();
+		THN_PROFILE_FUNCTION();
         // Setup Dear ImGui context
         IMGUI_CHECKVERSION();
         ImGui::CreateContext();
@@ -41,7 +41,7 @@ namespace Nebula{
         io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;           // Enable Docking
         io.ConfigDockingWithShift = true;
 
-        NebImGui::AttemptAtStyle_Init();
+        ThaneImGui::AttemptAtStyle_Init();
 
         // Rasterize at pixel density so text is sharp on Retina
         {
@@ -70,7 +70,7 @@ namespace Nebula{
 
     void MacImGuiLayer::OnDetach()
     {
-		NEB_PROFILE_FUNCTION();
+		THN_PROFILE_FUNCTION();
         m_Renderer->Shutdown();
         ImGui_ImplOSX_Shutdown_CPP();
         ImGui::DestroyContext();
@@ -78,7 +78,7 @@ namespace Nebula{
 
     void MacImGuiLayer::Begin()
     {
-		NEB_PROFILE_FUNCTION();
+		THN_PROFILE_FUNCTION();
 
         m_Renderer->NewFrame();
         ImGui_ImplOSX_NewFrame_CPP((void*)MetalRendererAPI::s_Context->m_MainView);
@@ -115,7 +115,7 @@ namespace Nebula{
     void MacImGuiLayer::End()
     {
         ImGui::End();
-		NEB_PROFILE_FUNCTION();
+		THN_PROFILE_FUNCTION();
         ImGuiIO& io = ImGui::GetIO();
 
         // Rendering

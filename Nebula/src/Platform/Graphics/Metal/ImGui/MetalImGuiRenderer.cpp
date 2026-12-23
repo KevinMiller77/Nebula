@@ -16,7 +16,7 @@ extern void ImGui_ImplMetal_Shutdown_CPP();
 extern void ImGui_ImplMetal_NewFrame_CPP(MTL::RenderPassDescriptor* renderPassDescriptor);
 extern void ImGui_ImplMetal_RenderDrawData_CPP(ImDrawData* drawData, MTL::CommandBuffer* commandBuffer, MTL::RenderCommandEncoder* commandEncoder);
 
-namespace Nebula{
+namespace Thane{
 
     bool MetalImGuiRenderer::Init() { 
         return ImGui_ImplMetal_Init_CPP(

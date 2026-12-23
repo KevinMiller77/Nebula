@@ -1,7 +1,7 @@
 #pragma once
 #include "MathCommon.h"
 
-namespace Nebula{
+namespace Thane{
     template <typename T>
     struct Vec3
     {

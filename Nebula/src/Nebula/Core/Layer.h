@@ -3,7 +3,7 @@
 #include <Core/Input.h>
 #include <Events/Event.h>
 
-namespace Nebula {
+namespace Thane {
 
 	class Layer
 	{

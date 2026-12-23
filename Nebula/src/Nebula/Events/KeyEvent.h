@@ -2,7 +2,7 @@
 
 #include "Event.h"
 
-namespace Nebula{
+namespace Thane{
 	class KeyEvent : public Event
 		{
 		protected:

@@ -20,7 +20,7 @@ include "Nebula"
 
 project "CallOfTheForest"
     kind "ConsoleApp"
-    NebulaApp()
+    ThaneApp()
 
     targetdir ("bin/" .. outputdir .. "/%{prj.name}")
     objdir ("bin-int/" .. outputdir .. "/%{prj.name}")

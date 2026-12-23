@@ -2,7 +2,7 @@
 
 #include <Core/Ref.h>
 
-namespace Nebula {
+namespace Thane {
 
 	class RenderCommandQueue
 	{

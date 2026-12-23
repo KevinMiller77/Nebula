@@ -2,7 +2,7 @@
 
 #include <Graphics/Texture.h>
 
-namespace Nebula {
+namespace Thane {
     class GLTextureCube : public TextureCube
 	{
 	public:

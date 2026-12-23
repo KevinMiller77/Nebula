@@ -3,7 +3,7 @@
 #include "Buffer.h"
 #include <Core/Ref.h>
 
-namespace Nebula{
+namespace Thane{
     class VertexArray
     {
     public:

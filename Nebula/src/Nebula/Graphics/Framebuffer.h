@@ -6,7 +6,7 @@
 #include <Core/Ref.h>
 #include <Math/Math.h>
 
-namespace Nebula{
+namespace Thane{
     class Texture2D;
 
     enum class FramebufferTextureFormat 

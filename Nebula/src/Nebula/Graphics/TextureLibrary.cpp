@@ -1,7 +1,7 @@
 #include "TextureLibrary.h"
 
 //Probably phasing this out
-namespace Nebula{
+namespace Thane{
     TextureLibrary::~TextureLibrary()
     {
         Library.clear();

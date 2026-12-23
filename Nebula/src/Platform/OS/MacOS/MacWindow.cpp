@@ -22,7 +22,7 @@
 
 #include <vector>
 
-namespace Nebula {
+namespace Thane {
 
     Vec2f s_CurrentMouseLocation = Vec2(0.0f, 0.0f);
 
@@ -214,18 +214,18 @@ namespace Nebula {
             case(NS::EventTypeKeyDown): {
                 auto appleKeycode = event->kb_Keycode();
 
-                if (MacInput::KeyCodeMapMacToNeb.find(appleKeycode) != MacInput::KeyCodeMapMacToNeb.end()) {
-                    KeyCode nebulaKeycode = MacInput::KeyCodeMapMacToNeb[appleKeycode];
-                    // LOG_INF("Key Down: %d\n", (int)nebulaKeycode);
+                if (MacInput::KeyCodeMapMacToThane.find(appleKeycode) != MacInput::KeyCodeMapMacToThane.end()) {
+                    KeyCode thaneKeycode = MacInput::KeyCodeMapMacToThane[appleKeycode];
+                    // LOG_INF("Key Down: %d\n", (int)thaneKeycode);
 
-                    #if NEB_PROFILE
-                    if(!Input::IsKeyPressed(nebulaKeycode) && nebulaKeycode == KeyCode::M) {
+                    #if THN_PROFILE
+                    if(!Input::IsKeyPressed(thaneKeycode) && thaneKeycode == KeyCode::M) {
                         m_CaptureManager->isCapturing() ? EndCapture() : StartCapture();
                     }
                     #endif
 
-                    Input::SetKeyPressed(nebulaKeycode);
-                    KeyPressedEvent event((int)nebulaKeycode, 0); // TODO: Add repeatCount
+                    Input::SetKeyPressed(thaneKeycode);
+                    KeyPressedEvent event((int)thaneKeycode, 0); // TODO: Add repeatCount
                     m_Data.EventCallback(event);
                 }
                 break;
@@ -233,12 +233,12 @@ namespace Nebula {
             case(NS::EventTypeKeyUp): {
                 auto appleKeycode = event->kb_Keycode();
 
-                if (MacInput::KeyCodeMapMacToNeb.find(appleKeycode) != MacInput::KeyCodeMapMacToNeb.end()) {
-                    auto nebulaKeycode = MacInput::KeyCodeMapMacToNeb[appleKeycode];
-                    // LOG_INF("Key Up: %d\n", (int)nebulaKeycode);
+                if (MacInput::KeyCodeMapMacToThane.find(appleKeycode) != MacInput::KeyCodeMapMacToThane.end()) {
+                    auto thaneKeycode = MacInput::KeyCodeMapMacToThane[appleKeycode];
+                    // LOG_INF("Key Up: %d\n", (int)thaneKeycode);
                     
-                    Input::SetKeyReleased(nebulaKeycode);
-                    KeyReleasedEvent event((int)nebulaKeycode);
+                    Input::SetKeyReleased(thaneKeycode);
+                    KeyReleasedEvent event((int)thaneKeycode);
                     m_Data.EventCallback(event);
                 }
                 break;
@@ -401,7 +401,7 @@ namespace Nebula {
         appMenu->addItemWithTitle(str("Show All"), sel_registerName("unhideAllApplications:"), str(""));
         appMenu->addItem(NS::MenuItem::separatorItem());
 
-        SEL quit = NS::MenuItem::registerActionCallback("nebulaQuit", [](void*, SEL, const NS::Object*) {
+        SEL quit = NS::MenuItem::registerActionCallback("thaneQuit", [](void*, SEL, const NS::Object*) {
             WindowCloseEvent event;
             m_Data.EventCallback(event);
         });
@@ -479,7 +479,7 @@ namespace Nebula {
         )) {
             waitUntil = nullptr;
 
-            // Handle event in Nebula, if return is null do not pass back to Apple
+            // Handle event in Thane, if return is null do not pass back to Apple
             if (HandleEvent_Int(evt)) {
                 m_Application->sendEvent( evt );
                 forwardedAny = true;
@@ -501,7 +501,7 @@ namespace Nebula {
 
         m_FrameTime = diff;
 
-        #if NEB_PROFILE
+        #if THN_PROFILE
         if (m_CaptureManager && m_CaptureManager->isCapturing()) {
             capturesLeft--;
             if (capturesLeft == 0) {
@@ -671,7 +671,7 @@ namespace Nebula {
 
 
     void MacWindow::StartCapture() {
-        #if NEB_PROFILE
+        #if THN_PROFILE
         if (m_CaptureManager == nullptr) {
             LOG_INF("[MacWindow][StartMetalCapture] Creating capture manager\n");
             m_CaptureManager = MTL::CaptureManager::sharedCaptureManager();
@@ -706,7 +706,7 @@ namespace Nebula {
         #endif
     }
     void MacWindow::EndCapture() {
-        #if NEB_PROFILE
+        #if THN_PROFILE
         LOG_INF("[MacWindow][EndMetalCapture] Ending capture..\n");
 
         m_CaptureManager->stopCapture();
@@ -732,4 +732,4 @@ namespace Nebula {
         
     }
 
-} // namespace Nebula
+} // namespace Thane

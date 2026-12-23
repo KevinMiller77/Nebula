@@ -2,7 +2,7 @@
 #include <Core/PlatformInfo.h>
 #include <ImGui/ImGuiLayer.h>
 
-namespace Nebula{
+namespace Thane{
     
     class WindowsImGuiLayer : public ImGuiLayer
     {

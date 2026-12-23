@@ -9,7 +9,7 @@ namespace MTL {
     class Texture;
 }
 
-namespace Nebula{
+namespace Thane{
     class MetalTexture2D : public Texture2D
 	{
 	public:

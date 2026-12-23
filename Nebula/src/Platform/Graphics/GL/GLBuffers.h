@@ -2,7 +2,7 @@
 #include <Graphics/Buffer.h>
 
 
-namespace Nebula{
+namespace Thane{
     class GLVertexBuffer : public VertexBuffer
 	{
 	public:

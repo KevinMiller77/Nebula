@@ -7,7 +7,7 @@
 
 // Palatform FileIO interface header
 
-namespace Nebula {
+namespace Thane {
     struct FileContents {
         unsigned int length;
         char *data;

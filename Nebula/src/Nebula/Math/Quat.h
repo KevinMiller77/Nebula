@@ -5,7 +5,7 @@
 #include "Mat4.h"
 
 
-namespace Nebula{
+namespace Thane{
     class Quat
     {
     private:

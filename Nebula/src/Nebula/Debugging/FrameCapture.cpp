@@ -18,7 +18,7 @@
 
 #include <Utils/Logging.h>
 
-namespace Nebula {
+namespace Thane {
     namespace {
         struct PendingFrame {
             uint8_t* Pixels = nullptr;
@@ -150,26 +150,26 @@ namespace Nebula {
             std::time_t now = std::time(nullptr);
             char stamp[32];
             std::strftime(stamp, sizeof(stamp), "%Y%m%d-%H%M%S", std::localtime(&now));
-            return std::filesystem::current_path() / "NebulaCaptures" / stamp;
+            return std::filesystem::current_path() / "ThaneCaptures" / stamp;
         }
     }
 
     void FrameCapture::Init() {
-        const char* enabled = std::getenv("NEBULA_DEBUG_CAP_ENABLED");
+        const char* enabled = std::getenv("THANE_DEBUG_CAP_ENABLED");
         if (!enabled || std::string(enabled) != "1")
             return;
 
         double fps = 10.0;
-        if (const char* value = std::getenv("NEBULA_DEBUG_CAP_FPS")) {
+        if (const char* value = std::getenv("THANE_DEBUG_CAP_FPS")) {
             char* end = nullptr;
             double parsed = std::strtod(value, &end);
             if (end != value && parsed >= 0.0)
                 fps = parsed;
             else
-                LOG_WRN("[FrameCapture] Ignoring NEBULA_DEBUG_CAP_FPS=%s, using 10\n", value);
+                LOG_WRN("[FrameCapture] Ignoring THANE_DEBUG_CAP_FPS=%s, using 10\n", value);
         }
 
-        const char* dirValue = std::getenv("NEBULA_DEBUG_CAP_DIR");
+        const char* dirValue = std::getenv("THANE_DEBUG_CAP_DIR");
         std::filesystem::path dir = dirValue ? std::filesystem::path(dirValue) : DefaultDir();
 
         std::error_code error;

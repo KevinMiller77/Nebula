@@ -3,7 +3,7 @@
 #include <Graphics/VertexArray.h>
 #include <Core/NebulaCommon.h>
 
-namespace Nebula{
+namespace Thane{
     class GLVertexArray : public VertexArray
     {
     public:

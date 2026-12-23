@@ -3,9 +3,9 @@
 #include <glad/glad.h>
 #include <Core/PlatformInfo.h>
 
-namespace Nebula {
+namespace Thane {
 
-#ifdef NEB_PLATFORM_LINUX
+#ifdef THN_PLATFORM_LINUX
 
     bool GLContext::InitContext_Int(void* window) {
         return true;

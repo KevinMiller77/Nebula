@@ -6,7 +6,7 @@
 #include <glad/glad.h>
 
 #include <ext/imgui/backends/imgui_impl_opengl3.h>
-namespace Nebula{
+namespace Thane{
     static const uint32 C_MaxFrameBufferSize = 8192;
 
     static GLenum TextureTarget(bool multisampled) {
@@ -85,7 +85,7 @@ namespace Nebula{
     GLFramebuffer::GLFramebuffer(const FramebufferSpecification& spec)
         :   Spec(spec)
     {
-		NEB_PROFILE_FUNCTION();
+		THN_PROFILE_FUNCTION();
 
         for (auto format : Spec.Attachments.TextureAttachments) {
             if (!Utils::IsDepthFormat(format)) {
@@ -100,7 +100,7 @@ namespace Nebula{
 	}
     GLFramebuffer::~GLFramebuffer()
 	{
-		NEB_PROFILE_FUNCTION();
+		THN_PROFILE_FUNCTION();
         glDeleteFramebuffers(1, &ID);
         glDeleteTextures(1, &m_DepthAttachment);
         glDeleteTextures(m_ColorAttachments.size(), (uint32_t*)m_ColorAttachments.data());
@@ -126,7 +126,7 @@ namespace Nebula{
 
     void GLFramebuffer::Resize(uint32 width, uint32 height)
 	{
-		NEB_PROFILE_FUNCTION();
+		THN_PROFILE_FUNCTION();
 
 		Spec.Width = width;
 		Spec.Height = height;

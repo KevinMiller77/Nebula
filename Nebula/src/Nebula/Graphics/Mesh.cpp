@@ -10,7 +10,7 @@
 #include <Graphics/Texture.h>
 #include <Graphics/GraphicsContext.h>
 
-namespace Nebula {
+namespace Thane {
 
 	Mesh::Mesh(const std::string& filename)
 	{

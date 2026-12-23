@@ -17,7 +17,7 @@
 #include "Material.h"
 #include "Mesh.h"
 
-namespace Nebula{
+namespace Thane{
     class Renderer
     {
     public:

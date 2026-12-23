@@ -1,6 +1,6 @@
 #include "MetalRenderPass.h"
 
-namespace Nebula {
+namespace Thane {
     MetalRenderPass::MetalRenderPass(const RenderPassSpecification& spec) 
      : m_Specification(spec) {}
 

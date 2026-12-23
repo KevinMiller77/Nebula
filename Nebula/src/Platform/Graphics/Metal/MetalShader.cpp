@@ -19,9 +19,9 @@
 #include <Foundation/Foundation.hpp>
 #include <Metal/Metal.hpp>
 
-namespace Nebula{
+namespace Thane{
 
-	ShaderUniformType MetalToNebula(MTL::DataType type) {
+	ShaderUniformType MetalToThane(MTL::DataType type) {
 		switch (type) {
 			case MTL::DataTypeFloat: return ShaderUniformType::Float;
 			case MTL::DataTypeFloat2: return ShaderUniformType::Vec2;
@@ -94,7 +94,7 @@ namespace Nebula{
 
 		MTL::StructType* structType = arg->bufferDataType() == MTL::DataTypeStruct ? arg->bufferStructType() : nullptr;
 		if (!structType) {
-			buffer.Uniforms[name] = ShaderUniform(name, MetalToNebula(arg->bufferDataType()), buffer.Size, 0);
+			buffer.Uniforms[name] = ShaderUniform(name, MetalToThane(arg->bufferDataType()), buffer.Size, 0);
 			return buffer;
 		}
 
@@ -106,7 +106,7 @@ namespace Nebula{
 			size_t next = i + 1 < members->count() ? ((MTL::StructMember*)members->object(i + 1))->offset() : buffer.Size;
 			uint32_t size = (uint32_t)(next - member->offset());
 
-			buffer.Uniforms[memberName] = ShaderUniform(memberName, MetalToNebula(member->dataType()), size, (uint32_t)member->offset());
+			buffer.Uniforms[memberName] = ShaderUniform(memberName, MetalToThane(member->dataType()), size, (uint32_t)member->offset());
 		}
 
 		return buffer;

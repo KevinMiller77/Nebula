@@ -2,7 +2,7 @@
 
 #include <Utils/Logging.h>
 
-namespace Nebula {
+namespace Thane {
     AnimTransition& AnimTransition::When(const std::string& param, AnimCompare op, float value) {
         Conditions.push_back({ AnimCondition::Kind::Float, param, op, value });
 

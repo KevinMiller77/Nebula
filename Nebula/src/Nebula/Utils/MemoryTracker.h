@@ -2,7 +2,7 @@
 
 #include <memory>
 #include <Core/NebulaCommon.h>
-namespace Nebula{
+namespace Thane{
     class MemoryMetrics
     {
     private:

@@ -2,7 +2,7 @@
 
 #include <Utils/Logging.h>
 
-namespace Nebula {
+namespace Thane {
     TileSet::TileSet(const std::string& path, uint32_t tileWidth, uint32_t tileHeight)
         : m_Texture(Texture2D::Create(path)), m_TileWidth(tileWidth), m_TileHeight(tileHeight) {
         Slice();

@@ -3,7 +3,7 @@
 #include <Graphics/Framebuffer.h>
 #include <Core/NebulaCommon.h>
 
-namespace Nebula{
+namespace Thane{
     class GLFramebuffer : public Framebuffer
     {
     public:

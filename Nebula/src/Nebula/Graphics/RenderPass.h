@@ -2,7 +2,7 @@
 
 #include "Framebuffer.h"
 
-namespace Nebula {
+namespace Thane {
 
 	struct RenderPassSpecification
 	{

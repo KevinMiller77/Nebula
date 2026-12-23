@@ -6,7 +6,7 @@
 #include "yaml-cpp/yaml.h"
 #include <fstream>
 
-namespace Nebula{
+namespace Thane{
     class SceneSerializer
     {
     public:

@@ -3,7 +3,7 @@
 #include <glad/glad.h>
 #include <Core/PlatformInfo.h>
 
-#ifdef NEB_PLATFORM_WINDOWS
+#ifdef THN_PLATFORM_WINDOWS
 
 // See https://www.opengl.org/registry/specs/ARB/wgl_create_context.txt for all values
 #define WGL_CONTEXT_MAJOR_VERSION_ARB             0x2091
@@ -27,9 +27,9 @@
 
 #endif
 
-namespace Nebula {
+namespace Thane {
 
-#ifdef NEB_PLATFORM_WINDOWS
+#ifdef THN_PLATFORM_WINDOWS
     typedef HGLRC WINAPI wglCreateContextAttribsARB_type(HDC hdc, HGLRC hShareContext,
         const int *attribList);
     wglCreateContextAttribsARB_type *wglCreateContextAttribsARB = nullptr;

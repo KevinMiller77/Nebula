@@ -18,7 +18,7 @@ namespace MTL {
     class Texture;
 }
 
-namespace Nebula {
+namespace Thane {
     class MetalFramebuffer : public Framebuffer
     {
     public:

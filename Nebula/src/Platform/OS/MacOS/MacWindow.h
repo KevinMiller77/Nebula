@@ -16,7 +16,7 @@
 #include <Foundation/NSNotificationCenter.hpp>
 #include <Platform/Graphics/Metal/MetalContext.h>
 
-namespace Nebula{
+namespace Thane{
 
     struct MacData
     {
@@ -38,7 +38,7 @@ namespace Nebula{
         bool mousePassthrough = false;
         bool showOnDock = true;
 
-        std::string title = "Nebula Studio";
+        std::string title = "Thane Studio";
 
         using EventCallbackFn = std::function<void(Event&)>;
         EventCallbackFn EventCallback;

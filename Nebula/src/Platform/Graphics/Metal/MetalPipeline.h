@@ -11,7 +11,7 @@ namespace MTL {
     class DepthStencilState;
 }
 
-namespace Nebula {
+namespace Thane {
     class MetalPipeline : public Pipeline {
     public:
         MetalPipeline(const PipelineSpecification& spec);

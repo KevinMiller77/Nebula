@@ -1,6 +1,6 @@
 #include "FileDialog.h"
 
-namespace Nebula{
+namespace Thane{
     std::string FileDialogs::OpenFile(const char* filter)
     {
 		nfdchar_t *outPath = NULL;

@@ -5,7 +5,7 @@
 
 #include <Utils/Logging.h>
 
-namespace Nebula{
+namespace Thane{
     enum class VFSerr
     {
         NONE = 0,

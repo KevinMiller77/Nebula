@@ -2,7 +2,7 @@
 
 #include "Vec2.h"
 
-namespace Nebula {
+namespace Thane {
     // Angles in degrees, counter-clockwise from +X
     namespace Direction {
         constexpr float East = 0.0f;

@@ -11,26 +11,26 @@
 		#include <Windows.h>
         #include <VersionHelpers.h>
 
-        #define NEB_IsWindowsVistaOrGreater()                                     \
+        #define THN_IsWindowsVistaOrGreater()                                     \
             IsWindowsVersionOrGreater(HIBYTE(_WIN32_WINNT_VISTA),   \
                                                 LOBYTE(_WIN32_WINNT_VISTA), 0)
-        #define NEB_IsWindows7OrGreater()                                         \
+        #define THN_IsWindows7OrGreater()                                         \
             IsWindowsVersionOrGreater(HIBYTE(_WIN32_WINNT_WIN7),    \
                                                 LOBYTE(_WIN32_WINNT_WIN7), 0)
-        #define NEB_IsWindows8OrGreater()                                         \
+        #define THN_IsWindows8OrGreater()                                         \
             IsWindowsVersionOrGreater(HIBYTE(_WIN32_WINNT_WIN8),    \
                                                 LOBYTE(_WIN32_WINNT_WIN8), 0)
-        #define NEB_IsWindows8Point1OrGreater()                                   \
+        #define THN_IsWindows8Point1OrGreater()                                   \
             IsWindowsVersionOrGreater(HIBYTE(_WIN32_WINNT_WINBLUE), \
                                                 LOBYTE(_WIN32_WINNT_WINBLUE), 0)
 		
-        #define NEB_PLATFORM_WINDOWS
-		#define NEB_PLATFORM_WIN64
+        #define THN_PLATFORM_WINDOWS
+		#define THN_PLATFORM_WIN64
 	#else
 		/* Windows x86 */
 		
 		#include <windows.h>
-		#define NEB_PLATFORM_WINDOWS
+		#define THN_PLATFORM_WINDOWS
 	#endif
 #elif defined(__APPLE__) || defined(__MACH__)
 	#include <TargetConditionals.h>
@@ -41,30 +41,30 @@
 	#if TARGET_IPHONE_SIMULATOR == 1
 		#error "IOS simulator is not supported!"
 	#elif TARGET_OS_IPHONE == 1
-		#define NEB_PLATFORM_IOS
+		#define THN_PLATFORM_IOS
 		#error "IOS is not supported!"
 	#elif TARGET_OS_MAC == 1
-		#define NEB_PLATFORM_MACOS
+		#define THN_PLATFORM_MACOS
 	#endif
 /* We also have to check __ANDROID__ before __linux__
  * since android is based on the linux kernel
  * it has __linux__ defined */
 #elif defined(__ANDROID__)
-	#define NEB_PLATFORM_ANDROID
+	#define THN_PLATFORM_ANDROID
 	#error "Android is not supported!"
 #elif defined(__linux__)
-	#define NEB_PLATFORM_LINUX
+	#define THN_PLATFORM_LINUX
 #elif defined(__EMSCRIPTEN__)
-	#define NEB_PLATFORM_EM
+	#define THN_PLATFORM_EM
 #else
 	/* Unknown compiler/platform */
 	#error "Unknown platform!"
 #endif // End of platform detection
 
-#ifdef NEB_PLATFORM_MACOS
-	#define NEB_GAPI_METAL
+#ifdef THN_PLATFORM_MACOS
+	#define THN_GAPI_METAL
 #else
-	#define NEB_GAPI_OPENGL
+	#define THN_GAPI_OPENGL
 #endif
 
 #define BIT(x) (1 << x)

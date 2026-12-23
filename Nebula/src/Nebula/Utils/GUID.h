@@ -1,7 +1,7 @@
 #pragma once
 #include <unordered_map>
 
-namespace Nebula{
+namespace Thane{
     typedef unsigned long GUID_t;
 
     unsigned long xorshf96();

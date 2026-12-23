@@ -6,7 +6,7 @@
 #include <Core/Ref.h>
 #include "AnimSequence.h"
 
-namespace Nebula {
+namespace Thane {
     class AnimSource {
     public:
         Ref<AnimSequence> AddSequence(const std::string& name, uint32_t directionCount = 1);

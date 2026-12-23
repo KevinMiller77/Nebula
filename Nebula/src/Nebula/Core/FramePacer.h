@@ -3,7 +3,7 @@
 #include <array>
 #include <cstddef>
 
-namespace Nebula {
+namespace Thane {
 
     class FramePacer
     {

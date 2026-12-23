@@ -4,7 +4,7 @@
 #include "Camera.h"
 #include <Utils/Logging.h>
 
-namespace Nebula {
+namespace Thane {
 
 	class OrthographicCamera : public Camera
 	{

@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace Nebula {
+namespace Thane {
 
     float FramePacer::Next(float measured, float refreshInterval, bool vsync)
     {

@@ -7,7 +7,7 @@
 #include <Core/Ref.h>
 #include <Graphics/GraphicsContext.h>
 
-namespace Nebula{
+namespace Thane{
     enum class PrimativeType
     {
         NONE = 0, TRIANGLES, LINES
@@ -45,10 +45,10 @@ namespace Nebula{
         virtual void DrawIndexed(const int numVertices, PrimativeType type) = 0;
         virtual void DrawElementsBaseVertex(PrimativeType mode, uint32_t size, PrimativeDataType type, void* indices, uint32_t base) = 0;
 
-        static API GetAPI() { return NebAPI; }
+        static API GetAPI() { return ThaneAPI; }
         static Ref<RendererAPI> Create();
         
     private:
-        static API NebAPI;
+        static API ThaneAPI;
     };
 }

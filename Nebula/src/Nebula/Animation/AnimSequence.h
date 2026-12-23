@@ -8,7 +8,7 @@
 #include <Math/Math.h>
 #include "Flipbook.h"
 
-namespace Nebula {
+namespace Thane {
     struct AnimNotify {
         uint32_t Frame = 0;
         std::string Name;

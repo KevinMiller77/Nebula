@@ -3,8 +3,8 @@
 #include <Core/Files.h>
 #include "MeshImporter.h"
 
-namespace Nebula {
+namespace Thane {
     namespace Importer {
-        Ref<NebulaFile> ImportFile(const std::string& filepath);
+        Ref<ThaneFile> ImportFile(const std::string& filepath);
     }
 }

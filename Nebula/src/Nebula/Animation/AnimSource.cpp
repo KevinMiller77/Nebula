@@ -2,7 +2,7 @@
 
 #include <Utils/Logging.h>
 
-namespace Nebula {
+namespace Thane {
     Ref<AnimSequence> AnimSource::AddSequence(const std::string& name, uint32_t directionCount) {
         Ref<AnimSequence> sequence = CreateRef<AnimSequence>(name, directionCount);
         m_Sequences[name] = sequence;

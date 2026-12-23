@@ -8,7 +8,7 @@
 #include <Core/Ref.h>
 #include "AnimStateMachine.h"
 
-namespace Nebula {
+namespace Thane {
     class AnimInstance {
     public:
         AnimInstance(const Ref<AnimStateMachine>& stateMachine);

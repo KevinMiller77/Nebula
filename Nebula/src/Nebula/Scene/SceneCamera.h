@@ -5,7 +5,7 @@
 #include <Math/Math.h>
 #include <Utils/Logging.h>
 
-namespace Nebula {
+namespace Thane {
 
 	class SceneCamera : public Camera
 	{

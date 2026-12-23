@@ -1,7 +1,7 @@
 #pragma once
 #include "Vec3.h"
 
-namespace Nebula{
+namespace Thane{
     template <typename T> 
     struct Mat3
     {

@@ -1,7 +1,7 @@
 #include "LinuxWindow.h"
 
 
-#ifdef NEB_PLATFORM_LINUX
+#ifdef THN_PLATFORM_LINUX
 #include <stb_image/stb_image.h>
 
 #include <Core/VFS.h>
@@ -18,7 +18,7 @@
 
 void* s_WindowHandle;
 
-namespace Nebula{
+namespace Thane{
 
     WindowData LinuxWindow::data = WindowData();
 
@@ -74,7 +74,7 @@ namespace Nebula{
     LinuxWindow::LinuxWindow(WindowInfo inf)
         : m_Context(nullptr)
     {
-        NEB_PROFILE_FUNCTION();
+        THN_PROFILE_FUNCTION();
         data.height = inf.Height; 
         data.width = inf.Width;
         data.fullscreen = !inf.windowed;
@@ -155,7 +155,7 @@ namespace Nebula{
         fflush(stdout);
         fflush(stderr);
 
-        NEB_PROFILE_FUNCTION();
+        THN_PROFILE_FUNCTION();
         if (!data.fullscreen)
         {
             data.w_width = data.width;
@@ -252,7 +252,7 @@ namespace Nebula{
 
     void LinuxWindow::ShutDown()
     {
-        NEB_PROFILE_FUNCTION();
+        THN_PROFILE_FUNCTION();
         // TODO: X11 shutdown
     }
 

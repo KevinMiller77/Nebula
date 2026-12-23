@@ -4,9 +4,9 @@
 
 namespace YAML {
 	template<>
-	struct convert<Nebula::Vec2i>
+	struct convert<Thane::Vec2i>
 	{
-		static Node encode(const Nebula::Vec2i& rhs)
+		static Node encode(const Thane::Vec2i& rhs)
 		{
 			Node node;
 			node.push_back(rhs.X);
@@ -14,7 +14,7 @@ namespace YAML {
 			return node;
 		}
 
-		static bool decode(const Node& node, Nebula::Vec2i& rhs)
+		static bool decode(const Node& node, Thane::Vec2i& rhs)
 		{
 			if (!node.IsSequence() || node.size() != 2)
 				return false;
@@ -25,9 +25,9 @@ namespace YAML {
 		}
 	};
 	template<>
-	struct convert<Nebula::Vec2f>
+	struct convert<Thane::Vec2f>
 	{
-		static Node encode(const Nebula::Vec2f& rhs)
+		static Node encode(const Thane::Vec2f& rhs)
 		{
 			Node node;
 			node.push_back(rhs.X);
@@ -35,7 +35,7 @@ namespace YAML {
 			return node;
 		}
 
-		static bool decode(const Node& node, Nebula::Vec2f& rhs)
+		static bool decode(const Node& node, Thane::Vec2f& rhs)
 		{
 			if (!node.IsSequence() || node.size() != 2)
 				return false;
@@ -46,9 +46,9 @@ namespace YAML {
 		}
 	};
 	template<>
-	struct convert<Nebula::Vec3f>
+	struct convert<Thane::Vec3f>
 	{
-		static Node encode(const Nebula::Vec3f& rhs)
+		static Node encode(const Thane::Vec3f& rhs)
 		{
 			Node node;
 			node.push_back(rhs.X);
@@ -57,7 +57,7 @@ namespace YAML {
 			return node;
 		}
 
-		static bool decode(const Node& node, Nebula::Vec3f& rhs)
+		static bool decode(const Node& node, Thane::Vec3f& rhs)
 		{
 			if (!node.IsSequence() || node.size() != 3)
 				return false;
@@ -70,9 +70,9 @@ namespace YAML {
 	};
 
 	template<>
-	struct convert<Nebula::Vec4f>
+	struct convert<Thane::Vec4f>
 	{
-		static Node encode(const Nebula::Vec4f& rhs)
+		static Node encode(const Thane::Vec4f& rhs)
 		{
 			Node node;
 			node.push_back(rhs.X);
@@ -82,7 +82,7 @@ namespace YAML {
 			return node;
 		}
 
-		static bool decode(const Node& node, Nebula::Vec4f& rhs)
+		static bool decode(const Node& node, Thane::Vec4f& rhs)
 		{
 			if (!node.IsSequence() || node.size() != 4)
 				return false;
@@ -96,7 +96,7 @@ namespace YAML {
 	};
 }
 
-namespace Nebula{
+namespace Thane{
 	YAML::Emitter& operator<<(YAML::Emitter& out, const Vec2i& v)
 	{
 		out << YAML::Flow;

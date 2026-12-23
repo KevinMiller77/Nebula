@@ -4,14 +4,14 @@
 #include <Debugging/Autopilot.h>
 #include <Debugging/FrameCapture.h>
 
-namespace Nebula{
+namespace Thane{
     Application* Application::curEngine = nullptr;
 
 
     Application::Application(Application* child, WindowInfo winf, ApplicationSpecification spec)
         : childInstance(child), m_Spec(spec)
     {
-		NEB_PROFILE_FUNCTION();
+		THN_PROFILE_FUNCTION();
 
 #if 0
         freopen("tmpout.txt", "w", stdout);
@@ -22,7 +22,7 @@ namespace Nebula{
             LOG_ERR("Engine already exists!!\n");
         }
         curEngine = this;
-        winf.EventCallback = NEB_BIND_EVENT_FN(Application::OnEvent);
+        winf.EventCallback = THN_BIND_EVENT_FN(Application::OnEvent);
 
         // Before the window, which needs to know whether frames will be read back
         FrameCapture::Init();
@@ -55,7 +55,7 @@ namespace Nebula{
 
     Application::~Application()
     {
-		NEB_PROFILE_FUNCTION();
+		THN_PROFILE_FUNCTION();
         
     }
 
@@ -69,7 +69,7 @@ namespace Nebula{
 
     void Application::EngineSwap()
     {
-		NEB_PROFILE_FUNCTION();
+		THN_PROFILE_FUNCTION();
         if (curEngine == nullptr)
         {
             return;
@@ -93,7 +93,7 @@ namespace Nebula{
 
     void Application::OnImGuiRender()
     {
-		NEB_PROFILE_FUNCTION();
+		THN_PROFILE_FUNCTION();
         imGuiLayer->Begin();
 
         OnAppImGui();
@@ -107,7 +107,7 @@ namespace Nebula{
 
     void Application::OnFixedUpdate(float ts)
     {
-        NEB_PROFILE_FUNCTION();
+        THN_PROFILE_FUNCTION();
 
         m_FixedAccumulator = std::min(m_FixedAccumulator + ts, m_Spec.FixedStep * m_Spec.MaxFixedSteps);
 
@@ -129,11 +129,11 @@ namespace Nebula{
 
     void Application::OnUpdate(float ts)
     {
-        NEB_PROFILE_FUNCTION();
+        THN_PROFILE_FUNCTION();
 
         uint32 newUpdate = ups.FrameKeep();
         {
-            NEB_PROFILE_SCOPE("Layer updates");
+            THN_PROFILE_SCOPE("Layer updates");
             for (Ref<Layer> layer : EngLayerStack)
             {
                 layer->OnUpdate(ts);
@@ -142,7 +142,7 @@ namespace Nebula{
         }
 
         {
-            NEB_PROFILE_SCOPE("On Game Update");
+            THN_PROFILE_SCOPE("On Game Update");
             if (childInstance != nullptr)
             {
                 childInstance->OnAppUpdate(ts);
@@ -171,8 +171,8 @@ namespace Nebula{
         OnAppEvent(e);
 
         EventDispatcher dispatch(e);
-        dispatch.Dispatch<WindowCloseEvent>(NEB_BIND_EVENT_FN(Application::OnWindowClose));
-        dispatch.Dispatch<WindowResizeEvent>(NEB_BIND_EVENT_FN(Application::OnWindowResize));
+        dispatch.Dispatch<WindowCloseEvent>(THN_BIND_EVENT_FN(Application::OnWindowClose));
+        dispatch.Dispatch<WindowResizeEvent>(THN_BIND_EVENT_FN(Application::OnWindowResize));
         
 
         for (auto layer = EngLayerStack.rbegin(); layer != EngLayerStack.rend(); ++layer)
@@ -238,11 +238,11 @@ namespace Nebula{
 
     void Application::Run()
     {
-        NEB_PROFILE_FUNCTION();
+        THN_PROFILE_FUNCTION();
         while (running)
         {
             {
-                NEB_PROFILE_SCOPE("RunLoop");
+                THN_PROFILE_SCOPE("RunLoop");
                 float ts = window->GetTime();
 
                 float avg = FPSTick(ts);
@@ -254,14 +254,14 @@ namespace Nebula{
                     ts = m_Pacer.Next(ts, window->GetRefreshInterval(), window->IsVSync());
 
                     {
-                        NEB_PROFILE_SCOPE("Update");
+                        THN_PROFILE_SCOPE("Update");
                         Renderer2D::BeginFrame();
                         OnFixedUpdate(ts);
                         OnUpdate(ts);
                     }
                     if (imGuiLayer)
                     {
-                        NEB_PROFILE_SCOPE("ImGui Render");
+                        THN_PROFILE_SCOPE("ImGui Render");
                         OnImGuiRender();
                     }
                     else
@@ -273,7 +273,7 @@ namespace Nebula{
                 }
 
                 {
-                    NEB_PROFILE_SCOPE("Window update");
+                    THN_PROFILE_SCOPE("Window update");
                     window->OnUpdate();
                 }
             }

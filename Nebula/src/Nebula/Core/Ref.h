@@ -4,7 +4,7 @@
 #include <memory>
 #include <functional>
 
-#define NEB_BIND_EVENT_FN(fn) std::bind(&fn, this, std::placeholders::_1)
+#define THN_BIND_EVENT_FN(fn) std::bind(&fn, this, std::placeholders::_1)
 
 template<typename T>
 using Scope = std::unique_ptr<T>;

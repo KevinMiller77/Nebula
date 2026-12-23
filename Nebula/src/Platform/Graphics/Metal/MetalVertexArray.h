@@ -4,7 +4,7 @@
 #include <Core/NebulaCommon.h>
 #include <Platform/Graphics/Metal/MetalShader.h>
 
-namespace Nebula{
+namespace Thane{
     class MetalVertexArray : public VertexArray
     {
     public:

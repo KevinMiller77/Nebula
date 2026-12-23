@@ -5,7 +5,7 @@
 #include <Debugging/Instrumentor.h>
 #include <Utils/Logging.h>
 
-namespace Nebula {
+namespace Thane {
     AnimInstance::AnimInstance(const Ref<AnimStateMachine>& stateMachine)
         : m_StateMachine(stateMachine) {
         if (m_StateMachine && m_StateMachine->GetStateCount() > 0)
@@ -141,7 +141,7 @@ namespace Nebula {
     }
 
     void AnimInstance::Update(float ts) {
-        NEB_PROFILE_FUNCTION();
+        THN_PROFILE_FUNCTION();
         if (!m_StateMachine || m_State == AnimStateMachine::NoState)
             return;
 

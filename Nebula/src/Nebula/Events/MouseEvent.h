@@ -2,7 +2,7 @@
 
 #include "Event.h"
 
-namespace Nebula{
+namespace Thane{
     class MouseMovedEvent : public Event
     {
     protected:

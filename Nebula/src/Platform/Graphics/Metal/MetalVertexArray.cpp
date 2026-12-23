@@ -5,7 +5,7 @@
 #include <Metal/Metal.hpp>
 #include <Platform/Graphics/Metal/MetalRendererAPI.h>
 
-namespace Nebula {
+namespace Thane {
 
 
     MetalVertexArray::MetalVertexArray() {}

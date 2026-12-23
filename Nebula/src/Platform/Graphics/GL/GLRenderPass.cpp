@@ -1,6 +1,6 @@
 #include "GLRenderPass.h"
 
-namespace Nebula {
+namespace Thane {
     GLRenderPass::GLRenderPass(const RenderPassSpecification& spec) 
      : m_Specification(spec) {}
 

@@ -1,6 +1,6 @@
 #include "FileIO.h"
 
-namespace Nebula{
+namespace Thane{
     FileContents ReadFileContents(const char *filePath)
     {
         FileContents result;

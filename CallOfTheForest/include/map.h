@@ -3,11 +3,11 @@
 #include <cotf_common.h>
 
 namespace Map {
-    struct EMap : Nebula::Entity {
+    struct EMap : Thane::Entity {
         static constexpr uint32_t Width = 32;
         static constexpr uint32_t Height = 20;
 
         EMap() = default;
-        EMap(Nebula::Entity entity, const Ref<Nebula::TileSet>& tiles);
+        EMap(Thane::Entity entity, const Ref<Thane::TileSet>& tiles);
     };
 }

@@ -12,7 +12,7 @@
 #include <Core/NebulaCommon.h>
 
 
-namespace Nebula{
+namespace Thane{
 
     struct WindowData
     {

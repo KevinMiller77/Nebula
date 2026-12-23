@@ -8,7 +8,7 @@
 
 #include <Events/InputCodes.h>
 
-namespace Nebula{
+namespace Thane{
     class Input
     {
         std::map<KeyCode, bool> keys;

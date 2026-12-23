@@ -2,7 +2,7 @@
 
 #include "vec3.h"
 
-namespace Nebula {
+namespace Thane {
     struct AABB {
         Vec3f Min = {0.0f, 0.0f, 0.0f};
         Vec3f Max = {0.0f, 0.0f, 0.0f};

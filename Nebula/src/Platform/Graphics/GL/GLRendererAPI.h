@@ -4,7 +4,7 @@
 
 #include "GLContext.h"
 
-namespace Nebula{
+namespace Thane{
     class GLRendererAPI : public RendererAPI
 	{
 	public:

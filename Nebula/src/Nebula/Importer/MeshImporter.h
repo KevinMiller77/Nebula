@@ -9,7 +9,7 @@
 
 #define MAX_NUMBER_OF_TEXTURE_COORDS 8
 
-namespace Nebula {
+namespace Thane {
     struct iMeshFace {
         uint32_t mNumIndices = 0;
         

@@ -10,7 +10,7 @@
 #include <filesystem>
 #include "BuiltinShaders.h"
 
-namespace Nebula{
+namespace Thane{
     enum class UniformType
 	{
 		None = 0,

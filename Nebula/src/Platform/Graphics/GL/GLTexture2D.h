@@ -5,7 +5,7 @@
 
 typedef uint32 GLenum;
 
-namespace Nebula{
+namespace Thane{
     class GLTexture2D : public Texture2D
 	{
 	public:

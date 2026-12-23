@@ -5,7 +5,7 @@
 #include "Shader.h"
 #include "Buffer.h"
 
-namespace Nebula{
+namespace Thane{
     enum class BlendMode {
         None,
         Alpha,
@@ -13,7 +13,7 @@ namespace Nebula{
 
     struct PipelineSpecification
     {
-        Ref<Nebula::Shader> Shader;
+        Ref<Thane::Shader> Shader;
         BufferLayout        Layout;
 
         BlendMode           Blend = BlendMode::None;

@@ -5,7 +5,7 @@
 
 #include <map>
 
-namespace Nebula{
+namespace Thane{
     Renderer::SceneData_t* Renderer::SceneData = new Renderer::SceneData_t;
     Ref<ShaderLibrary> Renderer::s_ShaderLibrary = nullptr;
     struct RendererData
@@ -145,7 +145,7 @@ namespace Nebula{
 	}
 
     void Renderer::BeginRenderPass(Ref<RenderPass> renderPass, bool clear) {
-		NEB_PROFILE_FUNCTION();
+		THN_PROFILE_FUNCTION();
         s_Data.m_ActiveRenderPass = renderPass;
 
         const RenderPassSpecification& spec = renderPass->GetSpecification();
@@ -165,7 +165,7 @@ namespace Nebula{
 
     void Renderer::EndRenderPass()
 	{
-		NEB_PROFILE_FUNCTION();
+		THN_PROFILE_FUNCTION();
 		assert(s_Data.m_ActiveRenderPass != nullptr && "No active render pass! Have you called Renderer::EndRenderPass twice?");
 
 		Ref<Framebuffer> target = s_Data.m_ActiveRenderPass->GetSpecification().TargetFramebuffer;

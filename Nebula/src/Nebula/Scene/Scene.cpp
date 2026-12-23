@@ -7,7 +7,7 @@
 #include <vector>
 #include <Nebula.h>
 
-namespace Nebula{
+namespace Thane{
 
 	// Mat4f keeps translation in column 3; DecomposeTransform reads glm's layout
 	static TransformComponent WorldTransform(Entity entity, const Mat4f& modelMat)
@@ -199,7 +199,7 @@ namespace Nebula{
 
 	void Scene::SubmitEntity(Entity entity, const Mat4f& modelMat)
 	{
-		NEB_PROFILE_FUNCTION();
+		THN_PROFILE_FUNCTION();
 		auto tag = entity.GetComponent<TagComponent>();
 		auto transform = entity.GetComponent<TransformComponent>();
 
@@ -288,7 +288,7 @@ namespace Nebula{
 
 	void Scene::FlushDrawQueue()
 	{
-		NEB_PROFILE_FUNCTION();
+		THN_PROFILE_FUNCTION();
 		std::stable_sort(m_DrawQueue.begin(), m_DrawQueue.end(), [](const QueuedDraw& a, const QueuedDraw& b) {
 			if (a.Layer != b.Layer)
 				return a.Layer < b.Layer;
@@ -349,7 +349,7 @@ namespace Nebula{
 
 	void Scene::SubmitTileMapLayer(Entity entity, size_t layerIndex)
 	{
-		NEB_PROFILE_FUNCTION();
+		THN_PROFILE_FUNCTION();
 		const auto& map = entity.GetComponent<TileMapComponent>();
 		const auto& transform = entity.GetComponent<TransformComponent>();
 		if (!map.Tiles)
@@ -388,7 +388,7 @@ namespace Nebula{
 
 	void Scene::UpdateAnimators(float ts)
 	{
-		NEB_PROFILE_FUNCTION();
+		THN_PROFILE_FUNCTION();
 		auto view = Registry.view<SpriteAnimatorComponent, SpriteRendererComponent>();
 		for (auto entity : view)
 		{
@@ -440,7 +440,7 @@ namespace Nebula{
 
 	Scene::WideRenderLayer Scene::SubmitEntityWide(Entity entity, const Mat4f& modelMat)
 	{
-		NEB_PROFILE_FUNCTION();
+		THN_PROFILE_FUNCTION();
 		
 		WideRenderLayer out = WideRenderLayer();
 
@@ -470,7 +470,7 @@ namespace Nebula{
     
 	void Scene::OnFixedUpdateRuntime(float dt)
 	{
-		NEB_PROFILE_FUNCTION();
+		THN_PROFILE_FUNCTION();
 
 		Registry.view<NativeScriptComponent>().each([=](auto entity, auto& nsc)
 		{
@@ -484,14 +484,14 @@ namespace Nebula{
 
 	void Scene::OnUpdateRuntime(float ts)
     {
-		NEB_PROFILE_FUNCTION();
+		THN_PROFILE_FUNCTION();
 
 		if (!m_RenderPass->GetSpecification().TargetFramebuffer)
 			MatchWindowSize();
 
 		// Update scripts
 		{
-			NEB_PROFILE_SCOPE("Update scripts");
+			THN_PROFILE_SCOPE("Update scripts");
 			Registry.view<NativeScriptComponent>().each([=](auto entity, auto& nsc)
 			{
 				for (NativeScriptComponent::Slot& slot : nsc.Scripts)
@@ -506,7 +506,7 @@ namespace Nebula{
 
 		// Update audio
 		{
-			NEB_PROFILE_SCOPE("Update audio");
+			THN_PROFILE_SCOPE("Update audio");
 			auto listeners = Registry.view<TransformComponent, AudioListenerComponent>();
 			for (auto entity : listeners)
 			{
@@ -658,7 +658,7 @@ namespace Nebula{
 
 	void Scene::OnUpdateEditor(float ts, EditorCamera& camera)
     {
-		NEB_PROFILE_FUNCTION();
+		THN_PROFILE_FUNCTION();
 		Mat4f vp = camera.GetViewProjection();
 		Renderer2D::BeginScene(vp, false);
 

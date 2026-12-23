@@ -12,7 +12,7 @@
 #include <deque>
 
 
-namespace Nebula{
+namespace Thane{
     class Entity;
     class Material;
 

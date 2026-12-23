@@ -6,7 +6,7 @@
 #include <Core/NebulaCommon.h>
 #include <Core/Ref.h>
 
-namespace Nebula{
+namespace Thane{
 
     struct Buffer
 	{

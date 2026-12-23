@@ -21,7 +21,7 @@ extern MTL::RenderCommandEncoder* imgui_render_command_encoder;
 extern MTL::RenderPassDescriptor* imgui_render_pass_descriptor;
 extern MTK::View* imgui_view;
 
-namespace Nebula{
+namespace Thane{
     class MetalImGuiRenderer : public ImGuiRenderer
     {
         public:

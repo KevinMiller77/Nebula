@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-namespace Nebula {
+namespace Thane {
 
 	enum class ShaderDomain
 	{

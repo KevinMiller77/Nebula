@@ -1,6 +1,6 @@
 #pragma once
 
-namespace Nebula {
+namespace Thane {
     class Autopilot {
     public:
         static void Init();

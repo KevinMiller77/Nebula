@@ -1,6 +1,6 @@
 #include "MemoryTracker.h"
 
-namespace Nebula{
+namespace Thane{
     MemoryMetrics::MemoryMetrics(bool strtTracker) 
     {
         enable = true; 

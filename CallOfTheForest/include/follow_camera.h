@@ -4,18 +4,18 @@
 
 namespace FollowCamera {
     struct FollowTarget {
-        Nebula::Entity Target;
+        Thane::Entity Target;
     };
 
-    class Follow : public Nebula::ScriptableEntity {
+    class Follow : public Thane::ScriptableEntity {
     protected:
         void OnUpdate(float ts) override;
     };
 
-    struct ECamera : Nebula::Entity {
+    struct ECamera : Thane::Entity {
         static constexpr float ViewHeight = 11.25f;
 
         ECamera() = default;
-        ECamera(Nebula::Entity entity, Nebula::Entity target);
+        ECamera(Thane::Entity entity, Thane::Entity target);
     };
 }

@@ -2,14 +2,14 @@
 #include <Graphics/RendererConfig.h>
 
 #include <Core/PlatformInfo.h>
-#ifdef NEB_GAPI_OPENGL
+#ifdef THN_GAPI_OPENGL
 #include <Platform/Graphics/GL/GLShader.h>
 #endif
-#ifdef NEB_GAPI_METAL
+#ifdef THN_GAPI_METAL
 #include <Platform/Graphics/Metal/MetalShader.h>
 #endif
 
-namespace Nebula{
+namespace Thane{
 
     Ref<Shader> Shader::Create(const std::string& pathWithoutExtension)
     {
@@ -17,10 +17,10 @@ namespace Nebula{
         switch (RendererAPI::GetAPI())
 		{
 			case RendererAPI::API::None:    LOG_ERR("RendererAPI::None is currently not supported!\n"); return nullptr;
-#ifdef NEB_GAPI_OPENGL
+#ifdef THN_GAPI_OPENGL
 			case RendererAPI::API::OpenGL:  return CreateRef<GLShader>(path);
 #endif
-#ifdef NEB_GAPI_METAL
+#ifdef THN_GAPI_METAL
 			case RendererAPI::API::Metal:   return CreateRef<MetalShader>(path);
 #endif
             default:                        return nullptr;
@@ -45,10 +45,10 @@ namespace Nebula{
         switch (RendererAPI::GetAPI())
 		{
 			case RendererAPI::API::None:    LOG_ERR("RendererAPI::None is currently not supported!\n"); return nullptr;
-#ifdef NEB_GAPI_OPENGL
+#ifdef THN_GAPI_OPENGL
 			case RendererAPI::API::OpenGL:  return CreateRef<GLShader>(shaderSrc);
 #endif
-#ifdef NEB_GAPI_METAL
+#ifdef THN_GAPI_METAL
 			case RendererAPI::API::Metal:   return CreateRef<MetalShader>(shaderSrc);
 #endif
             default:                        return nullptr;

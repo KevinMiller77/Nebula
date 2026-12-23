@@ -10,7 +10,7 @@ namespace MTL {
     class Buffer;
 }
 
-namespace Nebula{
+namespace Thane{
     enum MetalUniformLocationEnum {
         VERTEX,
         FRAGMENT

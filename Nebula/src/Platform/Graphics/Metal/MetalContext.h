@@ -33,7 +33,7 @@ namespace MTL {
     class ComputePipelineState;
 }
 
-namespace Nebula {
+namespace Thane {
     class MetalContext : public GraphicsContext {
     public:
         MetalContext(void* window);

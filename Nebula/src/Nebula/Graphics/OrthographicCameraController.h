@@ -12,7 +12,7 @@
 #include <Core/Ref.h>
 #include <Events/InputCodes.h>
 
-namespace Nebula {
+namespace Thane {
 
 	class OrthographicCameraController
 	{

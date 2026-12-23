@@ -6,7 +6,7 @@
 #include <ratio>
 
 
-namespace Nebula {
+namespace Thane {
 
 	using FloatingPointMicroseconds = std::chrono::duration<double, std::micro>;
 
@@ -205,42 +205,42 @@ namespace Nebula {
 		}
 	}
 }
-#ifndef NEB_PROFILE
-#define NEB_PROFILE 0
+#ifndef THN_PROFILE
+#define THN_PROFILE 0
 #endif
 
-#if NEB_PROFILE
+#if THN_PROFILE
 	// Resolve which function signature macro will be used. Note that this only
 	// is resolved when the (pre)compiler starts, so the syntax highlighting
 	// could mark the wrong one in your editor!
 	#if defined(__GNUC__) || (defined(__MWERKS__) && (__MWERKS__ >= 0x3000)) || (defined(__ICC) && (__ICC >= 600)) || defined(__ghs__)
-		#define NEB_FUNC_SIG __PRETTY_FUNCTION__
+		#define THN_FUNC_SIG __PRETTY_FUNCTION__
 	#elif defined(__DMC__) && (__DMC__ >= 0x810)
-		#define NEB_FUNC_SIG __PRETTY_FUNCTION__
+		#define THN_FUNC_SIG __PRETTY_FUNCTION__
 	#elif (defined(__FUNCSIG__) || (_MSC_VER))
-		#define NEB_FUNC_SIG __FUNCSIG__
+		#define THN_FUNC_SIG __FUNCSIG__
 	#elif (defined(__INTEL_COMPILER) && (__INTEL_COMPILER >= 600)) || (defined(__IBMCPP__) && (__IBMCPP__ >= 500))
-		#define NEB_FUNC_SIG __FUNCTION__
+		#define THN_FUNC_SIG __FUNCTION__
 	#elif defined(__BORLANDC__) && (__BORLANDC__ >= 0x550)
-		#define NEB_FUNC_SIG __FUNC__
+		#define THN_FUNC_SIG __FUNC__
 	#elif defined(__STDC_VERSION__) && (__STDC_VERSION__ >= 199901)
-		#define NEB_FUNC_SIG __func__
+		#define THN_FUNC_SIG __func__
 	#elif defined(__cplusplus) && (__cplusplus >= 201103)
-		#define NEB_FUNC_SIG __func__
+		#define THN_FUNC_SIG __func__
 	#else
-		#define NEB_FUNC_SIG "NEB_FUNC_SIG unknown!"
+		#define THN_FUNC_SIG "THN_FUNC_SIG unknown!"
 	#endif
 
-	#define NEB_PROFILE_BEGIN_SESSION(name, filepath) ::Nebula::Instrumentor::Get().BeginSession(name, filepath)
-	#define NEB_PROFILE_END_SESSION() ::Nebula::Instrumentor::Get().EndSession()
-	#define NEB_PROFILE_SCOPE_LINE2(name, line) constexpr auto fixedName##line = ::Nebula::InstrumentorUtils::CleanupOutputString(name, "__cdecl ");\
-											   ::Nebula::InstrumentationTimer timer##line(fixedName##line.Data)
-	#define NEB_PROFILE_SCOPE_LINE(name, line) NEB_PROFILE_SCOPE_LINE2(name, line)
-	#define NEB_PROFILE_SCOPE(name) NEB_PROFILE_SCOPE_LINE(name, __LINE__)
-	#define NEB_PROFILE_FUNCTION() NEB_PROFILE_SCOPE(NEB_FUNC_SIG)
+	#define THN_PROFILE_BEGIN_SESSION(name, filepath) ::Thane::Instrumentor::Get().BeginSession(name, filepath)
+	#define THN_PROFILE_END_SESSION() ::Thane::Instrumentor::Get().EndSession()
+	#define THN_PROFILE_SCOPE_LINE2(name, line) constexpr auto fixedName##line = ::Thane::InstrumentorUtils::CleanupOutputString(name, "__cdecl ");\
+											   ::Thane::InstrumentationTimer timer##line(fixedName##line.Data)
+	#define THN_PROFILE_SCOPE_LINE(name, line) THN_PROFILE_SCOPE_LINE2(name, line)
+	#define THN_PROFILE_SCOPE(name) THN_PROFILE_SCOPE_LINE(name, __LINE__)
+	#define THN_PROFILE_FUNCTION() THN_PROFILE_SCOPE(THN_FUNC_SIG)
 #else
-	#define NEB_PROFILE_BEGIN_SESSION(name, filepath)
-	#define NEB_PROFILE_END_SESSION()
-	#define NEB_PROFILE_SCOPE(name)
-	#define NEB_PROFILE_FUNCTION()
+	#define THN_PROFILE_BEGIN_SESSION(name, filepath)
+	#define THN_PROFILE_END_SESSION()
+	#define THN_PROFILE_SCOPE(name)
+	#define THN_PROFILE_FUNCTION()
 #endif

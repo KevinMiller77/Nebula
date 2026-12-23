@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <random>
 
-namespace Nebula {
+namespace Thane {
     class RandomGenerator {
     public:
         RandomGenerator();

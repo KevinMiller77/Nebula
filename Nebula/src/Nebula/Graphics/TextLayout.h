@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace Nebula {
+namespace Thane {
 
     enum class TextAlign { Left, Center, Right };
 
@@ -23,7 +23,7 @@ namespace Nebula {
 
     struct PlacedGlyph
     {
-        const Nebula::Glyph* Glyph;
+        const Thane::Glyph* Glyph;
 
         Vec2f Pen;
 

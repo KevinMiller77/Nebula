@@ -6,7 +6,7 @@
 #include <Core/Ref.h>
 #include <Graphics/Texture.h>
 
-namespace Nebula {
+namespace Thane {
     class TileSet {
     public:
         TileSet(const std::string& path, uint32_t tileWidth, uint32_t tileHeight);

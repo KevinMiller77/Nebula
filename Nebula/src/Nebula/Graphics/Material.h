@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <unordered_set>
 
-namespace Nebula {
+namespace Thane {
 
 	enum class MaterialFlag
 	{

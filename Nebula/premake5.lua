@@ -1,7 +1,7 @@
--- Engine module: include this from a workspace, then call NebulaApp() inside each app project.
+-- Engine module: include this from a workspace, then call ThaneApp() inside each app project.
 
-NebulaDir = path.getabsolute(".")
-NebulaRoot = path.getabsolute("..")
+ThaneDir = path.getabsolute(".")
+ThaneRoot = path.getabsolute("..")
 
 -- Premake 5.0 calls arm64 AARCH64; keep the ARM64 folder names scripts and docs use
 if outputdir == nil then
@@ -44,28 +44,28 @@ group "Dependencies"
     end
 group ""
 
-local NebulaIncludeDirs = {
-    NebulaDir,
-    NebulaDir .. "/src",
-    NebulaDir .. "/src/Nebula",
-    NebulaDir .. "/include",
-    NebulaDir .. "/ext",
-    NebulaDir .. "/ext/stb_image",
-    NebulaDir .. "/ext/miniaudio",
-    NebulaDir .. "/ext/imgui",
-    NebulaDir .. "/ext/imguizmo",
-    NebulaDir .. "/ext/yaml-cpp/include",
-    NebulaDir .. "/ext/nfd/src/include",
+local ThaneIncludeDirs = {
+    ThaneDir,
+    ThaneDir .. "/src",
+    ThaneDir .. "/src/Nebula",
+    ThaneDir .. "/include",
+    ThaneDir .. "/ext",
+    ThaneDir .. "/ext/stb_image",
+    ThaneDir .. "/ext/miniaudio",
+    ThaneDir .. "/ext/imgui",
+    ThaneDir .. "/ext/imguizmo",
+    ThaneDir .. "/ext/yaml-cpp/include",
+    ThaneDir .. "/ext/nfd/src/include",
 }
 
 local OpenGLIncludeDirs = {
-    NebulaDir .. "/ext/glad/include",
-    NebulaDir .. "/ext/SPIRV-Cross",
-    NebulaDir .. "/ext/shaderc/libshaderc/include",
-    NebulaDir .. "/ext/shaderc/libshaderc_util/include",
+    ThaneDir .. "/ext/glad/include",
+    ThaneDir .. "/ext/SPIRV-Cross",
+    ThaneDir .. "/ext/shaderc/libshaderc/include",
+    ThaneDir .. "/ext/shaderc/libshaderc_util/include",
 }
 
-local NebulaDependencies = { "imgui", "imguizmo", "yaml-cpp", "nfd" }
+local ThaneDependencies = { "imgui", "imguizmo", "yaml-cpp", "nfd" }
 
 local OpenGLDependencies = {
     "glad",
@@ -98,15 +98,15 @@ local MacFrameworks = {
     "AudioToolbox.framework",
 }
 
-project "NebulaEngine"
+project "ThaneEngine"
     kind "StaticLib"
     language "C++"
     cppdialect "C++17"
     staticruntime "on"
 
-    targetdir (NebulaRoot .. "/bin/" .. outputdir .. "/%{prj.name}")
-    objdir (NebulaRoot .. "/bin-int/" .. outputdir .. "/%{prj.name}")
-    location (NebulaRoot .. "/build")
+    targetdir (ThaneRoot .. "/bin/" .. outputdir .. "/%{prj.name}")
+    objdir (ThaneRoot .. "/bin-int/" .. outputdir .. "/%{prj.name}")
+    location (ThaneRoot .. "/build")
 
     files {
         "src/Nebula/**.h",
@@ -118,10 +118,10 @@ project "NebulaEngine"
     defines {
         "_CRT_SECURE_NO_WARNINGS",
         "YAML_CPP_STATIC_DEFINE",
-        'NEB_ENGINE_ASSET_DIR="' .. NebulaDir .. '/assets"',
+        'THN_ENGINE_ASSET_DIR="' .. ThaneDir .. '/assets"',
     }
 
-    externalincludedirs (NebulaIncludeDirs)
+    externalincludedirs (ThaneIncludeDirs)
 
     if UsesOpenGL() then
         externalincludedirs (OpenGLIncludeDirs)
@@ -157,27 +157,27 @@ project "NebulaEngine"
         }
 
     filter "configurations:Debug"
-        defines "NEB_DEBUG"
+        defines "THN_DEBUG"
         runtime "Debug"
         symbols "on"
 
     filter "configurations:Release"
-        defines "NEB_RELEASE"
+        defines "THN_RELEASE"
         runtime "Release"
         optimize "on"
 
     filter {}
 
 -- Call inside an app project: adds the engine's include dirs, links and build settings.
-function NebulaApp()
+function ThaneApp()
     language "C++"
     cppdialect "C++17"
     staticruntime "on"
 
     defines { "YAML_CPP_STATIC_DEFINE" }
-    externalincludedirs (NebulaIncludeDirs)
-    links { "NebulaEngine" }
-    links (NebulaDependencies)
+    externalincludedirs (ThaneIncludeDirs)
+    links { "ThaneEngine" }
+    links (ThaneDependencies)
 
     if UsesOpenGL() then
         links (OpenGLDependencies)
@@ -196,12 +196,12 @@ function NebulaApp()
         links { "X11", "GL", "GLU", "dl", "pthread" }
 
     filter "configurations:Debug"
-        defines "NEB_DEBUG"
+        defines "THN_DEBUG"
         runtime "Debug"
         symbols "on"
 
     filter "configurations:Release"
-        defines "NEB_RELEASE"
+        defines "THN_RELEASE"
         runtime "Release"
         optimize "on"
 

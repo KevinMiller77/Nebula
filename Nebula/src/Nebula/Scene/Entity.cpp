@@ -4,8 +4,8 @@
 
 #include <algorithm>
 
-namespace Nebula{
-    Entity::Entity(entt::entity handle, Nebula::Scene* scene)
+namespace Thane{
+    Entity::Entity(entt::entity handle, Thane::Scene* scene)
 		: EntityHandle(handle), ParentScene(scene) {}
 
 

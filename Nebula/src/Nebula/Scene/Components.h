@@ -12,7 +12,7 @@
 #include <Utils/GUID.h>
 #include "Scriptable.h"
 #include "SceneCamera.h"
-namespace Nebula{
+namespace Thane{
     struct TagComponent
 	{
 		std::string Tag;
@@ -79,7 +79,7 @@ namespace Nebula{
 
         float TilingFactor = 1.0f;
 
-        Ref<Nebula::Material> Material = nullptr;
+        Ref<Thane::Material> Material = nullptr;
 
         bool FlipX = false;
         bool FlipY = false;
@@ -116,7 +116,7 @@ namespace Nebula{
 	struct TextComponent
 	{
 		std::string Text;
-		Ref<Nebula::Font> Font = nullptr;
+		Ref<Thane::Font> Font = nullptr;
 		TextAlign Align = TextAlign::Left;
 
 		float Size = 1.0f;

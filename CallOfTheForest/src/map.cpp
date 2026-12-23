@@ -1,9 +1,9 @@
 #include <map.h>
 
-using namespace Nebula;
+using namespace Thane;
 
 namespace Map {
-    EMap::EMap(Nebula::Entity entity, const Ref<TileSet>& tiles) : Entity(entity) {
+    EMap::EMap(Thane::Entity entity, const Ref<TileSet>& tiles) : Entity(entity) {
         GetComponent<TransformComponent>().Translation = { -(float)Width / 2.0f, (float)Height / 2.0f, 0.0f };
 
         auto& map = AddComponent<TileMapComponent>(tiles, Width, Height);

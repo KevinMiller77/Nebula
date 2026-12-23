@@ -3,7 +3,7 @@
 
 #include <Core/PlatformInfo.h>
 
-namespace Nebula{
+namespace Thane{
 	namespace Builtin
 	{
         struct BuiltInShader {
@@ -18,7 +18,7 @@ namespace Nebula{
         // const std::string TexQuadSrcMetal = std::string();
 
 
-// #ifdef NEB_PLATFORM_MACOS
+// #ifdef THN_PLATFORM_MACOS
         // static BuiltInShader TexQuadShader(TexQuadSrcOpenMetal, "TexQuad");
         // static BuiltInShader LineShader(LineSrcOpenMetal, "Line");
 // #else

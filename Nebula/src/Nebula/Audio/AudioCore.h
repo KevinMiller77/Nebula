@@ -6,7 +6,7 @@
 
 struct ma_sound;
 
-namespace Nebula {
+namespace Thane {
     class AudioSource {
     public:
         AudioSource() = default;

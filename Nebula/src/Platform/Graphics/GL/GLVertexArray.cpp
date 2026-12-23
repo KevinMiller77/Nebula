@@ -3,7 +3,7 @@
 #include <Nebula_pch.h>
 #include <glad/glad.h>
 
-namespace Nebula{
+namespace Thane{
     static GLenum ShaderDataTypeToOpenGLBaseType(ShaderDataType type)
 	{
 		switch (type)
@@ -47,7 +47,7 @@ namespace Nebula{
 
     void GLVertexArray::AddVertexBuffer(Ref<VertexBuffer> vertexBuffer) 
 	{
-		NEB_PROFILE_FUNCTION();
+		THN_PROFILE_FUNCTION();
 		if(!vertexBuffer->GetLayout().GetElements().size())
         {
             LOG_ERR("Vertex Buffer has no layout!\n");

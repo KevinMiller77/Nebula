@@ -1,6 +1,6 @@
 #include "RenderCommandQueue.h"
 
-namespace Nebula {
+namespace Thane {
     RenderCommandQueue::RenderCommandQueue() {
         m_CommandBuffer = new uint8_t[10 * 1024 * 1024]; // Start with 10mb buffer
         m_CommandBufferPtr = m_CommandBuffer;

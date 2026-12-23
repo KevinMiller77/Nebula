@@ -1,7 +1,7 @@
 
 #include "SceneCamera.h"
 
-namespace Nebula {
+namespace Thane {
 
 	SceneCamera::SceneCamera()
 	{

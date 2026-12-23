@@ -1,8 +1,8 @@
 #include "ImGuiStyles.h"
 #include <Nebula.h>
 
-namespace Nebula{
-    namespace NebImGui
+namespace Thane{
+    namespace ThaneImGui
     {
         void AttemptAtStyle_Init()
         {

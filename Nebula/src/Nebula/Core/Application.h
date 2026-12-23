@@ -20,7 +20,7 @@
 
 int main(int argv, char** argc);
 
-namespace Nebula{
+namespace Thane{
     struct ApplicationSpecification
     {
         bool ImGui = true;

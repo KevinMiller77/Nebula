@@ -1,7 +1,7 @@
 #include "GLPipeline.h"
 #include <glad/glad.h>
 
-namespace Nebula {
+namespace Thane {
     GLPipeline::GLPipeline(const PipelineSpecification& spec)
         : m_Specification(spec) {}
 

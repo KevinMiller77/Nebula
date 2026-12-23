@@ -20,9 +20,9 @@
 #include <Utils/Logging.h>
 #include <Utils/Random.h>
 
-#define NEB_KEY(name) { #name, KeyCode::name }
+#define THN_KEY(name) { #name, KeyCode::name }
 
-namespace Nebula {
+namespace Thane {
     namespace {
         enum class Op {
             Frames, Wait,
@@ -41,24 +41,24 @@ namespace Nebula {
         };
 
         const std::vector<std::pair<const char*, KeyCode>> s_KeyNames = {
-            NEB_KEY(A), NEB_KEY(B), NEB_KEY(C), NEB_KEY(D), NEB_KEY(E), NEB_KEY(F), NEB_KEY(G), NEB_KEY(H), NEB_KEY(I),
-            NEB_KEY(J), NEB_KEY(K), NEB_KEY(L), NEB_KEY(M), NEB_KEY(N), NEB_KEY(O), NEB_KEY(P), NEB_KEY(Q), NEB_KEY(R),
-            NEB_KEY(S), NEB_KEY(T), NEB_KEY(U), NEB_KEY(V), NEB_KEY(W), NEB_KEY(X), NEB_KEY(Y), NEB_KEY(Z),
-            NEB_KEY(D0), NEB_KEY(D1), NEB_KEY(D2), NEB_KEY(D3), NEB_KEY(D4), NEB_KEY(D5), NEB_KEY(D6), NEB_KEY(D7),
-            NEB_KEY(D8), NEB_KEY(D9),
-            NEB_KEY(F1), NEB_KEY(F2), NEB_KEY(F3), NEB_KEY(F4), NEB_KEY(F5), NEB_KEY(F6), NEB_KEY(F7), NEB_KEY(F8),
-            NEB_KEY(F9), NEB_KEY(F10), NEB_KEY(F11), NEB_KEY(F12),
-            NEB_KEY(Space), NEB_KEY(Enter), NEB_KEY(Escape), NEB_KEY(Tab), NEB_KEY(Backspace), NEB_KEY(Insert),
-            NEB_KEY(Delete), NEB_KEY(Left), NEB_KEY(Right), NEB_KEY(Up), NEB_KEY(Down), NEB_KEY(PageUp),
-            NEB_KEY(PageDown), NEB_KEY(Home), NEB_KEY(End), NEB_KEY(CapsLock), NEB_KEY(ScrollLock), NEB_KEY(NumLock),
-            NEB_KEY(PrintScreen), NEB_KEY(Pause),
-            NEB_KEY(LeftShift), NEB_KEY(RightShift), NEB_KEY(LeftControl), NEB_KEY(RightControl), NEB_KEY(Alt),
-            NEB_KEY(LeftSuper), NEB_KEY(RightSuper),
-            NEB_KEY(Apostrophe), NEB_KEY(Comma), NEB_KEY(Minus), NEB_KEY(Period), NEB_KEY(Slash), NEB_KEY(Semicolon),
-            NEB_KEY(Equal), NEB_KEY(LeftBracket), NEB_KEY(Backslash), NEB_KEY(RightBracket), NEB_KEY(GraveAccent),
-            NEB_KEY(KP0), NEB_KEY(KP1), NEB_KEY(KP2), NEB_KEY(KP3), NEB_KEY(KP4), NEB_KEY(KP5), NEB_KEY(KP6),
-            NEB_KEY(KP7), NEB_KEY(KP8), NEB_KEY(KP9), NEB_KEY(KPDecimal), NEB_KEY(KPDivide), NEB_KEY(KPMultiply),
-            NEB_KEY(KPSubtract), NEB_KEY(KPAdd), NEB_KEY(KPEnter)
+            THN_KEY(A), THN_KEY(B), THN_KEY(C), THN_KEY(D), THN_KEY(E), THN_KEY(F), THN_KEY(G), THN_KEY(H), THN_KEY(I),
+            THN_KEY(J), THN_KEY(K), THN_KEY(L), THN_KEY(M), THN_KEY(N), THN_KEY(O), THN_KEY(P), THN_KEY(Q), THN_KEY(R),
+            THN_KEY(S), THN_KEY(T), THN_KEY(U), THN_KEY(V), THN_KEY(W), THN_KEY(X), THN_KEY(Y), THN_KEY(Z),
+            THN_KEY(D0), THN_KEY(D1), THN_KEY(D2), THN_KEY(D3), THN_KEY(D4), THN_KEY(D5), THN_KEY(D6), THN_KEY(D7),
+            THN_KEY(D8), THN_KEY(D9),
+            THN_KEY(F1), THN_KEY(F2), THN_KEY(F3), THN_KEY(F4), THN_KEY(F5), THN_KEY(F6), THN_KEY(F7), THN_KEY(F8),
+            THN_KEY(F9), THN_KEY(F10), THN_KEY(F11), THN_KEY(F12),
+            THN_KEY(Space), THN_KEY(Enter), THN_KEY(Escape), THN_KEY(Tab), THN_KEY(Backspace), THN_KEY(Insert),
+            THN_KEY(Delete), THN_KEY(Left), THN_KEY(Right), THN_KEY(Up), THN_KEY(Down), THN_KEY(PageUp),
+            THN_KEY(PageDown), THN_KEY(Home), THN_KEY(End), THN_KEY(CapsLock), THN_KEY(ScrollLock), THN_KEY(NumLock),
+            THN_KEY(PrintScreen), THN_KEY(Pause),
+            THN_KEY(LeftShift), THN_KEY(RightShift), THN_KEY(LeftControl), THN_KEY(RightControl), THN_KEY(Alt),
+            THN_KEY(LeftSuper), THN_KEY(RightSuper),
+            THN_KEY(Apostrophe), THN_KEY(Comma), THN_KEY(Minus), THN_KEY(Period), THN_KEY(Slash), THN_KEY(Semicolon),
+            THN_KEY(Equal), THN_KEY(LeftBracket), THN_KEY(Backslash), THN_KEY(RightBracket), THN_KEY(GraveAccent),
+            THN_KEY(KP0), THN_KEY(KP1), THN_KEY(KP2), THN_KEY(KP3), THN_KEY(KP4), THN_KEY(KP5), THN_KEY(KP6),
+            THN_KEY(KP7), THN_KEY(KP8), THN_KEY(KP9), THN_KEY(KPDecimal), THN_KEY(KPDivide), THN_KEY(KPMultiply),
+            THN_KEY(KPSubtract), THN_KEY(KPAdd), THN_KEY(KPEnter)
         };
 
         constexpr int GLCaptureLagFrames = 3;
@@ -272,7 +272,7 @@ namespace Nebula {
                     if (FrameCapture::IsEnabled())
                         FrameCapture::RequestCapture();
                     else
-                        LOG_WRN("[Autopilot] capture needs NEBULA_DEBUG_CAP_ENABLED=1\n");
+                        LOG_WRN("[Autopilot] capture needs THANE_DEBUG_CAP_ENABLED=1\n");
                     break;
                 }
                 default:
@@ -415,12 +415,12 @@ namespace Nebula {
     }
 
     void Autopilot::Init() {
-        if (const char* value = std::getenv("NEBULA_DEBUG_SEED"))
+        if (const char* value = std::getenv("THANE_DEBUG_SEED"))
             Random::Seed((uint32_t)std::strtoul(value, nullptr, 10));
 
         Application* app = Application::Get();
 
-        const char* path = std::getenv("NEBULA_DEBUG_SCRIPT");
+        const char* path = std::getenv("THANE_DEBUG_SCRIPT");
         if (path && Load(path)) {
             for (const Command& command : s_Commands) {
                 if (command.Type == Op::Seed)
@@ -432,10 +432,10 @@ namespace Nebula {
             LOG_INF("[Autopilot] Playing %s (%zu commands)\n", path, s_Commands.size());
         }
 
-        if (const char* recordPath = std::getenv("NEBULA_DEBUG_RECORD")) {
+        if (const char* recordPath = std::getenv("THANE_DEBUG_RECORD")) {
             s_Record.open(recordPath);
             if (s_Record) {
-                s_Record << "# Nebula input recording\n";
+                s_Record << "# Thane input recording\n";
                 s_Record << "seed " << Random::GetSeed() << "\n";
                 app->PushOverlay(CreateRef<RecorderLayer>());
                 LOG_INF("[Autopilot] Recording to %s\n", recordPath);
