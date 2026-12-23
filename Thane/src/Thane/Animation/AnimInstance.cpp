@@ -32,7 +32,8 @@ namespace Thane {
     }
 
     void AnimInstance::JumpToState(const std::string& name) {
-        uint32_t state = m_StateMachine.Get()->FindState(name);
+        const Ref<AnimStateMachine>& machine = m_StateMachine.Get();
+        uint32_t state = machine ? machine->FindState(name) : AnimStateMachine::NoState;
         if (state == AnimStateMachine::NoState) {
             LOG_ERR("[AnimInstance] No state named %s\n", name.c_str());
             return;

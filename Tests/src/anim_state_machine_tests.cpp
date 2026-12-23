@@ -54,6 +54,15 @@ TEST_SUITE("AnimStateMachine") {
         CHECK(animator.GetStateName() == "Idle");
     }
 
+    TEST_CASE("An animator without a state machine stays still") {
+        AnimInstance animator { AssetRef<AnimStateMachine>() };
+        animator.JumpToState("Idle");
+        animator.Update(0.1f);
+
+        CHECK(animator.GetStateName() == "");
+        CHECK_FALSE(animator.GetTexture());
+    }
+
     TEST_CASE("Saving keeps everything") {
         Ref<AnimSource> source = MakeSource();
         AnimStateMachine machine(source);
