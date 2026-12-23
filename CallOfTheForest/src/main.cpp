@@ -98,11 +98,10 @@ private:
         map.AddLayer("Ground", TileIndex(0, 0));
         map.AddLayer("Decor");
 
-        uint32_t seed = 1337;
-        auto random = [&seed]() { seed = seed * 1664525u + 1013904223u; return (seed >> 16) % 100; };
+        RandomGenerator random(1337);
         for (uint32_t y = 0; y < height; y++) {
             for (uint32_t x = 0; x < width; x++) {
-                uint32_t roll = random();
+                int roll = random.Int(0, 99);
                 if (roll < 8)       map.SetTile(0, x, y, TileIndex(1, 0));
                 else if (roll < 16) map.SetTile(0, x, y, TileIndex(2, 0));
                 else if (roll < 20) map.SetTile(0, x, y, TileIndex(3, 0));
