@@ -446,6 +446,12 @@ namespace Nebula{
         data.wasMinimized = data.minimized && !minimized;
         data.minimized = minimized;
 
+        // While minimized nothing renders, so block on messages instead of spinning
+        if (minimized)
+        {
+            MsgWaitForMultipleObjects(0, nullptr, FALSE, 100, QS_ALLINPUT);
+        }
+
         MSG msg;
         while (PeekMessage(&msg, s_WindowHandle, NULL, NULL, PM_REMOVE) > 0) {
             TranslateMessage(&msg);
@@ -535,15 +541,7 @@ namespace Nebula{
 
     void WindowsWindow::SetVSync(bool enabled)
     {
-        if (enabled)
-        {
-            m_Context->SetVSync(1);
-        }
-        else
-        {
-            m_Context->SetVSync(1);
-        }
-
+        m_Context->SetVSync(enabled);
         data.vsync = enabled;
     }
 
