@@ -1,6 +1,7 @@
 #pragma once
 #include <Math/Math.h>
 
+#include <Asset/Sprite.h>
 #include <Graphics/Texture.h>
 #include <Graphics/TileSet.h>
 #include <Graphics/Font.h>
@@ -77,6 +78,7 @@ namespace Thane{
 		
 		Vec4f Color { 1.0f, 1.0f, 1.0f, 1.0f };
         Ref<Texture2D> Texture = nullptr;
+        Ref<Thane::Sprite> Sprite = nullptr;
 
         float TilingFactor = 1.0f;
 

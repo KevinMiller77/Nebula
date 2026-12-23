@@ -357,6 +357,8 @@ namespace Thane {
 	float Scene::SpriteSortY(Entity entity, const Mat4f& modelMat)
 	{
 		TransformComponent world = WorldTransform(entity, modelMat);
+		if (entity.GetComponent<SpriteRendererComponent>().Sprite)
+			return world.Translation.Y;
 
 		return world.Translation.Y - world.Scale.Y * 0.5f;
 	}
@@ -391,7 +393,16 @@ namespace Thane {
 		TransformComponent world = WorldTransform(entity, modelMat);
 
 		Renderer2D::SetMaterial(sprite.Material);
-		if (sprite.Texture)
+		if (sprite.Sprite)
+		{
+			Vec2f size = sprite.Sprite->GetWorldSize();
+			Vec2f center = sprite.Sprite->GetCenterFromPivot(sprite.FlipX, sprite.FlipY);
+
+			Vec3f position = world.Translation + Quat(world.Rotation).Rotate({ center.X * world.Scale.X, center.Y * world.Scale.Y, 0.0f });
+			Vec3f scale = { size.X * world.Scale.X, size.Y * world.Scale.Y, world.Scale.Z };
+			Renderer2D::DrawQuad(position, scale, world.Rotation, sprite.Sprite->GetTexture(), sprite.TilingFactor, sprite.Color, sprite.FlipX, sprite.FlipY, (int)entity.GetID());
+		}
+		else if (sprite.Texture)
 			Renderer2D::DrawQuad(world.Translation, world.Scale, world.Rotation, sprite.Texture, sprite.TilingFactor, sprite.Color, sprite.FlipX, sprite.FlipY, (int)entity.GetID());
 		else
 			Renderer2D::DrawQuad(world.Translation, world.Scale, world.Rotation, sprite.Color, (int)entity.GetID());
@@ -472,7 +483,10 @@ namespace Thane {
 
 			Ref<Texture2D> frame = animator.Animator->GetSprite();
 			if (frame)
+			{
 				sprite.Texture = frame;
+				sprite.Sprite = nullptr;
+			}
 			sprite.FlipX = animator.Animator->IsFlippedX();
 		}
 	}
