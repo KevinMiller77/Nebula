@@ -16,7 +16,7 @@ namespace Thane {
 
 
         if(!InitContext_Int(m_Window)) {
-            LOG_ERR("Could not init Metal context!");
+            LOG_ERR("Could not init Metal context!\n");
             assert((false));
         }
 

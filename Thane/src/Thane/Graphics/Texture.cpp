@@ -86,7 +86,7 @@ namespace Thane{
 #ifdef THN_GAPI_OPENGL
 			case RendererAPI::API::OpenGL: return CreateRef<GLTextureCube>(format, width, height);
 #endif
-			default: { LOG_ERR("[TextureCube][Create] Platform is not supported!"); abort(); }
+			default: { LOG_ERR("[TextureCube][Create] Platform is not supported!\n"); abort(); }
 		}
 		LOG_ERR("[TextureCube] Unknown RendererAPI\n");
 		return nullptr;

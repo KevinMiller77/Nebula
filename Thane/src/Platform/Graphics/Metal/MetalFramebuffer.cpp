@@ -75,7 +75,7 @@ namespace Thane {
                     break;
                 }
                 case FramebufferTextureFormat::None: {
-                    LOG_ERR("[Metal][Framebuffer] FramebufferTextureFormat::NONE is currently not supported");
+                    LOG_ERR("[Metal][Framebuffer] FramebufferTextureFormat::NONE is currently not supported\n");
                     break;
                 }
             }
@@ -156,13 +156,13 @@ namespace Thane {
 
     int MetalFramebuffer::ReadPixel(uint32 colorAttachmentID, int x, int y) {
         if (m_ColorAttachments.size() < colorAttachmentID) {
-            LOG_ERR("[Metal][Framebuffer] Color attachment ID is out of bounds");
+            LOG_ERR("[Metal][Framebuffer] Color attachment ID is out of bounds\n");
             return -1;
         }
 
         MTL::Texture* colorAttachment = m_ColorAttachments[colorAttachmentID];
         if (!colorAttachment) {
-            LOG_ERR("[Metal][Framebuffer] Color attachment is null");
+            LOG_ERR("[Metal][Framebuffer] Color attachment is null\n");
             return -1;
         }
 
@@ -179,13 +179,13 @@ namespace Thane {
 
     void MetalFramebuffer::ClearTextureAttachment(uint32 attachmentID, const int value) {
         if (m_ColorAttachments.size() < attachmentID) {
-            LOG_ERR("[Metal][Framebuffer] Color attachment ID is out of bounds");
+            LOG_ERR("[Metal][Framebuffer] Color attachment ID is out of bounds\n");
             return;
         }
 
         MTL::Texture* colorAttachment = m_ColorAttachments[attachmentID];
         if (!colorAttachment) {
-            LOG_ERR("[Metal][Framebuffer] Color attachment is null");
+            LOG_ERR("[Metal][Framebuffer] Color attachment is null\n");
             return;
         }
 
@@ -193,13 +193,13 @@ namespace Thane {
 	};
     void MetalFramebuffer::ClearTextureAttachment(uint32 attachmentID, const float value) {
         if (m_ColorAttachments.size() < attachmentID) {
-            LOG_ERR("[Metal][Framebuffer] Color attachment ID is out of bounds");
+            LOG_ERR("[Metal][Framebuffer] Color attachment ID is out of bounds\n");
             return;
         }
 
         MTL::Texture* colorAttachment = m_ColorAttachments[attachmentID];
         if (!colorAttachment) {
-            LOG_ERR("[Metal][Framebuffer] Color attachment is null");
+            LOG_ERR("[Metal][Framebuffer] Color attachment is null\n");
             return;
         }
 

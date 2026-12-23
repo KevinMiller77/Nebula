@@ -35,7 +35,7 @@ namespace Thane {
 			std::lock_guard lock(m_Mutex);
 			if (m_CurrentSession)
 			{
-                LOG_ERR("Instrumentor::BeginSession('%s') when session '%s' already open.", name.c_str(), m_CurrentSession->Name.c_str());
+                LOG_ERR("Instrumentor::BeginSession('%s') when session '%s' already open.\n", name.c_str(), m_CurrentSession->Name.c_str());
 				InternalEndSession();
 			}
 			m_OutputStream.open(filepath);
@@ -47,7 +47,7 @@ namespace Thane {
 			}
 			else
 			{
-                LOG_ERR("Instrumentor could not open results file '%s'.", filepath.c_str());
+                LOG_ERR("Instrumentor could not open results file '%s'.\n", filepath.c_str());
 			}
 		}
 

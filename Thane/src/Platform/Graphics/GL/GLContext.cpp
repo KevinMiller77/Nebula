@@ -25,7 +25,7 @@ namespace Thane{
 
 
         if(!InitContext_Int(s_Window)) {
-            LOG_ERR("Could not init OpenGL context!");
+            LOG_ERR("Could not init OpenGL context!\n");
             assert((false));
         }
 

@@ -553,7 +553,7 @@ namespace Thane{
 			// The maxLength includes the NULL character
 			std::vector<GLchar> infoLog(maxLength);
 			glGetProgramInfoLog(program, maxLength, &maxLength, &infoLog[0]);
-			LOG_ERR("Shader compilation failed (%s):\n%s", m_AssetPath.c_str(), &infoLog[0]);
+			LOG_ERR("Shader compilation failed (%s):\n%s\n", m_AssetPath.c_str(), &infoLog[0]);
 
 			// We don't need the program anymore.
 			glDeleteProgram(program);
@@ -573,7 +573,7 @@ namespace Thane{
 				const auto& name = uniform.GetName();
 				GLint location = glGetUniformLocation(m_RendererID, nameU.c_str());
 				if (location == -1)
-					LOG_WRN("%s: could not find uniform location", nameU.c_str());
+					LOG_WRN("%s: could not find uniform location\n", nameU.c_str());
 
 				m_UniformLocations[nameU] = location;
 			}
@@ -741,7 +741,7 @@ namespace Thane{
 	{
 		int32_t result = glGetUniformLocation(m_RendererID, name.c_str());
 		if (result == -1)
-			LOG_WRN("Could not find uniform '%s' in shader", name.c_str());
+			LOG_WRN("Could not find uniform '%s' in shader\n", name.c_str());
 
 		return result;
 	}

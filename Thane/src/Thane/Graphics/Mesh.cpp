@@ -585,7 +585,7 @@ namespace Thane {
 			for (size_t i = 0; i < m_AnimatedVertices.size(); i++)
 			{
 				auto& vertex = m_AnimatedVertices[i];
-				LOG_INF("Vertex: %zu", i);
+				LOG_INF("Vertex: %zu\n", i);
 				LOG_INF("Position: %f, %f, %f\n", vertex.Position.X, vertex.Position.Y, vertex.Position.Z);
 				LOG_INF("Normal: %f, %f, %f\n", vertex.Normal.X, vertex.Normal.Y, vertex.Normal.Z);
 				LOG_INF("Binormal: %f, %f, %f\n", vertex.Binormal.X, vertex.Binormal.Y, vertex.Binormal.Z);

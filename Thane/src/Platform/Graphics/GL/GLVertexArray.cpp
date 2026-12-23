@@ -21,7 +21,7 @@ namespace Thane{
 			case ShaderDataType::Bool:     return GL_BOOL;
 		}
 
-		LOG_ERR("Unknown ShaderDataType!");
+		LOG_ERR("Unknown ShaderDataType!\n");
 		return 0;
 	}
 

@@ -188,7 +188,7 @@ namespace Thane {
             }
             case(MTL::CommandBufferStatusError): {
                 // Log the error
-                LOG_ERR("[Metal][RendererAPI] Command buffer status error: %s", s_Context->m_CommandBuffer->error()->description()->utf8String());
+                LOG_ERR("[Metal][RendererAPI] Command buffer status error: %s\n", s_Context->m_CommandBuffer->error()->description()->utf8String());
                 abort();
                 break;
             }

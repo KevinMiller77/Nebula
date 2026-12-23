@@ -201,7 +201,7 @@ namespace Thane {
 		}
 		else
 		{
-			LOG_ERR("[Metal][Shader] Could not open shader file '%s'", filepath.c_str());
+			LOG_ERR("[Metal][Shader] Could not open shader file '%s'\n", filepath.c_str());
 			abort();
 		}
 		in.close();

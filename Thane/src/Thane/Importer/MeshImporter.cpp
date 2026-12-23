@@ -150,7 +150,7 @@ namespace Thane {
             matFile.open(filepath, std::ios::in);
 
             if (!matFile.is_open()) {
-                LOG_ERR("[Mesh Importer] Error opening obj mat file: %s", filepath.c_str());
+                LOG_ERR("[Mesh Importer] Error opening obj mat file: %s\n", filepath.c_str());
                 return false;
             }
 
@@ -399,7 +399,7 @@ namespace Thane {
                 if (tokensOnLine[0] == ObjKeywords::MaterialLibrary) {
                     std::string matPath = currentDirectory + tokensOnLine.at(1);
                     if(!VFS::Exists(matPath, true)) {
-                        LOG_ERR("[Mesh Importer] Material in obj did not exist: %s", matPath.c_str());
+                        LOG_ERR("[Mesh Importer] Material in obj did not exist: %s\n", matPath.c_str());
                         continue;
                     }
 

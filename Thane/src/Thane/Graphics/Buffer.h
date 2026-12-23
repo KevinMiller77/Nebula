@@ -148,7 +148,7 @@ namespace Thane{
 				case ShaderDataType::Int4:    return 4;
 				case ShaderDataType::Bool:    return 1;
 				default: {
-					LOG_ERR("Unknown ShaderDataType!");
+					LOG_ERR("Unknown ShaderDataType!\n");
 				}
 			}
 

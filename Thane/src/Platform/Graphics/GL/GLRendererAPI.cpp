@@ -21,7 +21,7 @@ namespace Thane{
 			case GL_DEBUG_SEVERITY_NOTIFICATION: LOG_INF("%s\n", message); return;
 		}
 		
-		LOG_INF("OpenGL Message: Unknown severity level!");
+		LOG_INF("OpenGL Message: Unknown severity level!\n");
 	}
 
 
