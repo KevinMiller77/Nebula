@@ -1,12 +1,12 @@
 #include "AssetRegistry.h"
 
 #include <algorithm>
-#include <numeric>
 
 #include <yaml-cpp/yaml.h>
 
 #include <Utils/FileIO.h>
 #include <Utils/Logging.h>
+#include <Utils/StringOps.h>
 
 namespace Thane {
     namespace AssetIndexKeys {
@@ -34,24 +34,6 @@ namespace Thane {
         std::sort(entries.begin(), entries.end(), [](const AssetEntry& a, const AssetEntry& b) { return a.Path < b.Path; });
 
         return entries;
-    }
-
-    static size_t EditDistance(const std::string& from, const std::string& to) {
-        std::vector<size_t> row(to.size() + 1);
-        std::iota(row.begin(), row.end(), 0);
-
-        for (size_t i = 0; i < from.size(); i++) {
-            size_t diagonal = row[0];
-            row[0] = i + 1;
-
-            for (size_t j = 0; j < to.size(); j++) {
-                size_t changed = diagonal + (from[i] != to[j]);
-                diagonal = row[j + 1];
-                row[j + 1] = std::min({ changed, row[j] + 1, diagonal + 1 });
-            }
-        }
-
-        return row.back();
     }
 
     void AssetRegistry::Scan(const std::filesystem::path& folder, const std::filesystem::path& indexFile) {
@@ -165,18 +147,13 @@ namespace Thane {
     }
 
     std::string AssetRegistry::ClosestCodeName(const std::string& type, const std::string& codeName) const {
-        std::string closest;
-        size_t closestDistance = SIZE_MAX;
-
+        std::vector<std::string> names;
         for (const auto& [key, id] : m_IDByTypeAndCodeName) {
-            size_t distance = EditDistance(codeName, key.second);
-            if (key.first == type && distance < closestDistance) {
-                closest = key.second;
-                closestDistance = distance;
-            }
+            if (key.first == type)
+                names.push_back(key.second);
         }
 
-        return closest;
+        return FindClosest(codeName, names);
     }
 
     FileStamp AssetRegistry::GetSourceStamp(const GUID& id) const {
