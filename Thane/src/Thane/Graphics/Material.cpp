@@ -27,6 +27,9 @@ namespace Thane {
 
 	const ShaderBuffer* Material::FindBuffer(const Ref<Shader>& shader)
 	{
+		if (!shader)
+			return nullptr;
+
 		const auto& shaderBuffers = shader->GetShaderBuffers();
 		auto it = shaderBuffers.find(BufferName);
 		return it != shaderBuffers.end() ? &it->second : nullptr;
@@ -52,6 +55,9 @@ namespace Thane {
 
 	const ShaderUniform* Material::FindUniformDeclaration(const std::string& name)
 	{
+		if (!m_Shader)
+			return nullptr;
+
 		if (const ShaderBuffer* buffer = FindBuffer(m_Shader))
 		{
 			auto it = buffer->Uniforms.find(name);
@@ -66,6 +72,9 @@ namespace Thane {
 
 	const ShaderResourceDeclaration* Material::FindResourceDeclaration(const std::string& name)
 	{
+		if (!m_Shader)
+			return nullptr;
+
 		auto& resources = m_Shader->GetResources();
 		for (const auto& [n, resource] : resources)
 		{

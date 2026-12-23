@@ -237,11 +237,12 @@ namespace Thane{
 
 	void Renderer2D::SetMaterial(const Ref<Material>& material)
 	{
-		if (material == s_2DData.CurrentMaterial)
+		Ref<Material> usable = material && material->GetShader() ? material : nullptr;
+		if (usable == s_2DData.CurrentMaterial)
 			return;
 
 		FlushQuads();
-		s_2DData.CurrentMaterial = material;
+		s_2DData.CurrentMaterial = usable;
 	}
 
 	void Renderer2D::DrawString(const std::string& text, const Ref<Font>& font, const Vec3f& position, float size, const Vec4f& color, int entityID)

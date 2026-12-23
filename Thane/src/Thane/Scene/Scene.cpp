@@ -584,7 +584,8 @@ namespace Thane {
 
 	void Scene::AddPostEffect(const Ref<Material>& effect)
 	{
-		m_PostEffects.push_back(effect);
+		if (effect->GetShader())
+			m_PostEffects.push_back(effect);
 	}
 
 	void Scene::RemovePostEffect(const Ref<Material>& effect)

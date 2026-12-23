@@ -72,6 +72,9 @@ namespace Thane{
 			}
 			
 			Ref<Shader> shader = material->GetShader();
+			if (!shader)
+				continue;
+
 			bool depthTest = material->GetFlag(MaterialFlag::DepthTest);
 			GetMeshPipeline(shader, mesh->m_VertexBufferLayout, depthTest)->Bind();
 			material->Bind();
