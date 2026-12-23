@@ -16,6 +16,7 @@ namespace Nebula {
         void SetFloat(const std::string& name, float value) { m_Floats[name] = value; }
         void SetBool(const std::string& name, bool value) { m_Bools[name] = value; }
         void SetTrigger(const std::string& name) { m_Triggers.insert(name); }
+
         float GetFloat(const std::string& name) const;
         bool GetBool(const std::string& name) const;
 
@@ -41,7 +42,9 @@ namespace Nebula {
         bool ConditionHolds(const AnimCondition& condition) const;
         void EvaluateTransitions();
         void EnterState(uint32_t state);
+
         void FireNotifies(const AnimSequence& sequence, float previousTime, float time);
+
         const AnimSequence* GetActiveSequence() const;
 
         Ref<AnimStateMachine> m_StateMachine;
@@ -55,6 +58,7 @@ namespace Nebula {
         std::unordered_map<std::string, float> m_Floats;
         std::unordered_map<std::string, bool> m_Bools;
         std::unordered_set<std::string> m_Triggers;
+
         float m_FacingAngle = Direction::South;
     };
 }

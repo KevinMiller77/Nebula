@@ -15,7 +15,9 @@ namespace Nebula{
     {
         Ref<Nebula::Shader> Shader;
         BufferLayout        Layout;
+
         BlendMode           Blend = BlendMode::None;
+
         bool                DepthTest = true;
         bool                DepthWrite = true;
     };

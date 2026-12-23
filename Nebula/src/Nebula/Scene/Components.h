@@ -117,11 +117,14 @@ namespace Nebula{
 	{
 		std::string Text;
 		Ref<Nebula::Font> Font = nullptr;
-		float Size = 1.0f;
-		Vec4f Color { 1.0f, 1.0f, 1.0f, 1.0f };
-		float MaxWidth = 0.0f;
 		TextAlign Align = TextAlign::Left;
+
+		float Size = 1.0f;
+		float MaxWidth = 0.0f;
+
+		Vec4f Color { 1.0f, 1.0f, 1.0f, 1.0f };
 		bool RichText = false;
+
 		int SortLayer = 0;
 		bool Hidden = false;
 
@@ -144,7 +147,9 @@ namespace Nebula{
 	struct TileMapLayer
 	{
 		std::string Name;
+
 		std::vector<int32_t> Tiles;
+
 		Vec4f Tint { 1.0f, 1.0f, 1.0f, 1.0f };
 		bool Visible = true;
 
@@ -157,9 +162,11 @@ namespace Nebula{
 		static constexpr int32_t Empty = -1;
 
 		Ref<TileSet> Tiles = nullptr;
+
 		uint32_t Width = 0;
 		uint32_t Height = 0;
 		float TileSize = 1.0f;
+
 		std::vector<TileMapLayer> Layers;
 
 		TileMapComponent() = default;

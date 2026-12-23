@@ -33,7 +33,9 @@ namespace Nebula {
 
         struct Command {
             Op Type;
+
             int Code = 0;
+
             float A = 0.0f;
             float B = 0.0f;
         };
@@ -64,13 +66,16 @@ namespace Nebula {
         std::vector<Command> s_Commands;
         size_t s_Next = 0;
         bool s_Playing = false;
+
         int s_FramesLeft = 0;
         float s_TimeLeft = 0.0f;
+
         int s_QuitDelay = -1;
         int s_ExitCode = 0;
 
         uint64_t s_Frame = 0;
         bool s_InTick = false;
+
         std::ofstream s_Record;
         uint64_t s_RecordedFrame = 1;
 

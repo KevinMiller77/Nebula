@@ -14,6 +14,7 @@ namespace Title {
     struct ETitle : Nebula::Entity {
         static constexpr float HoldSeconds = 2.0f;
         static constexpr float FadeSeconds = 1.5f;
+
         static constexpr float TopMargin = 120.0f;
 
         ETitle() = default;

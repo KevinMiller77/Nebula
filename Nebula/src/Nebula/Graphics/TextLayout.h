@@ -12,17 +12,21 @@ namespace Nebula {
 
     struct TextParams
     {
-        float Size = 1.0f;
-        Vec4f Color = { 1.0f, 1.0f, 1.0f, 1.0f };
-        float MaxWidth = 0.0f;
         TextAlign Align = TextAlign::Left;
+
+        float Size = 1.0f;
+        float MaxWidth = 0.0f;
+
+        Vec4f Color = { 1.0f, 1.0f, 1.0f, 1.0f };
         bool RichText = false;
     };
 
     struct PlacedGlyph
     {
         const Nebula::Glyph* Glyph;
+
         Vec2f Pen;
+
         Vec4f Color;
         bool Bold;
     };

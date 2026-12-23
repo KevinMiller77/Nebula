@@ -70,6 +70,7 @@ namespace Nebula{
 
 		uint32_t QuadIndexCount = 0;
 		uint32_t QuadBatchStart = 0;
+
 		QuadVertex* QuadVertexBufferBase = nullptr;
 		QuadVertex* QuadVertexBufferPtr = nullptr;
 
@@ -93,6 +94,7 @@ namespace Nebula{
 
 		Ref<Material> CurrentMaterial;
 		Ref<Material> TextMaterial;
+
 		std::map<std::pair<Shader*, bool>, Ref<Pipeline>> MaterialPipelines;
 
 		Renderer2DStatistics Stats;

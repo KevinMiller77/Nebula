@@ -43,6 +43,7 @@ namespace Nebula {
 
         float time = 0.0f;
         float angle = 0.0f;
+
         float x = 0.0f;
         float y = 0.0f;
         for (size_t i = 0; i < SampleCount; i++)

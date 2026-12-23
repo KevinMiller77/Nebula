@@ -236,8 +236,10 @@ namespace Nebula{
 				{
 					auto type = comp.get_type(bufferType.member_types[i]);
 					const auto& memberName = comp.get_member_name(bufferType.self, i);
+
 					auto size = comp.get_declared_struct_member_size(bufferType, i);
 					auto offset = comp.type_struct_member_offset(bufferType, i);
+
 					materialBuffer.Uniforms[memberName] = ShaderUniform(memberName, SPIRTypeToShaderUniformType(type), size, offset);
 				}
 			}

@@ -23,10 +23,13 @@ namespace Nebula {
         struct PendingFrame {
             uint8_t* Pixels = nullptr;
             std::function<void()> Release;
+
             uint32_t Width;
             uint32_t Height;
+
             FrameCapture::Layout Layout;
             bool FlipY;
+
             uint64_t Index;
         };
 
@@ -118,18 +121,23 @@ namespace Nebula {
             }
 
             std::filesystem::path m_Dir;
+
             std::vector<std::thread> m_Threads;
             size_t m_MaxQueued = 0;
+
             std::mutex m_Mutex;
             std::condition_variable m_Wake;
             std::deque<PendingFrame> m_Queue;
+
             bool m_Stop = false;
             uint64_t m_Dropped = 0;
         };
 
         bool s_Enabled = false;
+
         std::chrono::steady_clock::duration s_Interval;
         std::chrono::steady_clock::time_point s_LastCapture;
+
         std::atomic<uint64_t> s_NextIndex = 0;
         bool s_Requested = false;
 

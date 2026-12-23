@@ -94,23 +94,29 @@ namespace Nebula{
         struct QueuedDraw {
             int Layer;
             float SortY;
+
             entt::entity Source;
             Mat4f Model;
+
             QueuedKind Kind;
             int TileLayer;
         };
 
         void DestroyEntityTree(Entity entity);
+
         void MatchWindowSize();
+
         float SpriteSortY(Entity entity, const Mat4f& modelMat);
         void FlushDrawQueue();
         void DrawSprite(Entity entity, const Mat4f& modelMat);
         void DrawText(Entity entity, const Mat4f& modelMat);
-        void RenderScreenOverlay();
         void SubmitTileMapLayer(Entity entity, size_t layerIndex);
-        void UpdateAnimators(float ts);
+
+        void RenderScreenOverlay();
         void PreparePostPasses();
         void RenderPostEffects();
+
+        void UpdateAnimators(float ts);
 
         std::vector<QueuedDraw> m_DrawQueue;
 

@@ -41,6 +41,7 @@ namespace Nebula{
         float lastFrameTime;
 
         ApplicationSpecification m_Spec;
+
         float m_FixedAccumulator = 0.0f;
         FramePacer m_Pacer;
 
@@ -74,8 +75,10 @@ namespace Nebula{
 
         //60 times a second
         void OnUpdate(float ts);
+
         void OnEvent(Event& e);
         void InjectEvent(Event& e);
+
         void OnImGuiRender();
 
         virtual void OnAppFixedUpdate(float dt) {};

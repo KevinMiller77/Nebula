@@ -35,8 +35,10 @@ namespace Nebula {
         std::vector<TextLine> lines;
 
         size_t begin = 0;
+
         size_t lastSpace = SIZE_MAX;
         float widthAtSpace = 0.0f;
+
         float x = 0.0f;
         char previous = 0;
 

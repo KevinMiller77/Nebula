@@ -23,10 +23,13 @@ namespace Nebula{
         struct CaptureSlot {
             uint32_t Buffer = 0;
             void* Fence = nullptr;
+
             uint32_t Width = 0;
             uint32_t Height = 0;
+
             size_t Capacity = 0;
         };
+
         CaptureSlot m_CaptureSlots[3];
         uint32_t m_NextCaptureSlot = 0;
 

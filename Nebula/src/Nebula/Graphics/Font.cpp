@@ -18,6 +18,7 @@ namespace Nebula {
     static constexpr float BakeHeight = 64.0f;
     static constexpr int Padding = 8;
     static constexpr unsigned char OnEdge = 128;
+
     static constexpr uint32_t AtlasSize = 1024;
 
     static uint16_t KerningKey(char left, char right)

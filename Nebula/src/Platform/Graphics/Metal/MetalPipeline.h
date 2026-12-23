@@ -24,11 +24,14 @@ namespace Nebula {
     private:
         void Invalidate();
         void ReleaseStates();
+
         MTL::RenderPipelineState* GetState();
 
         PipelineSpecification m_Specification;
+
         MTL::RenderPipelineDescriptor* m_Descriptor = nullptr;
         MTL::DepthStencilState* m_DepthState = nullptr;
+
         std::map<std::vector<uint64_t>, MTL::RenderPipelineState*> m_States;
         uint32_t m_ShaderVersion = 0;
     };

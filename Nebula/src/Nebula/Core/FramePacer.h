@@ -19,6 +19,7 @@ namespace Nebula {
         std::array<float, SampleCount> m_Samples = {};
         size_t m_NextSample = 0;
         size_t m_SamplesTaken = 0;
+
         float m_Carry = 0.0f;
     };
 

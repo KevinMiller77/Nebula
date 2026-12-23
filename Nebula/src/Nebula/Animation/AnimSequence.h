@@ -56,8 +56,10 @@ namespace Nebula {
         uint32_t SlotFor(float angle) const;
 
         std::string m_Name;
+
         std::vector<DirectionEntry> m_Directions;
         std::vector<AnimNotify> m_Notifies;
+
         bool m_Loop = true;
     };
 

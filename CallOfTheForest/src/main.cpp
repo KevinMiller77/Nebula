@@ -90,9 +90,11 @@ private:
 
     Ref<Scene> m_Scene;
     Ref<TileSet> m_Tiles;
+
     Ref<Material> m_Sway;
     Ref<Material> m_Vignette;
     Ref<Material> m_Fade;
+
     float m_Time = 0.0f;
 };
 

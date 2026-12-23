@@ -14,8 +14,10 @@ namespace Nebula {
     struct Glyph
     {
         Ref<Texture2D> Texture;
+
         Vec2f Size = { 0.0f, 0.0f };
         Vec2f Offset = { 0.0f, 0.0f };
+
         float Advance = 0.0f;
     };
 
@@ -37,7 +39,9 @@ namespace Nebula {
 
         Ref<Texture2D> m_Atlas;
         std::array<Glyph, LastChar - FirstChar + 1> m_Glyphs;
+
         std::unordered_map<uint16_t, float> m_Kerning;
+
         float m_LineHeight = 1.0f;
         float m_Ascent = 1.0f;
     };
