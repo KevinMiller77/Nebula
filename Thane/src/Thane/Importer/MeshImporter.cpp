@@ -180,79 +180,79 @@ namespace Thane {
                     }
 
                     currentMaterialRef = CreateRef<iMeshMaterial>();
-                    currentMaterialRef->mName = currentLine.substr(7);
+                    currentMaterialRef->mName = tokensOnLine.at(1);
                     MaterialOpen = true;
                 }
                 else if (tokensOnLine[0] == MtlKeywords::Ambient) {
                     currentMaterialRef->AddFlag(iMeshMaterialFlags::AmbientColor);
-                    currentMaterialRef->mAmbientColor = { std::stof(tokensOnLine[1]), std::stof(tokensOnLine[2]), std::stof(tokensOnLine[3]) } ;                   
+                    currentMaterialRef->mAmbientColor = { std::stof(tokensOnLine.at(1)), std::stof(tokensOnLine.at(2)), std::stof(tokensOnLine.at(3)) } ;                   
                 }
                 else if (tokensOnLine[0] == MtlKeywords::Diffuse) {
                     currentMaterialRef->AddFlag(iMeshMaterialFlags::DiffuseColor);
-                    currentMaterialRef->mDiffuseColor = { std::stof(tokensOnLine[1]), std::stof(tokensOnLine[2]), std::stof(tokensOnLine[3]) } ; 
+                    currentMaterialRef->mDiffuseColor = { std::stof(tokensOnLine.at(1)), std::stof(tokensOnLine.at(2)), std::stof(tokensOnLine.at(3)) } ; 
                 }
                 else if (tokensOnLine[0] == MtlKeywords::Specular) {
                     currentMaterialRef->AddFlag(iMeshMaterialFlags::SpecularColor);
-                    currentMaterialRef->mDiffuseColor = { std::stof(tokensOnLine[1]), std::stof(tokensOnLine[2]), std::stof(tokensOnLine[3]) } ; 
+                    currentMaterialRef->mDiffuseColor = { std::stof(tokensOnLine.at(1)), std::stof(tokensOnLine.at(2)), std::stof(tokensOnLine.at(3)) } ; 
                 }
                 else if (tokensOnLine[0] == MtlKeywords::Emissive) {
                     currentMaterialRef->AddFlag(iMeshMaterialFlags::EmissiveColor);
-                    currentMaterialRef->mEmissiveColor = { std::stof(tokensOnLine[1]), std::stof(tokensOnLine[2]), std::stof(tokensOnLine[3]) } ; 
+                    currentMaterialRef->mEmissiveColor = { std::stof(tokensOnLine.at(1)), std::stof(tokensOnLine.at(2)), std::stof(tokensOnLine.at(3)) } ; 
                 }
                 else if (tokensOnLine[0] == MtlKeywords::RefractionIndex) {
                     currentMaterialRef->AddFlag(iMeshMaterialFlags::RefractionIndex);
-                    currentMaterialRef->mSpecular = std::stof(tokensOnLine[1]);
+                    currentMaterialRef->mSpecular = std::stof(tokensOnLine.at(1));
                 }
                 else if (tokensOnLine[0] == MtlKeywords::SpecularExponent) {
                     currentMaterialRef->AddFlag(iMeshMaterialFlags::SpecularHighlights);
-                    currentMaterialRef->mSpecular = std::stof(tokensOnLine[1]);
+                    currentMaterialRef->mSpecular = std::stof(tokensOnLine.at(1));
                 }
                 else if (tokensOnLine[0] == MtlKeywords::Dissolve) {
                     currentMaterialRef->AddFlag(iMeshMaterialFlags::RefractionIndex);
-                    currentMaterialRef->mSpecular = std::stof(tokensOnLine[1]);
+                    currentMaterialRef->mSpecular = std::stof(tokensOnLine.at(1));
                 }
                 else if (tokensOnLine[0] == MtlKeywords::Transparency) {
                     currentMaterialRef->AddFlag(iMeshMaterialFlags::RefractionIndex);
-                    currentMaterialRef->mSpecular = 1.0f - std::stof(tokensOnLine[1]);
+                    currentMaterialRef->mSpecular = 1.0f - std::stof(tokensOnLine.at(1));
                     
                 }
                 else if (tokensOnLine[0] == MtlKeywords::TransmissionFilter) {
                     currentMaterialRef->AddFlag(iMeshMaterialFlags::TransmissionColor);
                     // Fuck this
-                    if (tokensOnLine[1] == MtlKeywords::XYZ) {
+                    if (tokensOnLine.at(1) == MtlKeywords::XYZ) {
                         if (tokensOnLine.size() == 5) {
-                            currentMaterialRef->mDiffuseColor = { std::stof(tokensOnLine[2]), std::stof(tokensOnLine[3]), std::stof(tokensOnLine[4]) } ; 
+                            currentMaterialRef->mDiffuseColor = { std::stof(tokensOnLine.at(2)), std::stof(tokensOnLine.at(3)), std::stof(tokensOnLine.at(4)) } ; 
                         } else {
-                            currentMaterialRef->mDiffuseColor = { std::stof(tokensOnLine[1]), std::stof(tokensOnLine[1]), std::stof(tokensOnLine[1]) } ; 
+                            currentMaterialRef->mDiffuseColor = { std::stof(tokensOnLine.at(1)), std::stof(tokensOnLine.at(1)), std::stof(tokensOnLine.at(1)) } ; 
                         }
                     } else {
-                        currentMaterialRef->mDiffuseColor = { std::stof(tokensOnLine[1]), std::stof(tokensOnLine[2]), std::stof(tokensOnLine[3]) } ; 
+                        currentMaterialRef->mDiffuseColor = { std::stof(tokensOnLine.at(1)), std::stof(tokensOnLine.at(2)), std::stof(tokensOnLine.at(3)) } ; 
                     }
                 }
                 else if (tokensOnLine[0] == MtlKeywords::Illumination) {
                     currentMaterialRef->AddFlag(iMeshMaterialFlags::Illumination);
-                    currentMaterialRef->mIlluminationModel = std::stof(tokensOnLine[1]);
+                    currentMaterialRef->mIlluminationModel = std::stof(tokensOnLine.at(1));
                 }
                 else if (tokensOnLine[0] == MtlKeywords::AmbientMap) {
-                    LoadMaterialMap(currentMaterialRef, iMeshMaterialFlags::AmbientMap, currentDirectory + tokensOnLine[1]);
+                    LoadMaterialMap(currentMaterialRef, iMeshMaterialFlags::AmbientMap, currentDirectory + tokensOnLine.at(1));
                 }
                 else if (tokensOnLine[0] == MtlKeywords::EmissiveMap) {
-                    LoadMaterialMap(currentMaterialRef, iMeshMaterialFlags::EmissiveMap, currentDirectory + tokensOnLine[1]);
+                    LoadMaterialMap(currentMaterialRef, iMeshMaterialFlags::EmissiveMap, currentDirectory + tokensOnLine.at(1));
                 }
                 else if (tokensOnLine[0] == MtlKeywords::DiffuseMap) {
-                    LoadMaterialMap(currentMaterialRef, iMeshMaterialFlags::DiffuseMap, currentDirectory + tokensOnLine[1]);
+                    LoadMaterialMap(currentMaterialRef, iMeshMaterialFlags::DiffuseMap, currentDirectory + tokensOnLine.at(1));
                 }
                 else if (tokensOnLine[0] == MtlKeywords::SpecularMap) {
-                    LoadMaterialMap(currentMaterialRef, iMeshMaterialFlags::SpecularColorMap, currentDirectory + tokensOnLine[1]);
+                    LoadMaterialMap(currentMaterialRef, iMeshMaterialFlags::SpecularColorMap, currentDirectory + tokensOnLine.at(1));
                 }
                 else if (tokensOnLine[0] == MtlKeywords::SpecularExponentMap) {
-                    LoadMaterialMap(currentMaterialRef, iMeshMaterialFlags::SpecularHighlightMap, currentDirectory + tokensOnLine[1]);
+                    LoadMaterialMap(currentMaterialRef, iMeshMaterialFlags::SpecularHighlightMap, currentDirectory + tokensOnLine.at(1));
                 }
                 else if (tokensOnLine[0] == MtlKeywords::DissolveMap) {
-                    LoadMaterialMap(currentMaterialRef, iMeshMaterialFlags::AlphaMap, currentDirectory + tokensOnLine[1]);
+                    LoadMaterialMap(currentMaterialRef, iMeshMaterialFlags::AlphaMap, currentDirectory + tokensOnLine.at(1));
                 }
                 else if (tokensOnLine[0] == MtlKeywords::BumpMap || tokensOnLine[0] == MtlKeywords::Bump) {
-                    LoadMaterialMap(currentMaterialRef, iMeshMaterialFlags::BumpMap, currentDirectory + tokensOnLine[1]);
+                    LoadMaterialMap(currentMaterialRef, iMeshMaterialFlags::BumpMap, currentDirectory + tokensOnLine.at(1));
                 } 
             }
 
@@ -268,7 +268,7 @@ namespace Thane {
             std::vector<Ref<iMeshFace>> outFaces;
 
             int numberOfIndicesInFace = tokensOnLine.size() - 1;
-            bool texCoordsSkipped = tokensOnLine[1].find("//") != std::string::npos;
+            bool texCoordsSkipped = tokensOnLine.at(1).find("//") != std::string::npos;
 
             std::vector<std::vector<int>> formattedFaceIndices;
             TokenizeFace(formattedFaceIndices, tokensOnLine, 1);
@@ -277,8 +277,8 @@ namespace Thane {
             node->mNumVertices += numVertices;
             
             // Do the faces in batches of 3 all the time
-            bool hasTexCoord = texCoordsSkipped ? false : formattedFaceIndices[0].size() > 1;
-            bool hasNormal = texCoordsSkipped || formattedFaceIndices[0].size() == 3;
+            bool hasTexCoord = texCoordsSkipped ? false : formattedFaceIndices.at(0).size() > 1;
+            bool hasNormal = texCoordsSkipped || formattedFaceIndices.at(0).size() == 3;
 
             uint32_t posIdx = 0;
             uint32_t texIdx = 1;
@@ -288,19 +288,19 @@ namespace Thane {
                 Ref<iMeshFace> face = CreateRef<iMeshFace>();
                 bool generateNormals = true;
 
-                face->mPositionIndices.push_back(formattedFaceIndices[0][posIdx]);
-                face->mPositionIndices.push_back(formattedFaceIndices[i + 1][posIdx]);
-                face->mPositionIndices.push_back(formattedFaceIndices[i + 2][posIdx]);
+                face->mPositionIndices.push_back(formattedFaceIndices.at(0).at(posIdx));
+                face->mPositionIndices.push_back(formattedFaceIndices.at(i + 1).at(posIdx));
+                face->mPositionIndices.push_back(formattedFaceIndices.at(i + 2).at(posIdx));
                     
                 if (hasTexCoord) {
-                    face->mTexCoordIndices.push_back(formattedFaceIndices[0][texIdx]);
-                    face->mTexCoordIndices.push_back(formattedFaceIndices[i + 1][texIdx]);
-                    face->mTexCoordIndices.push_back(formattedFaceIndices[i + 2][texIdx]);
+                    face->mTexCoordIndices.push_back(formattedFaceIndices.at(0).at(texIdx));
+                    face->mTexCoordIndices.push_back(formattedFaceIndices.at(i + 1).at(texIdx));
+                    face->mTexCoordIndices.push_back(formattedFaceIndices.at(i + 2).at(texIdx));
                 }
                 if (hasNormal) {
-                    face->mVertexNormalIndices.push_back(formattedFaceIndices[0][normalIdx]);
-                    face->mVertexNormalIndices.push_back(formattedFaceIndices[i + 1][normalIdx]);
-                    face->mVertexNormalIndices.push_back(formattedFaceIndices[i + 2][normalIdx]);
+                    face->mVertexNormalIndices.push_back(formattedFaceIndices.at(0).at(normalIdx));
+                    face->mVertexNormalIndices.push_back(formattedFaceIndices.at(i + 1).at(normalIdx));
+                    face->mVertexNormalIndices.push_back(formattedFaceIndices.at(i + 2).at(normalIdx));
                 }
                 face->mNumIndices += 3;
 
@@ -397,7 +397,7 @@ namespace Thane {
 
                 // Scene and Root Node parameters
                 if (tokensOnLine[0] == ObjKeywords::MaterialLibrary) {
-                    std::string matPath = currentDirectory + tokensOnLine[1];
+                    std::string matPath = currentDirectory + tokensOnLine.at(1);
                     if(!VFS::Exists(matPath, true)) {
                         LOG_ERR("[Mesh Importer] Material in obj did not exist: %s", matPath.c_str());
                         continue;
@@ -409,18 +409,18 @@ namespace Thane {
                 }
                 else if (tokensOnLine[0] == ObjKeywords::Vertex) {
                     rootNodeRef->mNumPositions++;
-                    rootNodeRef->mPositions.push_back({ std::stof(tokensOnLine[1]), std::stof(tokensOnLine[2]), std::stof(tokensOnLine[3]) });                    
+                    rootNodeRef->mPositions.push_back({ std::stof(tokensOnLine.at(1)), std::stof(tokensOnLine.at(2)), std::stof(tokensOnLine.at(3)) });                    
                 }
                 else if (tokensOnLine[0] == ObjKeywords::TexCoord) {
-                    rootNodeRef->mTextureCoords[0].push_back({ std::stof(tokensOnLine[1]), std::stof(tokensOnLine[2]) });
+                    rootNodeRef->mTextureCoords[0].push_back({ std::stof(tokensOnLine.at(1)), std::stof(tokensOnLine.at(2)) });
                 }
                 else if (tokensOnLine[0] == ObjKeywords::Normal) {
                     rootNodeRef->mNumNormals++;
-                    rootNodeRef->mNormals.push_back({ std::stof(tokensOnLine[1]), std::stof(tokensOnLine[2]), std::stof(tokensOnLine[3]) });
+                    rootNodeRef->mNormals.push_back({ std::stof(tokensOnLine.at(1)), std::stof(tokensOnLine.at(2)), std::stof(tokensOnLine.at(3)) });
                 }
                 else if (tokensOnLine[0] == ObjKeywords::ParameterVertex) {
                     rootNodeRef->mNumFreeforms++;
-                    rootNodeRef->mFreeforms.push_back({ std::stof(tokensOnLine[1]), std::stof(tokensOnLine[2]), std::stof(tokensOnLine[3]) });
+                    rootNodeRef->mFreeforms.push_back({ std::stof(tokensOnLine.at(1)), std::stof(tokensOnLine.at(2)), std::stof(tokensOnLine.at(3)) });
                 }
                 else if (tokensOnLine[0] == ObjKeywords::Line) {
                     //TODO: Implement Lines
@@ -429,21 +429,21 @@ namespace Thane {
 
                     for (uint32_t set = 0; set < setsOfLines; set++) {
                         rootNodeRef->mNumLineVertexSets++;
-                        rootNodeRef->mLineVertices.push_back({ std::stoi(tokensOnLine[(set * 2) + 1]), std::stoi(tokensOnLine[(set * 2) + 2]) });
+                        rootNodeRef->mLineVertices.push_back({ std::stoi(tokensOnLine.at((set * 2) + 1)), std::stoi(tokensOnLine.at((set * 2) + 2)) });
                     }
                 }
 
                 // Sub Mesh parameters
                 else if (tokensOnLine[0] == ObjKeywords::UseMaterial) {
-                    currentSubNodeRef->mMaterialIndex = outMeshScene->GetMaterialIndex(tokensOnLine[1]);
+                    currentSubNodeRef->mMaterialIndex = outMeshScene->GetMaterialIndex(tokensOnLine.at(1));
                 }
                 // O Means start a new mesh but sometimes doesn't exist!
                 else if (tokensOnLine[0] == ObjKeywords::Object || tokensOnLine[0] == ObjKeywords::Group) {
                     l_CheckAndSubmitNode();
-                    l_InitNewNode(tokensOnLine[1]);
+                    l_InitNewNode(tokensOnLine.at(1));
                 }
                 else if (tokensOnLine[0] == ObjKeywords::Smoothing) {
-                    smoothingEnabled = tokensOnLine[1] == ObjKeywords::On ? true : false;
+                    smoothingEnabled = tokensOnLine.at(1) == ObjKeywords::On ? true : false;
                 }
                 else if (tokensOnLine[0] == ObjKeywords::Face) {
                     // If a face begins and no node is open, open one with a throwaway name
