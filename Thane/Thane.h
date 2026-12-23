@@ -1,5 +1,9 @@
 #pragma once
 
+#include <Asset/Asset.h>
+#include <Asset/AssetFile.h>
+#include <Asset/AssetTypes.h>
+
 #include <Audio/AudioCore.h>
 
 #include <Core/PlatformInfo.h>

@@ -1,0 +1,180 @@
+#include "AssetFile.h"
+
+#include <fstream>
+#include <sstream>
+
+#include <yaml-cpp/yaml.h>
+
+#include <Asset/AssetTypes.h>
+#include <Utils/FileIO.h>
+#include <Utils/Logging.h>
+
+namespace Thane {
+    namespace AssetFileKeys {
+        constexpr char Thebble[]     = "Thebble";
+        constexpr char Type[]        = "Type";
+        constexpr char TypeVersion[] = "TypeVersion";
+
+        constexpr char ID[]          = "Id";
+        constexpr char CodeName[]    = "CodeName";
+
+        constexpr char Data[]        = "Data";
+    }
+
+    namespace GitMergeMarkers {
+        constexpr char Ours[]   = "<<<<<<< ";
+        constexpr char Theirs[] = ">>>>>>> ";
+    }
+
+    static bool StartsWith(const std::string& text, const std::string& start) {
+        return text.compare(0, start.size(), start) == 0;
+    }
+
+    static bool StartsWithKey(const std::string& line, const char* key) {
+        return StartsWith(line, std::string(key) + ':');
+    }
+
+    static void LogError(const std::filesystem::path& path, const std::string& problem) {
+        LOG_ERR("[Asset] %s: %s\n", path.u8string().c_str(), problem.c_str());
+    }
+
+    // Returns the text up to the data, or all of it
+    static std::optional<std::string> ReadText(std::istream& file, const std::filesystem::path& path, bool headerOnly) {
+        std::string text, line;
+
+        while (std::getline(file, line)) {
+            if (text.empty() && !StartsWithKey(line, AssetFileKeys::Thebble)) {
+                LogError(path, "isn't a thebble");
+                return std::nullopt;
+            }
+
+            if (StartsWith(line, GitMergeMarkers::Ours) || StartsWith(line, GitMergeMarkers::Theirs)) {
+                LogError(path, "has an unfinished git merge in it");
+                return std::nullopt;
+            }
+
+            if (headerOnly && StartsWithKey(line, AssetFileKeys::Data))
+                break;
+
+            text += line + '\n';
+        }
+
+        if (text.empty()) {
+            LogError(path, "is empty");
+            return std::nullopt;
+        }
+
+        return text;
+    }
+
+    static std::optional<AssetHeader> ParseHeader(const YAML::Node& root, const std::filesystem::path& path) {
+        uint32_t format = root[AssetFileKeys::Thebble].as<uint32_t>();
+        if (format > AssetFile::FormatVersion) {
+            LogError(path, "was saved by a newer version of Thane");
+            return std::nullopt;
+        }
+
+        AssetHeader header;
+        header.Type = root[AssetFileKeys::Type].as<std::string>();
+        header.TypeVersion = root[AssetFileKeys::TypeVersion].as<uint32_t>();
+        header.ID = GUID::FromString(root[AssetFileKeys::ID].as<std::string>());
+        header.CodeName = root[AssetFileKeys::CodeName].as<std::string>("");
+
+        if (!header.ID.IsValid()) {
+            LogError(path, "has a broken ID");
+            return std::nullopt;
+        }
+
+        return header;
+    }
+
+    bool AssetFile::Save(Asset& asset, const std::filesystem::path& path) {
+        YAML::Node data(YAML::NodeType::Map);
+        asset.Serialize(data);
+
+        YAML::Node root;
+        root[AssetFileKeys::Thebble] = FormatVersion;
+        root[AssetFileKeys::Type] = asset.GetTypeName();
+        root[AssetFileKeys::ID] = asset.GetID().ToString();
+        if (!asset.GetCodeName().empty())
+            root[AssetFileKeys::CodeName] = asset.GetCodeName();
+        root[AssetFileKeys::TypeVersion] = asset.GetTypeVersion();
+        root[AssetFileKeys::Data] = data;
+
+        YAML::Emitter out;
+        out << root;
+        if (!out.good()) {
+            LogError(path, "couldn't be saved: " + out.GetLastError());
+            return false;
+        }
+
+        if (!SaveFile(path, std::string(out.c_str()) + '\n'))
+            return false;
+
+        asset.m_Dirty = false;
+
+        return true;
+    }
+
+    Ref<Asset> AssetFile::Load(const std::filesystem::path& path) {
+        std::string contents;
+        if (!LoadFile(path, contents))
+            return nullptr;
+
+        std::istringstream file(contents);
+        std::optional<std::string> text = ReadText(file, path, false);
+        if (!text)
+            return nullptr;
+
+        try {
+            YAML::Node root = YAML::Load(*text);
+            std::optional<AssetHeader> header = ParseHeader(root, path);
+            if (!header)
+                return nullptr;
+
+            Ref<Asset> asset = AssetTypes::Create(header->Type);
+            if (!asset) {
+                LogError(path, "has the unknown type " + header->Type);
+                return nullptr;
+            }
+
+            if (header->TypeVersion > asset->GetTypeVersion()) {
+                LogError(path, "holds a newer version of " + header->Type);
+                return nullptr;
+            }
+
+            if (!asset->Deserialize(root[AssetFileKeys::Data], header->TypeVersion)) {
+                LogError(path, "has data that isn't a valid " + header->Type);
+                return nullptr;
+            }
+
+            asset->m_ID = header->ID;
+            asset->m_CodeName = header->CodeName;
+            asset->m_Dirty = false;
+
+            return asset;
+        } catch (const YAML::Exception& error) {
+            LogError(path, error.what());
+            return nullptr;
+        }
+    }
+
+    std::optional<AssetHeader> AssetFile::ReadHeader(const std::filesystem::path& path) {
+        std::ifstream file(path, std::ios::binary);
+        if (!file) {
+            LogError(path, "couldn't be opened");
+            return std::nullopt;
+        }
+
+        std::optional<std::string> text = ReadText(file, path, true);
+        if (!text)
+            return std::nullopt;
+
+        try {
+            return ParseHeader(YAML::Load(*text), path);
+        } catch (const YAML::Exception& error) {
+            LogError(path, error.what());
+            return std::nullopt;
+        }
+    }
+}
