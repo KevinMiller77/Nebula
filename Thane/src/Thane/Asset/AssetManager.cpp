@@ -35,7 +35,7 @@ namespace Thane {
     static AssetManagerData s_Data;
 
     static bool IsAssetPath(const std::filesystem::path& path) {
-        if (path.is_absolute() || path.has_root_path() || path.extension() != AssetFile::Extension)
+        if (path.is_absolute() || path.has_root_path() || !AssetFile::HasExtension(path))
             return false;
 
         for (const std::filesystem::path& part : path) {
@@ -76,8 +76,8 @@ namespace Thane {
         }
 
         std::filesystem::path relative = std::filesystem::u8path(path).lexically_normal();
-        if (!IsAssetPath(relative)) {
-            LOG_ERR("[Asset] %s isn't a path to a %s file inside the asset folder\n", path.c_str(), AssetFile::Extension);
+        if (!IsAssetPath(relative) || relative.extension() != asset->GetExtension()) {
+            LOG_ERR("[Asset] %s isn't a path to a %s file inside the asset folder\n", path.c_str(), asset->GetExtension());
             return false;
         }
 
@@ -157,7 +157,7 @@ namespace Thane {
     }
 
     static std::string NewAssetPath(const std::filesystem::path& source, const std::string& codeName) {
-        std::filesystem::path name = std::filesystem::u8path(codeName + AssetFile::Extension);
+        std::filesystem::path name = std::filesystem::u8path(codeName + AssetExtensions::Thebble);
         std::filesystem::path folder = source.lexically_normal().lexically_relative(s_Data.RawFolder).parent_path();
         std::filesystem::path path = folder / name;
 
@@ -218,7 +218,7 @@ namespace Thane {
             if (file->is_directory(error))
                 continue;
 
-            if (file->path().extension() == AssetFile::Extension)
+            if (AssetFile::HasExtension(file->path()))
                 assetCount++;
             else
                 otherFiles.push_back(file->path().lexically_relative(s_Data.Folder).generic_u8string());

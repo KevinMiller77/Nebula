@@ -51,7 +51,7 @@ namespace Thane {
             }
 
             if (text.empty() && !StartsWithKey(line, AssetFileKeys::Thebble)) {
-                LogError(path, "isn't a thebble");
+                LogError(path, "isn't an asset file");
                 return std::nullopt;
             }
 
@@ -113,6 +113,10 @@ namespace Thane {
         }
 
         return header;
+    }
+
+    bool AssetFile::HasExtension(const std::filesystem::path& path) {
+        return path.extension() == AssetExtensions::Thebble || path.extension() == AssetExtensions::Thicket;
     }
 
     bool AssetFile::Save(Asset& asset, const std::filesystem::path& path) {

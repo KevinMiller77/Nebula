@@ -13,6 +13,11 @@ namespace YAML {
 }
 
 namespace Thane {
+    namespace AssetExtensions {
+        inline constexpr char Thebble[] = ".thebble";
+        inline constexpr char Thicket[] = ".thicket";
+    }
+
     class Asset {
     public:
         Asset() = default;
@@ -23,6 +28,7 @@ namespace Thane {
 
         virtual const char* GetTypeName() const = 0;
         virtual uint32_t GetTypeVersion() const { return 1; }
+        virtual const char* GetExtension() const { return AssetExtensions::Thebble; }
 
         virtual void Serialize(YAML::Node& data) const = 0;
         virtual bool Deserialize(const YAML::Node& data, uint32_t version) = 0;

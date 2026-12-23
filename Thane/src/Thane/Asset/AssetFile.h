@@ -20,7 +20,8 @@ namespace Thane {
     class AssetFile {
     public:
         static constexpr uint32_t FormatVersion = 1;
-        static constexpr char Extension[] = ".thebble";
+
+        static bool HasExtension(const std::filesystem::path& path);
 
         static bool Save(Asset& asset, const std::filesystem::path& path);
         static Ref<Asset> Load(const std::filesystem::path& path);

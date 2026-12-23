@@ -34,7 +34,7 @@ namespace Thane {
                 continue;
             }
 
-            if (file->path().extension() != AssetFile::Extension || file->is_symlink(error) || !file->is_regular_file(error))
+            if (!AssetFile::HasExtension(file->path()) || file->is_symlink(error) || !file->is_regular_file(error))
                 continue;
 
             if (std::optional<AssetHeader> header = AssetFile::ReadHeader(file->path()))
