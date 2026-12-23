@@ -116,6 +116,8 @@ namespace Thane {
     }
 
     bool AssetFile::Save(Asset& asset, const std::filesystem::path& path) {
+        asset.m_FilePath = path;
+
         YAML::Node data(YAML::NodeType::Map);
         asset.Serialize(data);
 
@@ -172,6 +174,8 @@ namespace Thane {
                 LogError(path, "holds a newer version of " + header->Type);
                 return nullptr;
             }
+
+            asset->m_FilePath = path;
 
             if (!asset->Deserialize(root[AssetFileKeys::Data], header->TypeVersion) ||
                 !asset->DeserializeChunks(std::move(chunks), header->TypeVersion)) {

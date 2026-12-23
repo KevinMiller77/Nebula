@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <filesystem>
 #include <string>
 #include <vector>
 
@@ -34,12 +35,15 @@ namespace Thane {
         const std::string& GetCodeName() const { return m_CodeName; }
         void SetCodeName(const std::string& name);
 
+        const std::filesystem::path& GetFilePath() const { return m_FilePath; }
+
         bool IsDirty() const { return m_Dirty; }
         void MarkDirty() { m_Dirty = true; }
 
     private:
         GUID m_ID = GUID::Generate();
         std::string m_CodeName;
+        std::filesystem::path m_FilePath;
         bool m_Dirty = true;
 
         friend class AssetFile;
