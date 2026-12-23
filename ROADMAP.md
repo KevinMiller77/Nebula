@@ -175,6 +175,7 @@ Everything can still be made in code with no file.
 | 100 | Textures | Done |
 | 200 | Fonts | Done |
 | 300 | Import from code | Done |
+| 400 | Thane owns the asset folder. Your raw files stay in a folder you name | Done |
 
 **E4.M3 First asset types**
 

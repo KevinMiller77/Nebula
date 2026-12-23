@@ -171,6 +171,40 @@ namespace Thane {
         s_Data.Registry.SetSourceStamp(asset->GetID(), *stamp);
     }
 
+    static bool CheckFolder() {
+        size_t assetCount = 0;
+        std::vector<std::string> otherFiles;
+
+        std::error_code error;
+        std::filesystem::recursive_directory_iterator file(s_Data.Folder, error), end;
+        for (; !error && file != end; file.increment(error)) {
+            bool isHidden = file->path().filename().u8string()[0] == '.';
+            if (isHidden) {
+                file.disable_recursion_pending();
+                continue;
+            }
+
+            if (file->is_directory(error))
+                continue;
+
+            if (file->path().extension() == AssetFile::Extension)
+                assetCount++;
+            else
+                otherFiles.push_back(file->path().lexically_relative(s_Data.Folder).generic_u8string());
+        }
+
+        std::string folder = s_Data.Folder.u8string(), rawFolder = s_Data.RawFolder.u8string();
+        if (assetCount == 0 && !otherFiles.empty()) {
+            LOG_ERR("[Asset] %s has %zu files that Thane didn't make, such as %s, so it isn't used. Move them to %s\n", folder.c_str(), otherFiles.size(), otherFiles[0].c_str(), rawFolder.c_str());
+            return false;
+        }
+
+        for (const std::string& other : otherFiles)
+            LOG_WRN("[Asset] %s isn't an asset. Move it from %s to %s\n", other.c_str(), folder.c_str(), rawFolder.c_str());
+
+        return true;
+    }
+
     static void ImportDeclared() {
         std::set<std::pair<std::string, std::string>> names;
 
@@ -201,6 +235,11 @@ namespace Thane {
 
         s_Data.Folder = folder;
         s_Data.RawFolder = (root / rawFolder).lexically_normal();
+
+        if (!CheckFolder()) {
+            s_Data = {};
+            return false;
+        }
 
         std::filesystem::path local = root / LocalFiles::Folder;
         if (!std::filesystem::exists(local / LocalFiles::GitIgnore, error))

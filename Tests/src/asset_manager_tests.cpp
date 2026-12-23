@@ -56,6 +56,41 @@ namespace {
 }
 
 TEST_SUITE("AssetManager") {
+    TEST_CASE("A folder full of other files isn't touched") {
+        TempFolder folder;
+        REQUIRE(SaveFile(folder / "assets/textures/tree.png", "tree"));
+
+        CHECK_FALSE(AssetManager::Open(folder.Path(), "raw"));
+        CHECK_FALSE(AssetManager::Save(CreateRef<Rock>(), "Flat.thebble"));
+        CHECK(folder.FileCount() == 1);
+        CHECK_FALSE(fs::exists(folder / "assets/Flat.thebble"));
+
+        fs::rename(folder / "assets", folder / "raw");
+        CHECK(AssetManager::Open(folder.Path(), "raw"));
+        CHECK(fs::exists(folder / "assets"));
+
+        AssetManager::Open(folder / "missing", "raw");
+    }
+
+    TEST_CASE("A few loose files, hidden files or a fresh clone don't stop a project") {
+        Project project;
+        REQUIRE(AssetManager::Save(MakeRock("Flat", 3), "Flat.thebble"));
+
+        REQUIRE(SaveFile(project.Folder / "assets/tree.png", "tree"));
+        project.Reopen();
+        CHECK(AssetManager::Exists<Rock>("Flat"));
+        CHECK(fs::exists(project.Folder / "assets/tree.png"));
+
+        fs::remove(project.Folder / "assets/tree.png");
+        fs::remove_all(project.Folder / ".thane");
+        project.Reopen();
+        CHECK(AssetManager::Exists<Rock>("Flat"));
+
+        fs::remove(project.Folder / "assets/Flat.thebble");
+        REQUIRE(SaveFile(project.Folder / "assets/.DS_Store", "finder"));
+        project.Reopen();
+    }
+
     TEST_CASE("Assets load by code name and ID, also after a move") {
         Project project;
         Ref<Rock> rock = MakeRock("Flat", 7);
