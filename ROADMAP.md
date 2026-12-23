@@ -181,6 +181,7 @@ Everything can still be made in code with no file.
 |---|---|---|
 | 100 | Sprites: part of a texture, with a pivot and collision shapes | Done |
 | 200 | Tile sets, with collision shapes and tags for each tile | Done |
+| 201 | Shaders: one asset for the Metal and GL versions, which checks that they match | Done |
 | 300 | Materials | Planned |
 | 400 | Draw collision shapes over the game | Planned |
 

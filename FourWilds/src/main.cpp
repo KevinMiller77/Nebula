@@ -1,3 +1,4 @@
+#include <art.h>
 #include <fourwilds_common.h>
 #include <follow_camera.h>
 #include <map.h>
@@ -5,7 +6,6 @@
 #include <title.h>
 
 using namespace Thane;
-using FourWilds::AssetPath;
 
 namespace {
     namespace EntityNames {
@@ -22,10 +22,6 @@ namespace {
 
     namespace TileSetNames {
         constexpr char Meadow[] = "Meadow";
-    }
-
-    namespace AssetPaths {
-        constexpr char SwayShader[] = "shaders/Sway";
     }
 
     namespace SwayParameters {
@@ -55,7 +51,7 @@ public:
         passSpec.ClearColor = { 0.1f, 0.14f, 0.1f, 1.0f };
         m_Scene = CreateRef<Scene>(passSpec);
 
-        m_Sway = Material::Create(Shader::Create(AssetPath(AssetPaths::SwayShader)));
+        m_Sway = Material::Create(Art::Sway.Load()->GetShader());
         m_Sway->Set(SwayParameters::Strength, 0.05f);
         m_Sway->Set(SwayParameters::Speed, 1.8f);
 
@@ -72,13 +68,13 @@ public:
         Player::EPlayer player = m_Scene->CreateEntity<Player::EPlayer>(EntityNames::Player);
         m_Scene->CreateEntity<FollowCamera::ECamera>(EntityNames::Camera, player);
 
-        m_Vignette = Material::Create(Shader::Create(EngineAssets::Path(ShaderPaths::Vignette)));
+        m_Vignette = Material::Create(Art::Vignette.Load()->GetShader());
         m_Vignette->Set(VignetteParameters::Color, Vec4f(0.0f, 0.0f, 0.0f, 0.6f));
         m_Vignette->Set(VignetteParameters::Radius, 0.7f);
         m_Vignette->Set(VignetteParameters::Softness, 0.45f);
         m_Scene->AddPostEffect(m_Vignette);
 
-        m_Fade = Material::Create(Shader::Create(EngineAssets::Path(ShaderPaths::Fade)));
+        m_Fade = Material::Create(Art::Fade.Load()->GetShader());
         m_Fade->Set(FadeParameters::Color, Vec4f(0.0f, 0.0f, 0.0f, 1.0f));
         m_Fade->Set(FadeParameters::Amount, 1.0f);
         m_Scene->AddPostEffect(m_Fade);

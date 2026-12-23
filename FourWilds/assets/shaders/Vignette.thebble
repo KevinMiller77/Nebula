@@ -1,0 +1,13 @@
+Thebble: 1
+Type: Shader
+Id: 680e8e44-513d-4688-a46a-19327e70bb2a
+CodeName: Vignette
+TypeVersion: 1
+Data:
+  EngineSource: shaders/post/Vignette
+  Parameters:
+    Color: Vec4
+    Radius: Float
+    Softness: Float
+  Textures:
+    - u_Textures

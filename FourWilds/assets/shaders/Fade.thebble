@@ -1,0 +1,12 @@
+Thebble: 1
+Type: Shader
+Id: 53c1b018-42d5-4813-9f81-b0184e0201b9
+CodeName: Fade
+TypeVersion: 1
+Data:
+  EngineSource: shaders/post/Fade
+  Parameters:
+    Amount: Float
+    Color: Vec4
+  Textures:
+    - u_Textures
