@@ -355,6 +355,48 @@ namespace Thane {
         return true;
     }
 
+    bool AssetManager::Copy(const std::string& from, const std::string& to) {
+        std::filesystem::path source = s_Data.Folder / std::filesystem::u8path(from);
+        std::filesystem::path relative = std::filesystem::u8path(to).lexically_normal();
+        std::filesystem::path target = s_Data.Folder / relative;
+
+        std::optional<AssetHeader> header = AssetFile::ReadHeader(source);
+        if (!header)
+            return false;
+
+        if (!IsAssetPath(relative) || relative.extension() != source.extension()) {
+            LOG_ERR("[Asset] %s isn't a path to a %s file inside the asset folder\n", to.c_str(), source.extension().u8string().c_str());
+            return false;
+        }
+
+        std::error_code error;
+        if (std::filesystem::exists(target, error)) {
+            std::optional<AssetHeader> existing = AssetFile::ReadHeader(target);
+            bool isCopyWithoutID = existing && existing->ID == header->ID && !std::filesystem::equivalent(source, target, error);
+            if (!isCopyWithoutID) {
+                LOG_ERR("[Asset] Couldn't copy %s to %s, because another file is there\n", from.c_str(), to.c_str());
+                return false;
+            }
+
+            source = target;
+        }
+
+        std::string codeName = relative.stem().u8string();
+        const AssetEntry* sameName = s_Data.Registry.Find(header->Type, codeName);
+        if (!header->CodeName.empty() && sameName) {
+            LOG_ERR("[Asset] Couldn't copy %s to %s, because %s already has the code name %s\n", from.c_str(), to.c_str(), sameName->Path.c_str(), codeName.c_str());
+            return false;
+        }
+
+        if (!AssetFile::Copy(source, target, codeName))
+            return false;
+
+        s_Data.Registry.Add({ *AssetFile::ReadHeader(target), relative.generic_u8string() });
+        s_Data.Registry.SaveIndex();
+
+        return true;
+    }
+
     bool AssetManager::Import(const Ref<ImportedAsset>& asset, const std::filesystem::path& source, const std::string& path) {
         std::error_code error;
         std::filesystem::path file = std::filesystem::weakly_canonical(source, error);

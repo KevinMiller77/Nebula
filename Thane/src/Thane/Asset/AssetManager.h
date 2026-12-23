@@ -31,6 +31,8 @@ namespace Thane {
 
         static bool Save(const Ref<Asset>& asset, const std::string& path);
 
+        static bool Copy(const std::string& from, const std::string& to);
+
         static bool Import(const Ref<ImportedAsset>& asset, const std::filesystem::path& source, const std::string& path = "");
         static std::filesystem::path GetSource(const GUID& id);
 

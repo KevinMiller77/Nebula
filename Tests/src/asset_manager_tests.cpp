@@ -192,4 +192,38 @@ TEST_SUITE("AssetManager") {
         CHECK_FALSE(AssetManager::Open(project.Folder / "missing", "raw"));
         CHECK_FALSE(AssetManager::Save(MakeRock("Flat", 7), "Flat.thebble"));
     }
+
+    TEST_CASE("A copied asset is its own asset") {
+        Project project;
+        Ref<Rock> rock = MakeRock("Flat", 7);
+        REQUIRE(AssetManager::Save(rock, "Flat.thebble"));
+
+        REQUIRE(AssetManager::Copy("Flat.thebble", "stones/Round.thebble"));
+        CHECK(AssetManager::Load<Rock>("Round")->Weight == 7);
+        CHECK(AssetManager::Load<Rock>("Round")->GetID() != rock->GetID());
+
+        CHECK_FALSE(AssetManager::Copy("Missing.thebble", "Second.thebble"));
+        CHECK_FALSE(AssetManager::Copy("Flat.thebble", "../Second.thebble"));
+        CHECK_FALSE(AssetManager::Copy("Flat.thebble", "Flat.thebble"));
+        CHECK_FALSE(AssetManager::Copy("Flat.thebble", "stones/Round.thebble"));
+        CHECK_FALSE(AssetManager::Copy("Flat.thebble", "other/Round.thebble"));
+        CHECK(AssetManager::GetAll().size() == 2);
+    }
+
+    TEST_CASE("A copy made outside Thane gets its own ID, and keeps its own changes") {
+        Project project;
+        REQUIRE(AssetManager::Save(MakeRock("Flat", 7), "Flat.thebble"));
+
+        std::string text;
+        REQUIRE(LoadFile(project.Folder / "assets/Flat.thebble", text));
+        text.replace(text.find("7\n", text.find("Data:")), 1, "9");
+        REQUIRE(SaveFile(project.Folder / "assets/Round.thebble", text));
+        project.Reopen();
+        REQUIRE(AssetManager::GetAll().size() == 1);
+
+        REQUIRE(AssetManager::Copy("Flat.thebble", "Round.thebble"));
+        project.Reopen();
+        CHECK(AssetManager::Load<Rock>("Flat")->Weight == 7);
+        CHECK(AssetManager::Load<Rock>("Round")->Weight == 9);
+    }
 }
