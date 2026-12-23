@@ -81,6 +81,7 @@ namespace Nebula{
         inline void SetEventCallback(const EventCallbackFn& callback) override { data.EventCallback = callback; data.callbackSet = true; }
         void SetVSync(bool enabled) override;
         bool IsVSync() const override;
+        float GetRefreshInterval() const override;
 
         void* GetNativeWindow() override;
         Ref<GraphicsContext> GetContext() override { return m_Context; }

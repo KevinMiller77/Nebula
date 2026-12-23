@@ -638,6 +638,11 @@ namespace Nebula {
         return m_Data.vsync;
     }
 
+    float MacWindow::GetRefreshInterval() const {
+        NS::Screen* screen = m_Window->screen();
+        return screen ? (float)screen->minimumRefreshInterval() : 0.0f;
+    }
+
     void* MacWindow::GetNativeWindow() {
         return m_Window;
     }

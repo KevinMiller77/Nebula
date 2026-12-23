@@ -72,6 +72,8 @@ namespace Nebula{
 		virtual void SetEventCallback(const EventCallbackFn& callback) = 0;
 		virtual void SetVSync(bool enabled) = 0;
 		virtual bool IsVSync() const = 0;
+		// Seconds between display refreshes, 0 if unknown
+		virtual float GetRefreshInterval() const { return 0.0f; }
 
 		virtual void SetIcon(std::string filepath) = 0;
 

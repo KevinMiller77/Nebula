@@ -550,6 +550,18 @@ namespace Nebula{
         return data.vsync;
     }
 
+    float WindowsWindow::GetRefreshInterval() const
+    {
+        DWM_TIMING_INFO timing = {};
+        timing.cbSize = sizeof(timing);
+        if (FAILED(DwmGetCompositionTimingInfo(nullptr, &timing)) || timing.rateRefresh.uiNumerator == 0)
+        {
+            return 0.0f;
+        }
+
+        return (float)timing.rateRefresh.uiDenominator / (float)timing.rateRefresh.uiNumerator;
+    }
+
     void WindowsWindow::SetIcon(std::string filepath)
     {
         int width, height, channels;
@@ -721,6 +733,7 @@ namespace Nebula{
     void WindowsWindow::SetDecorated(bool enabled) {}
     void WindowsWindow::SetVSync(bool enabled) {}
     bool WindowsWindow::IsVSync() const { return true; }
+    float WindowsWindow::GetRefreshInterval() const { return 0.0f; }
     void* WindowsWindow::GetNativeWindow() { return nullptr; }
     void WindowsWindow::EnableConsole()  {}
     void WindowsWindow::DisableConsole() {}

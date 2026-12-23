@@ -25,6 +25,10 @@ namespace NS::Private::Selector {
 		ns_screen_backingScaleFactor,
 		"backingScaleFactor"
 	);
+	_APPKIT_PRIVATE_DEF_SEL(
+		ns_screen_minimumRefreshInterval,
+		"minimumRefreshInterval"
+	);
 }
 
 namespace NS
@@ -37,6 +41,7 @@ namespace NS
 			NS::Rect		frame();
 			NS::Rect		visibleFrame();
 			CGFloat			backingScaleFactor();
+			NS::TimeInterval	minimumRefreshInterval();
 	};
 }
 
@@ -58,4 +63,9 @@ _NS_INLINE NS::Rect NS::Screen::visibleFrame()
 _NS_INLINE CGFloat NS::Screen::backingScaleFactor()
 {
 	return _OBJ_C_SEND( CGFloat, this, ns_screen_backingScaleFactor );
+}
+
+_NS_INLINE NS::TimeInterval NS::Screen::minimumRefreshInterval()
+{
+	return _OBJ_C_SEND( NS::TimeInterval, this, ns_screen_minimumRefreshInterval );
 }
