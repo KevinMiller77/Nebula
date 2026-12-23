@@ -13,14 +13,11 @@ namespace Thane{
 		Allocate(GL_LINEAR);
 	}
 
-	GLTexture2D::GLTexture2D(const std::string& path)
-		: Path(path)
+	GLTexture2D::GLTexture2D(const Image& image, const std::string& path)
+		: Path(path), Width(image.Width), Height(image.Height)
 	{
 		THN_PROFILE_FUNCTION();
-		Image image = Image::Load(path);
 		m_Valid = image.Loaded;
-		Width = image.Width;
-		Height = image.Height;
 
 		Allocate(GL_NEAREST);
 		SetData(image.Pixels.data(), (uint32_t)image.Pixels.size());
@@ -54,7 +51,7 @@ namespace Thane{
 		glTextureParameteri(*ID, GL_TEXTURE_WRAP_T, GL_REPEAT);
 	}
 
-	void GLTexture2D::SetData(void* data, uint32_t size)
+	void GLTexture2D::SetData(const void* data, uint32_t size)
 	{
 		THN_PROFILE_FUNCTION();
 		constexpr uint32_t bytesPerPixel = 4;

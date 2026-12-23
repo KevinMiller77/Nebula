@@ -18,14 +18,11 @@ namespace Thane{
 		Allocate();
 	}
 
-	MetalTexture2D::MetalTexture2D(const std::string& path)
-		: m_Path(path)
+	MetalTexture2D::MetalTexture2D(const Image& image, const std::string& path)
+		: m_Path(path), m_Width(image.Width), m_Height(image.Height)
 	{
 		THN_PROFILE_FUNCTION();
-		Image image = Image::Load(path);
 		m_Valid = image.Loaded;
-		m_Width = image.Width;
-		m_Height = image.Height;
 
 		Allocate();
 		SetData(image.Pixels.data(), (uint32_t)image.Pixels.size());
@@ -67,7 +64,7 @@ namespace Thane{
 			LOG_ERR("[Metal][Texture2D] Failed to allocate texture!\n");
 	}
 
-	void MetalTexture2D::SetData(void* data, uint32_t size)
+	void MetalTexture2D::SetData(const void* data, uint32_t size)
 	{
 		THN_PROFILE_FUNCTION();
 		

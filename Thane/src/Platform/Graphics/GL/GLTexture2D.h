@@ -10,7 +10,7 @@ namespace Thane{
 	{
 	public:
 		GLTexture2D(uint32_t width, uint32_t height);
-		GLTexture2D(const std::string& path);
+		GLTexture2D(const Image& image, const std::string& path);
 
 		// Part of another texture, which stays alive as long as this does. Coordinates are 0 to 1
 		GLTexture2D(const GLTexture2D& parent, uint32_t width, uint32_t height, const Mat42f& textureCoords);
@@ -28,7 +28,7 @@ namespace Thane{
 		virtual Mat42f GetTexCoords() const override { return TextureCoords; };
 		virtual Ref<Texture2D> GetSubTexture(int xPosPixels, int yPosPixels, int xSizePixels = 16, int yTileSize = 16) override;
 		
-		virtual void SetData(void* data, uint32_t size) override;
+		virtual void SetData(const void* data, uint32_t size) override;
 
 		virtual void Bind(uint32_t slot = 0) const override;
 

@@ -1,5 +1,6 @@
 #include "Texture.h"
 
+#include <Graphics/Image.h>
 #include <Graphics/RendererAPI.h>
 #include <Core/PlatformInfo.h>
 #ifdef THN_GAPI_OPENGL
@@ -55,14 +56,19 @@ namespace Thane{
 
 	Ref<Texture2D> Texture2D::Create(const std::string& path)
 	{
+		return Create(Image::Load(path), path);
+	}
+
+	Ref<Texture2D> Texture2D::Create(const Image& image, const std::string& path)
+	{
 		switch (RendererAPI::GetAPI())
 		{
 			case RendererAPI::API::None:    LOG_ERR("RendererAPI::None is currently not supported!\n"); return nullptr;
 #ifdef THN_GAPI_OPENGL
-			case RendererAPI::API::OpenGL:  return CreateRef<GLTexture2D>(path);
+			case RendererAPI::API::OpenGL:  return CreateRef<GLTexture2D>(image, path);
 #endif
 #ifdef THN_GAPI_METAL
-			case RendererAPI::API::Metal:   return CreateRef<MetalTexture2D>(path);
+			case RendererAPI::API::Metal:   return CreateRef<MetalTexture2D>(image, path);
 #endif
 			default: { LOG_ERR("[Texture2D][Create] Platform is currently not supported!\n"); return nullptr; }
 		}

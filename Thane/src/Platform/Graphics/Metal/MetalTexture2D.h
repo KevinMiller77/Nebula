@@ -12,7 +12,7 @@ namespace Thane{
 	{
 	public:
 		MetalTexture2D(uint32_t width, uint32_t height);
-		MetalTexture2D(const std::string& path);
+		MetalTexture2D(const Image& image, const std::string& path);
 
 		// Part of another texture, which stays alive as long as this does. Coordinates are 0 to 1
 		MetalTexture2D(const MetalTexture2D& parent, uint32_t width, uint32_t height, const Mat42f& textureCoords);
@@ -30,7 +30,7 @@ namespace Thane{
 		virtual Mat42f GetTexCoords() const override { return m_TextureCoords; };
 		virtual Ref<Texture2D> GetSubTexture(int xPosPixels, int yPosPixels, int xSizePixels = 16, int yTileSize = 16) override;
 		
-		virtual void SetData(void* data, uint32_t size) override;
+		virtual void SetData(const void* data, uint32_t size) override;
 
 		virtual void Bind(uint32_t slot = 0) const override;
 
