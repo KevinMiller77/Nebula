@@ -4,6 +4,18 @@
 namespace Nebula{
 	static Renderer2DData s_2DData;
 
+	static Ref<Pipeline> CreateAlphaPipeline(const Ref<Shader>& shader, const BufferLayout& layout, bool depthTest)
+	{
+		PipelineSpecification spec;
+		spec.Shader = shader;
+		spec.Layout = layout;
+		spec.Blend = BlendMode::Alpha;
+		spec.DepthTest = depthTest;
+		spec.DepthWrite = depthTest;
+
+		return Pipeline::Create(spec);
+	}
+
 	void Renderer2D::ReloadShaders()
 	{
 		// TexQuad
@@ -73,15 +85,8 @@ namespace Nebula{
 		}
 		assert((s_2DData.TextureShader));
 
-		for (int depthTest = 0; depthTest < 2; depthTest++) {
-			PipelineSpecification spec;
-			spec.Shader = s_2DData.TextureShader;
-			spec.Layout = s_2DData.QuadVertexBuffer->GetLayout();
-			spec.Blend = BlendMode::Alpha;
-			spec.DepthTest = depthTest;
-			spec.DepthWrite = depthTest;
-			s_2DData.QuadPipelines[depthTest] = Pipeline::Create(spec);
-		}
+		for (int depthTest = 0; depthTest < 2; depthTest++)
+			s_2DData.QuadPipelines[depthTest] = CreateAlphaPipeline(s_2DData.TextureShader, s_2DData.QuadVertexBuffer->GetLayout(), depthTest);
 
 		// Setup a blank white texture to be used with flat color quads
 		s_2DData.WhiteTexture = Texture2D::Create(1, 1);
@@ -140,15 +145,8 @@ namespace Nebula{
 			s_2DData.LineShader = Renderer::GetShaderLibrary()->Get("Line");
 		}
 
-		for (int depthTest = 0; depthTest < 2; depthTest++) {
-			PipelineSpecification spec;
-			spec.Shader = s_2DData.LineShader;
-			spec.Layout = s_2DData.LineVertexBuffer->GetLayout();
-			spec.Blend = BlendMode::Alpha;
-			spec.DepthTest = depthTest;
-			spec.DepthWrite = depthTest;
-			s_2DData.LinePipelines[depthTest] = Pipeline::Create(spec);
-		}
+		for (int depthTest = 0; depthTest < 2; depthTest++)
+			s_2DData.LinePipelines[depthTest] = CreateAlphaPipeline(s_2DData.LineShader, s_2DData.LineVertexBuffer->GetLayout(), depthTest);
 	}
 
 	void Renderer2D::Shutdown()
@@ -344,14 +342,7 @@ namespace Nebula{
 		if (it != s_2DData.MaterialPipelines.end())
 			return it->second;
 
-		PipelineSpecification spec;
-		spec.Shader = shader;
-		spec.Layout = s_2DData.QuadVertexBuffer->GetLayout();
-		spec.Blend = BlendMode::Alpha;
-		spec.DepthTest = s_2DData.DepthTest;
-		spec.DepthWrite = s_2DData.DepthTest;
-
-		Ref<Pipeline> pipeline = Pipeline::Create(spec);
+		Ref<Pipeline> pipeline = CreateAlphaPipeline(shader, s_2DData.QuadVertexBuffer->GetLayout(), s_2DData.DepthTest);
 		s_2DData.MaterialPipelines[key] = pipeline;
 		return pipeline;
 	}
