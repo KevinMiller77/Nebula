@@ -63,6 +63,11 @@ TEST_SUITE("TextureAsset") {
         REQUIRE(texture.Import(folder / "taller.ppm"));
         CHECK(texture.GetID() == id);
 
+        AssetTypes::Register<TextureAsset>();
+        REQUIRE(AssetFile::Save(texture, folder / "Tree.thebble"));
+        REQUIRE(texture.Import(folder / "taller.ppm"));
+        CHECK_FALSE(texture.IsDirty());
+
         CHECK_FALSE(texture.Import(folder / "notes.txt"));
         CHECK_FALSE(texture.Import(folder / "missing.png"));
         CHECK(SavedPicture(texture) == std::vector<uint8_t>(s_Taller.begin(), s_Taller.end()));

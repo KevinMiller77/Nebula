@@ -1,34 +1,24 @@
 #pragma once
 
-#include <cstdint>
-#include <filesystem>
-#include <vector>
-
-#include <Asset/Asset.h>
+#include <Asset/ImportedAsset.h>
 #include <Core/Ref.h>
 #include <Graphics/Font.h>
 
 namespace Thane {
-    // Holds a full copy of a font file (ttf, otf), so the original isn't needed again
-    class FontAsset : public Asset {
+    // Made from a ttf or otf
+    class FontAsset : public ImportedAsset {
     public:
         static constexpr const char* TypeName = "Font";
         const char* GetTypeName() const override { return TypeName; }
 
-        // Import again to bring in a changed font. The ID stays the same
-        bool Import(const std::filesystem::path& font);
-
         // Draws its letters on the first call. The default font if this one is empty
         const Ref<Font>& GetFont();
 
-        void Serialize(YAML::Node& data) const override {}
-        bool Deserialize(const YAML::Node& data, uint32_t version) override { return true; }
-
-        void SerializeChunks(std::vector<BinaryAssetChunk>& chunks) const override;
-        bool DeserializeChunks(std::vector<BinaryAssetChunk> chunks, uint32_t version) override;
+    protected:
+        bool CanUse(const std::vector<uint8_t>& file) const override { return Font::IsFont(file); }
+        void OnFileChanged() override { m_Font = nullptr; }
 
     private:
-        std::vector<uint8_t> m_File;
         Ref<Font> m_Font;
     };
 }

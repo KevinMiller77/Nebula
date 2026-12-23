@@ -1,34 +1,24 @@
 #pragma once
 
-#include <cstdint>
-#include <filesystem>
-#include <vector>
-
-#include <Asset/Asset.h>
+#include <Asset/ImportedAsset.h>
 #include <Core/Ref.h>
 #include <Graphics/Texture.h>
 
 namespace Thane {
-    // Holds a full copy of a picture file (png, jpg, tga), so the original isn't needed again
-    class TextureAsset : public Asset {
+    // Made from a png, jpg or tga
+    class TextureAsset : public ImportedAsset {
     public:
         static constexpr const char* TypeName = "Texture";
         const char* GetTypeName() const override { return TypeName; }
 
-        // Import again to bring in a changed picture. The ID stays the same
-        bool Import(const std::filesystem::path& picture);
-
         // Goes to the graphics card on the first call
         const Ref<Texture2D>& GetTexture();
 
-        void Serialize(YAML::Node& data) const override {}
-        bool Deserialize(const YAML::Node& data, uint32_t version) override { return true; }
-
-        void SerializeChunks(std::vector<BinaryAssetChunk>& chunks) const override;
-        bool DeserializeChunks(std::vector<BinaryAssetChunk> chunks, uint32_t version) override;
+    protected:
+        bool CanUse(const std::vector<uint8_t>& file) const override;
+        void OnFileChanged() override { m_Texture = nullptr; }
 
     private:
-        std::vector<uint8_t> m_Picture;
         Ref<Texture2D> m_Texture;
     };
 }
