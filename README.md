@@ -77,24 +77,25 @@ metal-cpp with no hand-written Objective-C, and on **Windows with OpenGL**.
 
 - macOS on Apple Silicon (developed on macOS 15)
 - Xcode installed at `/Applications/Xcode.app` (the framework search path is hardcoded)
-- Rosetta 2 (the bundled premake binary is x86_64): `softwareupdate --install-rosetta`
+- curl (premake 5.0 is downloaded and checksummed on first use; see `scripts/premake.lock`)
 - GNU Make (ships with the Xcode command line tools)
 
 ### Build
 
 ```sh
-git clone --recursive -b mac https://github.com/KevinMiller77/Nebula.git
+git clone --recursive https://github.com/KevinMiller77/Nebula.git
 cd Nebula
 # If you cloned without --recursive:
 git submodule update --init --recursive
 
-scripts/premake5-macos gmake2      # generate makefiles
+scripts/premake.sh gmake           # generate makefiles
 make -j16                          # Debug build
 make -j16 config=release           # Release build
 ```
 
-On Windows, the OpenGL path also compiles glslang, SPIRV-Tools and shaderc from source,
-so the first build takes a while.
+On Windows (VS 2026), run `scripts\premake.ps1 vs2026` and build `Nebula.slnx`. The OpenGL
+path also compiles glslang, SPIRV-Tools and shaderc from source, so the first build takes
+a while.
 
 ### Run the demo
 
