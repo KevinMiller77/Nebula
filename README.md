@@ -145,6 +145,15 @@ The editor, [Thane Studio](https://github.com/KevinMiller77/NebulaStudio), has i
 [EnTT], [Dear ImGui], [ImGuizmo], [metal-cpp], [miniaudio], [yaml-cpp], [stb],
 [nativefiledialog], [glad], [shaderc], [glslang], [SPIRV-Cross] and [SPIRV-Tools].
 
+## License
+
+Thane is under the [Apache License 2.0](LICENSE). You can use it in commercial and
+closed-source games.
+
+The demo's art in `CallOfTheForest/assets/textures` is not included:
+[all rights reserved](CallOfTheForest/assets/textures/LICENSE). Third-party libraries and
+the built-in font keep their own licenses.
+
 [EnTT]: https://github.com/skypjack/entt
 [Dear ImGui]: https://github.com/ocornut/imgui
 [ImGuizmo]: https://github.com/CedricGuillemet/ImGuizmo
