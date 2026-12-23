@@ -55,6 +55,7 @@ an epic of its own, because each tool is built with the system it edits. The ter
 | E5.M2.100 | The window: open a project, see its assets, import by dragging files in |
 | E5.M2.101 | Open an asset in another program. Saving there updates the asset |
 | E5.M2.200 | Draw collision shapes |
+| E5.M2.202 | Make collision tags and set what each pair does |
 | E5.M2.300 | Paint tile maps |
 | E7.M3.200 | Place and edit things in a scene |
 | E7.M4.100 | Package a game |
@@ -213,7 +214,7 @@ Thane's own physics and collision engine, with no outside library.
 | 100 | Shape math: do two shapes touch, where, and how deep | Planned |
 | 101 | Colliders: choose the shape, size and place of what an entity bumps with | Planned |
 | 102 | A pivot for flipbooks, so a character stands on its feet | Planned |
-| 103 | Say which shapes block, overlap or ignore each other | Planned |
+| 103 | Tags for shapes, also your own, and which ones block, overlap or ignore each other | Planned |
 | 104 | The physics world, run in fixed steps | Planned |
 | 105 | Collision events for scripts | Planned |
 | 106 | Raycasts, shape casts and overlap checks | Planned |
@@ -234,6 +235,7 @@ Thane's own physics and collision engine, with no outside library.
 | 101 | Edit in: open an image, font or sound in another program, and saving there updates the asset | Planned |
 | 200 | Collision shape tool | Planned |
 | 201 | Change an entity's collider in the app | Planned |
+| 202 | Make collision tags and set what each pair does | Planned |
 | 300 | A tool to paint tile maps | Planned |
 | 400 | Asset hot reload | Planned |
 
@@ -242,6 +244,7 @@ Thane's own physics and collision engine, with no outside library.
 | Task | Work | Status |
 |---|---|---|
 | 100 | Input actions | Planned |
+| 101 | Gamepads | Planned |
 | 200 | Camera | Planned |
 | 300 | Find the nearest entity | Planned |
 
