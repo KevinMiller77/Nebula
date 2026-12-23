@@ -319,9 +319,9 @@ namespace Thane {
             }
 		}
 
-		if (entity.HasComponent<TileMapComponent>() && entity.GetComponent<TileMapComponent>().Map)
+		if (entity.HasComponent<TileMapComponent>() && entity.GetComponent<TileMapComponent>().Map.Get())
 		{
-			const auto& layers = entity.GetComponent<TileMapComponent>().Map->GetLayers();
+			const auto& layers = entity.GetComponent<TileMapComponent>().Map.Get()->GetLayers();
 			for (size_t i = 0; i < layers.size(); i++)
 			{
 				if (layers[i].Visible)
@@ -357,7 +357,7 @@ namespace Thane {
 	float Scene::SpriteSortY(Entity entity, const Mat4f& modelMat)
 	{
 		TransformComponent world = WorldTransform(entity, modelMat);
-		if (entity.GetComponent<SpriteRendererComponent>().Sprite)
+		if (entity.GetComponent<SpriteRendererComponent>().Sprite.Get())
 			return world.Translation.Y;
 
 		return world.Translation.Y - world.Scale.Y * 0.5f;
@@ -392,15 +392,15 @@ namespace Thane {
 		auto& sprite = entity.GetComponent<SpriteRendererComponent>();
 		TransformComponent world = WorldTransform(entity, modelMat);
 
-		Renderer2D::SetMaterial(sprite.Material);
-		if (sprite.Sprite)
+		Renderer2D::SetMaterial(sprite.Material.Get());
+		if (const Ref<Sprite>& asset = sprite.Sprite.Get())
 		{
-			Vec2f size = sprite.Sprite->GetWorldSize();
-			Vec2f center = sprite.Sprite->GetCenterFromPivot(sprite.FlipX, sprite.FlipY);
+			Vec2f size = asset->GetWorldSize();
+			Vec2f center = asset->GetCenterFromPivot(sprite.FlipX, sprite.FlipY);
 
 			Vec3f position = world.Translation + Quat(world.Rotation).Rotate({ center.X * world.Scale.X, center.Y * world.Scale.Y, 0.0f });
 			Vec3f scale = { size.X * world.Scale.X, size.Y * world.Scale.Y, world.Scale.Z };
-			Renderer2D::DrawQuad(position, scale, world.Rotation, sprite.Sprite->GetTexture(), sprite.TilingFactor, sprite.Color, sprite.FlipX, sprite.FlipY, (int)entity.GetID());
+			Renderer2D::DrawQuad(position, scale, world.Rotation, asset->GetTexture(), sprite.TilingFactor, sprite.Color, sprite.FlipX, sprite.FlipY, (int)entity.GetID());
 		}
 		else if (sprite.Texture)
 			Renderer2D::DrawQuad(world.Translation, world.Scale, world.Rotation, sprite.Texture, sprite.TilingFactor, sprite.Color, sprite.FlipX, sprite.FlipY, (int)entity.GetID());
@@ -420,7 +420,7 @@ namespace Thane {
 		params.Align = text.Align;
 		params.RichText = text.RichText;
 
-		Ref<Font> font = text.Font ? text.Font : Font::GetDefault();
+		Ref<Font> font = text.Font.Get() ? text.Font.Get()->GetFont() : Font::GetDefault();
 		Renderer2D::DrawString(text.Text, font, world.Translation, params, (int)entity.GetID(), world.Rotation);
 	}
 
@@ -436,7 +436,7 @@ namespace Thane {
 	void Scene::DrawTileMapLayer(Entity entity, const Mat4f& modelMat, size_t layerIndex)
 	{
 		THN_PROFILE_FUNCTION();
-		const TileMap& map = *entity.GetComponent<TileMapComponent>().Map;
+		const TileMap& map = *entity.GetComponent<TileMapComponent>().Map.Get();
 		const Ref<TileSet>& tiles = map.GetTileSet();
 		if (!tiles || tiles->GetTileCount() == 0)
 			return;
@@ -582,15 +582,14 @@ namespace Thane {
 		SceneCameraTransform = Entity{ SceneMainCameraEntity, this }.GetWorldTransform().GetTransformation();
 	}
 
-	void Scene::AddPostEffect(const Ref<Material>& effect)
+	void Scene::AddPostEffect(const AssetRef<Material>& effect)
 	{
-		if (effect->GetShader())
-			m_PostEffects.push_back(effect);
+		m_PostEffects.push_back(effect);
 	}
 
 	void Scene::RemovePostEffect(const Ref<Material>& effect)
 	{
-		m_PostEffects.erase(std::remove(m_PostEffects.begin(), m_PostEffects.end(), effect), m_PostEffects.end());
+		m_PostEffects.erase(std::remove_if(m_PostEffects.begin(), m_PostEffects.end(), [&](const AssetRef<Material>& added) { return added.Get() == effect; }), m_PostEffects.end());
 	}
 
 	void Scene::PreparePostPasses()
@@ -637,7 +636,7 @@ namespace Thane {
 
 			Renderer::BeginRenderPass(last ? m_RenderPass : m_PostPasses[(i + 1) % 2], true);
 			Renderer2D::BeginScene(Mat4f(1.0f), false);
-			Renderer2D::SetMaterial(m_PostEffects[i]);
+			Renderer2D::SetMaterial(m_PostEffects[i].Get());
 			Renderer2D::DrawQuad(position, fullScreen, rotation, source);
 			if (last)
 				RenderScreenOverlay();

@@ -24,7 +24,7 @@ namespace Title {
         GetComponent<RootEntityComponent>().ScreenOverlay = true;
 
         auto& text = AddComponent<TextComponent>(FourWilds::GameName, 64.0f);
-        text.Font = Art::TitleFont.Load()->GetFont();
+        text.Font = Art::TitleFont.Load();
         text.Align = TextAlign::Center;
 
         AddComponent<NativeScriptComponent>().Bind<Fade>();

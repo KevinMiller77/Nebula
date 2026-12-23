@@ -11,6 +11,7 @@
 #include <Graphics/Framebuffer.h>
 #include <Graphics/RenderPass.h>
 
+#include <Asset/AssetRef.h>
 #include <Core/Ref.h>
 
 
@@ -70,7 +71,7 @@ namespace Thane{
 
         Ref<Framebuffer> GetFrameBuffer() { return m_RenderPass->GetSpecification().TargetFramebuffer; }
 
-        void AddPostEffect(const Ref<Material>& effect);
+        void AddPostEffect(const AssetRef<Material>& effect);
         void RemovePostEffect(const Ref<Material>& effect);
 
     private:
@@ -130,7 +131,7 @@ namespace Thane{
 
         Ref<RenderPass> m_RenderPass = nullptr;
 
-        std::vector<Ref<Material>> m_PostEffects;
+        std::vector<AssetRef<Material>> m_PostEffects;
         Ref<RenderPass> m_PostPasses[2];
     
         friend class Entity;

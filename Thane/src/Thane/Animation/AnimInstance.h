@@ -5,13 +5,16 @@
 #include <unordered_map>
 #include <unordered_set>
 
+#include <Asset/AssetRef.h>
 #include <Core/Ref.h>
 #include "AnimStateMachine.h"
 
 namespace Thane {
     class AnimInstance {
     public:
-        AnimInstance(const Ref<AnimStateMachine>& stateMachine);
+        AnimInstance(const AssetRef<AnimStateMachine>& stateMachine);
+
+        const AssetRef<AnimStateMachine>& GetStateMachine() const { return m_StateMachine; }
 
         void SetFloat(const std::string& name, float value) { m_Floats[name] = value; }
         void SetBool(const std::string& name, bool value) { m_Bools[name] = value; }
@@ -49,7 +52,7 @@ namespace Thane {
         const AnimSequence* GetActiveSequence() const;
         const Flipbook* GetActiveFlipbook(uint32_t& frame) const;
 
-        Ref<AnimStateMachine> m_StateMachine;
+        AssetRef<AnimStateMachine> m_StateMachine;
         uint32_t m_State = AnimStateMachine::NoState;
         float m_StateTime = 0.0f;
 

@@ -6,10 +6,10 @@
 #include <Utils/Logging.h>
 
 namespace Thane {
-    AnimInstance::AnimInstance(const Ref<AnimStateMachine>& stateMachine)
+    AnimInstance::AnimInstance(const AssetRef<AnimStateMachine>& stateMachine)
         : m_StateMachine(stateMachine) {
-        if (m_StateMachine && m_StateMachine->GetStateCount() > 0)
-            EnterState(m_StateMachine->GetEntryState());
+        if (m_StateMachine.Get() && m_StateMachine.Get()->GetStateCount() > 0)
+            EnterState(m_StateMachine.Get()->GetEntryState());
     }
 
     float AnimInstance::GetFloat(const std::string& name) const {
@@ -32,7 +32,7 @@ namespace Thane {
     }
 
     void AnimInstance::JumpToState(const std::string& name) {
-        uint32_t state = m_StateMachine->FindState(name);
+        uint32_t state = m_StateMachine.Get()->FindState(name);
         if (state == AnimStateMachine::NoState) {
             LOG_ERR("[AnimInstance] No state named %s\n", name.c_str());
             return;
@@ -66,7 +66,7 @@ namespace Thane {
             case AnimCondition::Kind::Trigger:
                 return m_Triggers.count(condition.Param) > 0;
             case AnimCondition::Kind::SequenceEnded: {
-                const AnimSequence* sequence = m_StateMachine->GetState(m_State).Sequence.get();
+                const AnimSequence* sequence = m_StateMachine.Get()->GetState(m_State).Sequence.get();
                 return !sequence || m_StateTime >= sequence->GetLength(m_FacingAngle);
             }
             case AnimCondition::Kind::Float: {
@@ -86,7 +86,7 @@ namespace Thane {
     }
 
     void AnimInstance::EvaluateTransitions() {
-        for (const AnimTransition& transition : m_StateMachine->GetTransitions()) {
+        for (const AnimTransition& transition : m_StateMachine.Get()->GetTransitions()) {
             bool fromHere = transition.From == m_State
                 || (transition.From == AnimStateMachine::AnyState && transition.To != m_State);
             if (!fromHere || transition.To == AnimStateMachine::NoState)
@@ -141,7 +141,7 @@ namespace Thane {
 
     void AnimInstance::Update(float ts) {
         THN_PROFILE_FUNCTION();
-        if (!m_StateMachine || m_State == AnimStateMachine::NoState)
+        if (!m_StateMachine.Get() || m_State == AnimStateMachine::NoState)
             return;
 
         if (m_Override) {
@@ -156,9 +156,9 @@ namespace Thane {
         EvaluateTransitions();
 
         float previous = m_StateTime;
-        m_StateTime += ts * PlayRate * m_StateMachine->GetState(m_State).PlayRate;
+        m_StateTime += ts * PlayRate * m_StateMachine.Get()->GetState(m_State).PlayRate;
 
-        const AnimSequence* sequence = m_StateMachine->GetState(m_State).Sequence.get();
+        const AnimSequence* sequence = m_StateMachine.Get()->GetState(m_State).Sequence.get();
         if (sequence && !m_Override)
             FireNotifies(*sequence, previous, m_StateTime);
 
@@ -172,7 +172,7 @@ namespace Thane {
         if (m_State == AnimStateMachine::NoState)
             return nullptr;
 
-        return m_StateMachine->GetState(m_State).Sequence.get();
+        return m_StateMachine.Get()->GetState(m_State).Sequence.get();
     }
 
     const Flipbook* AnimInstance::GetActiveFlipbook(uint32_t& frame) const {
@@ -220,6 +220,6 @@ namespace Thane {
         if (m_State == AnimStateMachine::NoState)
             return s_None;
 
-        return m_StateMachine->GetState(m_State).Name;
+        return m_StateMachine.Get()->GetState(m_State).Name;
     }
 }

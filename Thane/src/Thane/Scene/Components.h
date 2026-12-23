@@ -1,10 +1,11 @@
 #pragma once
 #include <Math/Math.h>
 
+#include <Asset/AssetRef.h>
+#include <Asset/FontAsset.h>
 #include <Asset/Sprite.h>
 #include <Asset/TileMap.h>
 #include <Graphics/Texture.h>
-#include <Graphics/Font.h>
 #include <Graphics/TextLayout.h>
 #include <Animation/AnimInstance.h>
 #include <Graphics/Mesh.h>
@@ -78,11 +79,11 @@ namespace Thane{
 		
 		Vec4f Color { 1.0f, 1.0f, 1.0f, 1.0f };
         Ref<Texture2D> Texture = nullptr;
-        Ref<Thane::Sprite> Sprite = nullptr;
+        AssetRef<Thane::Sprite> Sprite;
 
         float TilingFactor = 1.0f;
 
-        Ref<Thane::Material> Material = nullptr;
+        AssetRef<Thane::Material> Material;
 
         bool FlipX = false;
         bool FlipY = false;
@@ -102,7 +103,7 @@ namespace Thane{
 	struct TextComponent
 	{
 		std::string Text;
-		Ref<Thane::Font> Font = nullptr;
+		AssetRef<FontAsset> Font;
 		TextAlign Align = TextAlign::Left;
 
 		float Size = 1.0f;
@@ -126,18 +127,18 @@ namespace Thane{
 
 		SpriteAnimatorComponent() = default;
 		SpriteAnimatorComponent(const SpriteAnimatorComponent&) = default;
-		SpriteAnimatorComponent(const Ref<AnimStateMachine>& stateMachine)
+		SpriteAnimatorComponent(const AssetRef<AnimStateMachine>& stateMachine)
 			: Animator(CreateRef<AnimInstance>(stateMachine)) {}
 	};
 
 	// The translation is the map's top-left corner
 	struct TileMapComponent
 	{
-		Ref<TileMap> Map = nullptr;
+		AssetRef<TileMap> Map;
 
 		TileMapComponent() = default;
 		TileMapComponent(const TileMapComponent&) = default;
-		TileMapComponent(const Ref<TileMap>& map)
+		TileMapComponent(const AssetRef<TileMap>& map)
 			: Map(map) {}
 	};
 

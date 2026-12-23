@@ -259,8 +259,8 @@ namespace Thane{
 				}
 			}
 
-			if (spriteRendererComponent.Material && spriteRendererComponent.Material->GetShader())
-				out << YAML::Key << SpriteKeys::Material << YAML::Value << SerializedMaterialIndex(spriteRendererComponent.Material);
+			if (spriteRendererComponent.Material.Get() && spriteRendererComponent.Material.Get()->GetShader())
+				out << YAML::Key << SpriteKeys::Material << YAML::Value << SerializedMaterialIndex(spriteRendererComponent.Material.Get());
 
 			Ref<Texture2D> tex = spriteRendererComponent.Texture;
 
