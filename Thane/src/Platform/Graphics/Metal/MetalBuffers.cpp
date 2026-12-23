@@ -19,6 +19,7 @@ namespace Thane {
 
     MetalVertexBuffer::~MetalVertexBuffer()
     {
+        buffer->release();
     }
 
     void MetalVertexBuffer::Bind() const
@@ -46,6 +47,7 @@ namespace Thane {
 
     MetalIndexBuffer::~MetalIndexBuffer()
     {
+        buffer->release();
     }
 
     void MetalIndexBuffer::Bind() const

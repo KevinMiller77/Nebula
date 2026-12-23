@@ -54,7 +54,7 @@ namespace Thane{
 		inline bool IsValid() { return m_Valid; } 
 
 	protected:
-		bool m_Valid;
+		bool m_Valid = true;
 	};
 
 	class TileMap

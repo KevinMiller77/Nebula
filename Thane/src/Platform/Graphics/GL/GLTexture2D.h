@@ -9,24 +9,23 @@ namespace Thane{
     class GLTexture2D : public Texture2D
 	{
 	public:
-		GLTexture2D(uint32_t width, uint32_t height, bool child = false);
-		GLTexture2D(const std::string& path, bool child = false);
+		GLTexture2D(uint32_t width, uint32_t height);
+		GLTexture2D(const std::string& path);
 
-		// Reserved for GLTileMap, textureCoords MUST already be normalize
-		GLTexture2D(GLTexture2D* parent, int width, int height, Mat42f textureCoords, bool child = true);
+		// Part of another texture, which stays alive as long as this does. Coordinates are 0 to 1
+		GLTexture2D(const GLTexture2D& parent, uint32_t width, uint32_t height, const Mat42f& textureCoords);
 
 		// Doesn't own the texture
 		GLTexture2D(uint32_t id, uint32_t width, uint32_t height);
 
-		virtual ~GLTexture2D();
+		GLTexture2D(const GLTexture2D&) = delete;
+		GLTexture2D& operator=(const GLTexture2D&) = delete;
 
 		virtual uint32_t GetWidth() const override { return Width;  }
 		virtual uint32_t GetHeight() const override { return Height; }
 		virtual std::string GetPath() override { return Path; };
-		virtual void* GetRendererID() const override { return (void*)&ID; }
+		virtual void* GetRendererID() const override { return ID.get(); }
 		virtual Mat42f GetTexCoords() const override { return TextureCoords; };
-		virtual uint32_t GetIntFormat() { return IntFormat; } 
-		virtual uint32_t GetDataFormat()  { return DataFormat; }
 		virtual Ref<Texture2D> GetSubTexture(int xPosPixels, int yPosPixels, int xSizePixels = 16, int yTileSize = 16) override;
 		
 		virtual void SetData(void* data, uint32_t size) override;
@@ -35,16 +34,14 @@ namespace Thane{
 
 		virtual bool operator==(const Texture& other) const override
 		{
-			return ID == ((GLTexture2D&)other).ID;
+			return *ID == *((GLTexture2D&)other).ID;
 		}
 	private:
+		void Allocate(GLenum magnifyFilter);
+
 		std::string Path;
 		uint32_t Width, Height;
-		uint32_t ID;
-		GLenum IntFormat, DataFormat;
+		Ref<uint32_t> ID; // Shared with sub-textures. The last one deletes the texture
 		Mat42f TextureCoords = { { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 1.0f }, { 0.0f, 1.0f } };
-		bool ChildTexture = false;
-
-		friend class GLTileMap;
 	};
 }
