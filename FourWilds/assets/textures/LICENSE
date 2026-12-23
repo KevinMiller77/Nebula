@@ -1,5 +1,6 @@
 Copyright 2026 Kevin Miller. All rights reserved.
 
-The images in this folder are not covered by the repository's Apache License 2.0.
+The images in this folder, and their copies in ../Imported/Tileset.thebble, are not
+covered by the repository's Apache License 2.0.
 They are here so the demo can be built and run. Any other use, including in another
 project, needs written permission from the copyright holder.
