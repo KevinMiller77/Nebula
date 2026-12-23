@@ -29,6 +29,7 @@ namespace Thane{
 
         window = Window::Create(winf);
         window->DisableConsole();
+        window->SetIcon(EngineAssets::Path("icons/thane_512x512_rounded.png"));
 
         Input::Init();
         
