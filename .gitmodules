@@ -35,3 +35,6 @@
 [submodule "Thane/ext/miniaudio"]
 	path = Thane/ext/miniaudio
 	url = https://github.com/mackron/miniaudio.git
+[submodule "Thane/ext/doctest"]
+	path = Thane/ext/doctest
+	url = https://github.com/doctest/doctest.git

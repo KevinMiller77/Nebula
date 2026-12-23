@@ -41,3 +41,15 @@ project "FourWilds"
         "FourWilds/include",
         "FourWilds/src"
     }
+
+project "Tests"
+    kind "ConsoleApp"
+    ThaneApp()
+
+    targetdir ("bin/" .. outputdir .. "/%{prj.name}")
+    objdir ("bin-int/" .. outputdir .. "/%{prj.name}")
+    location ("build")
+
+    files { "Tests/src/**.cpp" }
+
+    externalincludedirs { "Thane/ext/doctest" }

@@ -138,11 +138,13 @@ Run premake again and build. The engine provides `main()` and calls your
 | `Thane/assets` | Built-in shaders, font and icons |
 | `Thane/ext` | Third-party libraries, as submodules |
 | `FourWilds` | The demo |
+| `Tests` | Engine tests. Run `bin/Debug/macosxARM64/Tests/Tests` after a build |
 
 ## Built with
 
 [EnTT], [Dear ImGui], [ImGuizmo], [metal-cpp], [miniaudio], [yaml-cpp], [stb],
-[nativefiledialog], [glad], [shaderc], [glslang], [SPIRV-Cross] and [SPIRV-Tools].
+[nativefiledialog], [glad], [shaderc], [glslang], [SPIRV-Cross], [SPIRV-Tools]
+and [doctest].
 
 ## License
 
@@ -157,6 +159,7 @@ the built-in font keep their own licenses.
 [Dear ImGui]: https://github.com/ocornut/imgui
 [ImGuizmo]: https://github.com/CedricGuillemet/ImGuizmo
 [metal-cpp]: https://developer.apple.com/metal/cpp/
+[doctest]: https://github.com/doctest/doctest
 [miniaudio]: https://miniaud.io
 [yaml-cpp]: https://github.com/jbeder/yaml-cpp
 [stb]: https://github.com/nothings/stb
