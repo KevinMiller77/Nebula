@@ -12,7 +12,7 @@ namespace Thane {
         constexpr char Region[]        = "Region";
         constexpr char Pivot[]         = "Pivot";
         constexpr char PixelsPerUnit[] = "PixelsPerUnit";
-        constexpr char Shapes[]        = "Shapes";
+        constexpr char Colliders[]     = "Colliders";
     }
 
     static bool IsInside(const Recti& region, const Ref<Texture2D>& texture) {
@@ -47,13 +47,13 @@ namespace Thane {
         MarkDirty();
     }
 
-    void Sprite::AddShape(const CollisionShape2D& shape) {
-        m_Shapes.push_back(shape);
+    void Sprite::AddCollider(const Collider2D& collider) {
+        Collider2D::AddTo(m_Colliders, collider);
         MarkDirty();
     }
 
-    void Sprite::ClearShapes() {
-        m_Shapes.clear();
+    void Sprite::ClearColliders() {
+        m_Colliders.clear();
         MarkDirty();
     }
 
@@ -101,8 +101,8 @@ namespace Thane {
             data[SpriteKeys::Pivot] = *m_Pivot;
         data[SpriteKeys::PixelsPerUnit] = m_PixelsPerUnit;
 
-        if (!m_Shapes.empty())
-            data[SpriteKeys::Shapes] = m_Shapes;
+        if (!m_Colliders.empty())
+            data[SpriteKeys::Colliders] = m_Colliders;
     }
 
     bool Sprite::Deserialize(const YAML::Node& data, uint32_t version) {
@@ -119,8 +119,8 @@ namespace Thane {
         if (data[SpriteKeys::Pivot])
             m_Pivot = data[SpriteKeys::Pivot].as<Vec2f>();
 
-        if (data[SpriteKeys::Shapes])
-            m_Shapes = data[SpriteKeys::Shapes].as<std::vector<CollisionShape2D>>();
+        if (data[SpriteKeys::Colliders])
+            m_Colliders = data[SpriteKeys::Colliders].as<std::vector<Collider2D>>();
 
         m_Texture = data[SpriteKeys::Texture].as<AssetRef<TextureAsset>>();
 

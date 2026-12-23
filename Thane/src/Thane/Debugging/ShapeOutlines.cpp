@@ -26,15 +26,15 @@ namespace Thane {
         return s_TagColors[sum % std::size(s_TagColors)];
     }
 
-    static void DrawShape(const CollisionShape2D& shape, const TransformComponent& world, const std::function<Vec2f(const Vec2f&)>& placePixel) {
+    static void DrawOutline(const Collider2D& collider, const TransformComponent& world, const std::function<Vec2f(const Vec2f&)>& placePixel) {
         std::vector<Vec3f> corners;
-        for (const Vec2f& pixel : shape.GetOutline()) {
+        for (const Vec2f& pixel : collider.Shape.GetOutline()) {
             Vec2f local = placePixel(pixel);
             corners.push_back(world.Translation + Quat(world.Rotation).Rotate({ local.X * world.Scale.X, local.Y * world.Scale.Y, 0.0f }));
         }
 
         for (size_t i = 0; i < corners.size(); i++)
-            Renderer2D::DrawLine(corners[i], corners[(i + 1) % corners.size()], GetTagColor(shape.Tag));
+            Renderer2D::DrawLine(corners[i], corners[(i + 1) % corners.size()], GetTagColor(collider.Tag));
     }
 
     void ShapeOutlines::SetEnabled(bool enabled) {
@@ -46,8 +46,8 @@ namespace Thane {
     }
 
     void ShapeOutlines::DrawSprite(const Sprite& sprite, const TransformComponent& world, bool flipX, bool flipY) {
-        for (const CollisionShape2D& shape : sprite.GetShapes())
-            DrawShape(shape, world, [&](const Vec2f& pixel) { return sprite.GetPixelFromPivot(pixel, flipX, flipY); });
+        for (const Collider2D& collider : sprite.GetColliders())
+            DrawOutline(collider, world, [&](const Vec2f& pixel) { return sprite.GetPixelFromPivot(pixel, flipX, flipY); });
     }
 
     void ShapeOutlines::DrawTiles(const TileMap& map, const TileMapLayer& layer, const TransformComponent& world) {
@@ -57,8 +57,8 @@ namespace Thane {
                 if (tile < 0)
                     continue;
 
-                for (const CollisionShape2D& shape : map.GetTileSet()->GetShapes((uint32_t)tile))
-                    DrawShape(shape, world, [&](const Vec2f& pixel) { return map.GetPixelFromCorner(x, y, pixel); });
+                for (const Collider2D& collider : map.GetTileSet()->GetColliders((uint32_t)tile))
+                    DrawOutline(collider, world, [&](const Vec2f& pixel) { return map.GetPixelFromCorner(x, y, pixel); });
             }
         }
     }

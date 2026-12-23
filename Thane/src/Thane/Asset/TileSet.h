@@ -11,7 +11,7 @@
 #include <Asset/TextureAsset.h>
 #include <Core/Ref.h>
 #include <Graphics/Texture.h>
-#include <Physics/CollisionShape2D.h>
+#include <Physics/Collider2D.h>
 
 namespace Thane {
     class TileSet : public Asset {
@@ -40,9 +40,9 @@ namespace Thane {
         const Ref<Texture2D>& GetTile(uint32_t index) const;
         const Ref<Texture2D>& GetTile(uint32_t column, uint32_t row) const { return GetTile(Index(column, row)); }
 
-        void AddShape(uint32_t tile, const CollisionShape2D& shape);
-        void ClearShapes(uint32_t tile);
-        const std::vector<CollisionShape2D>& GetShapes(uint32_t tile) const;
+        void AddCollider(uint32_t tile, const Collider2D& collider);
+        void ClearColliders(uint32_t tile);
+        const std::vector<Collider2D>& GetColliders(uint32_t tile) const;
 
         void AddTag(uint32_t tile, const std::string& tag);
         void RemoveTag(uint32_t tile, const std::string& tag);
@@ -54,7 +54,7 @@ namespace Thane {
     private:
         struct TileDetails {
             std::set<std::string> Tags;
-            std::vector<CollisionShape2D> Shapes;
+            std::vector<Collider2D> Colliders;
         };
 
         struct TileGrid {

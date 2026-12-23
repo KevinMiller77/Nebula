@@ -8,7 +8,8 @@ Data:
   Region: [64, 96, 32, 32]
   Pivot: [16, 0]
   PixelsPerUnit: 16
-  Shapes:
-    - Type: Polygon
+  Colliders:
+    - Name: Trunk
       Tag: Solid
+      Type: Polygon
       Points: [[12, 0], [20, 0], [20, 5], [12, 5]]

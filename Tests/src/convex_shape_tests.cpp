@@ -9,8 +9,6 @@
 using namespace Thane;
 
 namespace {
-    const std::string s_Tag = "Solid";
-
     const ConvexShape2D s_Circle  = { { { 0.0f, 0.0f } }, 1.0f };
     const ConvexShape2D s_Capsule = { { { -1.0f, 0.0f }, { 1.0f, 0.0f } }, 0.5f };
     const ConvexShape2D s_Box     = { { { -1.0f, -1.0f }, { 1.0f, -1.0f }, { 1.0f, 1.0f }, { -1.0f, 1.0f } }, 0.0f };
@@ -105,10 +103,10 @@ TEST_SUITE("ConvexShape2D") {
     }
 
     TEST_CASE("Shapes that don't curve inwards stay in one piece") {
-        CHECK(ConvexShape2D::Split(CollisionShape2D::Circle({ 1.0f, 2.0f }, 3.0f, s_Tag)).size() == 1);
-        CHECK(ConvexShape2D::Split(CollisionShape2D::Capsule({ 1.0f, 2.0f }, { 5.0f, 2.0f }, 3.0f, s_Tag)).size() == 1);
+        CHECK(ConvexShape2D::Split(CollisionShape2D::Circle({ 1.0f, 2.0f }, 3.0f)).size() == 1);
+        CHECK(ConvexShape2D::Split(CollisionShape2D::Capsule({ 1.0f, 2.0f }, { 5.0f, 2.0f }, 3.0f)).size() == 1);
 
-        std::vector<ConvexShape2D> clockwise = ConvexShape2D::Split(CollisionShape2D::Polygon({ { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 1.0f }, { 1.0f, 0.0f } }, s_Tag));
+        std::vector<ConvexShape2D> clockwise = ConvexShape2D::Split(CollisionShape2D::Polygon({ { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 1.0f }, { 1.0f, 0.0f } }));
         REQUIRE(clockwise.size() == 1);
         CHECK(clockwise.front().Points.size() == 4);
         CHECK(clockwise.front().GetSeparation(s_Circle.GetMoved({ 3.0f, 0.5f })).Gap == doctest::Approx(1.0f));
@@ -121,7 +119,7 @@ TEST_SUITE("ConvexShape2D") {
         SUBCASE("Clockwise") { std::reverse(corners.begin(), corners.end()); }
 
         auto touches = [&](const Vec2f& point) {
-            std::vector<ConvexShape2D> pieces = ConvexShape2D::Split(CollisionShape2D::Polygon(corners, s_Tag));
+            std::vector<ConvexShape2D> pieces = ConvexShape2D::Split(CollisionShape2D::Polygon(corners));
             return std::any_of(pieces.begin(), pieces.end(), [&](const ConvexShape2D& piece) { return piece.GetSeparation({ { point }, 0.1f }).Gap < 0.0f; });
         };
 
@@ -133,7 +131,7 @@ TEST_SUITE("ConvexShape2D") {
     }
 
     TEST_CASE("A polygon that crosses itself is filled in") {
-        std::vector<ConvexShape2D> pieces = ConvexShape2D::Split(CollisionShape2D::Polygon({ { 0.0f, 0.0f }, { 2.0f, 2.0f }, { 2.0f, 0.0f }, { 0.0f, 2.0f } }, s_Tag));
+        std::vector<ConvexShape2D> pieces = ConvexShape2D::Split(CollisionShape2D::Polygon({ { 0.0f, 0.0f }, { 2.0f, 2.0f }, { 2.0f, 0.0f }, { 0.0f, 2.0f } }));
         REQUIRE(pieces.size() == 1);
         CHECK(pieces.front().Points.size() == 4);
     }

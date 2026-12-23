@@ -9,7 +9,7 @@
 #include <Core/Ref.h>
 #include <Math/Math.h>
 #include <Math/Rect.h>
-#include <Physics/CollisionShape2D.h>
+#include <Physics/Collider2D.h>
 
 namespace Thane {
     class Sprite : public Asset {
@@ -30,9 +30,9 @@ namespace Thane {
         void SetPixelsPerUnit(float pixels);
         float GetPixelsPerUnit() const { return m_PixelsPerUnit; }
 
-        void AddShape(const CollisionShape2D& shape);
-        void ClearShapes();
-        const std::vector<CollisionShape2D>& GetShapes() const { return m_Shapes; }
+        void AddCollider(const Collider2D& collider);
+        void ClearColliders();
+        const std::vector<Collider2D>& GetColliders() const { return m_Colliders; }
 
         const Ref<Texture2D>& GetTexture() const;
 
@@ -52,7 +52,7 @@ namespace Thane {
         std::optional<Vec2f> m_Pivot;
         float m_PixelsPerUnit = DefaultPixelsPerUnit;
 
-        std::vector<CollisionShape2D> m_Shapes;
+        std::vector<Collider2D> m_Colliders;
 
         mutable Ref<Texture2D> m_RegionTexture;
     };

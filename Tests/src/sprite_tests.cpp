@@ -71,9 +71,9 @@ TEST_SUITE("Sprite") {
         sprite->SetCodeName("Tree");
         sprite->SetPivot({ 15.5f, 0.0f });
         sprite->SetPixelsPerUnit(16.0f);
-        sprite->AddShape(CollisionShape2D::Box({ 10.0f, 0.0f }, { 8.0f, 4.0f }, "Solid"));
-        sprite->AddShape(CollisionShape2D::Circle({ 15.0f, 30.0f }, 9.5f, "Leaves"));
-        sprite->AddShape(CollisionShape2D::Capsule({ 15.0f, 4.0f }, { 15.0f, 20.0f }, 3.0f, "Trunk"));
+        sprite->AddCollider({ CollisionShape2D::Box({ 10.0f, 0.0f }, { 8.0f, 4.0f }), "Solid" });
+        sprite->AddCollider({ CollisionShape2D::Circle({ 15.0f, 30.0f }, 9.5f), "Leaves", "Crown" });
+        sprite->AddCollider({ CollisionShape2D::Capsule({ 15.0f, 4.0f }, { 15.0f, 20.0f }, 3.0f), "Solid", "", false });
         REQUIRE(AssetManager::Save(sprite, "sprites/Tree.thebble"));
 
         sprite = nullptr;
@@ -83,16 +83,21 @@ TEST_SUITE("Sprite") {
         CHECK(loaded->GetPivot() == Vec2f(15.5f, 0.0f));
         CHECK(loaded->GetPixelsPerUnit() == 16.0f);
 
-        REQUIRE(loaded->GetShapes().size() == 3);
-        const CollisionShape2D& box = loaded->GetShapes()[0];
+        REQUIRE(loaded->GetColliders().size() == 3);
+        const CollisionShape2D& box = loaded->GetColliders()[0].Shape;
         CHECK(box.Type == CollisionShape2D::ShapeType::Polygon);
-        CHECK(box.Tag == "Solid");
         CHECK(box.Points == std::vector<Vec2f> { { 10.0f, 0.0f }, { 18.0f, 0.0f }, { 18.0f, 4.0f }, { 10.0f, 4.0f } });
 
-        const CollisionShape2D& circle = loaded->GetShapes()[1];
+        const CollisionShape2D& circle = loaded->GetColliders()[1].Shape;
         CHECK(circle.Type == CollisionShape2D::ShapeType::Circle);
         CHECK(circle.Radius == 9.5f);
-        CHECK(loaded->GetShapes()[2].Points.size() == 2);
+        CHECK(loaded->GetColliders()[2].Shape.Points.size() == 2);
+
+        CHECK(loaded->GetColliders()[0].Tag == "Solid");
+        CHECK(loaded->GetColliders()[0].Name == "Collider");
+        CHECK(loaded->GetColliders()[1].Name == "Crown");
+        CHECK(loaded->GetColliders()[2].Name == "Collider1");
+        CHECK_FALSE(loaded->GetColliders()[2].Enabled);
     }
 
     TEST_CASE("A link to a missing texture survives saving") {
@@ -136,7 +141,7 @@ TEST_SUITE("Sprite") {
         Project project;
         Ref<Sprite> sprite = Sprite::Create(project.Texture, Recti { 0, 0, 32, 32 });
         sprite->SetCodeName("Tree");
-        sprite->AddShape(CollisionShape2D::Circle({ 1.0f, 1.0f }, 5.0f, "Solid"));
+        sprite->AddCollider({ CollisionShape2D::Circle({ 1.0f, 1.0f }, 5.0f), "Solid" });
         REQUIRE(AssetManager::Save(sprite, "Sprite.thebble"));
         std::string good = ReadText(project.Folder / "assets/Sprite.thebble");
 

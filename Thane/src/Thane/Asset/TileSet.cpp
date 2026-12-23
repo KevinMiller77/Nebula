@@ -8,14 +8,14 @@
 
 namespace Thane {
     namespace TileSetKeys {
-        constexpr char Texture[]  = "Texture";
-        constexpr char TileSize[] = "TileSize";
-        constexpr char Margin[]   = "Margin";
-        constexpr char Spacing[]  = "Spacing";
-        constexpr char Tiles[]    = "Tiles";
-        constexpr char Tile[]     = "Tile";
-        constexpr char Tags[]     = "Tags";
-        constexpr char Shapes[]   = "Shapes";
+        constexpr char Texture[]   = "Texture";
+        constexpr char TileSize[]  = "TileSize";
+        constexpr char Margin[]    = "Margin";
+        constexpr char Spacing[]   = "Spacing";
+        constexpr char Tiles[]     = "Tiles";
+        constexpr char Tile[]      = "Tile";
+        constexpr char Tags[]      = "Tags";
+        constexpr char Colliders[] = "Colliders";
     }
 
     static Ref<TextureAsset> ImportTexture(const std::string& path) {
@@ -87,21 +87,21 @@ namespace Thane {
         return tiles[index];
     }
 
-    void TileSet::AddShape(uint32_t tile, const CollisionShape2D& shape) {
-        m_Details[tile].Shapes.push_back(shape);
+    void TileSet::AddCollider(uint32_t tile, const Collider2D& collider) {
+        Collider2D::AddTo(m_Details[tile].Colliders, collider);
         MarkDirty();
     }
 
-    void TileSet::ClearShapes(uint32_t tile) {
-        m_Details[tile].Shapes.clear();
+    void TileSet::ClearColliders(uint32_t tile) {
+        m_Details[tile].Colliders.clear();
         MarkDirty();
     }
 
-    const std::vector<CollisionShape2D>& TileSet::GetShapes(uint32_t tile) const {
-        static const std::vector<CollisionShape2D> s_None;
+    const std::vector<Collider2D>& TileSet::GetColliders(uint32_t tile) const {
+        static const std::vector<Collider2D> s_None;
         auto details = m_Details.find(tile);
 
-        return details != m_Details.end() ? details->second.Shapes : s_None;
+        return details != m_Details.end() ? details->second.Colliders : s_None;
     }
 
     void TileSet::AddTag(uint32_t tile, const std::string& tag) {
@@ -127,7 +127,7 @@ namespace Thane {
         data[TileSetKeys::Spacing] = m_Spacing;
 
         for (const auto& [tile, details] : m_Details) {
-            if (details.Tags.empty() && details.Shapes.empty())
+            if (details.Tags.empty() && details.Colliders.empty())
                 continue;
 
             YAML::Node node;
@@ -138,8 +138,8 @@ namespace Thane {
             if (!details.Tags.empty())
                 node[TileSetKeys::Tags].SetStyle(YAML::EmitterStyle::Flow);
 
-            if (!details.Shapes.empty())
-                node[TileSetKeys::Shapes] = details.Shapes;
+            if (!details.Colliders.empty())
+                node[TileSetKeys::Colliders] = details.Colliders;
 
             data[TileSetKeys::Tiles].push_back(node);
         }
@@ -166,8 +166,8 @@ namespace Thane {
             for (const YAML::Node& tag : node[TileSetKeys::Tags])
                 details.Tags.insert(tag.as<std::string>());
 
-            if (node[TileSetKeys::Shapes])
-                details.Shapes = node[TileSetKeys::Shapes].as<std::vector<CollisionShape2D>>();
+            if (node[TileSetKeys::Colliders])
+                details.Colliders = node[TileSetKeys::Colliders].as<std::vector<Collider2D>>();
         }
 
         m_Texture = data[TileSetKeys::Texture].as<AssetRef<TextureAsset>>();

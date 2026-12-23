@@ -10,7 +10,6 @@
 namespace Thane {
     namespace ShapeKeys {
         constexpr char Type[]   = "Type";
-        constexpr char Tag[]    = "Tag";
         constexpr char Points[] = "Points";
         constexpr char Radius[] = "Radius";
     }
@@ -50,21 +49,21 @@ namespace Thane {
         return outline;
     }
 
-    CollisionShape2D CollisionShape2D::Polygon(const std::vector<Vec2f>& corners, const std::string& tag) {
-        return { ShapeType::Polygon, corners, 0.0f, tag };
+    CollisionShape2D CollisionShape2D::Polygon(const std::vector<Vec2f>& corners) {
+        return { ShapeType::Polygon, corners };
     }
 
-    CollisionShape2D CollisionShape2D::Box(const Vec2f& corner, const Vec2f& size, const std::string& tag) {
+    CollisionShape2D CollisionShape2D::Box(const Vec2f& corner, const Vec2f& size) {
         float right = corner.X + size.X, top = corner.Y + size.Y;
-        return Polygon({ corner, { right, corner.Y }, { right, top }, { corner.X, top } }, tag);
+        return Polygon({ corner, { right, corner.Y }, { right, top }, { corner.X, top } });
     }
 
-    CollisionShape2D CollisionShape2D::Circle(const Vec2f& center, float radius, const std::string& tag) {
-        return { ShapeType::Circle, { center }, radius, tag };
+    CollisionShape2D CollisionShape2D::Circle(const Vec2f& center, float radius) {
+        return { ShapeType::Circle, { center }, radius };
     }
 
-    CollisionShape2D CollisionShape2D::Capsule(const Vec2f& start, const Vec2f& end, float radius, const std::string& tag) {
-        return { ShapeType::Capsule, { start, end }, radius, tag };
+    CollisionShape2D CollisionShape2D::Capsule(const Vec2f& start, const Vec2f& end, float radius) {
+        return { ShapeType::Capsule, { start, end }, radius };
     }
 }
 
@@ -75,7 +74,6 @@ namespace YAML {
     Node convert<CollisionShape2D>::encode(const CollisionShape2D& shape) {
         Node node;
         node[ShapeKeys::Type] = s_TypeNames.at(shape.Type);
-        node[ShapeKeys::Tag] = shape.Tag;
         node[ShapeKeys::Points] = shape.Points;
         node[ShapeKeys::Points].SetStyle(EmitterStyle::Flow);
         if (shape.Type != ShapeType::Polygon)
@@ -85,7 +83,6 @@ namespace YAML {
     }
 
     bool convert<CollisionShape2D>::decode(const Node& node, CollisionShape2D& shape) {
-        shape.Tag = node[ShapeKeys::Tag].as<std::string>("");
         shape.Points = node[ShapeKeys::Points].as<std::vector<Vec2f>>();
         shape.Radius = node[ShapeKeys::Radius].as<float>(0.0f);
 
