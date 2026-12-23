@@ -8,7 +8,7 @@ namespace {
     }
 
     namespace AssetPaths {
-        constexpr char Font[]       = "Imported/Title.thebble";
+        constexpr char Font[]       = "fonts/Title.thebble";
         constexpr char FontSource[] = "fonts/Roboto-Medium.ttf";
     }
 }

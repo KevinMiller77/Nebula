@@ -21,7 +21,7 @@ namespace {
     }
 
     namespace AssetPaths {
-        constexpr char Tileset[]        = "Imported/Tileset.thebble";
+        constexpr char Tileset[]        = "textures/Tileset.thebble";
         constexpr char TilesetPicture[] = "textures/Tileset.png";
         constexpr char SwayShader[]     = "shaders/Sway";
     }
