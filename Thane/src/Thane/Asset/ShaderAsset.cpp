@@ -5,6 +5,7 @@
 #include <yaml-cpp/yaml.h>
 
 #include <Asset/AssetFile.h>
+#include <Asset/AssetManager.h>
 #include <Core/EngineAssets.h>
 #include <Graphics/ShaderNames.h>
 #include <Utils/FileIO.h>
@@ -134,7 +135,7 @@ namespace Thane {
         if (IsInside(inEngine))
             data[ShaderAssetKeys::EngineSource] = inEngine.generic_u8string();
         else
-            data[ShaderAssetKeys::Source] = m_PathWithoutExtension.lexically_proximate(GetFilePath().parent_path()).generic_u8string();
+            data[ShaderAssetKeys::Source] = m_PathWithoutExtension.lexically_proximate(AssetManager::GetRawFolder()).generic_u8string();
 
         for (const auto& [extension, version] : m_Versions) {
             YAML::Node saved = data[extension];
@@ -152,7 +153,7 @@ namespace Thane {
         if (data[ShaderAssetKeys::EngineSource])
             m_PathWithoutExtension = EngineAssets::Path(data[ShaderAssetKeys::EngineSource].as<std::string>());
         else
-            m_PathWithoutExtension = GetFilePath().parent_path() / std::filesystem::u8path(data[ShaderAssetKeys::Source].as<std::string>());
+            m_PathWithoutExtension = AssetManager::GetRawFolder() / std::filesystem::u8path(data[ShaderAssetKeys::Source].as<std::string>());
         m_PathWithoutExtension = m_PathWithoutExtension.lexically_normal();
 
         for (const char* extension : s_Extensions) {

@@ -123,7 +123,7 @@ static ApplicationSpecification GameSpec() {
 class FourWildsApp : public Application {
 public:
     FourWildsApp() : Application(this, WindowInfo(FourWilds::GameName, 1280, 720), GameSpec()) {
-        AssetManager::Open(FOURWILDS_ASSET_DIR);
+        AssetManager::Open(FourWilds::ProjectFolder, FourWilds::RawFolder);
         PushLayer(CreateRef<GameLayer>());
     }
 };

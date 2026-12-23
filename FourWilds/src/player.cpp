@@ -26,7 +26,7 @@ namespace Player {
 
     // There is no art facing east, so it mirrors west
     static void AddFacings(const Ref<AnimSequence>& sequence, const std::string& animation, float framesPerSecond) {
-        std::string folder = FourWilds::AssetPath(ArtFolders::Character) + animation;
+        std::string folder = FourWilds::RawPath(ArtFolders::Character) + animation;
         Ref<Flipbook> west = Flipbook::FromFolder(folder + ArtFolders::West, framesPerSecond);
 
         sequence->SetDirection(Direction::South, Flipbook::FromFolder(folder + ArtFolders::South, framesPerSecond));

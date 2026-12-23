@@ -4,7 +4,7 @@ Id: d153abea-0e0c-4ae1-809d-670e68d050d1
 CodeName: Sway
 TypeVersion: 1
 Data:
-  Source: Sway
+  Source: shaders/Sway
   .glsl:
     CodeHash: 21b83ad9e655fb42f8fefb020c2c70894a19db3a9ab7f6c00b6e8404a1bded85
     Parameters:

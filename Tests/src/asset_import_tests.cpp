@@ -30,13 +30,13 @@ namespace {
 
         Project() {
             AssetTypes::Register<Note>();
-            Write("assets/notes/tree.txt", "oak");
+            Write("raw/notes/tree.txt", "oak");
         }
 
-        ~Project() { AssetManager::Open(Folder / "missing"); }
+        ~Project() { AssetManager::Open(Folder / "missing", "raw"); }
 
         void Write(const std::string& path, const std::string& text) { REQUIRE(SaveFile(Folder / path, text)); }
-        void Start() { REQUIRE(AssetManager::Open(Folder / "assets")); }
+        void Start() { REQUIRE(AssetManager::Open(Folder.Path(), "raw")); }
     };
 }
 
@@ -64,7 +64,7 @@ TEST_SUITE("AssetHandle") {
 
         fs::create_directories(project.Folder / "assets/moved");
         fs::rename(project.Folder / "assets/notes/Tree.thebble", project.Folder / "assets/moved/Any.thebble");
-        project.Write("assets/notes/tree.txt", "birch");
+        project.Write("raw/notes/tree.txt", "birch");
 
         project.Start();
         CHECK(tree.Load()->GetText() == "birch");
@@ -80,7 +80,7 @@ TEST_SUITE("AssetHandle") {
         fs::path thebble = project.Folder / "assets/notes/Tree.thebble";
         fs::file_time_type saved = fs::last_write_time(thebble);
 
-        SUBCASE("After a checkout") { fs::last_write_time(project.Folder / "assets/notes/tree.txt", saved + std::chrono::hours(1)); }
+        SUBCASE("After a checkout") { fs::last_write_time(project.Folder / "raw/notes/tree.txt", saved + std::chrono::hours(1)); }
         SUBCASE("On another computer") { fs::remove_all(project.Folder / ".thane"); }
 
         project.Start();
@@ -89,8 +89,8 @@ TEST_SUITE("AssetHandle") {
 
     TEST_CASE("A handle that names another file imports it") {
         Project project;
-        project.Write("assets/notes/pine.txt", "fir");
-        fs::last_write_time(project.Folder / "assets/notes/pine.txt", fs::last_write_time(project.Folder / "assets/notes/tree.txt"));
+        project.Write("raw/notes/pine.txt", "fir");
+        fs::last_write_time(project.Folder / "raw/notes/pine.txt", fs::last_write_time(project.Folder / "raw/notes/tree.txt"));
         {
             AssetHandle<Note> tree { "Tree", "notes/tree.txt" };
             project.Start();
@@ -107,7 +107,7 @@ TEST_SUITE("AssetHandle") {
         AssetHandle<Note> missing { "Missing", "notes/missing.txt" };
         project.Start();
 
-        fs::remove(project.Folder / "assets/notes/tree.txt");
+        fs::remove(project.Folder / "raw/notes/tree.txt");
         project.Start();
         CHECK(tree.Load()->GetText() == "oak");
         CHECK(missing.Load()->GetText() == "");
@@ -118,18 +118,18 @@ TEST_SUITE("AssetHandle") {
         AssetHandle<Note> tree { "Tree", "notes/tree.txt" };
         project.Start();
 
-        project.Write("assets/notes/tree.txt", "! half saved");
+        project.Write("raw/notes/tree.txt", "! half saved");
         project.Start();
         CHECK(tree.Load()->GetText() == "oak");
 
-        project.Write("assets/notes/tree.txt", "birch");
+        project.Write("raw/notes/tree.txt", "birch");
         project.Start();
         CHECK(tree.Load()->GetText() == "birch");
     }
 
     TEST_CASE("Empty sources and repeated names are refused") {
         Project project;
-        project.Write("assets/empty.txt", "");
+        project.Write("raw/empty.txt", "");
         AssetHandle<Note> empty { "Empty", "empty.txt" };
         AssetHandle<Note> tree { "Tree", "notes/tree.txt" };
         AssetHandle<Note> second { "Tree", "empty.txt" };
@@ -139,7 +139,7 @@ TEST_SUITE("AssetHandle") {
         CHECK(second.Load()->GetText() == "oak");
     }
 
-    TEST_CASE("Sources outside the asset folder go to its top") {
+    TEST_CASE("Assets from outside the raw folder go to the top") {
         Project project;
         project.Write("art/rock.txt", "flat");
         project.Write("art/pond.txt", "deep");

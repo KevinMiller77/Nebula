@@ -21,6 +21,7 @@ public:
     TempFolder(const TempFolder&) = delete;
     TempFolder& operator=(const TempFolder&) = delete;
 
+    const std::filesystem::path& Path() const { return m_Path; }
     std::filesystem::path operator/(const std::string& name) const { return m_Path / std::filesystem::u8path(name); }
 
     size_t FileCount() const {

@@ -8,7 +8,10 @@ namespace FourWilds {
     constexpr char GameName[] = "Four Wilds";
     constexpr float FadeInSeconds = 1.5f;
 
-    inline std::string AssetPath(const std::string& relative) {
-        return std::string(FOURWILDS_ASSET_DIR) + "/" + relative;
+    constexpr char ProjectFolder[] = FOURWILDS_DIR;
+    constexpr char RawFolder[]     = "raw";
+
+    inline std::string RawPath(const std::string& relative) {
+        return std::string(ProjectFolder) + "/" + RawFolder + "/" + relative;
     }
 }

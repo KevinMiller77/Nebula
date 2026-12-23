@@ -13,6 +13,8 @@
 #include <Utils/Logging.h>
 
 namespace Thane {
+    static constexpr char s_AssetFolder[] = "assets";
+
     namespace LocalFiles {
         constexpr char Folder[]    = ".thane";
         constexpr char Index[]     = "index";
@@ -23,6 +25,7 @@ namespace Thane {
 
     struct AssetManagerData {
         std::filesystem::path Folder;
+        std::filesystem::path RawFolder;
         AssetRegistry Registry;
 
         std::unordered_map<GUID, std::weak_ptr<Asset>> Loaded;
@@ -68,7 +71,7 @@ namespace Thane {
 
     static bool SaveAsset(const Ref<Asset>& asset, const std::string& path) {
         if (s_Data.Folder.empty()) {
-            LOG_ERR("[Asset] Open an asset folder before saving %s\n", path.c_str());
+            LOG_ERR("[Asset] Open a project before saving %s\n", path.c_str());
             return false;
         }
 
@@ -124,14 +127,14 @@ namespace Thane {
 
     static std::string NewAssetPath(const std::filesystem::path& source, const std::string& codeName) {
         std::filesystem::path name = std::filesystem::u8path(codeName + AssetFile::Extension);
-        std::filesystem::path folder = source.lexically_normal().lexically_relative(s_Data.Folder).parent_path();
+        std::filesystem::path folder = source.lexically_normal().lexically_relative(s_Data.RawFolder).parent_path();
         std::filesystem::path path = folder / name;
 
         return (IsAssetPath(path) ? path : name).generic_u8string();
     }
 
     static void ImportIfChanged(const AssetDeclaration& declared) {
-        std::filesystem::path source = s_Data.Folder / std::filesystem::u8path(declared.Source);
+        std::filesystem::path source = s_Data.RawFolder / std::filesystem::u8path(declared.Source);
         std::optional<FileStamp> stamp = GetStamp(source);
         if (stamp)
             stamp->Path = declared.Source;
@@ -179,18 +182,27 @@ namespace Thane {
         }
     }
 
-    bool AssetManager::Open(const std::filesystem::path& folder) {
+    bool AssetManager::Open(const std::filesystem::path& project, const std::filesystem::path& rawFolder) {
         s_Data = {};
 
         std::error_code error;
-        s_Data.Folder = std::filesystem::canonical(folder, error);
-        if (error || !std::filesystem::is_directory(s_Data.Folder, error)) {
-            LOG_ERR("[Asset] There is no asset folder at %s\n", folder.u8string().c_str());
-            s_Data = {};
+        std::filesystem::path root = std::filesystem::canonical(project, error);
+        if (error || !std::filesystem::is_directory(root, error)) {
+            LOG_ERR("[Asset] There is no project folder at %s\n", project.u8string().c_str());
             return false;
         }
 
-        std::filesystem::path local = s_Data.Folder.parent_path() / LocalFiles::Folder;
+        std::filesystem::path folder = root / s_AssetFolder;
+        std::filesystem::create_directory(folder, error);
+        if (error) {
+            LOG_ERR("[Asset] Couldn't create %s: %s\n", folder.u8string().c_str(), error.message().c_str());
+            return false;
+        }
+
+        s_Data.Folder = folder;
+        s_Data.RawFolder = (root / rawFolder).lexically_normal();
+
+        std::filesystem::path local = root / LocalFiles::Folder;
         if (!std::filesystem::exists(local / LocalFiles::GitIgnore, error))
             SaveFile(local / LocalFiles::GitIgnore, LocalFiles::IgnoreAll);
 
@@ -199,6 +211,10 @@ namespace Thane {
         s_Data.Registry.SaveIndex();
 
         return true;
+    }
+
+    const std::filesystem::path& AssetManager::GetRawFolder() {
+        return s_Data.RawFolder;
     }
 
     Ref<Asset> AssetManager::LoadByName(const std::string& type, const std::string& codeName) {

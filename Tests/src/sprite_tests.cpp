@@ -26,14 +26,13 @@ namespace {
             REQUIRE(SaveFile(Folder / "tree.ppm", s_Picture));
             REQUIRE(Texture->Import(Folder / "tree.ppm"));
 
-            fs::create_directories(Folder / "assets");
             Reopen();
             REQUIRE(AssetManager::Save(Texture, "Tree.thebble"));
         }
 
-        ~Project() { AssetManager::Open(Folder / "missing"); }
+        ~Project() { AssetManager::Open(Folder / "missing", "raw"); }
 
-        void Reopen() { REQUIRE(AssetManager::Open(Folder / "assets")); }
+        void Reopen() { REQUIRE(AssetManager::Open(Folder.Path(), "raw")); }
     };
 
     std::string ReadText(const fs::path& path) {

@@ -46,13 +46,12 @@ namespace {
         Project() {
             AssetTypes::Register<Rock>();
             AssetTypes::Register<Leaf>();
-            fs::create_directories(Folder / "assets");
             Reopen();
         }
 
-        ~Project() { AssetManager::Open(Folder / "missing"); }
+        ~Project() { AssetManager::Open(Folder / "missing", "raw"); }
 
-        void Reopen() { REQUIRE(AssetManager::Open(Folder / "assets")); }
+        void Reopen() { REQUIRE(AssetManager::Open(Folder.Path(), "raw")); }
     };
 }
 
@@ -136,7 +135,7 @@ TEST_SUITE("AssetManager") {
         CHECK(ignore == "*\n");
         CHECK(fs::exists(project.Folder / ".thane/index"));
 
-        CHECK_FALSE(AssetManager::Open(project.Folder / "missing"));
+        CHECK_FALSE(AssetManager::Open(project.Folder / "missing", "raw"));
         CHECK_FALSE(AssetManager::Save(MakeRock("Flat", 7), "Flat.thebble"));
     }
 }

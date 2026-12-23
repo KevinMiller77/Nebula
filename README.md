@@ -153,8 +153,8 @@ and [doctest].
 Thane is under the [Apache License 2.0](LICENSE). You can use it in commercial and
 closed-source games.
 
-The demo's art in `FourWilds/assets/textures` is not included:
-[all rights reserved](FourWilds/assets/textures/LICENSE). Third-party libraries and
+The demo's art in `FourWilds/raw/textures` is not included:
+[all rights reserved](FourWilds/raw/textures/LICENSE). Third-party libraries and
 the built-in font keep their own licenses.
 
 [EnTT]: https://github.com/skypjack/entt

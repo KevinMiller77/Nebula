@@ -1,6 +1,7 @@
 #include <doctest/doctest.h>
 
 #include <Asset/AssetFile.h>
+#include <Asset/AssetManager.h>
 #include <Asset/AssetTypes.h>
 #include <Asset/ShaderAsset.h>
 #include <Core/EngineAssets.h>
@@ -20,9 +21,14 @@ namespace {
     struct SavedShader {
         TempFolder Folder;
 
-        SavedShader() { AssetTypes::Register<ShaderAsset>(); }
+        SavedShader() {
+            AssetTypes::Register<ShaderAsset>();
+            REQUIRE(AssetManager::Open(Folder.Path(), "raw"));
+        }
 
-        fs::path File() const { return Folder / "shaders/Sway.thebble"; }
+        ~SavedShader() { AssetManager::Open(Folder / "missing", "raw"); }
+
+        fs::path File() const { return Folder / "assets/Sway.thebble"; }
 
         Ref<ShaderAsset> Load(const std::string& data) const {
             REQUIRE(SaveFile(File(), s_Header + data));
@@ -60,29 +66,29 @@ TEST_SUITE("ShaderAsset") {
         std::string hash = SHA256::ToHex(SHA256::Of("uniform\nSpeed\n"));
         Ref<ShaderAsset> shader = saved.Load("  Source: Sway\n  .glsl:\n    CodeHash: " + hash + "\n");
 
-        REQUIRE(SaveFile(saved.Folder / "shaders/Sway.glsl", "uniform\nSpeed\n"));
+        REQUIRE(SaveFile(saved.Folder / "raw/Sway.glsl", "uniform\nSpeed\n"));
         CHECK(shader->IsUpToDate(ShaderExtensions::OpenGL));
 
-        REQUIRE(SaveFile(saved.Folder / "shaders/Sway.glsl", "uniform\r\nSpeed\r\n"));
+        REQUIRE(SaveFile(saved.Folder / "raw/Sway.glsl", "uniform\r\nSpeed\r\n"));
         CHECK(shader->IsUpToDate(ShaderExtensions::OpenGL));
 
-        REQUIRE(SaveFile(saved.Folder / "shaders/Sway.glsl", "uniform\nWind\n"));
+        REQUIRE(SaveFile(saved.Folder / "raw/Sway.glsl", "uniform\nWind\n"));
         CHECK_FALSE(shader->IsUpToDate(ShaderExtensions::OpenGL));
 
         CHECK_FALSE(shader->IsUpToDate(ShaderExtensions::Metal));
     }
 
-    TEST_CASE("The code is found beside the asset, wherever the folder is") {
+    TEST_CASE("The code is found in the raw folder, wherever the asset is and whatever the folder is called") {
         SavedShader saved;
-        CHECK(saved.Load("  Source: Sway\n")->GetPathWithoutExtension() == saved.Folder / "shaders/Sway");
+        Ref<ShaderAsset> shader = saved.Load("  Source: shaders/Sway\n");
+        CHECK(shader->GetPathWithoutExtension() == AssetManager::GetRawFolder() / "shaders/Sway");
 
-        fs::rename(saved.Folder / "shaders", saved.Folder / "moved");
-        Ref<ShaderAsset> moved = AssetFile::Load<ShaderAsset>(saved.Folder / "moved/Sway.thebble");
-        CHECK(moved->GetPathWithoutExtension() == saved.Folder / "moved/Sway");
+        fs::path moved = saved.Folder / "assets/moved/Any.thebble";
+        fs::create_directories(moved.parent_path());
+        REQUIRE(AssetFile::Save(*shader, moved));
 
-        REQUIRE(AssetFile::Save(*moved, saved.Folder / "assets/Sway.thebble"));
-        Ref<ShaderAsset> apart = AssetFile::Load<ShaderAsset>(saved.Folder / "assets/Sway.thebble");
-        CHECK(apart->GetPathWithoutExtension() == saved.Folder / "moved/Sway");
+        REQUIRE(AssetManager::Open(saved.Folder.Path(), "my art"));
+        CHECK(AssetFile::Load<ShaderAsset>(moved)->GetPathWithoutExtension() == fs::canonical(saved.Folder.Path()) / "my art/shaders/Sway");
     }
 
     TEST_CASE("The engine's own shaders are found on every computer") {
