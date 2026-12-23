@@ -6,6 +6,7 @@
 #ifdef NEB_PLATFORM_WINDOWS
 
 #include <Windows.h>
+#include <windowsx.h>
 #include <dwmapi.h>
 
 #include <stb_image/stb_image.h>
@@ -62,7 +63,7 @@ namespace Nebula{
             case WM_SYSKEYUP:
             case WM_KEYUP: {
                 if (WindowsInput::KeyCodeMapWinToNeb.find(wParam) != WindowsInput::KeyCodeMapWinToNeb.end()) {
-                    KeyReleasedEvent event((int)WindowsInput::MouseCodeMapWinToNeb[wParam]);
+                    KeyReleasedEvent event((int)WindowsInput::KeyCodeMapWinToNeb[wParam]);
                     winRef->data.EventCallback(event);
                     Input::SetKeyReleased(WindowsInput::KeyCodeMapWinToNeb[wParam]);
                 }
@@ -120,6 +121,11 @@ namespace Nebula{
                 break;
             }
             
+            case WM_MOUSEMOVE: {
+                MouseMovedEvent event(Vec2f((float)GET_X_LPARAM(lParam), (float)GET_Y_LPARAM(lParam)));
+                winRef->data.EventCallback(event);
+                break;
+            }
             case WM_MOUSEWHEEL: {
                 int scrollDist = GET_WHEEL_DELTA_WPARAM(wParam);
                 MouseScrolledEvent event({0, ((float)scrollDist / (float)WHEEL_DELTA)});
@@ -133,15 +139,12 @@ namespace Nebula{
                 break;
             }
             case WM_SIZE: {
+                if (wParam == SIZE_MINIMIZED)
+                    break;
+
+                winRef->data.width = LOWORD(lParam);
+                winRef->data.height = HIWORD(lParam);
                 WindowResizeEvent event({LOWORD(lParam), HIWORD(lParam)});
-                winRef->data.EventCallback(event);
-                break;
-            }
-            case WM_SIZING: {
-                RECT* rect = (RECT*)lParam;
-                uint16_t width = rect->right - rect->left;
-                uint16_t height = rect->bottom - rect->top;
-                WindowResizeEvent event({width, height});
                 winRef->data.EventCallback(event);
                 break;
             }
@@ -301,17 +304,15 @@ namespace Nebula{
     {    
         if (!data.fullscreen) {
 
-            // Get window position and save it to data posX and posY
+            // The outer rect, restored when leaving fullscreen
             RECT rect;
             GetWindowRect(s_WindowHandle, &rect);
             data.posX = rect.left;
             data.posY = rect.top;
-            data.width = rect.right - rect.left;
-            data.height = rect.bottom - rect.top;
+            data.w_width = rect.right - rect.left;
+            data.w_height = rect.bottom - rect.top;
 
-            // Get the current monitor size
-            POINT Point = {0};
-            HMONITOR Monitor = MonitorFromPoint(Point, MONITOR_DEFAULTTONEAREST);
+            HMONITOR Monitor = MonitorFromWindow(s_WindowHandle, MONITOR_DEFAULTTONEAREST);
             MONITORINFO MonitorInfo = { sizeof(MonitorInfo) };
             if (GetMonitorInfo(Monitor, &MonitorInfo)) {
                 DWORD Style = s_DefaultFullscreenStyle;
@@ -335,7 +336,7 @@ namespace Nebula{
             }
         } else {
             SetWindowLongPtr(s_WindowHandle, GWL_STYLE, s_DefaultWindowedStyle);
-            bool err = !SetWindowPos(s_WindowHandle, HWND_TOPMOST,
+            bool err = !SetWindowPos(s_WindowHandle, data.floating ? HWND_TOPMOST : HWND_NOTOPMOST,
                 data.posX, data.posY, data.w_width, data.w_height,
                 SWP_FRAMECHANGED | SWP_SHOWWINDOW);
             if (err) {
@@ -441,25 +442,9 @@ namespace Nebula{
         fflush(stderr);
 
         NEB_PROFILE_FUNCTION();
-        if (!data.fullscreen)
-        {
-            data.w_width = data.width;
-            data.w_height = data.height;
-        }
-        
-        if (data.width == 0 || data.height == 0)
-        {
-            data.minimized = true;
-        }
-        else if (data.minimized)
-        {
-            data.minimized = false;
-            data.wasMinimized = true; 
-        }
-        else
-        {
-            data.wasMinimized = false;
-        }
+        bool minimized = IsIconic(s_WindowHandle);
+        data.wasMinimized = data.minimized && !minimized;
+        data.minimized = minimized;
 
         MSG msg;
         while (PeekMessage(&msg, s_WindowHandle, NULL, NULL, PM_REMOVE) > 0) {
@@ -504,20 +489,24 @@ namespace Nebula{
     }
 
     
+    // Sizes the client area, like the resize events report
     void WindowsWindow::SetWindowSize(uint32 width, uint32 height)
     {
-        LPRECT rect = (LPRECT)malloc(sizeof(RECT));
-        if (!GetWindowRect(s_WindowHandle, rect)) {
+        RECT rect;
+        if (!GetWindowRect(s_WindowHandle, &rect)) {
             HandleError();
             return;
         }
 
-        data.posX = rect->left;
-        data.posY = rect->top;
+        data.posX = rect.left;
+        data.posY = rect.top;
+
+        RECT outer = { 0, 0, (LONG)width, (LONG)height };
+        AdjustWindowRectEx(&outer, (DWORD)GetWindowLong(s_WindowHandle, GWL_STYLE), FALSE, (DWORD)GetWindowLong(s_WindowHandle, GWL_EXSTYLE));
 
         HWND windowTopOrTopmost = data.floating ? HWND_TOPMOST : HWND_TOP;
         bool err = !SetWindowPos(s_WindowHandle,  windowTopOrTopmost,
-            data.posX, data.posY, width, height,
+            data.posX, data.posY, outer.right - outer.left, outer.bottom - outer.top,
             SWP_FRAMECHANGED | SWP_SHOWWINDOW);
             
         if (err) {
@@ -682,29 +671,28 @@ namespace Nebula{
 
     bool WindowsInput::IsKeyPressedAsyncInt(KeyCode key) 
     {
-        return GetAsyncKeyState(KeyCodeMapNebToWin[key]) &1;
+        return GetAsyncKeyState(KeyCodeMapNebToWin[key]) & 0x8000;
     }
     bool WindowsInput::IsMouseButtonPressedAsyncInt(MouseCode key) 
     { 
-        return GetAsyncKeyState(MouseCodeMapNebToWin[key]) &1;
+        return GetAsyncKeyState(MouseCodeMapNebToWin[key]) & 0x8000;
     }
 
     Vec2f WindowsInput::GetMousePosInt() 
     { 
-        LPPOINT point = (LPPOINT)malloc(sizeof(POINT));
-        bool err = !GetCursorPos(point);
-        if (err) {
+        POINT point;
+        if (!GetCursorPos(&point) || !ScreenToClient(s_WindowHandle, &point)) {
             HandleError_Int();
             return Vec2f();
         }
 
-        return Vec2f((float)point->x, (float)point->y);
+        return Vec2f((float)point.x, (float)point.y);
     }
 
     void WindowsInput::SetMousePosInt(Vec2f pos)
     {
-        bool err = !SetCursorPos(pos.X, pos.Y);
-        if (err) {
+        POINT point = { (LONG)pos.X, (LONG)pos.Y };
+        if (!ClientToScreen(s_WindowHandle, &point) || !SetCursorPos(point.x, point.y)) {
             HandleError_Int();
             return;
         }
