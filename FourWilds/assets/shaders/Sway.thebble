@@ -5,9 +5,19 @@ CodeName: Sway
 TypeVersion: 1
 Data:
   Source: Sway
-  Parameters:
-    Speed: Float
-    Strength: Float
-    Time: Float
-  Textures:
-    - u_Textures
+  .glsl:
+    CodeHash: 21b83ad9e655fb42f8fefb020c2c70894a19db3a9ab7f6c00b6e8404a1bded85
+    Parameters:
+      Speed: Float
+      Strength: Float
+      Time: Float
+    Textures:
+      - u_Textures
+  .metal:
+    CodeHash: d64e2f282335a0bf75677abde7662330fdffff6296e7b37cc79b3a03fe59d92c
+    Parameters:
+      Speed: Float
+      Strength: Float
+      Time: Float
+    Textures:
+      - u_Textures

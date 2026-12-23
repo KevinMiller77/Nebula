@@ -5,9 +5,19 @@ CodeName: Vignette
 TypeVersion: 1
 Data:
   EngineSource: shaders/post/Vignette
-  Parameters:
-    Color: Vec4
-    Radius: Float
-    Softness: Float
-  Textures:
-    - u_Textures
+  .glsl:
+    CodeHash: 1874413407626e5c31e655fc1f39c6ac8fb60798e15faaaff6b2c0e8aaaec5d2
+    Parameters:
+      Color: Vec4
+      Radius: Float
+      Softness: Float
+    Textures:
+      - u_Textures
+  .metal:
+    CodeHash: 6e6be56a55968d7e4c8dda7e403b61ba7c30397cd316286b4fe93ee533a6ec09
+    Parameters:
+      Color: Vec4
+      Radius: Float
+      Softness: Float
+    Textures:
+      - u_Textures

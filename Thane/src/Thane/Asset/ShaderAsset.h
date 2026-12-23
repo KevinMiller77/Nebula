@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <map>
 #include <string>
 
 #include <Asset/ImportedAsset.h>
@@ -9,18 +10,26 @@
 #include <Graphics/ShaderParameters.h>
 
 namespace Thane {
+    struct ShaderVersion {
+        std::string CodeHash;
+        ShaderParameters Parameters;
+
+        bool operator==(const ShaderVersion& other) const { return CodeHash == other.CodeHash && Parameters == other.Parameters; }
+    };
+
     class ShaderAsset : public ImportedAsset {
     public:
         static constexpr const char* TypeName = "Shader";
         const char* GetTypeName() const override { return TypeName; }
 
         bool Import(const std::filesystem::path& source) override;
-        bool ImportsOnlyEdits() const override { return true; }
 
         static std::string SourcePath(const std::string& source) { return source + Shader::FileExtension(); }
 
         const Ref<Shader>& GetShader();
-        const ShaderParameters& GetParameters() const { return m_Parameters; }
+
+        const ShaderVersion* FindVersion(const std::string& extension) const;
+        bool IsUpToDate(const std::string& extension) const;
 
         const std::filesystem::path& GetPathWithoutExtension() const { return m_PathWithoutExtension; }
 
@@ -28,8 +37,13 @@ namespace Thane {
         bool Deserialize(const YAML::Node& data, uint32_t version) override;
 
     private:
+        std::filesystem::path GetCodePath(const std::string& extension) const;
+
+        bool UpdateOwnVersion(const Ref<Shader>& shader);
+        void CheckOtherVersions() const;
+
         std::filesystem::path m_PathWithoutExtension;
-        ShaderParameters m_Parameters;
+        std::map<std::string, ShaderVersion> m_Versions;
 
         Ref<Shader> m_Shader;
     };
