@@ -112,9 +112,8 @@ struct EnvironmentData {
 	float3 u_CameraPosition;
 };
 
-struct Material
+struct PBRMaterial
 {
-	// layout (offset = 64) 
 	float3 AlbedoColor;
 	float Metalness;
 	float Roughness;
@@ -353,6 +352,7 @@ constexpr sampler linearSampler(coord::normalized, min_filter::linear, mag_filte
 fragment FragmentOutput fragmentMain(
 	VertexOutput Input [[stage_in]],
 	// EnvironmentData Environment [[buffer(1)]],
+	constant PBRMaterial& Material [[buffer(2)]],
 	texture2d<float> u_AlbedoTexture [[texture(0)]]
 ){
 	PBRParameters m_Params = {0};
@@ -385,12 +385,10 @@ fragment FragmentOutput fragmentMain(
 	//
 	//color = float4(lightContribution + iblContribution, 1.0);
 
-	float4 texColor = u_AlbedoTexture.sample(linearSampler, Input.TexCoord);
-	texColor.w = 1.0;
-	// float3 albedo = texture(u_AlbedoTexture, Input.TexCoord).rgb; 
+	float3 albedo = Material.AlbedoTexToggle > 0.5 ? u_AlbedoTexture.sample(linearSampler, Input.TexCoord).rgb : Material.AlbedoColor;
 
 	FragmentOutput output = {0};
-	output.Color = texColor; //float4(texColor.rgb * albedo, 1.0);
+	output.Color = float4(albedo, 1.0);
 	output.EntityID = Input.EntityID;
 	return output;
 }

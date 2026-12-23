@@ -105,9 +105,9 @@ layout (binding = 2) uniform sampler2D u_AlbedoTexture;
 // BRDF LUT
 //layout (binding = 8) uniform sampler2D u_BRDFLUTTexture;
 
-layout (binding = 9) uniform Material
+layout (std140, binding = 4) uniform Material
 {
-	layout (offset = 64) vec3 AlbedoColor;
+	vec3 AlbedoColor;
 	float Metalness;
 	float Roughness;
 
@@ -339,7 +339,7 @@ void main()
 	//
 	//color = vec4(lightContribution + iblContribution, 1.0);
 
-	vec3 albedo = texture(u_AlbedoTexture, Input.TexCoord).rgb; 
-	color = vec4(texture(u_AlbedoTexture, Input.TexCoord).rgb, 1);
+	vec3 albedo = u_MaterialUniforms.AlbedoTexToggle > 0.5 ? texture(u_AlbedoTexture, Input.TexCoord).rgb : u_MaterialUniforms.AlbedoColor;
+	color = vec4(albedo, 1.0);
 	o_EntityID = f_EntityID;
 }

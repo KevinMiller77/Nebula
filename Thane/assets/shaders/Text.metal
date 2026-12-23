@@ -79,9 +79,9 @@ vertex VertexOutput vertexMain(VertexInput input [[stage_in]], constant float4x4
     return Output;
 }
 
-fragment FragmentOutput fragmentMain(VertexOutput input [[stage_in]], array<texture2d<float>, 32> textures [[texture(0)]]){
+fragment FragmentOutput fragmentMain(VertexOutput input [[stage_in]], array<texture2d<float>, 32> u_Textures [[texture(0)]]){
     constexpr sampler sdfSampler(coord::normalized, filter::linear);
-    float distance = textures[int(input.TexIndex)].sample(sdfSampler, input.TexCoord).a;
+    float distance = u_Textures[int(input.TexIndex)].sample(sdfSampler, input.TexCoord).a;
 
     float edge = fwidth(distance);
     bool bold = input.TilingFactor > 1.5;

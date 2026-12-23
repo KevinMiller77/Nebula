@@ -31,6 +31,11 @@ namespace Thane {
         inline constexpr char BoneTransforms[] = "u_BoneTransforms";
     }
 
+    namespace PBRParameters {
+        inline constexpr char AlbedoColor[]     = "AlbedoColor";
+        inline constexpr char AlbedoTexToggle[] = "AlbedoTexToggle";
+    }
+
     namespace ShaderExtensions {
         inline constexpr char Metal[]  = ".metal";
         inline constexpr char OpenGL[] = ".glsl";

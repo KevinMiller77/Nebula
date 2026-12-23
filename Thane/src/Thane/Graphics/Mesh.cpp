@@ -44,6 +44,7 @@ namespace Thane {
 		m_IsAnimated = sceneRef->mNumAnimations != 0;
 		m_MeshShader = m_IsAnimated ? Renderer::GetShaderLibrary()->Get(ShaderNames::PBRAnim) : Renderer::GetShaderLibrary()->Get(ShaderNames::PBRStatic);
 		m_BaseMaterial = CreateRef<Material>(m_MeshShader);
+		m_BaseMaterial->Set(PBRParameters::AlbedoColor, Vec3f(1.0f));
 
         Ref<iMeshRoot> rootRef = m_Scene->mRootNode;
 
@@ -212,6 +213,7 @@ namespace Thane {
 
 				Vec3f color(1.0f);
 				material->Get(iMeshMaterialAttribType::COLOR_DIFFUSE, &color);
+				mi->Set(PBRParameters::AlbedoColor, color);
 
 				float shininess = 80.0f;
 				material->Get(iMeshMaterialAttribType::SHININESS, &shininess);
@@ -231,18 +233,15 @@ namespace Thane {
 					{
 						m_Textures[i] = texture;
                         mi->Set(ShaderUniforms::AlbedoTexture, m_Textures[i]);
-						// TODO!!!!!!!!!!!!!! mi->Set("u_MaterialUniforms.AlbedoTexToggle", 1.0f);
+						mi->Set(PBRParameters::AlbedoTexToggle, 1.0f);
 					}
 					else
 					{
 						LOG_ERR("Could not load texture: %s\n", texturePath.c_str());
-						// Fallback to albedo color
-						//mi->Set("u_MaterialUniforms.AlbedoColor", glm::vec3{ aiColor.r, aiColor.g, aiColor.b });
 					}
 				}
 				else
 				{
-					//mi->Set("u_MaterialUniforms.AlbedoColor", glm::vec3 { aiColor.r, aiColor.g, aiColor.b });
 					LOG_INF("    No albedo map\n");
 				}
 

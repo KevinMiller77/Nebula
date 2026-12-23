@@ -42,9 +42,9 @@ vertex VertexOutput vertexMain(VertexInput input [[stage_in]]) {
     return Output;
 }
 
-fragment FragmentOutput fragmentMain(VertexOutput input [[stage_in]], constant TintMaterial& Material [[buffer(2)]], array<texture2d<float>, 32> textures [[texture(0)]]) {
+fragment FragmentOutput fragmentMain(VertexOutput input [[stage_in]], constant TintMaterial& Material [[buffer(2)]], array<texture2d<float>, 32> u_Textures [[texture(0)]]) {
     constexpr sampler screenSampler(coord::normalized, filter::nearest, address::clamp_to_edge);
-    float4 src = textures[int(input.TexIndex)].sample(screenSampler, input.TexCoord);
+    float4 src = u_Textures[int(input.TexIndex)].sample(screenSampler, input.TexCoord);
 
     src.rgb *= mix(float3(1.0), Material.Color.rgb, Material.Amount);
 

@@ -92,7 +92,7 @@ vertex VertexOutput vertexMain(VertexInput input [[stage_in]], constant float4x4
     return Output;
 }
 
-fragment FragmentOutput fragmentMain(VertexOutput input [[stage_in]], array<texture2d<float>, 32> textures [[texture(0)]]){
+fragment FragmentOutput fragmentMain(VertexOutput input [[stage_in]], array<texture2d<float>, 32> u_Textures [[texture(0)]]){
     float4 color = input.Color;
     float2 texCoord = input.TexCoord;
     float texIndex = input.TexIndex;
@@ -100,7 +100,7 @@ fragment FragmentOutput fragmentMain(VertexOutput input [[stage_in]], array<text
     int entityID = input.EntityID;
 
     constexpr sampler spriteSampler(coord::normalized, address::repeat, min_filter::linear, mag_filter::nearest, mip_filter::linear);
-    float4 texColor = textures[int(texIndex)].sample(spriteSampler, texCoord * tilingFactor);
+    float4 texColor = u_Textures[int(texIndex)].sample(spriteSampler, texCoord * tilingFactor);
 
     FragmentOutput Output = {0};
     Output.Color = color * texColor;
