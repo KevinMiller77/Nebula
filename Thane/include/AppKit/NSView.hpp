@@ -39,6 +39,10 @@ namespace NS::Private::Selector {
 		ns_view_initWithFrame_,
 		"initWithFrame:" 
 	);
+	_APPKIT_PRIVATE_DEF_SEL(
+		ns_view_frame,
+		"frame"
+	);
 }
 namespace NS
 {
@@ -47,11 +51,18 @@ namespace NS
 	{
 		public:
 			View* 	initWithFrame( CGRect frame );
+
+			NS::Rect	frame() const;
 	};
 }
 
 
 _NS_INLINE NS::View* NS::View::initWithFrame( CGRect frame )
 {
-	return _OBJ_C_SEND_S_V( View*, NSView, ns_view_initWithFrame_, frame );
+	return _OBJ_C_SEND_V( View*, this, ns_view_initWithFrame_, frame );
+}
+
+_NS_INLINE NS::Rect NS::View::frame() const
+{
+	return _OBJ_C_SEND( NS::Rect, this, ns_view_frame );
 }

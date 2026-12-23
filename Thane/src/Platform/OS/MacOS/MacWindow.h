@@ -20,10 +20,7 @@ namespace Thane{
 
     struct MacData
     {
-        uint32 width, height;
-        uint32 posX, posY;
-        uint32 w_width, w_height;
-        uint32 windowed_x, windowed_y;
+        uint32 width = 0, height = 0;
         bool fullscreen = false;
 
         bool vsync = true;
@@ -111,6 +108,7 @@ namespace Thane{
 
         NS::Event* HandleEvent_Int(NS::Event* event);
         void CreateWindow_Int();
+        void QueueResize();
         void CreateAppMenu_Int();
 
         NS::Menu* CreateMenuBar();
@@ -120,19 +118,20 @@ namespace Thane{
 
         Ref<GraphicsContext> m_Context;
 
-        float m_FrameTime;
+        float m_FrameTime = 0.0f;
 
         // Pending resize from NSWindowDidResizeNotification (deferred to frame start)
         bool   m_HasPendingResize = false;
         uint32 m_PendingWidth     = 0;
         uint32 m_PendingHeight    = 0;
 
-        NS::Application* m_Application;
-        NS::Window* m_Window;
-        
-        NS::AutoreleasePool* m_Pool;
+        NS::Application* m_Application = nullptr;
+        NS::Window* m_Window = nullptr;
+        NS::Value* m_Observer = nullptr;
 
-        MTL::CaptureManager* m_CaptureManager;
+        NS::AutoreleasePool* m_Pool = nullptr;
+
+        MTL::CaptureManager* m_CaptureManager = nullptr;
 
         friend class MetalContext;
     };

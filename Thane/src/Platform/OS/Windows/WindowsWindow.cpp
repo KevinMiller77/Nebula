@@ -33,6 +33,13 @@ namespace Thane{
     WindowsData WindowsWindow::data = WindowsData();
     Ref<WindowsWindow> winRef;
 
+    static DWORD WindowedStyle() {
+        if (WindowsWindow::data.resizable)
+            return s_DefaultWindowedStyle;
+
+        return s_DefaultWindowedStyle & ~(WS_MAXIMIZEBOX | WS_THICKFRAME);
+    }
+
     LRESULT WINAPI WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         if (ImGui_ImplWin32_WndProcHandler(hWnd, msg, wParam, lParam))
             return true;
@@ -48,14 +55,13 @@ namespace Thane{
             }
             case WM_SYSKEYDOWN: 
             case WM_KEYDOWN: {
-                // Get repeat count
-                int hitCount = lParam & 0xffff;
-                bool repeat = hitCount > 1;
-
+                constexpr LPARAM WasDown = 1 << 30;
+                static int s_KeyRepeats = 0;
+                s_KeyRepeats = (lParam & WasDown) ? s_KeyRepeats + 1 : 0;
 
                 if (WindowsInput::KeyCodeMapWinToThane.find(wParam) != WindowsInput::KeyCodeMapWinToThane.end()) {
                     Input::SetKeyPressed(WindowsInput::KeyCodeMapWinToThane[wParam]);
-                    KeyPressedEvent event((int)WindowsInput::KeyCodeMapWinToThane[wParam], hitCount - 1);
+                    KeyPressedEvent event((int)WindowsInput::KeyCodeMapWinToThane[wParam], s_KeyRepeats);
                     winRef->data.EventCallback(event);
                 }
                 break;
@@ -288,7 +294,13 @@ namespace Thane{
 
     void WindowsWindow::SetResizeable(bool resizeable)
     {
-        SetWindowStyleVar(WS_MAXIMIZEBOX, resizeable);
+        data.resizable = resizeable;
+        if (data.fullscreen || !data.decorated)
+            return;
+
+        // The frame's thickness changes, so the size is applied again to keep the client area
+        SetWindowStyleVar(WS_MAXIMIZEBOX | WS_THICKFRAME, resizeable);
+        SetWindowSize(data.width, data.height);
     }
 
     
@@ -334,7 +346,7 @@ namespace Thane{
                 data.fullscreen = true;
             }
         } else {
-            SetWindowLongPtr(s_WindowHandle, GWL_STYLE, s_DefaultWindowedStyle);
+            SetWindowLongPtr(s_WindowHandle, GWL_STYLE, WindowedStyle());
             bool err = !SetWindowPos(s_WindowHandle, data.floating ? HWND_TOPMOST : HWND_NOTOPMOST,
                 data.posX, data.posY, data.w_width, data.w_height,
                 SWP_FRAMECHANGED | SWP_SHOWWINDOW);
@@ -424,7 +436,7 @@ namespace Thane{
 
     void WindowsWindow::SetDecorated(bool enabled) {
         if (enabled) {
-            SetWindowLong(s_WindowHandle, GWL_STYLE, data.fullscreen ? s_DefaultFullscreenStyle : s_DefaultWindowedStyle);
+            SetWindowLong(s_WindowHandle, GWL_STYLE, data.fullscreen ? s_DefaultFullscreenStyle : WindowedStyle());
         } else {
             SetWindowLong(s_WindowHandle, GWL_STYLE, WS_VISIBLE | WS_POPUP);
         }

@@ -23,7 +23,7 @@
 
 #include <cstdlib>
 #include <cstring>
-#include <vector>
+#include <utility>
 
 namespace Thane {
 
@@ -41,7 +41,27 @@ namespace Thane {
 
         constexpr char DidMiniaturize[]        = "NSWindowDidMiniaturizeNotification";
         constexpr char DidDeminiaturize[]      = "NSWindowDidDeminiaturizeNotification";
+
+        constexpr char DidBecomeKey[]          = "NSWindowDidBecomeKeyNotification";
+        constexpr char DidResignKey[]          = "NSWindowDidResignKeyNotification";
     }
+
+    static constexpr char s_GPUTracePath[] = "Thane.gputrace";
+
+    static constexpr NS::Point s_StartPosition = { 100, 100 };
+
+    // Modifier keys only report their combined state, not which one changed
+    static const std::pair<NS::UInteger, KeyCode> s_Modifiers[] = {
+        { NS::EventModifierFlagCapsLock,   KeyCode::CapsLock },
+        { NS::EventModifierFlagShift,      KeyCode::LeftShift },
+        { NS::EventModifierFlagControl,    KeyCode::LeftControl },
+        { NS::EventModifierFlagOption,     KeyCode::Alt },
+        { NS::EventModifierFlagCommand,    KeyCode::LeftSuper },
+        { NS::EventModifierFlagNumericPad, KeyCode::NumLock }
+    };
+
+    static NS::UInteger s_HeldModifiers = 0;
+    static int s_KeyRepeats = 0;
 
     static bool OpensInBackground() {
         const char* value = std::getenv(DebugVariables::Background);
@@ -91,12 +111,17 @@ namespace Thane {
         }
 
         // Window changed size
-        if (name == Notifications::DidResize) {
-            NS::Rect frame = m_Window->frame();
+        if (name == Notifications::DidResize)
+            QueueResize();
 
-            m_PendingWidth  = (uint32)frame.size.width;
-            m_PendingHeight = (uint32)frame.size.height;
-            m_HasPendingResize = true;
+        if (name == Notifications::DidBecomeKey) {
+            WindowFocusEvent event;
+            m_Data.EventCallback(event);
+        }
+
+        if (name == Notifications::DidResignKey) {
+            WindowLostFocusEvent event;
+            m_Data.EventCallback(event);
         }
 
         // Zoom (double-click title bar) and fullscreen transitions also resize
@@ -111,10 +136,7 @@ namespace Thane {
         {
             LOG_INF("[MacOS] Window zoom/fullscreen transition: %s\n", name.c_str());
 
-            NS::Rect frame = m_Window->frame();
-            m_PendingWidth  = (uint32)frame.size.width;
-            m_PendingHeight = (uint32)frame.size.height;
-            m_HasPendingResize = true;
+            QueueResize();
 
             // Null the retained render pass descriptor so Prepare() is forced
             // to call currentRenderPassDescriptor() on the new drawable.
@@ -140,6 +162,15 @@ namespace Thane {
 
         // TODO (Kevin): Support more notification types
         // LOG_INF("[MacOS] Notification: %s\n", pNotification->name()->utf8String());
+    }
+
+    // Sizes leave out the title bar, as on Windows
+    void MacWindow::QueueResize() {
+        NS::Size size = m_Window->contentView()->frame().size;
+
+        m_PendingWidth = (uint32)size.width;
+        m_PendingHeight = (uint32)size.height;
+        m_HasPendingResize = true;
     }
 
     /* End App Delegate Internal */
@@ -249,8 +280,10 @@ namespace Thane {
                     #endif
 
                     Input::SetKeyPressed(thaneKeycode);
-                    KeyPressedEvent event((int)thaneKeycode, 0); // TODO: Add repeatCount
-                    m_Data.EventCallback(event);
+
+                    s_KeyRepeats = event->kb_ARepeat() ? s_KeyRepeats + 1 : 0;
+                    KeyPressedEvent pressed((int)thaneKeycode, s_KeyRepeats);
+                    m_Data.EventCallback(pressed);
                 }
                 break;
             }
@@ -268,56 +301,26 @@ namespace Thane {
                 break;
             }
             case(NS::EventTypeFlagsChanged): {
-                NS::Integer flag = event->kb_ModifierFlags();
-                
-                std::vector<KeyCode> keysOn = {};
-                std::vector<KeyCode> keysOff = {};
-                flag & NS::EventModifierFlagCapsLock ?
-                    keysOn.push_back(KeyCode::CapsLock) :
-                    keysOff.push_back(KeyCode::CapsLock);
-                
-                flag & NS::EventModifierFlagShift ?
-                    keysOn.push_back(KeyCode::LeftShift) :
-                    keysOff.push_back(KeyCode::LeftShift);
+                NS::UInteger held = (NS::UInteger)event->kb_ModifierFlags();
+                NS::UInteger changed = held ^ s_HeldModifiers;
+                s_HeldModifiers = held;
 
-                flag & NS::EventModifierFlagControl ?
-                    keysOn.push_back(KeyCode::LeftControl) :
-                    keysOff.push_back(KeyCode::LeftControl);
+                for (const auto& [flag, key] : s_Modifiers) {
+                    if (!(changed & flag))
+                        continue;
 
-                flag & NS::EventModifierFlagOption ?
-                    keysOn.push_back(KeyCode::Alt) :
-                    keysOff.push_back(KeyCode::Alt);
-
-                flag & NS::EventModifierFlagCommand ?
-                    keysOn.push_back(KeyCode::LeftSuper) :
-                    keysOff.push_back(KeyCode::LeftSuper);
-
-                flag & NS::EventModifierFlagNumericPad ?
-                    keysOn.push_back(KeyCode::NumLock) :
-                    keysOff.push_back(KeyCode::NumLock);
-
-                // flag & NS::EventModifierFlagHelp ?
-                //     keysOn.push_back(KeyCode::Help) :
-                //     keysOff.push_back(KeyCode::Help);
-
-                // flag & NS::EventModifierFlagFunction ?
-                //     keysOn.push_back(KeyCode::Function) :
-                //     keysOff.push_back(KeyCode::Function);
-
-                for (KeyCode key: keysOn) {
-                    KeyPressedEvent event((int)key, 0);
-                    m_Data.EventCallback(event);
-                    Input::SetKeyPressed(key);
+                    if (held & flag) {
+                        KeyPressedEvent pressed((int)key, 0);
+                        m_Data.EventCallback(pressed);
+                        Input::SetKeyPressed(key);
+                    }
+                    else {
+                        KeyReleasedEvent released((int)key);
+                        m_Data.EventCallback(released);
+                        Input::SetKeyReleased(key);
+                    }
                 }
-
-                for (KeyCode key: keysOff) {
-                    KeyReleasedEvent event((int)key);
-                    m_Data.EventCallback(event);
-                    Input::SetKeyReleased(key);
-                }
-
-                // LOG_INF("Flags changed\n");
-                // LOG_INF("Flags: %d\n", (int)event->kb_ModifierFlags());
+                break;
             }
             default: {
                 break;
@@ -328,7 +331,7 @@ namespace Thane {
 
     void MacWindow::CreateWindow_Int() {
         CGRect frame = (CGRect){ 
-            {(double)m_Data.posX,  (double)m_Data.posY}, 
+            s_StartPosition,
             {(double)m_Data.width, (double)m_Data.height} 
         };
         m_Window = NS::Window::alloc()->init(
@@ -379,12 +382,9 @@ namespace Thane {
     }
 
     MacWindow::MacWindow(WindowInfo info) {
-        m_Data = {
-            1600, 900,
-            100, 100,
-            info.Width, info.Height,
-            100, 100
-        };
+        m_Data = MacData();
+        m_Data.width = info.Width;
+        m_Data.height = info.Height;
         m_Data.title = info.Title;
         SetEventCallback(info.EventCallback);
 
@@ -399,7 +399,7 @@ namespace Thane {
 
         // Set this as the main notification center observer
         this->m_pNotificationCenter = NS::NotificationCenter::defaultCenter();
-        this->m_pNotificationCenter->addObserver(this, nullptr, nullptr);
+        m_Observer = this->m_pNotificationCenter->addObserver(this, nullptr, nullptr);
 
         // Setup some application parameters
         if (OpensInBackground()) {
@@ -417,6 +417,15 @@ namespace Thane {
         m_Application->finishLaunching();
 
         CreateWindow_Int();
+
+        if (!info.Decorated)
+            SetDecorated(false);
+        if (info.Floating)
+            SetFloating(true);
+        if (info.Transparent)
+            SetTransparentFramebuffer(true);
+        if (info.MousePassthrough)
+            SetPassthrough(true);
     }
 
     void MacWindow::CreateAppMenu_Int() {
@@ -469,12 +478,16 @@ namespace Thane {
     }
 
     MacWindow::~MacWindow() {
-        if (m_Pool) {
-            m_Pool->release();
-        }
+        m_pNotificationCenter->removeObserver(m_Observer, nullptr, nullptr);
+        m_Observer->release();
 
         if (m_Window) {
+            m_Window->close();
             m_Window->release();
+        }
+
+        if (m_Pool) {
+            m_Pool->release();
         }
     }
 
@@ -567,11 +580,7 @@ namespace Thane {
         m_Data.width = width;
         m_Data.height = height;
 
-        NS::Rect frame = m_Window->frame();
-        frame.size.width = width;
-        frame.size.height = height;
-        
-        m_Window->setFrame(frame, true);
+        m_Window->setContentSize({ (double)width, (double)height });
     }
 
     void MacWindow::SetResizeable(bool resizeable) {
@@ -719,20 +728,19 @@ namespace Thane {
             return;
         }
 
-        NS::URL* destination = NS::URL::fileURLWithPath(NS::String::string(std::filesystem::path("penis.gputrace").string().c_str(), NS::StringEncoding::UTF8StringEncoding));
+        NS::URL* destination = NS::URL::fileURLWithPath(NS::String::string(s_GPUTracePath, NS::StringEncoding::UTF8StringEncoding));
         MTL::CaptureDescriptor* descriptor = MTL::CaptureDescriptor::alloc()->init();
         descriptor->setCaptureObject(MetalRendererAPI::GetDevice());
         descriptor->setDestination(MTL::CaptureDestinationGPUTraceDocument);
         descriptor->setOutputURL(destination);
 
-        NS::Error** errorCb = (NS::Error**)malloc(sizeof(NS::Error**));
-		*errorCb = (NS::Error*)malloc(sizeof(NS::Error*));
+        NS::Error* error = nullptr;
 
         LOG_INF("[MacWindow][StartMetalCapture] Starting capture to %s..\n", descriptor->outputURL()->fileSystemRepresentation());
-        m_CaptureManager->startCapture(descriptor, errorCb);
+        m_CaptureManager->startCapture(descriptor, &error);
 
-        if (errorCb != nullptr && *errorCb != nullptr && (*errorCb)->isa != nullptr) {
-			LOG_ERR("[MacWindow][StartMetalCapture] Failed to start metal capture: %s\n", (*errorCb)->localizedDescription()->utf8String());
+        if (error) {
+			LOG_ERR("[MacWindow][StartMetalCapture] Failed to start metal capture: %s\n", error->localizedDescription()->utf8String());
 			abort();
 		}
 

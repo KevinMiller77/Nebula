@@ -27,7 +27,7 @@ namespace NS::Private::Selector {
     _APPKIT_PRIVATE_DEF_SEL( ns_event_type_, "type" );
     _APPKIT_PRIVATE_DEF_SEL( ns_event_subtype_, "subtype" );
     _APPKIT_PRIVATE_DEF_SEL( ns_event_keycode_, "keyCode" );
-    _APPKIT_PRIVATE_DEF_SEL( ns_event_arepeat_, "ARepeat" );
+    _APPKIT_PRIVATE_DEF_SEL( ns_event_arepeat_, "isARepeat" );
     _APPKIT_PRIVATE_DEF_SEL( ns_event_modifier_flags_, "modifierFlags" );
     _APPKIT_PRIVATE_DEF_SEL( ns_event_mouse_location_, "locationInWindow" );
     _APPKIT_PRIVATE_DEF_SEL( ns_event_button_number_, "buttonNumber" );

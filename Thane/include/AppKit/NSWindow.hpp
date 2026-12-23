@@ -117,6 +117,11 @@ namespace NS::Private::Selector {
 	)
 
 	_APPKIT_PRIVATE_DEF_SEL(
+		ns_window_setContentSize_,
+		"setContentSize:"
+	)
+
+	_APPKIT_PRIVATE_DEF_SEL(
 		ns_window_backingScaleFactor,
 		"backingScaleFactor"
 	)
@@ -233,6 +238,7 @@ namespace NS
 
 			NS::Rect			frame();
 			void 				setFrame( NS::Rect frame, bool display = true);
+			void				setContentSize( NS::Size size );
 			Screen*				screen();
 
 			NS::Float			backingScaleFactor() const;
@@ -418,6 +424,11 @@ _NS_INLINE NS::Rect NS::Window::frame()
 _NS_INLINE NS::Screen* NS::Window::screen()
 {
 	return _OBJ_C_SEND( NS::Screen*, this, ns_window_screen );
+}
+
+_NS_INLINE void NS::Window::setContentSize( NS::Size size )
+{
+	_OBJ_C_SEND_V( void, this, ns_window_setContentSize_, size );
 }
 
 _NS_INLINE void NS::Window::setFrame( NS::Rect frame, bool display)
