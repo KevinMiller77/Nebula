@@ -206,22 +206,11 @@ namespace Thane {
         size_t assetCount = 0;
         std::vector<std::string> otherFiles;
 
-        std::error_code error;
-        std::filesystem::recursive_directory_iterator file(s_Data.Folder, error), end;
-        for (; !error && file != end; file.increment(error)) {
-            bool isHidden = file->path().filename().u8string()[0] == '.';
-            if (isHidden) {
-                file.disable_recursion_pending();
-                continue;
-            }
-
-            if (file->is_directory(error))
-                continue;
-
-            if (AssetFile::HasExtension(file->path()))
+        for (const std::filesystem::path& file : ListVisibleFiles(s_Data.Folder)) {
+            if (AssetFile::HasExtension(file))
                 assetCount++;
             else
-                otherFiles.push_back(file->path().lexically_relative(s_Data.Folder).generic_u8string());
+                otherFiles.push_back(file.lexically_relative(s_Data.Folder).generic_u8string());
         }
 
         std::string folder = s_Data.Folder.u8string(), rawFolder = s_Data.RawFolder.u8string();

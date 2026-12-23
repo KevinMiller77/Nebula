@@ -51,6 +51,15 @@ TEST_SUITE("FileIO") {
         CHECK_FALSE(Thane::LoadFile(folder / "inside", loaded));
     }
 
+    TEST_CASE("Listing a folder skips hidden files and folders") {
+        TempFolder folder;
+        for (const char* name : { "b", "a/c", ".hidden", ".git/config", "a/.hidden" })
+            REQUIRE(Thane::SaveFile(folder / name, "text"));
+
+        CHECK(Thane::ListVisibleFiles(folder.Path()) == std::vector<std::filesystem::path> { folder / "a/c", folder / "b" });
+        CHECK(Thane::ListVisibleFiles(folder / "missing").empty());
+    }
+
     TEST_CASE("Empty files load") {
         TempFolder folder;
         REQUIRE(Thane::SaveFile(folder / "empty", ""));

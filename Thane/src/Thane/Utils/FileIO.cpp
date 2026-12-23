@@ -1,5 +1,6 @@
 #include "FileIO.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <fstream>
 
@@ -68,6 +69,27 @@ namespace Thane {
 
     bool LoadFile(const std::filesystem::path& path, std::vector<uint8_t>& contents) {
         return ReadAll(path, contents);
+    }
+
+    std::vector<std::filesystem::path> ListVisibleFiles(const std::filesystem::path& folder) {
+        std::vector<std::filesystem::path> files;
+
+        std::error_code error;
+        std::filesystem::recursive_directory_iterator file(folder, error), end;
+        for (; !error && file != end; file.increment(error)) {
+            bool isHidden = file->path().filename().u8string()[0] == '.';
+            if (isHidden)
+                file.disable_recursion_pending();
+            else if (!file->is_directory(error))
+                files.push_back(file->path());
+        }
+
+        if (error)
+            LOG_ERR("[FileIO] Couldn't read all of %s: %s\n", folder.u8string().c_str(), error.message().c_str());
+
+        std::sort(files.begin(), files.end());
+
+        return files;
     }
 
     bool SaveFile(const std::filesystem::path& path, const std::string& contents) {

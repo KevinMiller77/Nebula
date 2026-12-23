@@ -19,30 +19,17 @@ namespace Thane {
         constexpr char SourcePath[]     = "SourcePath";
     }
 
-    static bool IsHidden(const std::filesystem::path& path) {
-        return path.filename().u8string()[0] == '.';
-    }
-
     static std::vector<AssetEntry> ReadHeaders(const std::filesystem::path& folder) {
         std::vector<AssetEntry> entries;
 
-        std::error_code error;
-        std::filesystem::recursive_directory_iterator file(folder, error), end;
-        for (; !error && file != end; file.increment(error)) {
-            if (IsHidden(file->path())) {
-                file.disable_recursion_pending();
-                continue;
-            }
-
-            if (!AssetFile::HasExtension(file->path()) || file->is_symlink(error) || !file->is_regular_file(error))
+        for (const std::filesystem::path& file : ListVisibleFiles(folder)) {
+            std::error_code error;
+            if (!AssetFile::HasExtension(file) || std::filesystem::is_symlink(file, error) || !std::filesystem::is_regular_file(file, error))
                 continue;
 
-            if (std::optional<AssetHeader> header = AssetFile::ReadHeader(file->path()))
-                entries.push_back({ *header, file->path().lexically_relative(folder).generic_u8string() });
+            if (std::optional<AssetHeader> header = AssetFile::ReadHeader(file))
+                entries.push_back({ *header, file.lexically_relative(folder).generic_u8string() });
         }
-
-        if (error)
-            LOG_ERR("[Asset] Couldn't read all of %s: %s\n", folder.u8string().c_str(), error.message().c_str());
 
         std::sort(entries.begin(), entries.end(), [](const AssetEntry& a, const AssetEntry& b) { return a.Path < b.Path; });
 
