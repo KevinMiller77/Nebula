@@ -4,6 +4,101 @@
 #include <Math/MathYAML.h>
 
 namespace Thane{
+	namespace SceneKeys {
+		constexpr char Scene[]       = "Scene";
+		constexpr char Entities[]    = "Entities";
+		constexpr char Entity[]      = "Entity";
+		constexpr char Materials[]   = "Materials";
+
+		constexpr char DefaultName[] = "Untitled";
+	}
+
+	namespace ComponentKeys {
+		constexpr char Tag[]            = "TagComponent";
+		constexpr char Transform[]      = "TransformComponent";
+		constexpr char RootEntity[]     = "RootEntityComponent";
+		constexpr char ParentEntity[]   = "ParentEntityComponent";
+
+		constexpr char Camera[]         = "CameraComponent";
+		constexpr char SpriteRenderer[] = "SpriteRendererComponent";
+		constexpr char Mesh[]           = "MeshComponent";
+
+		constexpr char AudioListener[]  = "AudioListenerComponent";
+		constexpr char AudioSource[]    = "AudioSourceComponent";
+	}
+
+	namespace EntityKeys {
+		constexpr char Tag[]      = "Tag";
+		constexpr char Visible[]  = "Visible";
+		constexpr char Children[] = "Children";
+	}
+
+	namespace TransformKeys {
+		constexpr char Translation[]  = "Translation";
+		constexpr char Rotation[]     = "Rotation";
+		constexpr char Scale[]        = "Scale";
+		constexpr char InheritScale[] = "Inherit";
+
+		constexpr char LineStart[]    = "Line v0";
+		constexpr char LineEnd[]      = "Line v1";
+	}
+
+	namespace CameraKeys {
+		constexpr char Camera[]           = "Camera";
+		constexpr char ProjectionType[]   = "ProjectionType";
+		constexpr char FixedAspectRatio[] = "FixedAspectRatio";
+
+		constexpr char PerspectiveFOV[]   = "PerspectiveFOV";
+		constexpr char PerspectiveNear[]  = "PerspectiveNear";
+		constexpr char PerspectiveFar[]   = "PerspectiveFar";
+
+		constexpr char OrthographicSize[] = "OrthographicSize";
+		constexpr char OrthographicNear[] = "OrthographicNear";
+		constexpr char OrthographicFar[]  = "OrthographicFar";
+	}
+
+	namespace SpriteKeys {
+		constexpr char Hidden[]         = "Hidden";
+		constexpr char Color[]          = "Color";
+		constexpr char Type[]           = "Type";
+		constexpr char Material[]       = "Material";
+
+		constexpr char HasTexture[]     = "Has Tex";
+		constexpr char TexturePath[]    = "Tex Path";
+		constexpr char TextureWidth[]   = "Tex Width";
+		constexpr char TextureHeight[]  = "Tex Height";
+
+		constexpr char IsTileMap[]      = "Is TileMap";
+		constexpr char TilePosition[]   = "Tile Pos";
+		constexpr char TileSize[]       = "Tile Size";
+		constexpr char TileResolution[] = "Tile Resolution";
+	}
+
+	namespace SpriteTypes {
+		constexpr char Quad[] = "Quad";
+		constexpr char Line[] = "Line";
+		constexpr char None[] = "None";
+	}
+
+	namespace MaterialKeys {
+		constexpr char Shader[] = "Shader";
+		constexpr char Values[] = "Values";
+	}
+
+	namespace AudioKeys {
+		constexpr char MainListener[] = "Main Listener";
+		constexpr char PlayOnStart[]  = "PlayOnStart";
+
+		constexpr char Loop[]         = "Loop";
+		constexpr char Spatial[]      = "Spatial";
+		constexpr char Gain[]         = "Gain";
+		constexpr char Pitch[]        = "Pitch";
+	}
+
+	namespace SourceKeys {
+		constexpr char Path[] = "Path";
+	}
+
 	YAML::Emitter& operator<<(YAML::Emitter& out, const Vec2i& v)
 	{
 		out << YAML::Flow;
@@ -53,12 +148,12 @@ namespace Thane{
 			shaderPath = shaderPath.substr(0, shaderPath.size() - extension.size());
 
 		out << YAML::BeginMap;
-		out << YAML::Key << "Shader" << YAML::Value << shaderPath;
+		out << YAML::Key << MaterialKeys::Shader << YAML::Value << shaderPath;
 
 		const ShaderBuffer* buffer = material->GetBuffer();
 		if (buffer)
 		{
-			out << YAML::Key << "Values" << YAML::Value << YAML::BeginMap;
+			out << YAML::Key << MaterialKeys::Values << YAML::Value << YAML::BeginMap;
 			for (auto& [name, uniform] : buffer->Uniforms)
 			{
 				switch (uniform.GetType())
@@ -80,7 +175,7 @@ namespace Thane{
 
 	static Ref<Material> DeserializeMaterial(const YAML::Node& node, std::unordered_map<std::string, Ref<Shader>>& shaders)
 	{
-		std::string shaderPath = node["Shader"].as<std::string>();
+		std::string shaderPath = node[MaterialKeys::Shader].as<std::string>();
 		std::string absolutePath = VFS::AbsolutePath(shaderPath + Shader::FileExtension());
 		if (!VFS::Exists(absolutePath, true))
 		{
@@ -94,10 +189,10 @@ namespace Thane{
 
 		Ref<Material> material = Material::Create(shader);
 		const ShaderBuffer* buffer = material->GetBuffer();
-		if (!buffer || !node["Values"])
+		if (!buffer || !node[MaterialKeys::Values])
 			return material;
 
-		for (auto value : node["Values"])
+		for (auto value : node[MaterialKeys::Values])
 		{
 			std::string name = value.first.as<std::string>();
 			auto uniform = buffer->Uniforms.find(name);
@@ -124,99 +219,99 @@ namespace Thane{
 		out << YAML::BeginMap; // Entity
 
 		auto& tagComp = entity.GetComponent<TagComponent>();
-		out << YAML::Key << "Entity" << YAML::Value << tagComp.ID.ToString();
+		out << YAML::Key << SceneKeys::Entity << YAML::Value << tagComp.ID.ToString();
 
-		out << YAML::Key << "TagComponent";
+		out << YAML::Key << ComponentKeys::Tag;
 			out << YAML::BeginMap; // TagComponent
-			out << YAML::Key << "Tag" << YAML::Value << tagComp.Tag;
+			out << YAML::Key << EntityKeys::Tag << YAML::Value << tagComp.Tag;
 			out << YAML::EndMap; // TagComponent
 
 		if (entity.HasComponent<TransformComponent>())
 		{
-			out << YAML::Key << "TransformComponent";
+			out << YAML::Key << ComponentKeys::Transform;
 			out << YAML::BeginMap; // TransformComponent
 
 			auto& tc = entity.GetComponent<TransformComponent>();
-			out << YAML::Key << "Translation" << YAML::Value << tc.Translation;
-			out << YAML::Key << "Rotation" << YAML::Value << tc.Rotation;
-			out << YAML::Key << "Scale" << YAML::Value << tc.Scale;
-			out << YAML::Key << "Line v0" << YAML::Value << tc.LineCoords[0];
-			out << YAML::Key << "Line v1" << YAML::Value << tc.LineCoords[1];
-			out << YAML::Key  << "Inherit" << YAML::Value << tc.InheritScale;
+			out << YAML::Key << TransformKeys::Translation << YAML::Value << tc.Translation;
+			out << YAML::Key << TransformKeys::Rotation << YAML::Value << tc.Rotation;
+			out << YAML::Key << TransformKeys::Scale << YAML::Value << tc.Scale;
+			out << YAML::Key << TransformKeys::LineStart << YAML::Value << tc.LineCoords[0];
+			out << YAML::Key << TransformKeys::LineEnd << YAML::Value << tc.LineCoords[1];
+			out << YAML::Key  << TransformKeys::InheritScale << YAML::Value << tc.InheritScale;
 
 			out << YAML::EndMap; // TransformComponent
 		}
 
 		if (entity.HasComponent<CameraComponent>())
 		{
-			out << YAML::Key << "CameraComponent";
+			out << YAML::Key << ComponentKeys::Camera;
 			out << YAML::BeginMap; // CameraComponent
 
 			auto& cameraComponent = entity.GetComponent<CameraComponent>();
 			auto& camera = cameraComponent.Camera;
 
-			out << YAML::Key << "Camera" << YAML::Value;
+			out << YAML::Key << CameraKeys::Camera << YAML::Value;
 			out << YAML::BeginMap; // Camera
-			out << YAML::Key << "ProjectionType" << YAML::Value << (int)camera.GetProjectionType();
-			out << YAML::Key << "PerspectiveFOV" << YAML::Value << camera.GetPerspectiveVerticalFOV();
-			out << YAML::Key << "PerspectiveNear" << YAML::Value << camera.GetPerspectiveNearClip();
-			out << YAML::Key << "PerspectiveFar" << YAML::Value << camera.GetPerspectiveFarClip();
-			out << YAML::Key << "OrthographicSize" << YAML::Value << camera.GetOrthographicSize();
-			out << YAML::Key << "OrthographicNear" << YAML::Value << camera.GetOrthographicNearClip();
-			out << YAML::Key << "OrthographicFar" << YAML::Value << camera.GetOrthographicFarClip();
+			out << YAML::Key << CameraKeys::ProjectionType << YAML::Value << (int)camera.GetProjectionType();
+			out << YAML::Key << CameraKeys::PerspectiveFOV << YAML::Value << camera.GetPerspectiveVerticalFOV();
+			out << YAML::Key << CameraKeys::PerspectiveNear << YAML::Value << camera.GetPerspectiveNearClip();
+			out << YAML::Key << CameraKeys::PerspectiveFar << YAML::Value << camera.GetPerspectiveFarClip();
+			out << YAML::Key << CameraKeys::OrthographicSize << YAML::Value << camera.GetOrthographicSize();
+			out << YAML::Key << CameraKeys::OrthographicNear << YAML::Value << camera.GetOrthographicNearClip();
+			out << YAML::Key << CameraKeys::OrthographicFar << YAML::Value << camera.GetOrthographicFarClip();
 			out << YAML::EndMap; // Camera
 
-			out << YAML::Key << "FixedAspectRatio" << YAML::Value << cameraComponent.FixedAspectRatio;
+			out << YAML::Key << CameraKeys::FixedAspectRatio << YAML::Value << cameraComponent.FixedAspectRatio;
 
 			out << YAML::EndMap; // CameraComponent
 		}
 
 		if (entity.HasComponent<SpriteRendererComponent>())
 		{
-			out << YAML::Key << "SpriteRendererComponent";
+			out << YAML::Key << ComponentKeys::SpriteRenderer;
 			out << YAML::BeginMap; // SpriteRendererComponent
 
 			auto& spriteRendererComponent = entity.GetComponent<SpriteRendererComponent>();
-			out << YAML::Key << "Hidden" << YAML::Value << spriteRendererComponent.Hidden;
-			out << YAML::Key << "Color" << YAML::Value << spriteRendererComponent.Color;
+			out << YAML::Key << SpriteKeys::Hidden << YAML::Value << spriteRendererComponent.Hidden;
+			out << YAML::Key << SpriteKeys::Color << YAML::Value << spriteRendererComponent.Color;
 			
-			out << YAML::Key << "Type";
+			out << YAML::Key << SpriteKeys::Type;
 			switch(spriteRendererComponent.Type)
 			{
 				case(SpriteRendererComponent::RenderType::QUAD):
 				{
-					out << YAML::Value << "Quad";
+					out << YAML::Value << SpriteTypes::Quad;
 					break;
 				}
 				case(SpriteRendererComponent::RenderType::LINE):
 				{
-					out << YAML::Value << "Line";
+					out << YAML::Value << SpriteTypes::Line;
 					break;
 				}
 				default:
 				{
-					out << YAML::Value << "None";
+					out << YAML::Value << SpriteTypes::None;
 				}
 			}
 
 			if (spriteRendererComponent.Material)
-				out << YAML::Key << "Material" << YAML::Value << SerializedMaterialIndex(spriteRendererComponent.Material);
+				out << YAML::Key << SpriteKeys::Material << YAML::Value << SerializedMaterialIndex(spriteRendererComponent.Material);
 
 			Ref<Texture2D> tex = spriteRendererComponent.Texture;
 
-			out << YAML::Key << "Has Tex" << YAML::Value << (bool)tex;
+			out << YAML::Key << SpriteKeys::HasTexture << YAML::Value << (bool)tex;
 			if (tex)
 			{
-				out << YAML::Key << "Tex Path" << YAML::Value << VFS::Path(tex->GetPath());
-				out << YAML::Key << "Tex Width" << YAML::Value << tex->GetWidth();
-				out << YAML::Key << "Tex Height" << YAML::Value << tex->GetHeight();
+				out << YAML::Key << SpriteKeys::TexturePath << YAML::Value << VFS::Path(tex->GetPath());
+				out << YAML::Key << SpriteKeys::TextureWidth << YAML::Value << tex->GetWidth();
+				out << YAML::Key << SpriteKeys::TextureHeight << YAML::Value << tex->GetHeight();
 
-				out << YAML::Key << "Is TileMap" << YAML::Value << spriteRendererComponent.IsTileMap;
+				out << YAML::Key << SpriteKeys::IsTileMap << YAML::Value << spriteRendererComponent.IsTileMap;
 				if (spriteRendererComponent.IsTileMap)
 				{
-					out << YAML::Key << "Tile Pos" << YAML::Value << spriteRendererComponent.TilePos;
-					out << YAML::Key << "Tile Size" << YAML::Value << spriteRendererComponent.TileSize;
-					out << YAML::Key << "Tile Resolution" << YAML::Value << spriteRendererComponent.ParentTileMap->GetResolution();
+					out << YAML::Key << SpriteKeys::TilePosition << YAML::Value << spriteRendererComponent.TilePos;
+					out << YAML::Key << SpriteKeys::TileSize << YAML::Value << spriteRendererComponent.TileSize;
+					out << YAML::Key << SpriteKeys::TileResolution << YAML::Value << spriteRendererComponent.ParentTileMap->GetResolution();
 				}
 				
 			}
@@ -226,10 +321,10 @@ namespace Thane{
 
         if (entity.HasComponent<AudioListenerComponent>())
 		{
-			out << YAML::Key << "AudioListenerComponent";
+			out << YAML::Key << ComponentKeys::AudioListener;
 			out << YAML::Value;
 			out << YAML::BeginMap;
-			out << YAML::Key << "Main Listener" << YAML::Value << entity.GetComponent<AudioListenerComponent>().IsActiveListener;
+			out << YAML::Key << AudioKeys::MainListener << YAML::Value << entity.GetComponent<AudioListenerComponent>().IsActiveListener;
 			out << YAML::EndMap;
 		}
 
@@ -237,33 +332,33 @@ namespace Thane{
 		{
 			auto& asc = entity.GetComponent<AudioSourceComponent>();
 
-			out << YAML::Key << "AudioSourceComponent";
+			out << YAML::Key << ComponentKeys::AudioSource;
 			out << YAML::Value;
 			out << YAML::BeginMap;
-			out << YAML::Key << "Path" << YAML::Value << VFS::Path(asc.Source->GetFilePath());
-			out << YAML::Key << "Loop" << YAML::Value << asc.Source->GetLoop();
-			out << YAML::Key << "Spatial" << YAML::Value << asc.Source->GetSpatial();
-			out << YAML::Key << "Gain" << YAML::Value << asc.Source->GetGain();
-			out << YAML::Key << "Pitch" << YAML::Value << asc.Source->GetPitch();
-			out << YAML::Key << "PlayOnStart" << YAML::Value << asc.PlayOnStart;
+			out << YAML::Key << SourceKeys::Path << YAML::Value << VFS::Path(asc.Source->GetFilePath());
+			out << YAML::Key << AudioKeys::Loop << YAML::Value << asc.Source->GetLoop();
+			out << YAML::Key << AudioKeys::Spatial << YAML::Value << asc.Source->GetSpatial();
+			out << YAML::Key << AudioKeys::Gain << YAML::Value << asc.Source->GetGain();
+			out << YAML::Key << AudioKeys::Pitch << YAML::Value << asc.Source->GetPitch();
+			out << YAML::Key << AudioKeys::PlayOnStart << YAML::Value << asc.PlayOnStart;
 			out << YAML::EndMap;
 		}
 
 		if (entity.HasComponent<RootEntityComponent>())
 		{
-			out << YAML::Key << "RootEntityComponent";
+			out << YAML::Key << ComponentKeys::RootEntity;
 			out << YAML::Value;
 			out << YAML::BeginMap;
-			out << YAML::Key << "Visible" << YAML::Value << entity.GetComponent<RootEntityComponent>().VisibleOutsideRenderer;
+			out << YAML::Key << EntityKeys::Visible << YAML::Value << entity.GetComponent<RootEntityComponent>().VisibleOutsideRenderer;
 			out << YAML::EndMap;
 		}
 
 		if (entity.HasComponent<MeshComponent>())
 		{
 			Ref<Mesh> mesh = entity.GetComponent<MeshComponent>().m_Mesh;
-			out << YAML::Key << "MeshComponent";
+			out << YAML::Key << ComponentKeys::Mesh;
 			out << YAML::BeginMap; // MeshComponent
-			out << YAML::Key << "Path" << YAML::Value << (mesh ? VFS::Path(mesh->GetFilePath()) : std::string());
+			out << YAML::Key << SourceKeys::Path << YAML::Value << (mesh ? VFS::Path(mesh->GetFilePath()) : std::string());
 			out << YAML::EndMap; // MeshComponent
 		}
 
@@ -271,9 +366,9 @@ namespace Thane{
 		{
 			if (entity.GetComponent<ParentEntityComponent>().children.size() > 0)
 			{
-				out << YAML::Key << "ParentEntityComponent";
+				out << YAML::Key << ComponentKeys::ParentEntity;
 
-				out << YAML::BeginMap << YAML::Key << "Children" << YAML::Value << YAML::BeginSeq;
+				out << YAML::BeginMap << YAML::Key << EntityKeys::Children << YAML::Value << YAML::BeginSeq;
 				for (auto entity : entity.GetComponent<ParentEntityComponent>().children)
 				{
 					if (entity.IsValid())
@@ -293,8 +388,8 @@ namespace Thane{
 	{
 		YAML::Emitter out;
 		out << YAML::BeginMap;
-		out << YAML::Key << "Scene" << YAML::Value << "Untitled";
-		out << YAML::Key << "Entities" << YAML::Value << YAML::BeginSeq;
+		out << YAML::Key << SceneKeys::Scene << YAML::Value << SceneKeys::DefaultName;
+		out << YAML::Key << SceneKeys::Entities << YAML::Value << YAML::BeginSeq;
 		s_SerializedMaterials.clear();
 		SceneAttached->Registry.each([&](auto entityID)
 		{
@@ -312,7 +407,7 @@ namespace Thane{
 		});
 		out << YAML::EndSeq;
 
-		out << YAML::Key << "Materials" << YAML::Value << YAML::BeginSeq;
+		out << YAML::Key << SceneKeys::Materials << YAML::Value << YAML::BeginSeq;
 		for (const Ref<Material>& material : s_SerializedMaterials)
 			SerializeMaterial(out, material);
 		out << YAML::EndSeq;
@@ -339,21 +434,21 @@ namespace Thane{
 		strStream << stream.rdbuf();
 
 		YAML::Node data = YAML::Load(strStream.str());
-		if (!data["Scene"])
+		if (!data[SceneKeys::Scene])
 			return false;
 
-		std::string sceneName = data["Scene"].as<std::string>();
+		std::string sceneName = data[SceneKeys::Scene].as<std::string>();
 
 		std::unordered_map<std::string, Ref<Shader>> shaders;
 		s_DeserializedMaterials.clear();
-		if (auto materials = data["Materials"])
+		if (auto materials = data[SceneKeys::Materials])
 		{
 			for (auto material : materials)
 				s_DeserializedMaterials.push_back(DeserializeMaterial(material, shaders));
 		}
 
 		deserializeTileMaps.clear();
-		auto entities = data["Entities"];
+		auto entities = data[SceneKeys::Entities];
 		if (entities)
 		{
 			for (auto entity : entities)
@@ -371,83 +466,83 @@ namespace Thane{
 	Entity SceneSerializer::DeserializeEntity(YAML::detail::iterator_value& entity)
 	{
 		std::string name;
-		auto tagComponent = entity["TagComponent"];
+		auto tagComponent = entity[ComponentKeys::Tag];
 		if (tagComponent)
 		{
-			name = tagComponent["Tag"].as<std::string>();
+			name = tagComponent[EntityKeys::Tag].as<std::string>();
 		}
 
 		Entity deserializedEntity = SceneAttached->CreateEntity(name);
 
-		GUID id = GUID::FromString(entity["Entity"].as<std::string>());
+		GUID id = GUID::FromString(entity[SceneKeys::Entity].as<std::string>());
 		if (id.IsValid())
 			deserializedEntity.GetComponent<TagComponent>().ID = id;
 
-		auto transformComponent = entity["TransformComponent"];
+		auto transformComponent = entity[ComponentKeys::Transform];
 		if (transformComponent)
 		{
 			// Entities always have transforms
 			auto& tc = deserializedEntity.GetComponent<TransformComponent>();
-			tc.Translation = transformComponent["Translation"].as<Vec3f>();
-			tc.Rotation = transformComponent["Rotation"].as<Vec3f>();
-			tc.Scale = transformComponent["Scale"].as<Vec3f>();
-			tc.LineCoords[0] = transformComponent["Line v0"].as<Vec3f>();
-			tc.LineCoords[1] = transformComponent["Line v1"].as<Vec3f>();
-			tc.InheritScale = transformComponent["Inherit"].as<bool>();
+			tc.Translation = transformComponent[TransformKeys::Translation].as<Vec3f>();
+			tc.Rotation = transformComponent[TransformKeys::Rotation].as<Vec3f>();
+			tc.Scale = transformComponent[TransformKeys::Scale].as<Vec3f>();
+			tc.LineCoords[0] = transformComponent[TransformKeys::LineStart].as<Vec3f>();
+			tc.LineCoords[1] = transformComponent[TransformKeys::LineEnd].as<Vec3f>();
+			tc.InheritScale = transformComponent[TransformKeys::InheritScale].as<bool>();
 		}
 
-		auto cameraComponent = entity["CameraComponent"];
+		auto cameraComponent = entity[ComponentKeys::Camera];
 		if (cameraComponent)
 		{
 			auto& cc = deserializedEntity.AddComponent<CameraComponent>();
 
-			auto cameraProps = cameraComponent["Camera"];
-			cc.Camera.SetProjectionType((SceneCamera::ProjectionType)cameraProps["ProjectionType"].as<int>());
+			auto cameraProps = cameraComponent[CameraKeys::Camera];
+			cc.Camera.SetProjectionType((SceneCamera::ProjectionType)cameraProps[CameraKeys::ProjectionType].as<int>());
 
-			cc.Camera.SetPerspectiveVerticalFOV(cameraProps["PerspectiveFOV"].as<float>());
-			cc.Camera.SetPerspectiveNearClip(cameraProps["PerspectiveNear"].as<float>());
-			cc.Camera.SetPerspectiveFarClip(cameraProps["PerspectiveFar"].as<float>());
+			cc.Camera.SetPerspectiveVerticalFOV(cameraProps[CameraKeys::PerspectiveFOV].as<float>());
+			cc.Camera.SetPerspectiveNearClip(cameraProps[CameraKeys::PerspectiveNear].as<float>());
+			cc.Camera.SetPerspectiveFarClip(cameraProps[CameraKeys::PerspectiveFar].as<float>());
 
-			cc.Camera.SetOrthographicSize(cameraProps["OrthographicSize"].as<float>());
-			cc.Camera.SetOrthographicNearClip(cameraProps["OrthographicNear"].as<float>());
-			cc.Camera.SetOrthographicFarClip(cameraProps["OrthographicFar"].as<float>());
+			cc.Camera.SetOrthographicSize(cameraProps[CameraKeys::OrthographicSize].as<float>());
+			cc.Camera.SetOrthographicNearClip(cameraProps[CameraKeys::OrthographicNear].as<float>());
+			cc.Camera.SetOrthographicFarClip(cameraProps[CameraKeys::OrthographicFar].as<float>());
 
-			cc.FixedAspectRatio = cameraComponent["FixedAspectRatio"].as<bool>();
+			cc.FixedAspectRatio = cameraComponent[CameraKeys::FixedAspectRatio].as<bool>();
 			cc.Camera.SetFixedAspectRatio(cc.FixedAspectRatio);
 		}
 
-		auto spriteRendererComponent = entity["SpriteRendererComponent"];
+		auto spriteRendererComponent = entity[ComponentKeys::SpriteRenderer];
 		if (spriteRendererComponent)
 		{
 			auto& src = deserializedEntity.AddComponent<SpriteRendererComponent>();
-			src.Color = spriteRendererComponent["Color"].as<Vec4f>();
-			src.Hidden = spriteRendererComponent["Hidden"].as<bool>();
-			std::string t = spriteRendererComponent["Type"].as<std::string>();
+			src.Color = spriteRendererComponent[SpriteKeys::Color].as<Vec4f>();
+			src.Hidden = spriteRendererComponent[SpriteKeys::Hidden].as<bool>();
+			std::string t = spriteRendererComponent[SpriteKeys::Type].as<std::string>();
 			
 			
-			if(t == "Quad")			{ src.Type = SpriteRendererComponent::RenderType::QUAD; }
-			else if(t == "Line") 	{ src.Type = SpriteRendererComponent::RenderType::LINE; }
+			if(t == SpriteTypes::Quad)			{ src.Type = SpriteRendererComponent::RenderType::QUAD; }
+			else if(t == SpriteTypes::Line) 	{ src.Type = SpriteRendererComponent::RenderType::LINE; }
 			else 					{ src.Type = SpriteRendererComponent::RenderType::NONE; }
 			//
 
-			if (spriteRendererComponent["Material"])
+			if (spriteRendererComponent[SpriteKeys::Material])
 			{
-				int index = spriteRendererComponent["Material"].as<int>();
+				int index = spriteRendererComponent[SpriteKeys::Material].as<int>();
 				if (index >= 0 && index < (int)s_DeserializedMaterials.size())
 					src.Material = s_DeserializedMaterials[index];
 			}
 
-			if (spriteRendererComponent["Has Tex"].as<bool>())
+			if (spriteRendererComponent[SpriteKeys::HasTexture].as<bool>())
 			{
-				std::string path = spriteRendererComponent["Tex Path"].as<std::string>();
+				std::string path = spriteRendererComponent[SpriteKeys::TexturePath].as<std::string>();
 				if (path.empty() || !VFS::Exists(path)) 
 				{
 					LOG_ERR("While loading entity, the following texture was unable to be loaded ..\n %s\n", path.c_str());
 				}
 				else
 				{
-					src.IsTileMap = spriteRendererComponent["Is TileMap"].as<bool>();
-					if (spriteRendererComponent["Is TileMap"].as<bool>())
+					src.IsTileMap = spriteRendererComponent[SpriteKeys::IsTileMap].as<bool>();
+					if (spriteRendererComponent[SpriteKeys::IsTileMap].as<bool>())
 					{
 						Ref<TileMap> tm;
 						if (deserializeTileMaps.find(path) != deserializeTileMaps.end())
@@ -456,12 +551,12 @@ namespace Thane{
 						}	
 						else
 						{
-							Vec2i res = spriteRendererComponent["Tile Resolution"].as<Vec2i>();
+							Vec2i res = spriteRendererComponent[SpriteKeys::TileResolution].as<Vec2i>();
 							tm = CreateRef<TileMap>(VFS::AbsolutePath(path), res.X, res.Y);
 							deserializeTileMaps[path] = tm;
 						}
-						src.TilePos = spriteRendererComponent["Tile Pos"].as<Vec2i>();
-						src.TileSize = spriteRendererComponent["Tile Size"].as<Vec2i>();
+						src.TilePos = spriteRendererComponent[SpriteKeys::TilePosition].as<Vec2i>();
+						src.TileSize = spriteRendererComponent[SpriteKeys::TileSize].as<Vec2i>();
 						src.ParentTileMap = tm;
 
 						src.Texture = tm->GetTileAt(src.TilePos.X, src.TilePos.Y, src.TileSize.X, src.TileSize.Y);
@@ -475,40 +570,40 @@ namespace Thane{
 			}
 		}
 
-        auto audioListenerComponent = entity["AudioListenerComponent"];
+        auto audioListenerComponent = entity[ComponentKeys::AudioListener];
         if (audioListenerComponent)
         {
             auto& listenerComp = deserializedEntity.AddComponent<AudioListenerComponent>();
-            listenerComp.IsActiveListener = audioListenerComponent["Main Listener"].as<bool>();
+            listenerComp.IsActiveListener = audioListenerComponent[AudioKeys::MainListener].as<bool>();
         }
 
-        auto audioSourceComponent = entity["AudioSourceComponent"];
+        auto audioSourceComponent = entity[ComponentKeys::AudioSource];
         if (audioSourceComponent)
         {
-            std::string path = audioSourceComponent["Path"].as<std::string>();
-            bool loop = audioSourceComponent["Loop"].as<bool>();
-            bool spatial = audioSourceComponent["Spatial"].as<bool>();
-            float gain = audioSourceComponent["Gain"].as<float>();
-            float pitch = audioSourceComponent["Pitch"].as<float>();
+            std::string path = audioSourceComponent[SourceKeys::Path].as<std::string>();
+            bool loop = audioSourceComponent[AudioKeys::Loop].as<bool>();
+            bool spatial = audioSourceComponent[AudioKeys::Spatial].as<bool>();
+            float gain = audioSourceComponent[AudioKeys::Gain].as<float>();
+            float pitch = audioSourceComponent[AudioKeys::Pitch].as<float>();
 
             auto& sourceComp = deserializedEntity.AddComponent<AudioSourceComponent>();
-            sourceComp.PlayOnStart = audioSourceComponent["PlayOnStart"].as<bool>(false);
+            sourceComp.PlayOnStart = audioSourceComponent[AudioKeys::PlayOnStart].as<bool>(false);
 
             if (!path.empty())
                 sourceComp.Source = AudioSource::LoadFromFile(VFS::AbsolutePath(path), spatial, loop, gain, pitch);
         }
 
-		auto rootEntityComponent = entity["RootEntityComponent"];
+		auto rootEntityComponent = entity[ComponentKeys::RootEntity];
 		if (rootEntityComponent)
-			deserializedEntity.GetComponent<RootEntityComponent>().VisibleOutsideRenderer = rootEntityComponent["Visible"].as<bool>();
+			deserializedEntity.GetComponent<RootEntityComponent>().VisibleOutsideRenderer = rootEntityComponent[EntityKeys::Visible].as<bool>();
 		else
 			deserializedEntity.RemoveComponent<RootEntityComponent>();
 
-		auto meshComponent = entity["MeshComponent"];
+		auto meshComponent = entity[ComponentKeys::Mesh];
 		if (meshComponent)
 		{
 			auto& mc = deserializedEntity.AddComponent<MeshComponent>();
-			std::string path = meshComponent["Path"].as<std::string>();
+			std::string path = meshComponent[SourceKeys::Path].as<std::string>();
 			std::string absolutePath = VFS::AbsolutePath(path);
 			if (path.empty() || !VFS::Exists(absolutePath, true))
 			{
@@ -521,12 +616,12 @@ namespace Thane{
 			}
 		}
 
-		auto parentEntityComponent = entity["ParentEntityComponent"];
+		auto parentEntityComponent = entity[ComponentKeys::ParentEntity];
 		if (parentEntityComponent)
 		{
 			deserializedEntity.AddComponent<ParentEntityComponent>();
 
-			auto children = parentEntityComponent["Children"];
+			auto children = parentEntityComponent[EntityKeys::Children];
 			for (auto child : children)
 			{
 				Entity newChild = DeserializeEntity(child);
