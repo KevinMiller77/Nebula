@@ -32,6 +32,8 @@ still changes. The first full game planned on it is a 2D RPG.
 Physics, particles, 2D lighting, game UI and an asset pipeline are planned. So is an optional
 app, also called Thane, for editing assets and packaging games.
 
+[ROADMAP.md](ROADMAP.md) lists all of it, and explains names like `E4.M1.200` in commit messages.
+
 ## Build
 
 You need Git and curl, plus Xcode on an Apple Silicon Mac (macOS 14 or later) or Visual
