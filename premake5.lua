@@ -42,6 +42,20 @@ project "FourWilds"
         "FourWilds/src"
     }
 
+project "Thane"
+    kind "ConsoleApp"
+    ThaneApp()
+
+    targetdir ("bin/" .. outputdir .. "/%{prj.name}")
+    objdir ("bin-int/" .. outputdir .. "/%{prj.name}")
+    location ("build")
+
+    files
+    {
+        "Tools/src/**.h",
+        "Tools/src/**.cpp"
+    }
+
 project "Tests"
     kind "ConsoleApp"
     ThaneApp()
@@ -50,6 +64,7 @@ project "Tests"
     objdir ("bin-int/" .. outputdir .. "/%{prj.name}")
     location ("build")
 
-    files { "Tests/src/**.cpp" }
+    files { "Tests/src/**.cpp", "Tools/src/**.cpp" }
+    removefiles { "Tools/src/main.cpp" }
 
-    externalincludedirs { "Thane/ext/doctest" }
+    externalincludedirs { "Thane/ext/doctest", "Tools/src" }
