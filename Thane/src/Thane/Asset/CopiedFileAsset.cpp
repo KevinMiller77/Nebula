@@ -1,4 +1,4 @@
-#include "ImportedAsset.h"
+#include "CopiedFileAsset.h"
 
 #include <Utils/FileIO.h>
 #include <Utils/Logging.h>
@@ -6,7 +6,7 @@
 namespace Thane {
     static constexpr char s_FileChunk[] = "File";
 
-    bool ImportedAsset::Import(const std::filesystem::path& source) {
+    bool CopiedFileAsset::Import(const std::filesystem::path& source) {
         std::vector<uint8_t> file;
         if (!LoadFile(source, file))
             return false;
@@ -26,11 +26,11 @@ namespace Thane {
         return true;
     }
 
-    void ImportedAsset::SerializeChunks(std::vector<BinaryAssetChunk>& chunks) const {
+    void CopiedFileAsset::SerializeChunks(std::vector<BinaryAssetChunk>& chunks) const {
         chunks.push_back({ s_FileChunk, m_File });
     }
 
-    bool ImportedAsset::DeserializeChunks(std::vector<BinaryAssetChunk> chunks, uint32_t version) {
+    bool CopiedFileAsset::DeserializeChunks(std::vector<BinaryAssetChunk> chunks, uint32_t version) {
         for (BinaryAssetChunk& chunk : chunks) {
             if (chunk.Name == s_FileChunk)
                 m_File = std::move(chunk.Data);

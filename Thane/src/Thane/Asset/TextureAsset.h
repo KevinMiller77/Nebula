@@ -1,11 +1,11 @@
 #pragma once
 
-#include <Asset/ImportedAsset.h>
+#include <Asset/CopiedFileAsset.h>
 #include <Core/Ref.h>
 #include <Graphics/Texture.h>
 
 namespace Thane {
-    class TextureAsset : public ImportedAsset {
+    class TextureAsset : public CopiedFileAsset {
     public:
         static constexpr const char* TypeName = "Texture";
         const char* GetTypeName() const override { return TypeName; }

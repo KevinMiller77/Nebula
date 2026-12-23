@@ -3,6 +3,7 @@
 #include <Asset/AssetHandle.h>
 #include <Asset/AssetManager.h>
 #include <Asset/AssetTypes.h>
+#include <Asset/CopiedFileAsset.h>
 #include <Utils/FileIO.h>
 
 #include "temp_folder.h"
@@ -12,7 +13,7 @@ using namespace Thane;
 namespace fs = std::filesystem;
 
 namespace {
-    class Note : public ImportedAsset {
+    class Note : public CopiedFileAsset {
     public:
         static constexpr const char* TypeName = "Note";
         const char* GetTypeName() const override { return TypeName; }
@@ -24,11 +25,20 @@ namespace {
         void OnFileChanged() override {}
     };
 
+    class CheckedNote : public Note {
+    public:
+        static constexpr const char* TypeName = "CheckedNote";
+        const char* GetTypeName() const override { return TypeName; }
+
+        bool ImportsOnlyEdits() const override { return true; }
+    };
+
     struct Project {
         TempFolder Folder;
 
         Project() {
             AssetTypes::Register<Note>();
+            AssetTypes::Register<CheckedNote>();
             Write("assets/notes/tree.txt", "oak");
         }
 
@@ -84,6 +94,35 @@ TEST_SUITE("AssetHandle") {
 
         project.Start();
         CHECK(fs::last_write_time(thebble) == saved);
+    }
+
+    TEST_CASE("An asset that imports only edits keeps what another computer saved") {
+        Project project;
+        AssetHandle<CheckedNote> tree { "Tree", "notes/tree.txt" };
+        project.Start();
+
+        fs::remove_all(project.Folder / ".thane");
+        project.Write("assets/notes/tree.txt", "birch");
+        project.Start();
+        CHECK(tree.Load()->GetText() == "oak");
+
+        project.Write("assets/notes/tree.txt", "maple");
+        project.Start();
+        CHECK(tree.Load()->GetText() == "maple");
+    }
+
+    TEST_CASE("A handle that names another file imports it") {
+        Project project;
+        project.Write("assets/notes/pine.txt", "fir");
+        fs::last_write_time(project.Folder / "assets/notes/pine.txt", fs::last_write_time(project.Folder / "assets/notes/tree.txt"));
+        {
+            AssetHandle<Note> tree { "Tree", "notes/tree.txt" };
+            project.Start();
+        }
+
+        AssetHandle<Note> tree { "Tree", "notes/pine.txt" };
+        project.Start();
+        CHECK(tree.Load()->GetText() == "fir");
     }
 
     TEST_CASE("The source can be deleted after importing") {

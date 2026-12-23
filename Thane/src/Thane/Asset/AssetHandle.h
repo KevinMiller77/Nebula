@@ -30,7 +30,7 @@ namespace Thane {
         static_assert(std::is_base_of_v<ImportedAsset, T>);
 
     public:
-        AssetHandle(const std::string& codeName, const std::string& source) : AssetDeclaration(T::TypeName, codeName, source) {}
+        AssetHandle(const std::string& codeName, const std::string& source) : AssetDeclaration(T::TypeName, codeName, T::SourcePath(source)) {}
 
         Ref<T> Load() const { return AssetManager::Load<T>(CodeName); }
     };

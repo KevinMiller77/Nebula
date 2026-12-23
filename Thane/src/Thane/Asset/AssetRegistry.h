@@ -20,8 +20,9 @@ namespace Thane {
     struct FileStamp {
         uint64_t Size = 0;
         int64_t Modified = 0;
+        std::string Path;
 
-        bool operator==(const FileStamp& other) const { return Size == other.Size && Modified == other.Modified; }
+        bool operator==(const FileStamp& other) const { return Size == other.Size && Modified == other.Modified && Path == other.Path; }
     };
 
     class AssetRegistry {

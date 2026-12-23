@@ -133,6 +133,9 @@ namespace Thane {
     static void ImportIfChanged(const AssetDeclaration& declared) {
         std::filesystem::path source = s_Data.Folder / std::filesystem::u8path(declared.Source);
         std::optional<FileStamp> stamp = GetStamp(source);
+        if (stamp)
+            stamp->Path = declared.Source;
+
         const AssetEntry* entry = s_Data.Registry.Find(declared.Type, declared.CodeName);
 
         if (!stamp) {
@@ -141,12 +144,19 @@ namespace Thane {
             return;
         }
 
-        if (entry && s_Data.Registry.GetSourceStamp(entry->Header.ID) == *stamp)
+        FileStamp lastImport = entry ? s_Data.Registry.GetSourceStamp(entry->Header.ID) : FileStamp();
+        if (lastImport == *stamp)
             return;
 
         Ref<ImportedAsset> asset = std::dynamic_pointer_cast<ImportedAsset>(entry ? LoadEntry(*entry) : AssetTypes::Create(declared.Type));
         if (!asset) {
             LOG_ERR("[Asset] Couldn't import %s\n", source.u8string().c_str());
+            return;
+        }
+
+        bool isFirstImportHere = lastImport == FileStamp();
+        if (entry && isFirstImportHere && asset->ImportsOnlyEdits()) {
+            s_Data.Registry.SetSourceStamp(entry->Header.ID, *stamp);
             return;
         }
 

@@ -16,6 +16,7 @@ namespace Thane {
 
         constexpr char SourceSize[]     = "SourceSize";
         constexpr char SourceModified[] = "SourceModified";
+        constexpr char SourcePath[]     = "SourcePath";
     }
 
     static bool IsHidden(const std::filesystem::path& path) {
@@ -206,6 +207,7 @@ namespace Thane {
                 lastSeen.CodeName = asset[AssetIndexKeys::CodeName].as<std::string>("");
                 lastSeen.Source.Size = asset[AssetIndexKeys::SourceSize].as<uint64_t>(0);
                 lastSeen.Source.Modified = asset[AssetIndexKeys::SourceModified].as<int64_t>(0);
+                lastSeen.Source.Path = asset[AssetIndexKeys::SourcePath].as<std::string>("");
             }
         } catch (const YAML::Exception&) {
             LOG_WRN("[Asset] %s is broken, so it is made again\n", m_IndexFile.u8string().c_str());
@@ -225,6 +227,7 @@ namespace Thane {
             if (!(lastSeen.Source == FileStamp())) {
                 out << YAML::Key << AssetIndexKeys::SourceSize << YAML::Value << lastSeen.Source.Size;
                 out << YAML::Key << AssetIndexKeys::SourceModified << YAML::Value << lastSeen.Source.Modified;
+                out << YAML::Key << AssetIndexKeys::SourcePath << YAML::Value << lastSeen.Source.Path;
             }
             out << YAML::EndMap;
         }
