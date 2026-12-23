@@ -24,6 +24,10 @@ namespace Nebula{
     {
         // Off for games: no ImGui context, overlay or dockspace, and no OnImGuiRender calls
         bool ImGui = true;
+
+        // OnFixedUpdate runs at this rate; time past MaxFixedSteps a frame is dropped
+        float FixedStep = 1.0f / 60.0f;
+        uint32 MaxFixedSteps = 5;
     };
 
     class Application
@@ -37,6 +41,9 @@ namespace Nebula{
         
         float lastFrameTime;
 
+        ApplicationSpecification spec;
+        float fixedAccumulator = 0.0f;
+
 
     protected:
         Ref<Window> window;
@@ -49,6 +56,7 @@ namespace Nebula{
         LayerStack EngLayerStack;
 
         void Run();
+        void OnFixedUpdate(float ts);
         bool OnWindowClose(WindowCloseEvent& e);
         bool OnWindowResize(WindowResizeEvent& e);
 
@@ -71,6 +79,7 @@ namespace Nebula{
         void InjectEvent(Event& e);
         void OnImGuiRender();
 
+        virtual void OnAppFixedUpdate(float dt) {};
         virtual void OnAppUpdate(float ts) {};
         virtual void OnAppEvent(Event& e) {};
         virtual void OnAppDraw()  {};
@@ -78,6 +87,10 @@ namespace Nebula{
 
         float GetUPS() { return upsNumber; }
         float GetFPS() { return fpsNumber; }
+
+        float GetFixedStep() const { return spec.FixedStep; }
+        // How far this frame is into the next fixed step (0 to 1), for interpolating
+        float GetFixedAlpha() const { return fixedAccumulator / spec.FixedStep; }
         
 
         void SetFPSAvg(float fps) { fpsNumber = fps; }

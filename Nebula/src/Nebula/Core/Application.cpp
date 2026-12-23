@@ -9,7 +9,7 @@ namespace Nebula{
 
 
     Application::Application(Application* child, WindowInfo winf, ApplicationSpecification spec)
-        : childInstance(child)
+        : childInstance(child), spec(spec)
     {
 		NEB_PROFILE_FUNCTION();
 
@@ -103,6 +103,28 @@ namespace Nebula{
             layer->OnImGuiRender();
         }  
         imGuiLayer->End();
+    }
+
+    void Application::OnFixedUpdate(float ts)
+    {
+        NEB_PROFILE_FUNCTION();
+
+        fixedAccumulator = std::min(fixedAccumulator + ts, spec.FixedStep * spec.MaxFixedSteps);
+
+        while (fixedAccumulator >= spec.FixedStep)
+        {
+            for (Ref<Layer> layer : EngLayerStack)
+            {
+                layer->OnFixedUpdate(spec.FixedStep);
+            }
+
+            if (childInstance != nullptr)
+            {
+                childInstance->OnAppFixedUpdate(spec.FixedStep);
+            }
+
+            fixedAccumulator -= spec.FixedStep;
+        }
     }
 
     void Application::OnUpdate(float ts)
@@ -232,6 +254,7 @@ namespace Nebula{
                     {
                         NEB_PROFILE_SCOPE("Update");
                         Renderer2D::BeginFrame();
+                        OnFixedUpdate(ts);
                         OnUpdate(ts);
                     }
                     if (imGuiLayer)
