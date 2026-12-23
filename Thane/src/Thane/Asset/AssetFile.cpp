@@ -6,6 +6,7 @@
 #include <yaml-cpp/yaml.h>
 
 #include <Asset/AssetTypes.h>
+#include <Asset/BinaryAssetFile.h>
 #include <Utils/FileIO.h>
 #include <Utils/Logging.h>
 
@@ -26,6 +27,8 @@ namespace Thane {
         constexpr char Theirs[] = ">>>>>>> ";
     }
 
+    static constexpr char s_GitLFSPointer[] = "version https://git-lfs";
+
     static bool StartsWith(const std::string& text, const std::string& start) {
         return text.compare(0, start.size(), start) == 0;
     }
@@ -43,6 +46,11 @@ namespace Thane {
         std::string text, line;
 
         while (std::getline(file, line)) {
+            if (text.empty() && StartsWith(line, s_GitLFSPointer)) {
+                LogError(path, "hasn't been downloaded from Git LFS. Run `git lfs pull`");
+                return std::nullopt;
+            }
+
             if (text.empty() && !StartsWithKey(line, AssetFileKeys::Thebble)) {
                 LogError(path, "isn't a thebble");
                 return std::nullopt;
@@ -65,6 +73,27 @@ namespace Thane {
         }
 
         return text;
+    }
+
+    // Without chunks, stops before the data where it can
+    static std::optional<std::string> ReadThebble(const std::filesystem::path& path, std::vector<BinaryAssetChunk>* chunks) {
+        std::ifstream file(path, std::ios::binary);
+        if (!file) {
+            LogError(path, "couldn't be opened");
+            return std::nullopt;
+        }
+
+        if (!BinaryAssetFile::IsBinary(file))
+            return ReadText(file, path, !chunks);
+
+        std::string yaml;
+        if (!BinaryAssetFile::Read(file, yaml, chunks)) {
+            LogError(path, "is broken, or was saved by a newer version of Thane");
+            return std::nullopt;
+        }
+
+        std::istringstream text(yaml);
+        return ReadText(text, path, !chunks);
     }
 
     static std::optional<AssetHeader> ParseHeader(const YAML::Node& root, const std::filesystem::path& path) {
@@ -108,7 +137,14 @@ namespace Thane {
             return false;
         }
 
-        if (!SaveFile(path, std::string(out.c_str()) + '\n'))
+        std::string contents = std::string(out.c_str()) + '\n';
+
+        std::vector<BinaryAssetChunk> chunks;
+        asset.SerializeChunks(chunks);
+        if (!chunks.empty())
+            contents = BinaryAssetFile::Write(contents, chunks);
+
+        if (!SaveFile(path, contents))
             return false;
 
         asset.m_Dirty = false;
@@ -117,12 +153,8 @@ namespace Thane {
     }
 
     Ref<Asset> AssetFile::Load(const std::filesystem::path& path) {
-        std::string contents;
-        if (!LoadFile(path, contents))
-            return nullptr;
-
-        std::istringstream file(contents);
-        std::optional<std::string> text = ReadText(file, path, false);
+        std::vector<BinaryAssetChunk> chunks;
+        std::optional<std::string> text = ReadThebble(path, &chunks);
         if (!text)
             return nullptr;
 
@@ -143,7 +175,8 @@ namespace Thane {
                 return nullptr;
             }
 
-            if (!asset->Deserialize(root[AssetFileKeys::Data], header->TypeVersion)) {
+            if (!asset->Deserialize(root[AssetFileKeys::Data], header->TypeVersion) ||
+                !asset->DeserializeChunks(std::move(chunks), header->TypeVersion)) {
                 LogError(path, "has data that isn't a valid " + header->Type);
                 return nullptr;
             }
@@ -160,13 +193,7 @@ namespace Thane {
     }
 
     std::optional<AssetHeader> AssetFile::ReadHeader(const std::filesystem::path& path) {
-        std::ifstream file(path, std::ios::binary);
-        if (!file) {
-            LogError(path, "couldn't be opened");
-            return std::nullopt;
-        }
-
-        std::optional<std::string> text = ReadText(file, path, true);
+        std::optional<std::string> text = ReadThebble(path, nullptr);
         if (!text)
             return std::nullopt;
 

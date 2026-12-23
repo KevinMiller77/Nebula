@@ -2,7 +2,9 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
 
+#include <Asset/BinaryAssetChunk.h>
 #include <Utils/GUID.h>
 
 namespace YAML {
@@ -27,6 +29,11 @@ namespace Thane {
         virtual void Serialize(YAML::Node& data) const = 0;
         // May let YAML exceptions through, such as for a missing field
         virtual bool Deserialize(const YAML::Node& data, uint32_t version) = 0;
+
+        // For raw bytes, such as pixels. Adding any makes the saved file binary
+        virtual void SerializeChunks(std::vector<BinaryAssetChunk>& chunks) const {}
+        // Called after Deserialize, also when the file has no chunks
+        virtual bool DeserializeChunks(std::vector<BinaryAssetChunk> chunks, uint32_t version) { return true; }
 
         const GUID& GetID() const { return m_ID; }
 

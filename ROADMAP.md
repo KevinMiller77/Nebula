@@ -145,7 +145,7 @@ Everything can still be made in code with no file.
 | 101 | Rename the demo to Four Wilds | Done |
 | 200 | Engine tests | Done |
 | 300 | Text asset files | Done |
-| 400 | Binary asset files | Planned |
+| 400 | Binary asset files | Done |
 | 500 | Find assets by ID or name | Planned |
 
 **E4.M2 Import**: 100 textures, 200 fonts, 300 import from code.

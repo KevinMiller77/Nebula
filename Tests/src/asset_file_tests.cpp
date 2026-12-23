@@ -44,6 +44,41 @@ namespace {
         Vec2f Size { 1.0f, 1.0f };
     };
 
+    namespace PictureKeys {
+        constexpr char Width[]  = "Width";
+        constexpr char Pixels[] = "Pixels";
+    }
+
+    class Picture : public Asset {
+    public:
+        static constexpr const char* TypeName = "Picture";
+        const char* GetTypeName() const override { return TypeName; }
+
+        void Serialize(YAML::Node& data) const override { data[PictureKeys::Width] = Width; }
+
+        bool Deserialize(const YAML::Node& data, uint32_t version) override {
+            Width = data[PictureKeys::Width].as<uint32_t>();
+            return true;
+        }
+
+        void SerializeChunks(std::vector<BinaryAssetChunk>& chunks) const override {
+            if (!Pixels.empty())
+                chunks.push_back({ PictureKeys::Pixels, Pixels });
+        }
+
+        bool DeserializeChunks(std::vector<BinaryAssetChunk> chunks, uint32_t version) override {
+            for (BinaryAssetChunk& chunk : chunks) {
+                if (chunk.Name == PictureKeys::Pixels)
+                    Pixels = std::move(chunk.Data);
+            }
+
+            return Pixels.size() == Width;
+        }
+
+        uint32_t Width = 0;
+        std::vector<uint8_t> Pixels;
+    };
+
     const std::string s_RockFile = "Rock.thebble";
     const std::string s_ID       = "7f3c9a1e-5b2d-4c11-9e0a-3d6f2b8c4a71";
     const std::string s_Rock =
@@ -175,7 +210,53 @@ TEST_SUITE("AssetFile") {
         CHECK(saved == Replaced(s_Rock, "[3, 4]", "[1, 1]"));
     }
 
+    TEST_CASE("Raw bytes make a binary file that loads back the same") {
+        TempFolder folder;
+        AssetTypes::Register<Picture>();
+
+        Picture picture;
+        picture.SetCodeName("Sky");
+        picture.Pixels = { 0, '\r', '\n', 0xff, '<', '<', '<', '<', '<', '<', '<', ' ', '\n' };
+        picture.Width = static_cast<uint32_t>(picture.Pixels.size());
+
+        std::filesystem::path path = folder / "Sky.thebble";
+        REQUIRE(AssetFile::Save(picture, path));
+        CHECK_FALSE(picture.IsDirty());
+
+        std::string saved;
+        REQUIRE(LoadFile(path, saved));
+        CHECK(saved.compare(0, 7, "THEBBLE") == 0);
+
+        std::optional<AssetHeader> header = AssetFile::ReadHeader(path);
+        REQUIRE(header);
+        CHECK(header->ID == picture.GetID());
+        CHECK(header->CodeName == "Sky");
+
+        Ref<Picture> loaded = CastRef<Picture>(AssetFile::Load(path));
+        REQUIRE(loaded);
+        CHECK(loaded->GetID() == picture.GetID());
+        CHECK(loaded->Pixels == picture.Pixels);
+
+        REQUIRE(SaveFile(path, saved.substr(0, saved.size() - 1)));
+        CHECK_FALSE(AssetFile::Load(path));
+        CHECK(AssetFile::ReadHeader(path));
+    }
+
+    TEST_CASE("An asset can check its bytes, even when there are none") {
+        TempFolder folder;
+        AssetTypes::Register<Picture>();
+
+        Picture picture;
+        REQUIRE(AssetFile::Save(picture, folder / "Empty.thebble"));
+        CHECK(AssetFile::Load(folder / "Empty.thebble"));
+
+        picture.Width = 4;
+        REQUIRE(AssetFile::Save(picture, folder / "Empty.thebble"));
+        CHECK_FALSE(AssetFile::Load(folder / "Empty.thebble"));
+    }
+
     TEST_CASE("Broken files are refused") {
+        CHECK_FALSE(LoadRock("version https://git-lfs.github.com/spec/v1\noid sha256:12\nsize 9\n"));
         CHECK_FALSE(LoadRock(""));
         CHECK_FALSE(LoadRock("just some text\n"));
         CHECK_FALSE(LoadRock("Thebble: 1\n"));

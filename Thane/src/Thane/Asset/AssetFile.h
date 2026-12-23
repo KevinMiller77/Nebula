@@ -17,7 +17,7 @@ namespace Thane {
         std::string CodeName;
     };
 
-    // Reads and writes thebbles. Every failure is logged with the file's name
+    // Reads and writes thebbles, text or binary. Every failure is logged with the file's name
     class AssetFile {
     public:
         static constexpr uint32_t FormatVersion = 1;
