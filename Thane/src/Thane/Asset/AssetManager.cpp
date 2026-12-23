@@ -110,7 +110,7 @@ namespace Thane {
         return true;
     }
 
-    static std::optional<FileStamp> GetStamp(const std::filesystem::path& file) {
+    static std::optional<FileStamp> GetFileStamp(const std::filesystem::path& file) {
         std::error_code error;
         FileStamp stamp;
 
@@ -123,6 +123,37 @@ namespace Thane {
             return std::nullopt;
 
         return stamp;
+    }
+
+    static std::optional<FileStamp> GetFolderStamp(const std::filesystem::path& folder) {
+        std::set<std::filesystem::path> files;
+
+        std::error_code error;
+        for (std::filesystem::directory_iterator file(folder, error), end; !error && file != end; file.increment(error)) {
+            if (file->is_regular_file())
+                files.insert(file->path());
+        }
+
+        if (error)
+            return std::nullopt;
+
+        FileStamp total;
+        uint64_t mixed = 0;
+        for (const std::filesystem::path& path : files) {
+            FileStamp stamp = GetFileStamp(path).value_or(FileStamp());
+            total.Size += stamp.Size;
+
+            for (uint64_t part : { (uint64_t)std::hash<std::string>()(path.filename().u8string()), stamp.Size, (uint64_t)stamp.Modified })
+                mixed = mixed * 31 + part;
+        }
+        total.Modified = (int64_t)mixed;
+
+        return total;
+    }
+
+    static std::optional<FileStamp> GetStamp(const std::filesystem::path& source) {
+        std::error_code error;
+        return std::filesystem::is_directory(source, error) ? GetFolderStamp(source) : GetFileStamp(source);
     }
 
     static std::string NewAssetPath(const std::filesystem::path& source, const std::string& codeName) {

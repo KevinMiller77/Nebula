@@ -25,11 +25,28 @@ namespace {
         void OnFileChanged() override {}
     };
 
+    class FileList : public ImportedAsset {
+    public:
+        static constexpr const char* TypeName = "FileList";
+        const char* GetTypeName() const override { return TypeName; }
+
+        bool Import(const fs::path& folder) override {
+            Imports++;
+            return fs::is_directory(folder);
+        }
+
+        void Serialize(YAML::Node& data) const override {}
+        bool Deserialize(const YAML::Node& data, uint32_t version) override { return true; }
+
+        static inline int Imports = 0;
+    };
+
     struct Project {
         TempFolder Folder;
 
         Project() {
             AssetTypes::Register<Note>();
+            AssetTypes::Register<FileList>();
             Write("raw/notes/tree.txt", "oak");
         }
 
@@ -125,6 +142,25 @@ TEST_SUITE("AssetHandle") {
         project.Write("raw/notes/tree.txt", "birch");
         project.Start();
         CHECK(tree.Load()->GetText() == "birch");
+    }
+
+    TEST_CASE("A folder is imported again when a file in it changes") {
+        Project project;
+        project.Write("raw/notes/pine.txt", "fir");
+        AssetHandle<FileList> notes { "Notes", "notes" };
+
+        FileList::Imports = 0;
+        project.Start();
+        project.Start();
+        CHECK(FileList::Imports == 1);
+
+        SUBCASE("Added") { project.Write("raw/notes/elm.txt", "elm"); }
+        SUBCASE("Edited") { project.Write("raw/notes/pine.txt", "larch"); }
+        SUBCASE("Renamed") { fs::rename(project.Folder / "raw/notes/pine.txt", project.Folder / "raw/notes/ash.txt"); }
+        SUBCASE("Removed") { fs::remove(project.Folder / "raw/notes/pine.txt"); }
+
+        project.Start();
+        CHECK(FileList::Imports == 2);
     }
 
     TEST_CASE("Empty sources and repeated names are refused") {
