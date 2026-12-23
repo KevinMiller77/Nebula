@@ -59,6 +59,7 @@
 #include <Animation/AnimStateMachine.h>
 #include <Animation/AnimInstance.h>
 
+#include <Scene/ComponentTypes.h>
 #include <Scene/Scene.h>
 #include <Scene/SceneSerializer.h>
 #include <Scene/Scriptable.h>

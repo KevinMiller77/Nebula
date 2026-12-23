@@ -54,6 +54,8 @@ namespace Thane {
         AssetTypes::Register<Sound>();
         AssetTypes::Register<Mesh>();
 
+        ComponentTypes::RegisterEngineTypes();
+
         Audio::Init();
 
         Renderer::Init(window->GetContext());

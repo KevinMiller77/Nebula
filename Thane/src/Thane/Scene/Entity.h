@@ -27,6 +27,8 @@ namespace Thane{
 
 		bool IsValid();
 
+		Scene* GetScene() const { return ParentScene; }
+
 		void SetParent(Entity parent);
 		void ClearParent();
 		Entity GetParent();
