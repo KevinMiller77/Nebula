@@ -9,7 +9,7 @@ namespace Nebula{
 
 
     Application::Application(Application* child, WindowInfo winf, ApplicationSpecification spec)
-        : childInstance(child), spec(spec)
+        : childInstance(child), m_Spec(spec)
     {
 		NEB_PROFILE_FUNCTION();
 
@@ -38,7 +38,7 @@ namespace Nebula{
 
         Renderer::Init(window->GetContext());
 
-        if (spec.ImGui)
+        if (m_Spec.ImGui)
         {
             imGuiLayer = ImGuiLayer::Create();
             PushOverlay(imGuiLayer);
@@ -109,21 +109,21 @@ namespace Nebula{
     {
         NEB_PROFILE_FUNCTION();
 
-        fixedAccumulator = std::min(fixedAccumulator + ts, spec.FixedStep * spec.MaxFixedSteps);
+        m_FixedAccumulator = std::min(m_FixedAccumulator + ts, m_Spec.FixedStep * m_Spec.MaxFixedSteps);
 
-        while (fixedAccumulator >= spec.FixedStep)
+        while (m_FixedAccumulator >= m_Spec.FixedStep)
         {
             for (Ref<Layer> layer : EngLayerStack)
             {
-                layer->OnFixedUpdate(spec.FixedStep);
+                layer->OnFixedUpdate(m_Spec.FixedStep);
             }
 
             if (childInstance != nullptr)
             {
-                childInstance->OnAppFixedUpdate(spec.FixedStep);
+                childInstance->OnAppFixedUpdate(m_Spec.FixedStep);
             }
 
-            fixedAccumulator -= spec.FixedStep;
+            m_FixedAccumulator -= m_Spec.FixedStep;
         }
     }
 
@@ -251,7 +251,7 @@ namespace Nebula{
 
                 if (!window->IsMinimized())
                 {
-                    ts = pacer.Next(ts, window->GetRefreshInterval(), window->IsVSync());
+                    ts = m_Pacer.Next(ts, window->GetRefreshInterval(), window->IsVSync());
 
                     {
                         NEB_PROFILE_SCOPE("Update");

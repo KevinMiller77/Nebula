@@ -40,16 +40,16 @@ namespace Nebula{
         
         float lastFrameTime;
 
-        ApplicationSpecification spec;
-        float fixedAccumulator = 0.0f;
-        FramePacer pacer;
+        ApplicationSpecification m_Spec;
+        float m_FixedAccumulator = 0.0f;
+        FramePacer m_Pacer;
 
 
     protected:
         Ref<Window> window;
         Ref<ImGuiLayer> imGuiLayer;
         bool running = true;
-        int exitCode = 0;
+        int m_ExitCode = 0;
 
 
         Application* childInstance;
@@ -87,15 +87,15 @@ namespace Nebula{
         float GetUPS() { return upsNumber; }
         float GetFPS() { return fpsNumber; }
 
-        float GetFixedStep() const { return spec.FixedStep; }
-        float GetFixedAlpha() const { return fixedAccumulator / spec.FixedStep; }
+        float GetFixedStep() const { return m_Spec.FixedStep; }
+        float GetFixedAlpha() const { return m_FixedAccumulator / m_Spec.FixedStep; }
         
 
         void SetFPSAvg(float fps) { fpsNumber = fps; }
         void SetUPSAvg(float ups) { upsNumber = ups; }
 
-        void RequestExit(int code = 0) { exitCode = code; running = false; }
-        int GetExitCode() const { return exitCode; }
+        void RequestExit(int code = 0) { m_ExitCode = code; running = false; }
+        int GetExitCode() const { return m_ExitCode; }
 
         void PushLayer(Ref<Layer> layer);
         void PushOverlay(Ref<Layer> layer);
