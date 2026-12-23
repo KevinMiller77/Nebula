@@ -182,6 +182,7 @@ namespace Thane {
         m_Shapes.Clear();
         m_Touches.clear();
         m_LastMoves.clear();
+        m_ReportedMovers.clear();
     }
 
     void PhysicsWorld2D::BeginFrame(float ts, float alpha) {
@@ -220,6 +221,9 @@ namespace Thane {
 
                 continue;
             }
+
+            if (shapes[mover].empty() && m_ReportedMovers.insert(mover).second)
+                LOG_WRN("[Physics] %s has a mover but no shape, so nothing stops it\n", mover.GetComponent<TagComponent>().Tag.c_str());
 
             MoveMover(mover, shapes[mover], GetVelocity(mover) * dt);
         }

@@ -96,6 +96,29 @@ TEST_SUITE("Movers") {
         CHECK(field.GetX(mover) == doctest::Approx(-0.205f));
     }
 
+    TEST_CASE("A mover without a shape goes through everything") {
+        Field field;
+        Entity ghost = field.Area->CreateEntity("Ghost");
+        ghost.AddComponent<MoverComponent2D>().Velocity = { 6.0f, 0.0f };
+        field.AddBox(1.0f, CollisionTags::Solid);
+
+        field.Run(60);
+        CHECK(field.GetX(ghost) == doctest::Approx(6.0f));
+    }
+
+    TEST_CASE("Something a script moves every step still collides where it is") {
+        Field field;
+        Entity cart = field.AddBox(0.0f, CollisionTags::Solid);
+        Entity mover = field.AddMover(8.0f, { 0.0f, 0.0f });
+        for (int i = 0; i < 70; i++) {
+            cart.GetComponent<TransformComponent>().Translation.X += 0.1f;
+            field.Run(1);
+        }
+
+        CHECK(field.GetX(mover) == doctest::Approx(8.005f));
+        CHECK(field.CountTouching(mover) == 1);
+    }
+
     TEST_CASE("The same input gives the same way") {
         auto walk = [] {
             Field field;

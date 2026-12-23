@@ -5,10 +5,25 @@
 #include <set>
 
 #include <Physics/CollisionTags.h>
+#include <Utils/Logging.h>
 
 namespace Thane {
+    static constexpr uint32_t s_SuspiciousTeleports = 60;
+
     static bool IsSamePlace(const TransformComponent& first, const TransformComponent& second) {
         return first.Translation == second.Translation && first.Rotation == second.Rotation && first.Scale == second.Scale;
+    }
+
+    static const char* GetName(Entity entity) {
+        return entity.GetComponent<TagComponent>().Tag.c_str();
+    }
+
+    static void ReportMissingPicture(Entity entity) {
+        if (entity.HasComponent<SpriteColliderComponent>() && !(entity.HasComponent<SpriteRendererComponent>() && entity.GetComponent<SpriteRendererComponent>().Sprite.Get()))
+            LOG_WRN("[Physics] %s has a sprite collider but shows no sprite\n", GetName(entity));
+
+        if (entity.HasComponent<TileMapColliderComponent>() && !(entity.HasComponent<TileMapComponent>() && entity.GetComponent<TileMapComponent>().Map.Get()))
+            LOG_WRN("[Physics] %s has a tile map collider but no map\n", GetName(entity));
     }
 
     bool PlacedShapes2D::IsMoving(Entity owner) {
@@ -44,8 +59,13 @@ namespace Thane {
     }
 
     void PlacedShapes2D::FinishStep() {
-        for (auto& [entity, collider] : m_Colliders)
+        for (auto& [entity, collider] : m_Colliders) {
+            collider.TeleportsInARow = collider.HasTeleported && !IsMoving(collider.Owner) ? collider.TeleportsInARow + 1 : 0;
             collider.HasTeleported = false;
+
+            if (collider.TeleportsInARow == s_SuspiciousTeleports)
+                LOG_WRN("[Physics] %s is moved by a script every step. Give it a mover, or it only teleports and stops for nothing\n", GetName(collider.Owner));
+        }
         m_LastSteppedID = m_LastID;
     }
 
@@ -110,6 +130,7 @@ namespace Thane {
         if (collider.Owner != owner) {
             RemoveShapes(collider);
             collider = { owner, entity };
+            ReportMissingPicture(entity);
         }
 
         Vec3f position = owner == entity ? world.Translation : owner.GetComponent<TransformComponent>().Translation;

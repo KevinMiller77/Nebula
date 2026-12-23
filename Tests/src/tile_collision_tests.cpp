@@ -95,6 +95,14 @@ TEST_SUITE("Tile collision") {
         CHECK_FALSE(room.IsSolid(3.5f, 7.5f));
     }
 
+    TEST_CASE("Colliders without a map or a sprite do nothing") {
+        Ref<Scene> scene = CreateRef<Scene>(RenderPassSpecification());
+        scene->CreateEntity("NoMap").AddComponent<TileMapColliderComponent>();
+        scene->CreateEntity("NoSprite").AddComponent<SpriteColliderComponent>();
+
+        CHECK(scene->GetPhysics().GetShapesNear({ { -100.0f, -100.0f }, { 100.0f, 100.0f } }).empty());
+    }
+
     TEST_CASE("A ray stops at the first wall tile") {
         Room room;
         room.Map->Fill(1, 6, 0, 1, 10, Wall);

@@ -51,6 +51,7 @@ namespace Thane {
             Entity Part;
             Vec2f OwnerPosition;
             bool HasTeleported = false;
+            uint32_t TeleportsInARow = 0;
 
             ShapeSource Source;
             TransformComponent World;
