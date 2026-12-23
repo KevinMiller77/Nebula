@@ -1,8 +1,6 @@
 project "nfd"
   kind "StaticLib"
   
-  outputdir = "%{cfg.buildcfg}/%{cfg.system}%{cfg.architecture}"
-  
 
   location("../../build/%{prj.name}")
   targetdir ("../../bin/" .. outputdir .. "/%{prj.name}")

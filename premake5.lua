@@ -16,8 +16,6 @@ workspace "Nebula"
 
     filter {}
 
-    outputdir = "%{cfg.buildcfg}/%{cfg.system}%{cfg.architecture}"
-
 include "Nebula"
 
 project "CallOfTheForest"

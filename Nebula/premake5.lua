@@ -3,8 +3,9 @@
 NebulaDir = path.getabsolute(".")
 NebulaRoot = path.getabsolute("..")
 
+-- Premake 5.0 calls arm64 AARCH64; keep the ARM64 folder names scripts and docs use
 if outputdir == nil then
-    outputdir = "%{cfg.buildcfg}/%{cfg.system}%{cfg.architecture}"
+    outputdir = '%{cfg.buildcfg}/%{cfg.system}%{cfg.architecture == "AARCH64" and "ARM64" or cfg.architecture}'
 end
 
 local function UsesOpenGL()
