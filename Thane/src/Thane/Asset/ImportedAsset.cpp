@@ -11,7 +11,7 @@ namespace Thane {
         if (!LoadFile(source, file))
             return false;
 
-        if (file == m_File)
+        if (!file.empty() && file == m_File)
             return true;
 
         if (!CanUse(file)) {

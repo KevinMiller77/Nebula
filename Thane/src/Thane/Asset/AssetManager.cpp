@@ -1,9 +1,13 @@
 #include "AssetManager.h"
 
+#include <optional>
+#include <set>
 #include <unordered_map>
 
 #include <Asset/AssetFile.h>
+#include <Asset/AssetHandle.h>
 #include <Asset/AssetRegistry.h>
+#include <Asset/AssetTypes.h>
 #include <Utils/FileIO.h>
 #include <Utils/Logging.h>
 
@@ -49,6 +53,117 @@ namespace Thane {
         return asset;
     }
 
+    static bool SaveAsset(const Ref<Asset>& asset, const std::string& path) {
+        if (s_Data.Folder.empty()) {
+            LOG_ERR("[Asset] Open an asset folder before saving %s\n", path.c_str());
+            return false;
+        }
+
+        std::filesystem::path relative = std::filesystem::u8path(path).lexically_normal();
+        if (!IsAssetPath(relative)) {
+            LOG_ERR("[Asset] %s isn't a path to a %s file inside the asset folder\n", path.c_str(), AssetFile::Extension);
+            return false;
+        }
+
+        AssetEntry entry { { asset->GetTypeName(), asset->GetTypeVersion(), asset->GetID(), asset->GetCodeName() }, relative.generic_u8string() };
+
+        const AssetEntry* saved = s_Data.Registry.Find(asset->GetID());
+        if (saved && saved->Path != entry.Path) {
+            LOG_ERR("[Asset] Couldn't save %s, because the asset is already in %s\n", entry.Path.c_str(), saved->Path.c_str());
+            return false;
+        }
+
+        std::error_code error;
+        if (!saved && std::filesystem::exists(s_Data.Folder / relative, error)) {
+            LOG_ERR("[Asset] Couldn't save %s, because another file is there\n", entry.Path.c_str());
+            return false;
+        }
+
+        const AssetEntry* sameName = s_Data.Registry.Find(entry.Header.Type, entry.Header.CodeName);
+        if (sameName && sameName->Header.ID != asset->GetID()) {
+            LOG_ERR("[Asset] Couldn't save %s, because %s already has the code name %s\n", entry.Path.c_str(), sameName->Path.c_str(), entry.Header.CodeName.c_str());
+            return false;
+        }
+
+        if (!AssetFile::Save(*asset, s_Data.Folder / relative))
+            return false;
+
+        s_Data.Registry.Add(entry);
+        s_Data.Loaded[asset->GetID()] = asset;
+
+        return true;
+    }
+
+    static std::optional<FileStamp> GetStamp(const std::filesystem::path& file) {
+        std::error_code error;
+        FileStamp stamp;
+
+        stamp.Size = std::filesystem::file_size(file, error);
+        if (error)
+            return std::nullopt;
+
+        stamp.Modified = std::filesystem::last_write_time(file, error).time_since_epoch().count();
+        if (error)
+            return std::nullopt;
+
+        return stamp;
+    }
+
+    // Beside its source, or at the top of the asset folder if the source is outside it
+    static std::string NewAssetPath(const std::filesystem::path& source, const std::string& codeName) {
+        std::filesystem::path name = std::filesystem::u8path(codeName + AssetFile::Extension);
+        std::filesystem::path folder = source.lexically_normal().lexically_relative(s_Data.Folder).parent_path();
+        std::filesystem::path path = folder / name;
+
+        return (IsAssetPath(path) ? path : name).generic_u8string();
+    }
+
+    static void ImportIfChanged(const AssetDeclaration& declared) {
+        std::filesystem::path source = s_Data.Folder / std::filesystem::u8path(declared.Source);
+        std::optional<FileStamp> stamp = GetStamp(source);
+        const AssetEntry* entry = s_Data.Registry.Find(declared.Type, declared.CodeName);
+
+        if (!stamp) {
+            if (!entry)
+                LOG_ERR("[Asset] There is no %s called %s, and no %s to import it from\n", declared.Type.c_str(), declared.CodeName.c_str(), source.u8string().c_str());
+            return;
+        }
+
+        if (entry && s_Data.Registry.GetSource(entry->Header.ID) == *stamp)
+            return;
+
+        Ref<ImportedAsset> asset = std::dynamic_pointer_cast<ImportedAsset>(entry ? LoadEntry(*entry) : AssetTypes::Create(declared.Type));
+        if (!asset) {
+            LOG_ERR("[Asset] Couldn't import %s\n", source.u8string().c_str());
+            return;
+        }
+
+        asset->SetCodeName(declared.CodeName);
+        if (!asset->Import(source))
+            return;
+
+        if (asset->IsDirty()) {
+            std::string path = entry ? entry->Path : NewAssetPath(source, declared.CodeName);
+            if (!SaveAsset(asset, path))
+                return;
+
+            LOG_INF("[Asset] Imported %s into %s\n", source.u8string().c_str(), path.c_str());
+        }
+
+        s_Data.Registry.SetSource(asset->GetID(), *stamp);
+    }
+
+    static void ImportDeclared() {
+        std::set<std::pair<std::string, std::string>> names;
+
+        for (const AssetDeclaration* declared : AssetDeclaration::GetAll()) {
+            if (names.insert({ declared->Type, declared->CodeName }).second)
+                ImportIfChanged(*declared);
+            else
+                LOG_ERR("[Asset] Two handles declare a %s called %s. %s is ignored\n", declared->Type.c_str(), declared->CodeName.c_str(), declared->Source.c_str());
+        }
+    }
+
     bool AssetManager::Open(const std::filesystem::path& folder) {
         s_Data = {};
 
@@ -65,6 +180,7 @@ namespace Thane {
             SaveFile(local / LocalFiles::GitIgnore, LocalFiles::IgnoreAll);
 
         s_Data.Registry.Scan(s_Data.Folder, local / LocalFiles::Index);
+        ImportDeclared();
         s_Data.Registry.SaveIndex();
 
         return true;
@@ -101,43 +217,10 @@ namespace Thane {
     }
 
     bool AssetManager::Save(const Ref<Asset>& asset, const std::string& path) {
-        if (s_Data.Folder.empty()) {
-            LOG_ERR("[Asset] Open an asset folder before saving %s\n", path.c_str());
-            return false;
-        }
-
-        std::filesystem::path relative = std::filesystem::u8path(path).lexically_normal();
-        if (!IsAssetPath(relative)) {
-            LOG_ERR("[Asset] %s isn't a path to a %s file inside the asset folder\n", path.c_str(), AssetFile::Extension);
-            return false;
-        }
-
-        AssetEntry entry { { asset->GetTypeName(), asset->GetTypeVersion(), asset->GetID(), asset->GetCodeName() }, relative.generic_u8string() };
-
-        const AssetEntry* saved = s_Data.Registry.Find(asset->GetID());
-        if (saved && saved->Path != entry.Path) {
-            LOG_ERR("[Asset] Couldn't save %s, because the asset is already in %s\n", entry.Path.c_str(), saved->Path.c_str());
-            return false;
-        }
-
-        std::error_code error;
-        if (!saved && std::filesystem::exists(s_Data.Folder / relative, error)) {
-            LOG_ERR("[Asset] Couldn't save %s, because another file is there\n", entry.Path.c_str());
-            return false;
-        }
-
-        const AssetEntry* sameName = s_Data.Registry.Find(entry.Header.Type, entry.Header.CodeName);
-        if (sameName && sameName->Header.ID != asset->GetID()) {
-            LOG_ERR("[Asset] Couldn't save %s, because %s already has the code name %s\n", entry.Path.c_str(), sameName->Path.c_str(), entry.Header.CodeName.c_str());
-            return false;
-        }
-
-        if (!AssetFile::Save(*asset, s_Data.Folder / relative))
+        if (!SaveAsset(asset, path))
             return false;
 
-        s_Data.Registry.Add(entry);
         s_Data.Registry.SaveIndex();
-        s_Data.Loaded[asset->GetID()] = asset;
 
         return true;
     }

@@ -11,7 +11,8 @@ namespace Thane {
     // Loads and saves the assets of one folder, wherever in it the files are
     class AssetManager {
     public:
-        // Finds every asset in the folder. What this computer remembers goes in .thane, beside the folder
+        // Finds every asset in the folder, and imports what an AssetHandle declares if it is new or changed.
+        // What this computer remembers goes in .thane, beside the folder
         static bool Open(const std::filesystem::path& folder);
 
         // An asset in use is loaded once and shared.

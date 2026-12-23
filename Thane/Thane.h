@@ -2,6 +2,7 @@
 
 #include <Asset/Asset.h>
 #include <Asset/AssetFile.h>
+#include <Asset/AssetHandle.h>
 #include <Asset/AssetManager.h>
 #include <Asset/AssetTypes.h>
 #include <Asset/FontAsset.h>
