@@ -215,7 +215,7 @@ Thane's own physics and collision engine, with no outside library.
 | 101 | Colliders: choose the shape, size and place of what an entity bumps with | Done |
 | 102 | A pivot for flipbooks, so a character stands on its feet | Done |
 | 103 | Tags for shapes, also your own, and which ones block, overlap or ignore each other | Done |
-| 104 | The physics world, run in fixed steps | Planned |
+| 104 | The physics world, run in fixed steps | Done |
 | 105 | Collision events for scripts | Planned |
 | 106 | Raycasts, shape casts and overlap checks | Planned |
 | 107 | Everything has a name. A second `Tree` becomes `Tree1` | Planned |

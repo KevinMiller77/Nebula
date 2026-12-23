@@ -64,6 +64,15 @@ namespace {
 }
 
 TEST_SUITE("SceneSerializer") {
+    TEST_CASE("A mover keeps its velocity") {
+        Ref<Scene> scene = NewScene();
+        Entity cart = scene->CreateEntity("Cart");
+        cart.AddComponent<MoverComponent2D>().Velocity = { 2.0f, -1.5f };
+
+        Ref<Scene> copy = SaveAndLoad(scene);
+        CHECK(Same(copy, cart).GetComponent<MoverComponent2D>().Velocity == Vec2f(2.0f, -1.5f));
+    }
+
     TEST_CASE("An entity keeps its colliders and what is switched off") {
         Ref<Scene> scene = NewScene();
         Entity hero = scene->CreateEntity("Hero");

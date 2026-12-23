@@ -534,6 +534,9 @@ namespace Thane {
 
 		StartNewScripts();
 		RunScripts(GetRunningScripts(), [dt](ScriptableEntity& script) { script.OnFixedUpdate(dt); });
+
+		if (m_Playing)
+			m_Physics->Step(dt);
 	}
 
 	void Scene::OnUpdateRuntime(float ts)

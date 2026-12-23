@@ -12,6 +12,7 @@ namespace Thane {
     struct PlacedShape2D {
         uint32_t ID = 0;
 
+        Entity Owner;
         Entity Part;
         std::string Name;
         uint32_t Tag = 0;

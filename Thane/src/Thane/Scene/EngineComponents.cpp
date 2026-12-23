@@ -20,6 +20,7 @@ namespace Thane {
         constexpr char Mesh[]           = "Mesh";
 
         constexpr char Collider[]       = "Collider2D";
+        constexpr char Mover[]          = "Mover2D";
 
         constexpr char AudioSource[]    = "AudioSource";
         constexpr char AudioListener[]  = "AudioListener";
@@ -68,6 +69,10 @@ namespace Thane {
 
         constexpr char TileMap[]      = "TileMap";
         constexpr char Mesh[]         = "Mesh";
+    }
+
+    namespace MoverKeys {
+        constexpr char Velocity[] = "Velocity";
     }
 
     namespace AnimatorKeys {
@@ -281,6 +286,14 @@ namespace Thane {
             entity.GetComponent<ColliderComponent2D>().Add(saved.as<Collider2D>());
     }
 
+    static void SaveMover(Entity entity, YAML::Node& data) {
+        data[MoverKeys::Velocity] = entity.GetComponent<MoverComponent2D>().Velocity;
+    }
+
+    static void LoadMover(Entity entity, const YAML::Node& data) {
+        Read(data, MoverKeys::Velocity, entity.GetComponent<MoverComponent2D>().Velocity);
+    }
+
     static void SaveAudioSource(Entity entity, YAML::Node& data) {
         const auto& component = entity.GetComponent<AudioSourceComponent>();
         const AudioSource& source = *component.Source;
@@ -414,6 +427,7 @@ namespace Thane {
         Register<MeshComponent>(ComponentNames::Mesh, SaveMesh, LoadMesh);
 
         Register<ColliderComponent2D>(ComponentNames::Collider, SaveCollider, LoadCollider);
+        Register<MoverComponent2D>(ComponentNames::Mover, SaveMover, LoadMover);
 
         Register<AudioSourceComponent>(ComponentNames::AudioSource, SaveAudioSource, LoadAudioSource);
         Register<AudioListenerComponent>(ComponentNames::AudioListener, SaveAudioListener, LoadAudioListener);
