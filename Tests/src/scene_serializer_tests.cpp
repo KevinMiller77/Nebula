@@ -14,6 +14,7 @@ namespace {
         constexpr char Components[]     = "Components";
         constexpr char SpriteRenderer[] = "SpriteRenderer";
         constexpr char Color[]          = "Color";
+        constexpr char Scripts[]        = "Scripts";
 
         constexpr char Target[]         = "Target";
         constexpr char Loot[]           = "Loot";
@@ -197,5 +198,59 @@ TEST_SUITE("SceneSerializer") {
         Ref<Scene> loaded = SceneSerializer::Deserialize(data);
         CHECK(loaded->GetView<TransformComponent>().size() == 2);
         CHECK(Same(loaded, first).GetComponent<TagComponent>().Tag == "First");
+    }
+
+    TEST_CASE("Animators, tile maps and text are saved") {
+        Ref<Scene> scene = NewScene();
+        Ref<AnimStateMachine> machine = CreateRef<AnimStateMachine>();
+        Ref<TileMap> map = CreateRef<TileMap>();
+        Ref<FontAsset> font = CreateRef<FontAsset>();
+
+        Entity player = scene->CreateEntity("Player");
+        player.AddComponent<SpriteAnimatorComponent>(machine).Animator->SetFacingAngle(90.0f);
+        player.GetComponent<SpriteAnimatorComponent>().Animator->PlayRate = 2.0f;
+        player.AddComponent<SpriteRendererComponent>().Sprite = CreateRef<Sprite>();
+
+        Entity ground = scene->CreateEntity("Ground");
+        ground.AddComponent<TileMapComponent>(map);
+
+        Entity sign = scene->CreateEntity("Sign");
+        auto& text = sign.AddComponent<TextComponent>("Two\nlines", 24.0f);
+        text.Font = font;
+        text.Align = TextAlign::Center;
+
+        Ref<Scene> loaded = SaveAndLoad(scene);
+        const Ref<AnimInstance>& animator = Same(loaded, player).GetComponent<SpriteAnimatorComponent>().Animator;
+        CHECK(animator->GetStateMachine().GetID() == machine->GetID());
+        CHECK(animator->GetFacingAngle() == 90.0f);
+        CHECK(animator->PlayRate == 2.0f);
+        CHECK_FALSE(Same(loaded, player).GetComponent<SpriteRendererComponent>().Sprite.GetID().IsValid());
+
+        CHECK(Same(loaded, ground).GetComponent<TileMapComponent>().Map.GetID() == map->GetID());
+
+        const auto& loadedText = Same(loaded, sign).GetComponent<TextComponent>();
+        CHECK(loadedText.Text == "Two\nlines");
+        CHECK(loadedText.Font.GetID() == font->GetID());
+        CHECK(loadedText.Align == TextAlign::Center);
+        CHECK(loadedText.Size == 24.0f);
+    }
+
+    TEST_CASE("Scripts are saved by name, even unknown ones") {
+        class Walk : public ScriptableEntity {};
+        class Unnamed : public ScriptableEntity {};
+        ScriptTypes::Register<Walk>("Walk");
+
+        Ref<Scene> scene = NewScene();
+        Entity player = scene->CreateEntity("Player");
+        player.AddComponent<NativeScriptComponent>().Bind<Walk>().Bind<Unnamed>().Bind("Missing");
+
+        YAML::Node scripts = Saved(scene)[Keys::Entities][0][Keys::Components][Keys::Scripts];
+        REQUIRE(scripts.size() == 2);
+        CHECK(scripts[0].as<std::string>() == "Walk");
+        CHECK(scripts[1].as<std::string>() == "Missing");
+
+        Ref<Scene> loaded = SaveAndLoad(scene);
+        loaded->OnPlay();
+        CHECK(Same(loaded, player).GetComponent<NativeScriptComponent>().Get<Walk>());
     }
 }

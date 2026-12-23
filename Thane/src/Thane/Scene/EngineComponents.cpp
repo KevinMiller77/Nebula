@@ -14,10 +14,15 @@ namespace Thane {
         constexpr char Camera[]         = "Camera";
 
         constexpr char SpriteRenderer[] = "SpriteRenderer";
+        constexpr char SpriteAnimator[] = "SpriteAnimator";
+        constexpr char TileMap[]        = "TileMap";
+        constexpr char Text[]           = "Text";
         constexpr char Mesh[]           = "Mesh";
 
         constexpr char AudioSource[]    = "AudioSource";
         constexpr char AudioListener[]  = "AudioListener";
+
+        constexpr char Scripts[]        = "Scripts";
     }
 
     namespace TransformKeys {
@@ -59,7 +64,24 @@ namespace Thane {
         constexpr char YSort[]        = "YSort";
         constexpr char SortOffset[]   = "SortOffset";
 
+        constexpr char TileMap[]      = "TileMap";
         constexpr char Mesh[]         = "Mesh";
+    }
+
+    namespace AnimatorKeys {
+        constexpr char StateMachine[] = "StateMachine";
+        constexpr char PlayRate[]     = "PlayRate";
+        constexpr char Facing[]       = "Facing";
+    }
+
+    namespace TextKeys {
+        constexpr char Text[]     = "Text";
+        constexpr char Font[]     = "Font";
+        constexpr char Align[]    = "Align";
+
+        constexpr char Size[]     = "Size";
+        constexpr char MaxWidth[] = "MaxWidth";
+        constexpr char RichText[] = "RichText";
     }
 
     namespace AudioKeys {
@@ -84,6 +106,12 @@ namespace Thane {
         constexpr char Quad[] = "Quad";
     }
 
+    namespace AlignNames {
+        constexpr char Left[]   = "Left";
+        constexpr char Center[] = "Center";
+        constexpr char Right[]  = "Right";
+    }
+
     static const std::map<SceneCamera::ProjectionType, std::string> s_ProjectionNames = {
         { SceneCamera::ProjectionType::Perspective,  ProjectionNames::Perspective },
         { SceneCamera::ProjectionType::Orthographic, ProjectionNames::Orthographic }
@@ -93,6 +121,12 @@ namespace Thane {
         { SpriteRendererComponent::RenderType::NONE, RenderTypeNames::None },
         { SpriteRendererComponent::RenderType::LINE, RenderTypeNames::Line },
         { SpriteRendererComponent::RenderType::QUAD, RenderTypeNames::Quad }
+    };
+
+    static const std::map<TextAlign, std::string> s_AlignNames = {
+        { TextAlign::Left,   AlignNames::Left },
+        { TextAlign::Center, AlignNames::Center },
+        { TextAlign::Right,  AlignNames::Right }
     };
 
     template<typename T>
@@ -213,9 +247,12 @@ namespace Thane {
         data[DrawKeys::Hidden] = sprite.Hidden;
         data[DrawKeys::Color] = sprite.Color;
 
-        WriteLink(data, DrawKeys::Sprite, sprite.Sprite);
-        if (sprite.Texture && !sprite.Sprite.GetID().IsValid())
-            LOG_ERR("[Scene] The texture on %s isn't saved. Give it a Sprite instead\n", entity.GetComponent<TagComponent>().Tag.c_str());
+        bool animatorPicksPicture = entity.HasComponent<SpriteAnimatorComponent>();
+        if (!animatorPicksPicture) {
+            WriteLink(data, DrawKeys::Sprite, sprite.Sprite);
+            if (sprite.Texture && !sprite.Sprite.GetID().IsValid())
+                LOG_ERR("[Scene] The texture on %s isn't saved. Give it a Sprite instead\n", entity.GetComponent<TagComponent>().Tag.c_str());
+        }
 
         WriteLink(data, DrawKeys::Material, sprite.Material);
         data[DrawKeys::TilingFactor] = sprite.TilingFactor;
@@ -288,14 +325,101 @@ namespace Thane {
         Read(data, AudioKeys::Active, entity.GetComponent<AudioListenerComponent>().IsActiveListener);
     }
 
+    static void SaveSpriteAnimator(Entity entity, YAML::Node& data) {
+        const Ref<AnimInstance>& animator = entity.GetComponent<SpriteAnimatorComponent>().Animator;
+        if (!animator)
+            return;
+
+        WriteLink(data, AnimatorKeys::StateMachine, animator->GetStateMachine());
+        data[AnimatorKeys::PlayRate] = animator->PlayRate;
+        data[AnimatorKeys::Facing] = animator->GetFacingAngle();
+    }
+
+    static void LoadSpriteAnimator(Entity entity, const YAML::Node& data) {
+        Ref<AnimInstance> animator = CreateRef<AnimInstance>(ReadLink<AnimStateMachine>(data, AnimatorKeys::StateMachine));
+
+        float facing = animator->GetFacingAngle();
+        Read(data, AnimatorKeys::Facing, facing);
+        animator->SetFacingAngle(facing);
+        Read(data, AnimatorKeys::PlayRate, animator->PlayRate);
+
+        entity.GetComponent<SpriteAnimatorComponent>().Animator = animator;
+    }
+
+    static void SaveTileMap(Entity entity, YAML::Node& data) {
+        WriteLink(data, DrawKeys::TileMap, entity.GetComponent<TileMapComponent>().Map);
+    }
+
+    static void LoadTileMap(Entity entity, const YAML::Node& data) {
+        entity.GetComponent<TileMapComponent>().Map = ReadLink<TileMap>(data, DrawKeys::TileMap);
+    }
+
+    static void SaveText(Entity entity, YAML::Node& data) {
+        const auto& text = entity.GetComponent<TextComponent>();
+
+        data[TextKeys::Text] = text.Text;
+        WriteLink(data, TextKeys::Font, text.Font);
+        data[TextKeys::Align] = s_AlignNames.at(text.Align);
+
+        data[TextKeys::Size] = text.Size;
+        data[TextKeys::MaxWidth] = text.MaxWidth;
+
+        data[DrawKeys::Color] = text.Color;
+        data[TextKeys::RichText] = text.RichText;
+
+        data[DrawKeys::SortLayer] = text.SortLayer;
+        data[DrawKeys::Hidden] = text.Hidden;
+    }
+
+    static void LoadText(Entity entity, const YAML::Node& data) {
+        auto& text = entity.GetComponent<TextComponent>();
+
+        Read(data, TextKeys::Text, text.Text);
+        text.Font = ReadLink<FontAsset>(data, TextKeys::Font);
+        ReadName(data, TextKeys::Align, s_AlignNames, text.Align);
+
+        Read(data, TextKeys::Size, text.Size);
+        Read(data, TextKeys::MaxWidth, text.MaxWidth);
+
+        Read(data, DrawKeys::Color, text.Color);
+        Read(data, TextKeys::RichText, text.RichText);
+
+        Read(data, DrawKeys::SortLayer, text.SortLayer);
+        Read(data, DrawKeys::Hidden, text.Hidden);
+    }
+
+    static void SaveScripts(Entity entity, YAML::Node& data) {
+        for (const NativeScriptComponent::Slot& script : entity.GetComponent<NativeScriptComponent>().Scripts) {
+            if (script.Name.empty())
+                LOG_ERR("[Scene] A script on %s isn't saved. Register it before it is bound\n", entity.GetComponent<TagComponent>().Tag.c_str());
+            else
+                data.push_back(script.Name);
+        }
+    }
+
+    static void LoadScripts(Entity entity, const YAML::Node& data) {
+        for (const YAML::Node& script : data) {
+            std::string name = script.as<std::string>();
+            if (!ScriptTypes::Find(name))
+                LOG_ERR("[Scene] The script %s on %s isn't registered, so it doesn't run\n", name.c_str(), entity.GetComponent<TagComponent>().Tag.c_str());
+
+            entity.GetComponent<NativeScriptComponent>().Bind(name);
+        }
+    }
+
     void ComponentTypes::RegisterEngineTypes() {
         Register<TransformComponent>(ComponentNames::Transform, SaveTransform, LoadTransform);
         Register<CameraComponent>(ComponentNames::Camera, SaveCamera, LoadCamera);
 
         Register<SpriteRendererComponent>(ComponentNames::SpriteRenderer, SaveSpriteRenderer, LoadSpriteRenderer);
+        Register<SpriteAnimatorComponent>(ComponentNames::SpriteAnimator, SaveSpriteAnimator, LoadSpriteAnimator);
+        Register<TileMapComponent>(ComponentNames::TileMap, SaveTileMap, LoadTileMap);
+        Register<TextComponent>(ComponentNames::Text, SaveText, LoadText);
         Register<MeshComponent>(ComponentNames::Mesh, SaveMesh, LoadMesh);
 
         Register<AudioSourceComponent>(ComponentNames::AudioSource, SaveAudioSource, LoadAudioSource);
         Register<AudioListenerComponent>(ComponentNames::AudioListener, SaveAudioListener, LoadAudioListener);
+
+        Register<NativeScriptComponent>(ComponentNames::Scripts, SaveScripts, LoadScripts);
     }
 }
