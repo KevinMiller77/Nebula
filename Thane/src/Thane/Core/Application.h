@@ -18,7 +18,7 @@
 #include <map>
 #include <thread>
 
-int main(int argv, char** argc);
+int main();
 
 namespace Thane{
     struct ApplicationSpecification
@@ -107,15 +107,11 @@ namespace Thane{
 
         bool IsRunning() { return running; }
 
-        //TODO: Reset engine
-        virtual void ResetEngine() { EngineSwap(); };
-
     private:
         static Application* curEngine;
         static std::thread* thr_EngineThreadProc;
 
-        static void EngineSwap();
         void ProcessEvent(Event& e);
-        friend int ::main(int argv, char** argc);
+        friend int ::main();
     };
 }

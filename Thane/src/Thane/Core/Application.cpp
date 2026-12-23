@@ -1,4 +1,4 @@
-#include "EntryPoint.h"
+#include "Application.h"
 
 #include <Thane.h>
 #include <Debugging/Autopilot.h>
@@ -66,17 +66,6 @@ namespace Thane{
         if (curEngine) {
             delete curEngine;
         }
-    }
-
-    void Application::EngineSwap()
-    {
-		THN_PROFILE_FUNCTION();
-        if (curEngine == nullptr)
-        {
-            return;
-        }
-
-        curEngine = CreateApplication();
     }
 
     bool Application::OnWindowClose(WindowCloseEvent& e)

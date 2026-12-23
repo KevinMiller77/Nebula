@@ -1,13 +1,11 @@
-#pragma once
-
+// Alone in this file, so a program with its own main never links it
 #include <Core/Application.h>
 #include <Debugging/Instrumentor.h>
-#include <Core/Ref.h>
-// #include <Thane_pch.h>
+#include <Utils/Logging.h>
 
 extern Thane::Application* CreateApplication();
 
-int main(int argv, char** argc){
+int main() {
     THN_PROFILE_BEGIN_SESSION("Start App", "Thane-Startup.json");
     auto app = CreateApplication();
     THN_PROFILE_END_SESSION();
