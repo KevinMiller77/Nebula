@@ -437,7 +437,7 @@ namespace Thane {
 	{
 		THN_PROFILE_FUNCTION();
 		const auto& map = entity.GetComponent<TileMapComponent>();
-		if (!map.Tiles)
+		if (!map.Tiles || map.Tiles->GetTileCount() == 0)
 			return;
 
 		TransformComponent world = WorldTransform(entity, modelMat);

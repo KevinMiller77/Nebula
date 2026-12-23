@@ -4,7 +4,7 @@
 #include <cmath>
 #include <filesystem>
 
-#include <Graphics/TileSet.h>
+#include <Asset/TileSet.h>
 #include <Utils/Logging.h>
 
 namespace Thane {

@@ -52,7 +52,7 @@ public:
         passSpec.ClearColor = { 0.1f, 0.14f, 0.1f, 1.0f };
         m_Scene = CreateRef<Scene>(passSpec);
 
-        m_Tiles = CreateRef<TileSet>(Art::Tileset.Load()->GetTexture(), 32, 32);
+        m_Tiles = CreateRef<TileSet>(Art::Tileset.Load(), 32, 32);
 
         m_Sway = Material::Create(Shader::Create(AssetPath(AssetPaths::SwayShader)));
         m_Sway->Set(SwayParameters::Strength, 0.05f);

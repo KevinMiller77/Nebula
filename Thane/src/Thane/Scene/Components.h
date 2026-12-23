@@ -2,8 +2,8 @@
 #include <Math/Math.h>
 
 #include <Asset/Sprite.h>
+#include <Asset/TileSet.h>
 #include <Graphics/Texture.h>
-#include <Graphics/TileSet.h>
 #include <Graphics/Font.h>
 #include <Graphics/TextLayout.h>
 #include <Animation/AnimInstance.h>

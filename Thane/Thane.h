@@ -8,6 +8,7 @@
 #include <Asset/FontAsset.h>
 #include <Asset/Sprite.h>
 #include <Asset/TextureAsset.h>
+#include <Asset/TileSet.h>
 
 #include <Audio/AudioCore.h>
 
@@ -47,7 +48,6 @@
 #include <Graphics/Camera.h>
 #include <Graphics/EditorCamera.h>
 #include <Graphics/Framebuffer.h>
-#include <Graphics/TileSet.h>
 #include <Graphics/Font.h>
 
 #include <Animation/Flipbook.h>

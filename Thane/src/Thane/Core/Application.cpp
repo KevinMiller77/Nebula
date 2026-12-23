@@ -42,6 +42,7 @@ namespace Thane {
         AssetTypes::Register<TextureAsset>();
         AssetTypes::Register<FontAsset>();
         AssetTypes::Register<Sprite>();
+        AssetTypes::Register<TileSet>();
 
         Audio::Init();
 
