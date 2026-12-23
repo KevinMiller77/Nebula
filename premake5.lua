@@ -28,7 +28,7 @@ project "FourWilds"
 
     debugdir("./FourWilds")
 
-    defines { 'FOURWILDS_DIR="' .. path.getabsolute("FourWilds") .. '"' }
+    defines { 'FOURWILDS_PROJECT="' .. path.getabsolute("FourWilds/FourWilds.thane") .. '"' }
 
     files
     {

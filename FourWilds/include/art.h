@@ -3,6 +3,7 @@
 #include <Thane.h>
 
 namespace Art {
+    inline const Thane::AssetHandle<Thane::TextureAsset> Icon      = { "Icon", "textures/Icon.png" };
     inline const Thane::AssetHandle<Thane::TextureAsset> Tileset   = { "Tileset", "textures/Tileset.png" };
 
     inline const Thane::AssetHandle<Thane::Flipbook>     IdleSouth = { "Idle South", "textures/MC/Idle/south" };

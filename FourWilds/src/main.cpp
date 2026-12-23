@@ -7,10 +7,6 @@
 using namespace Thane;
 
 namespace {
-    namespace SceneNames {
-        constexpr char Meadow[] = "Meadow";
-    }
-
     namespace ScriptNames {
         constexpr char TitleFade[] = "Title.Fade";
     }
@@ -39,7 +35,7 @@ public:
     GameLayer() : Layer("GameLayer") {}
 
     void OnAttach() override {
-        m_Scene = AssetManager::Load<SceneAsset>(SceneNames::Meadow)->CreateScene();
+        m_Scene = AssetManager::Load<SceneAsset>(Application::Get()->GetProject().StartScene)->CreateScene();
         m_Sway = AssetManager::Load<Material>(MaterialNames::Sway);
         m_Fade = AssetManager::Load<Material>(MaterialNames::Fade);
 
@@ -98,10 +94,9 @@ static ApplicationSpecification GameSpec() {
 
 class FourWildsApp : public Application {
 public:
-    FourWildsApp() : Application(this, WindowInfo(FourWilds::GameName, 1280, 720), GameSpec()) {
+    FourWildsApp() : Application(this, ProjectSettings::Load(FourWilds::ProjectFile), GameSpec()) {
         ScriptTypes::Register<Title::Fade>(ScriptNames::TitleFade);
 
-        AssetManager::Open(FourWilds::ProjectFolder, FourWilds::RawFolder);
         PushLayer(CreateRef<GameLayer>());
     }
 };

@@ -199,7 +199,7 @@ Everything can still be made in code with no file.
 
 | Task | Work | Status |
 |---|---|---|
-| 100 | Project settings | Planned |
+| 100 | Project settings | Done |
 | 200 | The `thane` command | Planned |
 
 ## E5: A walkable world
