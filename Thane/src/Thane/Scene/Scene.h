@@ -105,6 +105,8 @@ namespace Thane{
         void DrawText(Entity entity, const Mat4f& modelMat);
         void DrawTileMapLayer(Entity entity, const Mat4f& modelMat, size_t layerIndex);
 
+        void DrawColliderOutlines();
+
         void RenderScreenOverlay();
         void PreparePostPasses();
         void RenderPostEffects();

@@ -6,6 +6,8 @@
 #include <Graphics/Renderer2D.h>
 
 namespace Thane {
+    static constexpr float s_SwitchedOffAlpha = 0.25f;
+
     static bool s_Enabled = false;
 
     static const Vec4f s_TagColors[] = {
@@ -26,15 +28,19 @@ namespace Thane {
         return s_TagColors[sum % std::size(s_TagColors)];
     }
 
-    static void DrawOutline(const Collider2D& collider, const TransformComponent& world, const std::function<Vec2f(const Vec2f&)>& placePixel) {
+    static void DrawOutline(const Collider2D& collider, const TransformComponent& world, const std::function<Vec2f(const Vec2f&)>& placePoint) {
         std::vector<Vec3f> corners;
-        for (const Vec2f& pixel : collider.Shape.GetOutline()) {
-            Vec2f local = placePixel(pixel);
+        for (const Vec2f& point : collider.Shape.GetOutline()) {
+            Vec2f local = placePoint(point);
             corners.push_back(world.Translation + Quat(world.Rotation).Rotate({ local.X * world.Scale.X, local.Y * world.Scale.Y, 0.0f }));
         }
 
+        Vec4f color = GetTagColor(collider.Tag);
+        if (!collider.Enabled)
+            color.W = s_SwitchedOffAlpha;
+
         for (size_t i = 0; i < corners.size(); i++)
-            Renderer2D::DrawLine(corners[i], corners[(i + 1) % corners.size()], GetTagColor(collider.Tag));
+            Renderer2D::DrawLine(corners[i], corners[(i + 1) % corners.size()], color);
     }
 
     void ShapeOutlines::SetEnabled(bool enabled) {
@@ -48,6 +54,11 @@ namespace Thane {
     void ShapeOutlines::DrawSprite(const Sprite& sprite, const TransformComponent& world, bool flipX, bool flipY) {
         for (const Collider2D& collider : sprite.GetColliders())
             DrawOutline(collider, world, [&](const Vec2f& pixel) { return sprite.GetPixelFromPivot(pixel, flipX, flipY); });
+    }
+
+    void ShapeOutlines::DrawCollider(const ColliderComponent2D& component, const TransformComponent& world) {
+        for (const Collider2D& collider : component.GetColliders())
+            DrawOutline(collider, world, [](const Vec2f& point) { return point; });
     }
 
     void ShapeOutlines::DrawTiles(const TileMap& map, const TileMapLayer& layer, const TransformComponent& world) {

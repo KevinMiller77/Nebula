@@ -295,6 +295,16 @@ namespace Thane {
 		}
 
 		FlushDrawQueue();
+
+		if (ShapeOutlines::IsEnabled() && !screenOverlay)
+			DrawColliderOutlines();
+	}
+
+	void Scene::DrawColliderOutlines()
+	{
+		auto colliders = m_Registry.view<ColliderComponent2D>();
+		for (auto entity : colliders)
+			ShapeOutlines::DrawCollider(colliders.get<ColliderComponent2D>(entity), Entity{ entity, this }.GetWorldTransform());
 	}
 
 	void Scene::EndScene() {
