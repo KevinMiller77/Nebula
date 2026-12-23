@@ -20,6 +20,7 @@
 #include <Core/Layer.h>
 #include <Core/Application.h>
 #include <Core/Window.h>
+#include <Core/ProjectSettings.h>
 #include <Core/VFS.h>
 #include <Core/Ref.h>
 #include <Core/EngineAssets.h>
