@@ -340,26 +340,18 @@ namespace Thane{
 		}
 		else
 		{
-			Renderer::Submit([=]()
+			if (m_RendererID)
+				glDeleteProgram(m_RendererID);
+
+			CompileAndUploadShader();
+
+			if (m_Loaded)
 			{
-				if (m_RendererID)
-					glDeleteProgram(m_RendererID);
+				for (auto& callback : m_ShaderReloadedCallbacks)
+					callback();
+			}
 
-				CompileAndUploadShader();
-				if (!m_IsCompute)
-				{
-					// ResolveUniforms();
-					// ValidateUniforms();
-				}
-
-				if (m_Loaded)
-				{
-					for (auto& callback : m_ShaderReloadedCallbacks)
-						callback();
-				}
-
-				m_Loaded = true;
-			});
+			m_Loaded = true;
 		}
 	}
 
@@ -940,32 +932,24 @@ namespace Thane{
 
 	void GLShader::SetUniformBuffer(const std::string& name, const void* data, uint32_t size)
 	{
-		uint8_t* buffer = new uint8_t[size];
-		memcpy(buffer, data, size);
+		// Several shaders can name a block the same at different bindings, so prefer this shader's own
+		ShaderUniformBuffer* uniformBuffer = nullptr;
+		auto binding = m_UniformBufferBindings.find(name);
+		if (binding != m_UniformBufferBindings.end() && s_UniformBuffers.find(binding->second) != s_UniformBuffers.end())
+			uniformBuffer = &s_UniformBuffers[binding->second];
 
-		// Renderer::Submit([=]()
-		// {
-			// Several shaders can name a block the same at different bindings, so prefer this shader's own
-			ShaderUniformBuffer* uniformBuffer = nullptr;
-			auto binding = m_UniformBufferBindings.find(name);
-			if (binding != m_UniformBufferBindings.end() && s_UniformBuffers.find(binding->second) != s_UniformBuffers.end())
-				uniformBuffer = &s_UniformBuffers[binding->second];
+		for (auto& [bindingPoint, ub] : s_UniformBuffers)
+		{
+			if (uniformBuffer)
+				break;
 
-			for (auto& [bindingPoint, ub] : s_UniformBuffers)
-			{
-				if (uniformBuffer)
-					break;
+			if (ub.Name == name)
+				uniformBuffer = &ub;
+		}
 
-				if (ub.Name == name)
-					uniformBuffer = &ub;
-			}
-
-			assert((uniformBuffer));
-			assert((uniformBuffer->Size >= size));
-			glNamedBufferSubData(uniformBuffer->RendererID, 0, size, buffer);
-
-			delete[] buffer;
-		// });
+		assert((uniformBuffer));
+		assert((uniformBuffer->Size >= size));
+		glNamedBufferSubData(uniformBuffer->RendererID, 0, size, data);
 	}
 
     

@@ -7,14 +7,10 @@
 #include <map>
 
 namespace Thane{
-    Renderer::SceneData_t* Renderer::SceneData = new Renderer::SceneData_t;
     Ref<ShaderLibrary> Renderer::s_ShaderLibrary = nullptr;
     struct RendererData
 	{
 		Ref<RenderPass> m_ActiveRenderPass;
-		RenderCommandQueue m_CommandQueue;
-		// Ref<ShaderLibrary> m_ShaderLibrary;
-
 		std::map<std::pair<Shader*, bool>, Ref<Pipeline>> m_MeshPipelines;
 	};
 
@@ -159,9 +155,7 @@ namespace Thane{
         spec.TargetFramebuffer->Bind();
         if (clear) {
             Vec4f clearColor = renderPass->GetSpecification().TargetFramebuffer->GetSpecification().ClearColor;
-            //Renderer::Submit([=]() {
-                RendererConfig::Clear(clearColor);
-            //});
+            RendererConfig::Clear(clearColor);
         }
 	}
 
@@ -195,14 +189,4 @@ namespace Thane{
 		LOG_INF("Shaders Reloaded\n");
 	}
 
-    
-    void Renderer::WaitAndRender() {
-        s_Data.m_CommandQueue.Execute();
-    }
-    
-    RenderCommandQueue& Renderer::GetRenderCommandQueue() {
-        return s_Data.m_CommandQueue;
-    }
-
-	   
 }

@@ -13,7 +13,6 @@
 #include "Pipeline.h"
 #include "Renderer2D.h"
 #include "RenderPass.h"
-#include "RenderCommandQueue.h"
 #include "Material.h"
 #include "Mesh.h"
 
@@ -26,20 +25,6 @@ namespace Thane{
 
         static void OnWindowResize(uint32 w, uint32 h);
         static void ReloadShaders();
-
-        // Takes a function and submits it to the renderer before renderpass
-        template <typename FunctionT>
-        static void Submit(FunctionT&& func) {
-            auto renderCMD = [](void* ptr) {
-                auto funcPtr = (FunctionT*)ptr;
-                (*funcPtr)();
-
-                funcPtr->~FunctionT();
-            };
-            auto storageBuffer = Renderer::GetRenderCommandQueue().Allocate(renderCMD, sizeof(func));
-            new (storageBuffer) FunctionT(std::forward<FunctionT>(func));
-        }
-        static void WaitAndRender();
 
         static void BeginRenderPass(Ref<RenderPass> renderPass, bool clear);
         static void EndRenderPass();
@@ -54,13 +39,6 @@ namespace Thane{
         static RendererAPI::API GetAPI() { return RendererAPI::GetAPI(); }
 
     private:
-        static RenderCommandQueue& GetRenderCommandQueue();
         static Ref<ShaderLibrary> s_ShaderLibrary;
-        struct SceneData_t
-        {
-            Mat4f ViewProjMatrix;
-        };
-
-        static SceneData_t* SceneData;
     };
 }

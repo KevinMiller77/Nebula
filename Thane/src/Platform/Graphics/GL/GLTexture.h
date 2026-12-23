@@ -32,12 +32,13 @@ namespace Thane {
 			return m_RendererID == ((GLTextureCube&)other).m_RendererID;
 		}
 	private:
-		uint32_t m_RendererID;
+		void CreateStorage();
+		void UploadFaces(const uint8_t* pixels, uint32_t imageWidth);
+
+		uint32_t m_RendererID = 0;
 		TextureFormat m_Format;
 		uint32_t m_Width, m_Height;
 		Mat42f m_TextureCoords = { { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 1.0f }, { 0.0f, 1.0f } };
-
-		unsigned char* m_ImageData;
 
 		std::string m_FilePath;
 	};
