@@ -39,6 +39,8 @@ namespace Thane {
         
         VFS::Init();
 
+        AssetTypes::Register<TextureAsset>();
+
         Audio::Init();
 
         Renderer::Init(window->GetContext());

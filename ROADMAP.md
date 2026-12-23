@@ -148,7 +148,13 @@ Everything can still be made in code with no file.
 | 400 | Binary asset files | Done |
 | 500 | Find assets by ID or name | Planned |
 
-**E4.M2 Import**: 100 textures, 200 fonts, 300 import from code.
+**E4.M2 Import**
+
+| Task | Work | Status |
+|---|---|---|
+| 100 | Textures | Done |
+| 200 | Fonts | Planned |
+| 300 | Import from code | Planned |
 
 **E4.M3 First asset types**: 100 sprites, 200 tile sets, 300 materials, 400 collision
 shapes drawn over the game.

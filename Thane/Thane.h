@@ -3,6 +3,7 @@
 #include <Asset/Asset.h>
 #include <Asset/AssetFile.h>
 #include <Asset/AssetTypes.h>
+#include <Asset/TextureAsset.h>
 
 #include <Audio/AudioCore.h>
 
