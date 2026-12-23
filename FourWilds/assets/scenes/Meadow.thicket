@@ -1,0 +1,200 @@
+Thebble: 1
+Type: Scene
+Id: b954d652-0b5f-4021-a98d-935d40b4b1ae
+CodeName: Meadow
+TypeVersion: 1
+Data:
+  ClearColor: [0.100000001, 0.140000001, 0.100000001, 1]
+  PostEffects:
+    - ad9900a1-7a41-447f-b718-74b13b3dc3f4
+    - 2f7178d1-4d07-4af9-b178-c5765382e5c6
+  Entities:
+    - Name: Map
+      Id: f8d51a49-a1b5-447d-b087-bb968090e89e
+      Components:
+        Transform:
+          Translation: [-16, 10, 0]
+          Rotation: [0, 0, 0]
+          Scale: [1, 1, 1]
+          InheritScale: false
+          LineStart: [0, 0, 0]
+          LineEnd: [0, 0, 0]
+        TileMap:
+          TileMap: 3996c937-ee1d-47c3-aafe-64d4578ec306
+    - Name: Pine
+      Id: f9b7e8b9-8d7a-44c9-93ab-3ee72b995dd6
+      Components:
+        Transform:
+          Translation: [-12, 5.5, 0]
+          Rotation: [0, 0, 0]
+          Scale: [1, 1, 1]
+          InheritScale: false
+          LineStart: [0, 0, 0]
+          LineEnd: [0, 0, 0]
+        SpriteRenderer:
+          Type: Quad
+          Hidden: false
+          Color: [1, 1, 1, 1]
+          Sprite: d4b0332b-598b-4a67-a4c9-8834662d05c4
+          Material: 5ee10b92-3938-42a4-8b8b-a7ab4f0e59f1
+          TilingFactor: 1
+          FlipX: false
+          FlipY: false
+          SortLayer: 0
+          YSort: true
+          SortOffset: 0
+    - Name: Pine
+      Id: c7b55ad6-2098-4408-883c-d994143b6d43
+      Components:
+        Transform:
+          Translation: [-10.5, 6, 0]
+          Rotation: [0, 0, 0]
+          Scale: [1, 1, 1]
+          InheritScale: false
+          LineStart: [0, 0, 0]
+          LineEnd: [0, 0, 0]
+        SpriteRenderer:
+          Type: Quad
+          Hidden: false
+          Color: [1, 1, 1, 1]
+          Sprite: d4b0332b-598b-4a67-a4c9-8834662d05c4
+          Material: 5ee10b92-3938-42a4-8b8b-a7ab4f0e59f1
+          TilingFactor: 1
+          FlipX: false
+          FlipY: false
+          SortLayer: 0
+          YSort: true
+          SortOffset: 0
+    - Name: Pine
+      Id: 7f0ee996-f5a5-4ed2-91e1-8c2db37036eb
+      Components:
+        Transform:
+          Translation: [-13, -6, 0]
+          Rotation: [0, 0, 0]
+          Scale: [1, 1, 1]
+          InheritScale: false
+          LineStart: [0, 0, 0]
+          LineEnd: [0, 0, 0]
+        SpriteRenderer:
+          Type: Quad
+          Hidden: false
+          Color: [1, 1, 1, 1]
+          Sprite: d4b0332b-598b-4a67-a4c9-8834662d05c4
+          Material: 5ee10b92-3938-42a4-8b8b-a7ab4f0e59f1
+          TilingFactor: 1
+          FlipX: false
+          FlipY: false
+          SortLayer: 0
+          YSort: true
+          SortOffset: 0
+    - Name: Pine
+      Id: 3db036a2-2ea7-4dce-8c1a-ce7611dd7929
+      Components:
+        Transform:
+          Translation: [11, 5, 0]
+          Rotation: [0, 0, 0]
+          Scale: [1, 1, 1]
+          InheritScale: false
+          LineStart: [0, 0, 0]
+          LineEnd: [0, 0, 0]
+        SpriteRenderer:
+          Type: Quad
+          Hidden: false
+          Color: [1, 1, 1, 1]
+          Sprite: d4b0332b-598b-4a67-a4c9-8834662d05c4
+          Material: 5ee10b92-3938-42a4-8b8b-a7ab4f0e59f1
+          TilingFactor: 1
+          FlipX: false
+          FlipY: false
+          SortLayer: 0
+          YSort: true
+          SortOffset: 0
+    - Name: Pine
+      Id: 2e840834-eee8-4312-9e4f-f0f1fcaeadd2
+      Components:
+        Transform:
+          Translation: [12.5, 4, 0]
+          Rotation: [0, 0, 0]
+          Scale: [1, 1, 1]
+          InheritScale: false
+          LineStart: [0, 0, 0]
+          LineEnd: [0, 0, 0]
+        SpriteRenderer:
+          Type: Quad
+          Hidden: false
+          Color: [1, 1, 1, 1]
+          Sprite: d4b0332b-598b-4a67-a4c9-8834662d05c4
+          Material: 5ee10b92-3938-42a4-8b8b-a7ab4f0e59f1
+          TilingFactor: 1
+          FlipX: false
+          FlipY: false
+          SortLayer: 0
+          YSort: true
+          SortOffset: 0
+    - Name: Pine
+      Id: 91d37c7d-6968-45ee-936a-5fc4846f15c4
+      Components:
+        Transform:
+          Translation: [10, -7, 0]
+          Rotation: [0, 0, 0]
+          Scale: [1, 1, 1]
+          InheritScale: false
+          LineStart: [0, 0, 0]
+          LineEnd: [0, 0, 0]
+        SpriteRenderer:
+          Type: Quad
+          Hidden: false
+          Color: [1, 1, 1, 1]
+          Sprite: d4b0332b-598b-4a67-a4c9-8834662d05c4
+          Material: 5ee10b92-3938-42a4-8b8b-a7ab4f0e59f1
+          TilingFactor: 1
+          FlipX: false
+          FlipY: false
+          SortLayer: 0
+          YSort: true
+          SortOffset: 0
+    - Name: Pine
+      Id: 32dc330e-223c-480f-bf46-bf350504515f
+      Components:
+        Transform:
+          Translation: [-4, -8, 0]
+          Rotation: [0, 0, 0]
+          Scale: [1, 1, 1]
+          InheritScale: false
+          LineStart: [0, 0, 0]
+          LineEnd: [0, 0, 0]
+        SpriteRenderer:
+          Type: Quad
+          Hidden: false
+          Color: [1, 1, 1, 1]
+          Sprite: d4b0332b-598b-4a67-a4c9-8834662d05c4
+          Material: 5ee10b92-3938-42a4-8b8b-a7ab4f0e59f1
+          TilingFactor: 1
+          FlipX: false
+          FlipY: false
+          SortLayer: 0
+          YSort: true
+          SortOffset: 0
+    - Name: Title
+      Id: 37e958a3-f452-4a4c-ab5d-c6960f1f0a0a
+      ScreenOverlay: true
+      Components:
+        Transform:
+          Translation: [0, 0, 0]
+          Rotation: [0, 0, 0]
+          Scale: [1, 1, 1]
+          InheritScale: false
+          LineStart: [0, 0, 0]
+          LineEnd: [0, 0, 0]
+        Text:
+          Text: Four Wilds
+          Font: 59554d13-0a9b-44e8-8619-adf93983d04b
+          Align: Center
+          Size: 64
+          MaxWidth: 0
+          Color: [1, 1, 1, 1]
+          RichText: false
+          SortLayer: 0
+          Hidden: false
+        Scripts:
+          - Title.Fade

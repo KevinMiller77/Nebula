@@ -192,6 +192,7 @@ Everything can still be made in code with no file.
 | 305 | Tile maps | Done |
 | 306 | Cube textures, for skies. Drawing them on macOS comes with 3D | Done |
 | 307 | Meshes | Done |
+| 308 | Scenes: entities, their components and scripts in one file | Done |
 | 400 | Draw collision shapes over the game | Planned |
 
 **E4.M4 Projects**
@@ -295,7 +296,7 @@ Quests, inventories and combat are game code. The engine supplies what they are 
 
 | Task | Work | Status |
 |---|---|---|
-| 100 | Scene files and prefabs | Planned |
+| 100 | Prefabs: an entity to place many times | Planned |
 | 200 | Scene tool | Planned |
 | 300 | Save and load | Planned |
 
@@ -391,3 +392,4 @@ The first game is 2D, so these wait:
 | Cubemaps and a skybox | Later |
 | glTF import | Later |
 | Skeletal animation | Later |
+| Update a mesh when its `.mtl` file or pictures change | Later |
