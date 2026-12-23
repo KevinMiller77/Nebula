@@ -392,9 +392,9 @@ namespace Thane {
 
 		Renderer2D::SetMaterial(sprite.Material);
 		if (sprite.Texture)
-			Renderer2D::DrawQuad(modelMat, (int)entity.GetID(), world.Translation, world.Scale, world.Rotation, sprite.Texture, sprite.TilingFactor, sprite.Color, sprite.FlipX, sprite.FlipY);
+			Renderer2D::DrawQuad(world.Translation, world.Scale, world.Rotation, sprite.Texture, sprite.TilingFactor, sprite.Color, sprite.FlipX, sprite.FlipY, (int)entity.GetID());
 		else
-			Renderer2D::DrawQuad(modelMat, (int)entity.GetID(), world.Translation, world.Scale, world.Rotation, sprite.Color);
+			Renderer2D::DrawQuad(world.Translation, world.Scale, world.Rotation, sprite.Color, (int)entity.GetID());
 	}
 
 	void Scene::DrawText(Entity entity, const Mat4f& modelMat)
@@ -453,7 +453,7 @@ namespace Thane {
 					continue;
 
 				Vec3f position = world.Translation + rotation.Rotate({ (x + 0.5f) * tileWidth, (y + 0.5f) * -tileHeight, 0.0f });
-				Renderer2D::DrawQuad(Mat4f(1.0f), (int)entity.GetID(), position, tileScale, world.Rotation, texture, 1.0f, layer.Tint);
+				Renderer2D::DrawQuad(position, tileScale, world.Rotation, texture, 1.0f, layer.Tint, false, false, (int)entity.GetID());
 			}
 		}
 	}
@@ -623,7 +623,7 @@ namespace Thane {
 			Renderer::BeginRenderPass(last ? m_RenderPass : m_PostPasses[(i + 1) % 2], true);
 			Renderer2D::BeginScene(Mat4f(1.0f), false);
 			Renderer2D::SetMaterial(m_PostEffects[i]);
-			Renderer2D::DrawQuad(Mat4f(1.0f), -1, position, fullScreen, rotation, source);
+			Renderer2D::DrawQuad(position, fullScreen, rotation, source);
 			if (last)
 				RenderScreenOverlay();
 			Renderer2D::EndScene();

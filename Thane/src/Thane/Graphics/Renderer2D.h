@@ -111,10 +111,10 @@ namespace Thane{
 		static void ReloadShaders();
 
 		// Primitives
-		static void DrawQuad(const Mat4f& modelMat, const int entityID, const Vec2f& position, const Vec3f& scale, const Vec3f& rotation, const Vec4f& color);
-		static void DrawQuad(const Mat4f& modelMat, const int entityID, const Vec3f& position, const Vec3f& scale, const Vec3f& rotation, const Vec4f& color);
-		static void DrawQuad(const Mat4f& modelMat, const int entityID, const Vec2f& position, const Vec3f& scale, const Vec3f& rotation, const Ref<Texture2D>& texture, float tilingFactor = 1.0f, const Vec4f& tintColor = Vec4f(1.0f), bool flipX = false, bool flipY = false);
-		static void DrawQuad(const Mat4f& modelMat, const int entityID, const Vec3f& position, const Vec3f& scale, const Vec3f& rotation, const Ref<Texture2D>& texture, float tilingFactor = 1.0f, const Vec4f& tintColor = Vec4f(1.0f), bool flipX = false, bool flipY = false);
+		static void DrawQuad(const Vec2f& position, const Vec3f& scale, const Vec3f& rotation, const Vec4f& color, int entityID = -1);
+		static void DrawQuad(const Vec3f& position, const Vec3f& scale, const Vec3f& rotation, const Vec4f& color, int entityID = -1);
+		static void DrawQuad(const Vec2f& position, const Vec3f& scale, const Vec3f& rotation, const Ref<Texture2D>& texture, float tilingFactor = 1.0f, const Vec4f& tintColor = Vec4f(1.0f), bool flipX = false, bool flipY = false, int entityID = -1);
+		static void DrawQuad(const Vec3f& position, const Vec3f& scale, const Vec3f& rotation, const Ref<Texture2D>& texture, float tilingFactor = 1.0f, const Vec4f& tintColor = Vec4f(1.0f), bool flipX = false, bool flipY = false, int entityID = -1);
 
 		static void DrawLine(const Vec3f& p0, const Vec3f& p1, const Vec4f& color = Vec4f(1.0f));
 

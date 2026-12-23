@@ -275,7 +275,7 @@ namespace Thane{
 			});
 			Vec3f scale = { glyph.Size.X * size, glyph.Size.Y * size, 1.0f };
 			float weightInTilingFactor = placed.Bold ? 2.0f : 1.0f;
-			DrawQuad(Mat4f(1.0f), entityID, center, scale, rotation, glyph.Texture, weightInTilingFactor, placed.Color);
+			DrawQuad(center, scale, rotation, glyph.Texture, weightInTilingFactor, placed.Color, false, false, entityID);
 		}
 
 		SetMaterial(nullptr);
@@ -305,12 +305,12 @@ namespace Thane{
 	}
 
 
-	void Renderer2D::DrawQuad(const Mat4f& modelMat, const int entityID,  const Vec2f& position, const Vec3f& scale, const Vec3f& rotation, const Vec4f& color)
+	void Renderer2D::DrawQuad(const Vec2f& position, const Vec3f& scale, const Vec3f& rotation, const Vec4f& color, int entityID)
 	{
-		DrawQuad(modelMat, entityID, { position.X, position.Y, 0.0f }, scale, rotation, color);
+		DrawQuad({ position.X, position.Y, 0.0f }, scale, rotation, color, entityID);
 	}
 
-	void Renderer2D::DrawQuad(const Mat4f& modelMat, const int entityID,  const Vec3f& position, const Vec3f& scale, const Vec3f& rotation, const Vec4f& color)
+	void Renderer2D::DrawQuad(const Vec3f& position, const Vec3f& scale, const Vec3f& rotation, const Vec4f& color, int entityID)
 	{
 		constexpr size_t quadVertexCount = 4;
 		const float textureIndex = 0.0f; // White Texture
@@ -339,12 +339,12 @@ namespace Thane{
 		s_2DData.Stats.QuadCount++;
 	}
 
-	void Renderer2D::DrawQuad(const Mat4f& modelMat, const int entityID, const Vec2f& position, const Vec3f& scale, const Vec3f& rotation, const Ref<Texture2D>& texture, float tilingFactor, const Vec4f& tintColor, bool flipX, bool flipY)
+	void Renderer2D::DrawQuad(const Vec2f& position, const Vec3f& scale, const Vec3f& rotation, const Ref<Texture2D>& texture, float tilingFactor, const Vec4f& tintColor, bool flipX, bool flipY, int entityID)
 	{
-		DrawQuad(modelMat, entityID, { position.X, position.Y, 0.0f }, scale, rotation, texture, tilingFactor, tintColor, flipX, flipY);
+		DrawQuad({ position.X, position.Y, 0.0f }, scale, rotation, texture, tilingFactor, tintColor, flipX, flipY, entityID);
 	}
 
-	void Renderer2D::DrawQuad(const Mat4f& modelMat, const int entityID,  const Vec3f& position, const Vec3f& scale, const Vec3f& rotation, const Ref<Texture2D>& texture, float tilingFactor, const Vec4f& tintColor, bool flipX, bool flipY)
+	void Renderer2D::DrawQuad(const Vec3f& position, const Vec3f& scale, const Vec3f& rotation, const Ref<Texture2D>& texture, float tilingFactor, const Vec4f& tintColor, bool flipX, bool flipY, int entityID)
 	{
 		constexpr size_t quadVertexCount = 4;
 
