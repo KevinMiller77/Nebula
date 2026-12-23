@@ -5,6 +5,7 @@
 #include <glad/glad.h>
 #include <shaderc/shaderc.hpp>
 #include <Graphics/Renderer.h>
+#include <Graphics/ShaderNames.h>
 
 namespace Thane{
     static GLenum ShaderTypeFromString(const std::string& type)
@@ -39,12 +40,12 @@ namespace Thane{
         }
 
 
-        std::ofstream outFile(hiddenSrcDir + shaderSrc.name + ".glsl");
+        std::ofstream outFile(hiddenSrcDir + shaderSrc.name + ShaderExtensions::OpenGL);
         if (outFile) {
             outFile.write(shaderSrc.src.c_str(), shaderSrc.src.size());
             outFile.close();
 
-            m_AssetPath = std::filesystem::absolute(hiddenSrcDir + shaderSrc.name + ".glsl").string(); 
+            m_AssetPath = std::filesystem::absolute(hiddenSrcDir + shaderSrc.name + ShaderExtensions::OpenGL).string(); 
 
             Reload();
         }

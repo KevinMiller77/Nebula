@@ -2,9 +2,17 @@
 
 #include <cstdint>
 #include <cstdlib>
+#include <cstring>
 #include <vector>
 
 namespace Thane {
+
+    namespace TextTags {
+        constexpr char Bold[]     = "b";
+        constexpr char BoldEnd[]  = "/b";
+        constexpr char Color[]    = "color=";
+        constexpr char ColorEnd[] = "/color";
+    }
 
     namespace {
         struct TextChar
@@ -117,13 +125,13 @@ namespace Thane {
                     Vec4f color;
 
                     bool known = true;
-                    if (tag == "b")
+                    if (tag == TextTags::Bold)
                         bold++;
-                    else if (tag == "/b")
+                    else if (tag == TextTags::BoldEnd)
                         bold = bold > 0 ? bold - 1 : 0;
-                    else if (tag == "/color" && colors.size() > 1)
+                    else if (tag == TextTags::ColorEnd && colors.size() > 1)
                         colors.pop_back();
-                    else if (tag.rfind("color=", 0) == 0 && ParseColor(tag.substr(6), color))
+                    else if (tag.rfind(TextTags::Color, 0) == 0 && ParseColor(tag.substr(std::strlen(TextTags::Color)), color))
                         colors.push_back(color);
                     else
                         known = false;

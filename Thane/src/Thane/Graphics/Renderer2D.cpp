@@ -1,5 +1,6 @@
 #include "Renderer2D.h"
 #include "BuiltinShaders.h"
+#include <Graphics/ShaderNames.h>
 #include <Core/EngineAssets.h>
 namespace Thane{
 	static Renderer2DData s_2DData;
@@ -79,9 +80,9 @@ namespace Thane{
 
 		// Create or get the TexQuad shader for rendering Quads
 		if (s_2DData.TextureShader == nullptr) {
-			s_2DData.TextureShader = Shader::Create(EngineAssets::Path("shaders/TexQuad"));
+			s_2DData.TextureShader = Shader::Create(EngineAssets::Path(ShaderPaths::TexQuad));
 		} else {
-			s_2DData.TextureShader = Renderer::GetShaderLibrary()->Get("TexQuad");
+			s_2DData.TextureShader = Renderer::GetShaderLibrary()->Get(ShaderNames::TexQuad);
 		}
 		assert((s_2DData.TextureShader));
 
@@ -140,9 +141,9 @@ namespace Thane{
 		delete[] lineIndicies;
 
 		if (s_2DData.LineShader == nullptr) {
-			s_2DData.LineShader = Shader::Create(EngineAssets::Path("shaders/Line"));
+			s_2DData.LineShader = Shader::Create(EngineAssets::Path(ShaderPaths::Line));
 		} else {
-			s_2DData.LineShader = Renderer::GetShaderLibrary()->Get("Line");
+			s_2DData.LineShader = Renderer::GetShaderLibrary()->Get(ShaderNames::Line);
 		}
 
 		for (int depthTest = 0; depthTest < 2; depthTest++)
@@ -178,7 +179,7 @@ namespace Thane{
 		if (s_2DData.TextureShader)
 		{
 			s_2DData.TextureShader.get()->Bind();
-			s_2DData.TextureShader->SetUniformBuffer("Camera", s_2DData.viewProj.elements, sizeof(Vec4f) * 4);
+			s_2DData.TextureShader->SetUniformBuffer(ShaderUniforms::Camera, s_2DData.viewProj.elements, sizeof(Vec4f) * 4);
 		}
 
 		s_2DData.LineIndexCount = 0;
@@ -201,7 +202,7 @@ namespace Thane{
 		if (s_2DData.TextureShader)
 		{
 			s_2DData.TextureShader.get()->Bind();
-			s_2DData.TextureShader->SetUniformBuffer("Camera", s_2DData.viewProj.elements, sizeof(Vec4f) * 4);
+			s_2DData.TextureShader->SetUniformBuffer(ShaderUniforms::Camera, s_2DData.viewProj.elements, sizeof(Vec4f) * 4);
 		}
 
 		s_2DData.LineIndexCount = 0;
@@ -219,8 +220,8 @@ namespace Thane{
         
 		s_2DData.viewProj = viewProj;
         
-        s_2DData.TextureShader->SetUniformBuffer("Camera", s_2DData.viewProj.elements, sizeof(Vec4f) * 4);
-        s_2DData.LineShader->SetUniformBuffer("Camera", s_2DData.viewProj.elements, sizeof(Vec4f) * 4);
+        s_2DData.TextureShader->SetUniformBuffer(ShaderUniforms::Camera, s_2DData.viewProj.elements, sizeof(Vec4f) * 4);
+        s_2DData.LineShader->SetUniformBuffer(ShaderUniforms::Camera, s_2DData.viewProj.elements, sizeof(Vec4f) * 4);
 
 		s_2DData.LineIndexCount = 0;
 		s_2DData.LineVertexBufferPtr = s_2DData.LineVertexBufferBase;
@@ -268,8 +269,8 @@ namespace Thane{
 		}
 
 		// A material shader may have reused the camera's slot
-		if (shader->GetShaderBuffers().count("Camera"))
-			shader->SetUniformBuffer("Camera", s_2DData.viewProj.elements, sizeof(Vec4f) * 4);
+		if (shader->GetShaderBuffers().count(ShaderUniforms::Camera))
+			shader->SetUniformBuffer(ShaderUniforms::Camera, s_2DData.viewProj.elements, sizeof(Vec4f) * 4);
 
 		if (s_2DData.CurrentMaterial)
 			s_2DData.CurrentMaterial->Bind();
@@ -312,7 +313,7 @@ namespace Thane{
 			return;
 
 		if (!s_2DData.TextMaterial)
-			s_2DData.TextMaterial = Material::Create(Shader::Create(EngineAssets::Path("shaders/Text")));
+			s_2DData.TextMaterial = Material::Create(Shader::Create(EngineAssets::Path(ShaderPaths::Text)));
 
 		SetMaterial(s_2DData.TextMaterial);
 

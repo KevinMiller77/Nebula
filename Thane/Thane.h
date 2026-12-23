@@ -37,6 +37,7 @@
 
 #include <Graphics/Buffer.h>
 #include <Graphics/Shader.h>
+#include <Graphics/ShaderNames.h>
 #include <Graphics/Texture.h>
 #include <Graphics/TextureLibrary.h>
 #include <Graphics/RendererConfig.h>

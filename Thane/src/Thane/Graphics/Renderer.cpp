@@ -1,6 +1,7 @@
 #include "Renderer.h"
 #include "RendererAPI.h"
 #include <Graphics/VertexArray.h>
+#include <Graphics/ShaderNames.h>
 #include <Core/EngineAssets.h>
 
 #include <map>
@@ -37,14 +38,14 @@ namespace Thane{
 		return pipeline;
 	}
 
-	std::vector<std::string> Renderer2DShaders = {"TexQuad", "Line"};
+	std::vector<std::string> Renderer2DShaders = {ShaderNames::TexQuad, ShaderNames::Line};
     void Renderer::Init(Ref<GraphicsContext> context)
 	{
         RendererConfig::Init(context);
 
         s_ShaderLibrary = CreateRef<ShaderLibrary>();
 
-        s_ShaderLibrary->Load(EngineAssets::Path("shaders/PBR_Static"));
+        s_ShaderLibrary->Load(EngineAssets::Path(ShaderPaths::PBRStatic));
 
 		Renderer2D::Init();
     }
@@ -86,15 +87,15 @@ namespace Thane{
 			{
 				for (size_t i = 0; i < mesh->m_BoneTransforms.size(); i++)
 				{
-					std::string uniformName = std::string("u_BoneTransforms[") + std::to_string(i) + std::string("]");
+					std::string uniformName = std::string(ShaderUniforms::BoneTransforms) + "[" + std::to_string(i) + "]";
 					mesh->m_MeshShader->SetUniform(uniformName, mesh->m_BoneTransforms[i]);
 				}
 			}
 
-			shader->SetUniformBuffer("Entity", &entityID, sizeof(int));
+			shader->SetUniformBuffer(ShaderUniforms::Entity, &entityID, sizeof(int));
 			
 			auto transformUniform = transform * submesh.Transform;
-			shader->SetUniformBuffer("Transform", &transformUniform, sizeof(Vec4f) * 4);
+			shader->SetUniformBuffer(ShaderUniforms::Transform, &transformUniform, sizeof(Vec4f) * 4);
 
             RendererConfig::DrawElementsBaseVertex(PrimativeType::TRIANGLES, submesh.IndexCount, PrimativeDataType::UNSIGNED_INT, 0, submesh.BaseVertex);
 		}

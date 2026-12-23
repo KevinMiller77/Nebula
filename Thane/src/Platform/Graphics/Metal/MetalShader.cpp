@@ -3,6 +3,7 @@
 #include <Core/Ref.h>
 #include <Foundation/NSEnumerator.hpp>
 #include <Graphics/Shader.h>
+#include <Graphics/ShaderNames.h>
 #include <Graphics/ShaderUniform.h>
 #include <Graphics/Renderer.h>
 #include <Metal/MTLArgument.hpp>
@@ -135,12 +136,12 @@ namespace Thane{
         }
 
 
-        std::ofstream outFile(hiddenSrcDir + shaderSrc.name + ".metal");
+        std::ofstream outFile(hiddenSrcDir + shaderSrc.name + ShaderExtensions::Metal);
         if (outFile) {
             outFile.write(shaderSrc.src.c_str(), shaderSrc.src.size());
             outFile.close();
 
-            m_AssetPath = std::filesystem::absolute(hiddenSrcDir + shaderSrc.name + ".metal").string(); 
+            m_AssetPath = std::filesystem::absolute(hiddenSrcDir + shaderSrc.name + ShaderExtensions::Metal).string(); 
 
             Reload();
         }

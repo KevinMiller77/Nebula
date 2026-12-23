@@ -7,6 +7,7 @@
 #include <AppKit/NSWindow.hpp>
 #include <Foundation/NSTypes.hpp>
 #include <Graphics/RendererConfig.h>
+#include <Graphics/ShaderNames.h>
 #include <Metal/MTLBuffer.hpp>
 #include <Metal/MTLCommandBuffer.hpp>
 #include <Metal/MTLDevice.hpp>
@@ -53,7 +54,7 @@ namespace Thane {
 
     void MetalRendererAPI::CreateIntResolvePipeline()
     {
-        std::string path = EngineAssets::ShaderFilePath("shaders/ResolveInt");
+        std::string path = EngineAssets::ShaderFilePath(ShaderPaths::ResolveInt);
         std::ifstream file(path);
         if (!file) {
             LOG_ERR("[Metal][RendererAPI] Could not open %s\n", path.c_str());

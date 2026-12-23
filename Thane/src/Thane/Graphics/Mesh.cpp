@@ -6,11 +6,22 @@
 #include <Graphics/Buffer.h>
 
 #include <Graphics/Shader.h>
+#include <Graphics/ShaderNames.h>
 #include <Graphics/Pipeline.h>
 #include <Graphics/Texture.h>
 #include <Graphics/GraphicsContext.h>
 
 namespace Thane {
+
+	namespace VertexAttributes {
+		constexpr char Position[]    = "a_Position";
+		constexpr char Normal[]      = "a_Normal";
+		constexpr char Tangent[]     = "a_Tangent";
+		constexpr char Binormal[]    = "a_Binormal";
+		constexpr char TexCoord[]    = "a_TexCoord";
+		constexpr char BoneIDs[]     = "a_BoneIDs";
+		constexpr char BoneWeights[] = "a_BoneWeights";
+	}
 
 	Mesh::Mesh(const std::string& filename)
 	{
@@ -31,7 +42,7 @@ namespace Thane {
 		m_Scene = sceneRef;
 
 		m_IsAnimated = sceneRef->mNumAnimations != 0;
-		m_MeshShader = m_IsAnimated ? Renderer::GetShaderLibrary()->Get("PBR_Anim") : Renderer::GetShaderLibrary()->Get("PBR_Static");
+		m_MeshShader = m_IsAnimated ? Renderer::GetShaderLibrary()->Get(ShaderNames::PBRAnim) : Renderer::GetShaderLibrary()->Get(ShaderNames::PBRStatic);
 		m_BaseMaterial = CreateRef<Material>(m_MeshShader);
 
         Ref<iMeshRoot> rootRef = m_Scene->mRootNode;
@@ -219,7 +230,7 @@ namespace Thane {
 					if (texture->IsValid())
 					{
 						m_Textures[i] = texture;
-                        mi->Set("u_AlbedoTexture", m_Textures[i]);
+                        mi->Set(ShaderUniforms::AlbedoTexture, m_Textures[i]);
 						// TODO!!!!!!!!!!!!!! mi->Set("u_MaterialUniforms.AlbedoTexToggle", 1.0f);
 					}
 					else
@@ -268,13 +279,13 @@ namespace Thane {
 		{
 			m_VertexBuffer = VertexBuffer::Create((float*)m_AnimatedVertices.data(), m_AnimatedVertices.size() * sizeof(AnimatedVertex));
 			m_VertexBufferLayout = {
-				{ ShaderDataType::Float3, "a_Position" },
-				{ ShaderDataType::Float3, "a_Normal" },
-				{ ShaderDataType::Float3, "a_Tangent" },
-				{ ShaderDataType::Float3, "a_Binormal" },
-				{ ShaderDataType::Float2, "a_TexCoord" },
-				{ ShaderDataType::Int4, "a_BoneIDs" },
-				{ ShaderDataType::Float4, "a_BoneWeights" },
+				{ ShaderDataType::Float3, VertexAttributes::Position },
+				{ ShaderDataType::Float3, VertexAttributes::Normal },
+				{ ShaderDataType::Float3, VertexAttributes::Tangent },
+				{ ShaderDataType::Float3, VertexAttributes::Binormal },
+				{ ShaderDataType::Float2, VertexAttributes::TexCoord },
+				{ ShaderDataType::Int4, VertexAttributes::BoneIDs },
+				{ ShaderDataType::Float4, VertexAttributes::BoneWeights },
 			};
 			m_VertexBuffer->SetLayout(m_VertexBufferLayout);
 		}
@@ -282,11 +293,11 @@ namespace Thane {
 		{
 			m_VertexBuffer = VertexBuffer::Create((float*)m_StaticVertices.data(), m_StaticVertices.size() * sizeof(Vertex));
 			m_VertexBufferLayout = {
-				{ ShaderDataType::Float3, "a_Position" },
-				{ ShaderDataType::Float3, "a_Normal" },
-				{ ShaderDataType::Float3, "a_Tangent" },
-				{ ShaderDataType::Float3, "a_Binormal" },
-				{ ShaderDataType::Float2, "a_TexCoord" },
+				{ ShaderDataType::Float3, VertexAttributes::Position },
+				{ ShaderDataType::Float3, VertexAttributes::Normal },
+				{ ShaderDataType::Float3, VertexAttributes::Tangent },
+				{ ShaderDataType::Float3, VertexAttributes::Binormal },
+				{ ShaderDataType::Float2, VertexAttributes::TexCoord },
 			};
 			m_VertexBuffer->SetLayout(m_VertexBufferLayout);
 		}

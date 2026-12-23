@@ -1,5 +1,6 @@
 #include "Shader.h"
 #include <Graphics/RendererConfig.h>
+#include <Graphics/ShaderNames.h>
 
 #include <Core/PlatformInfo.h>
 #ifdef THN_GAPI_OPENGL
@@ -34,8 +35,8 @@ namespace Thane{
     {
         switch (RendererAPI::GetAPI())
 		{
-			case RendererAPI::API::Metal:   return ".metal";
-			case RendererAPI::API::OpenGL:  return ".glsl";
+			case RendererAPI::API::Metal:   return ShaderExtensions::Metal;
+			case RendererAPI::API::OpenGL:  return ShaderExtensions::OpenGL;
             default:                        return "";
 		}
     }

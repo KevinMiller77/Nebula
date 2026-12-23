@@ -2,6 +2,7 @@
 #include <string>
 
 #include <Core/PlatformInfo.h>
+#include <Graphics/ShaderNames.h>
 
 namespace Thane{
 	namespace Builtin
@@ -22,8 +23,8 @@ namespace Thane{
         // static BuiltInShader TexQuadShader(TexQuadSrcOpenMetal, "TexQuad");
         // static BuiltInShader LineShader(LineSrcOpenMetal, "Line");
 // #else
-        static BuiltInShader TexQuadShader(TexQuadSrcOpenGL, "TexQuad");
-        static BuiltInShader LineShader(LineSrcOpenGL, "Line");
+        static BuiltInShader TexQuadShader(TexQuadSrcOpenGL, ShaderNames::TexQuad);
+        static BuiltInShader LineShader(LineSrcOpenGL, ShaderNames::Line);
 // #endif // DEBUG
 	}
 }
