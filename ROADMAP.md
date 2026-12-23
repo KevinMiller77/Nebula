@@ -156,10 +156,21 @@ Everything can still be made in code with no file.
 | 200 | Fonts | Done |
 | 300 | Import from code | Done |
 
-**E4.M3 First asset types**: 100 sprites, 200 tile sets, 300 materials, 400 collision
-shapes drawn over the game.
+**E4.M3 First asset types**
 
-**E4.M4 Projects**: 100 project settings, 200 the `thane` command.
+| Task | Work | Status |
+|---|---|---|
+| 100 | Sprites: part of a texture, with a pivot and collision shapes | Planned |
+| 200 | Tile sets, with collision shapes and tags for each tile | Planned |
+| 300 | Materials | Planned |
+| 400 | Draw collision shapes over the game | Planned |
+
+**E4.M4 Projects**
+
+| Task | Work | Status |
+|---|---|---|
+| 100 | Project settings | Planned |
+| 200 | The `thane` command | Planned |
 
 ## E5: A walkable world
 
@@ -171,69 +182,182 @@ shapes drawn over the game.
 | 200 | Sprite and tile collision | Planned |
 | 300 | Spawn and remove entities during play | Done |
 
-**E5.M2 Making maps**: 100 the Thane app's window, 200 collision shape tool, 300 tile maps
-and a tool to paint them (tile maps work, the tool doesn't exist yet), 400 asset hot reload.
+**E5.M2 Making maps**
 
-**E5.M3 The player**: 100 input actions, 200 camera, 300 find the nearest entity.
+| Task | Work | Status |
+|---|---|---|
+| 100 | The Thane app's window | Planned |
+| 200 | Collision shape tool | Planned |
+| 300 | Tile maps, and a tool to paint them. The maps work, the tool is left | Started |
+| 400 | Asset hot reload | Planned |
 
-**E5.M4 Scenes and state**: 100 session, 200 scene switching, 201 scene entry, 300 scenes
-that remember changes, 400 app states and pausing.
+**E5.M3 The player**
+
+| Task | Work | Status |
+|---|---|---|
+| 100 | Input actions | Planned |
+| 200 | Camera | Planned |
+| 300 | Find the nearest entity | Planned |
+
+**E5.M4 Scenes and state**
+
+| Task | Work | Status |
+|---|---|---|
+| 100 | Session: what outlives a scene | Planned |
+| 200 | Scene switching | Planned |
+| 201 | Scene entry: why and where a scene was entered | Planned |
+| 300 | Scenes that remember changes | Planned |
+| 400 | App states and pausing | Planned |
 
 ## E6: Game UI
 
-**E6.M1 Drawing**: 100 UI pass (started), 200 more characters, 300 layout, 400 widgets.
+**E6.M1 Drawing**
 
-**E6.M2 Using it**: 100 input routing, 200 keyboard and gamepad navigation, 300 button
-prompts, 400 drag and drop.
+| Task | Work | Status |
+|---|---|---|
+| 100 | UI pass. Drawing over the game works, sizes in screen pixels are left | Started |
+| 200 | More characters, such as accents | Planned |
+| 300 | Layout | Planned |
+| 400 | Widgets | Planned |
 
-**E6.M3 Motion and data**: 100 tweens and timers, 200 text reveal, 300 UI from data files.
+**E6.M2 Using it**
+
+| Task | Work | Status |
+|---|---|---|
+| 100 | Input routing between UI and game | Planned |
+| 200 | Keyboard and gamepad navigation | Planned |
+| 300 | Button prompts | Planned |
+| 400 | Drag and drop | Planned |
+
+**E6.M3 Motion and data**
+
+| Task | Work | Status |
+|---|---|---|
+| 100 | Tweens and timers | Planned |
+| 200 | Text that types itself out | Planned |
+| 300 | UI from data files | Planned |
 
 ## E7: RPG and story systems
 
 Quests, inventories and combat are game code. The engine supplies what they are built from.
 
-**E7.M1 Story**: 100 data tables, 200 events, 300 variables, 400 debug console, 500 app
-clock, 600 string tables, 700 dialogue.
+**E7.M1 Story**
 
-**E7.M2 Characters**: 200 random numbers (started), 500 pathfinding, 600 behavior.
+| Task | Work | Status |
+|---|---|---|
+| 100 | Data tables | Planned |
+| 200 | Events | Planned |
+| 300 | Variables | Planned |
+| 400 | Debug console | Planned |
+| 500 | App clock | Planned |
+| 600 | String tables | Planned |
+| 700 | Dialogue | Planned |
 
-**E7.M3 Scenes and saves**: 100 scene files and prefabs, 200 scene tool, 300 save and load.
+**E7.M2 Characters**
 
-**E7.M4 Playable demo**: 100 `thane package`, 200 data and dialogue tools, 300 finish the
-demo from start to end.
+| Task | Work | Status |
+|---|---|---|
+| 200 | Random numbers. Seeds work, weighted picks are left | Started |
+| 500 | Pathfinding | Planned |
+| 600 | Behavior | Planned |
+
+**E7.M3 Scenes and saves**
+
+| Task | Work | Status |
+|---|---|---|
+| 100 | Scene files and prefabs | Planned |
+| 200 | Scene tool | Planned |
+| 300 | Save and load | Planned |
+
+**E7.M4 Playable demo**
+
+| Task | Work | Status |
+|---|---|---|
+| 100 | `thane package` | Planned |
+| 200 | Data and dialogue tools | Planned |
+| 300 | Finish the demo from start to end | Planned |
 
 ## E8: Look and sound
 
-**E8.M1 Animation and effects**: 100 animation assets and tool (animation works, the tool
-doesn't exist yet), 200 particles, 300 hit effects, 400 parallax.
+**E8.M1 Animation and effects**
 
-**E8.M2 Light**: 100 2D lighting, 200 day and night.
+| Task | Work | Status |
+|---|---|---|
+| 100 | Animation assets and tool. Animation works, the files and tool are left | Started |
+| 200 | Particles | Planned |
+| 300 | Hit effects | Planned |
+| 400 | Parallax | Planned |
 
-**E8.M3 Sound**: 100 music, streaming and mixing (basic audio works), 200 world sound.
+**E8.M2 Light**
 
-**E8.M4 Cutscenes**: 100 cutscenes.
+| Task | Work | Status |
+|---|---|---|
+| 100 | 2D lighting | Planned |
+| 200 | Day and night | Planned |
+
+**E8.M3 Sound**
+
+| Task | Work | Status |
+|---|---|---|
+| 100 | Music, streaming and mixing. Basic audio works | Started |
+| 200 | World sound | Planned |
+
+**E8.M4 Cutscenes**
+
+| Task | Work | Status |
+|---|---|---|
+| 100 | Cutscenes | Planned |
 
 ## E9: Shipping a game
 
-**E9.M1 Packages**: 100 release archive, 200 signed app and installer, 300 store build.
+**E9.M1 Packages**
 
-**E9.M2 Player settings**: 100 settings, 200 accessibility.
+| Task | Work | Status |
+|---|---|---|
+| 100 | Release archive | Planned |
+| 200 | Signed app and installer | Planned |
+| 300 | Store build | Planned |
 
-**E9.M3 Quality**: 100 logs and crash reports, 200 profiling overlay, 300 performance
-budget, 400 full playthrough test.
+**E9.M2 Player settings**
+
+| Task | Work | Status |
+|---|---|---|
+| 100 | Settings | Planned |
+| 200 | Accessibility | Planned |
+
+**E9.M3 Quality**
+
+| Task | Work | Status |
+|---|---|---|
+| 100 | Logs and crash reports | Planned |
+| 200 | Profiling overlay | Planned |
+| 300 | Performance budget | Planned |
+| 400 | Full playthrough test | Planned |
 
 ## E10: The Thane app on Thane's own UI
 
-**E10.M1 Our UI in the app**: 100 tool widgets, 200 move the tools over.
+**E10.M1 Our UI in the app**
 
-**E10.M2 Playing inside the app**: 100 games as a library, 200 code hot reload, 300 play
-inside the window.
+| Task | Work | Status |
+|---|---|---|
+| 100 | Tool widgets | Planned |
+| 200 | Move the tools over | Planned |
+
+**E10.M2 Playing inside the app**
+
+| Task | Work | Status |
+|---|---|---|
+| 100 | Games as a library | Planned |
+| 200 | Code hot reload | Planned |
+| 300 | Play inside the window | Planned |
 
 ## Later: 3D
 
 The first game is 2D, so these wait:
 
-- Lighting: directional, point and spot lights with shadows
-- Cubemaps and a skybox
-- glTF import
-- Skeletal animation
+| Work | Status |
+|---|---|
+| Lighting: directional, point and spot lights with shadows | Later |
+| Cubemaps and a skybox | Later |
+| glTF import | Later |
+| Skeletal animation | Later |
