@@ -266,6 +266,15 @@ namespace Thane {
 		return true;
 	}
 
+	static void BindAll(const std::vector<Ref<Texture>>& textures)
+	{
+		for (size_t slot = 0; slot < textures.size(); slot++)
+		{
+			if (textures[slot])
+				textures[slot]->Bind((uint32_t)slot);
+		}
+	}
+
 	void Material::Bind()
 	{
 		if (m_UniformStorageBuffer)
@@ -276,12 +285,7 @@ namespace Thane {
 
 	void Material::BindTextures()
 	{
-		for (size_t i = 0; i < m_Textures.size(); i++)
-		{
-			auto& texture = m_Textures[i];
-			if (texture)
-				texture->Bind(i);
-		}
+		BindAll(m_Textures);
 	}
 
 	//////////////////////////////////////////////////////////////////////////////////
@@ -350,14 +354,8 @@ namespace Thane {
 			GetShader()->SetUniformBuffer(Material::BufferName, m_UniformStorageBuffer.Data, m_UniformStorageBuffer.Size);
 
 		m_Material->BindTextures();
-		for (size_t i = 0; i < m_Textures.size(); i++)
-		{
-			auto& texture = m_Textures[i];
-			if (texture)
-				texture->Bind(i);
-		}
+		BindAll(m_Textures);
 	}
-
 
 	void MaterialInstance::Set(const std::string& name, const Ref<Texture>& texture)
 	{
