@@ -16,6 +16,10 @@ namespace {
         constexpr char Title[]  = "Title";
     }
 
+    namespace AssetNames {
+        constexpr char Tileset[] = "Tileset";
+    }
+
     namespace AssetPaths {
         constexpr char Tileset[]        = "Imported/Tileset.thebble";
         constexpr char TilesetPicture[] = "textures/Tileset.png";
@@ -42,13 +46,13 @@ namespace {
 
 // Delete the thebble to import the picture again
 static Ref<TextureAsset> LoadTileset() {
-    const std::string path = AssetPath(AssetPaths::Tileset);
-    if (std::filesystem::exists(path))
-        return AssetFile::Load<TextureAsset>(path);
+    if (AssetManager::Exists<TextureAsset>(AssetNames::Tileset))
+        return AssetManager::Load<TextureAsset>(AssetNames::Tileset);
 
     Ref<TextureAsset> tileset = CreateRef<TextureAsset>();
-    if (!tileset->Import(AssetPath(AssetPaths::TilesetPicture)) || !AssetFile::Save(*tileset, path))
-        return nullptr;
+    tileset->SetCodeName(AssetNames::Tileset);
+    if (tileset->Import(AssetPath(AssetPaths::TilesetPicture)))
+        AssetManager::Save(tileset, AssetPaths::Tileset);
 
     return tileset;
 }
@@ -62,8 +66,7 @@ public:
         passSpec.ClearColor = { 0.1f, 0.14f, 0.1f, 1.0f };
         m_Scene = CreateRef<Scene>(passSpec);
 
-        Ref<TextureAsset> tileset = LoadTileset();
-        m_Tiles = CreateRef<TileSet>(tileset ? tileset->GetTexture() : nullptr, 32, 32);
+        m_Tiles = CreateRef<TileSet>(LoadTileset()->GetTexture(), 32, 32);
 
         m_Sway = Material::Create(Shader::Create(AssetPath(AssetPaths::SwayShader)));
         m_Sway->Set(SwayParameters::Strength, 0.05f);
@@ -153,6 +156,7 @@ static ApplicationSpecification GameSpec() {
 class FourWildsApp : public Application {
 public:
     FourWildsApp() : Application(this, WindowInfo(FourWilds::GameName, 1280, 720), GameSpec()) {
+        AssetManager::Open(FOURWILDS_ASSET_DIR);
         PushLayer(CreateRef<GameLayer>());
     }
 };

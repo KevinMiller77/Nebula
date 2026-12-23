@@ -146,7 +146,7 @@ Everything can still be made in code with no file.
 | 200 | Engine tests | Done |
 | 300 | Text asset files | Done |
 | 400 | Binary asset files | Done |
-| 500 | Find assets by ID or name | Planned |
+| 500 | Find assets by ID or name | Done |
 
 **E4.M2 Import**
 
