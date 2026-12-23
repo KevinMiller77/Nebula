@@ -29,7 +29,7 @@ namespace Thane{
         static void BeginRenderPass(Ref<RenderPass> renderPass, bool clear);
         static void EndRenderPass();
 
-		static void SubmitMesh(Ref<Mesh> mesh, const Mat4f& transform, Ref<MaterialInstance> overrideMaterial = nullptr);
+		static void SubmitMesh(Ref<Mesh> mesh, const Mat4f& transform, Ref<MaterialInstance> overrideMaterial = nullptr, int entityID = -1);
     
 		static void DrawAABB(const AABB& aabb, const Mat4f& transform, const Vec4f& color = Vec4f(1.0f));
 		static void DrawAABB(Ref<Mesh> mesh, const Mat4f& transform, const Vec4f& color = Vec4f(1.0f));

@@ -544,7 +544,6 @@ namespace Thane{
 			else
 			{
 				mc.m_Mesh = CreateRef<Mesh>(absolutePath);
-				mc.m_Mesh->SetEntityID((int)deserializedEntity.GetID());
 			}
 		}
 

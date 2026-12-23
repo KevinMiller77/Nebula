@@ -52,10 +52,8 @@ namespace Thane{
 		s_ShaderLibrary = nullptr;
 	}
 
-	void Renderer::SubmitMesh(Ref<Mesh> mesh, const Mat4f& transform, Ref<MaterialInstance> overrideMaterial)
+	void Renderer::SubmitMesh(Ref<Mesh> mesh, const Mat4f& transform, Ref<MaterialInstance> overrideMaterial, int entityID)
 	{
-		int entityID = mesh->GetEntityID();
-
 		mesh->m_VertexArray->Bind();
 
 		auto materials = mesh->GetMaterials();
@@ -65,7 +63,7 @@ namespace Thane{
 			Ref<MaterialInstance> material;
 			if (overrideMaterial) {
 				material = overrideMaterial;
-			} else if (materials.size() == 0) {
+			} else if (submesh.MaterialIndex >= materials.size()) {
 				material = MaterialInstance::Create(mesh->m_BaseMaterial);
 			} else {
 				material = materials[submesh.MaterialIndex];

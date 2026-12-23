@@ -117,9 +117,6 @@ namespace Thane {
 		Ref<IndexBuffer> GetIndexBuffer() { return m_IndexBuffer; }
 		const BufferLayout& GetVertexBufferLayout() const { return m_VertexBufferLayout; }
 
-        int GetEntityID() { return m_EntityID; };
-        void SetEntityID(int id) { m_EntityID = id; }
-
     private:
         void BoneTransform(float time);
         
@@ -169,7 +166,6 @@ namespace Thane {
         std::unordered_map<uint32_t, std::vector<Triangle>> m_TriangleCache;
 
         bool m_IsLoaded = false;
-        int m_EntityID = -1;
         bool m_IsAnimated = false;
         float m_AnimationTime = 0.0f;
         float m_WorldTime = 0.0f;
