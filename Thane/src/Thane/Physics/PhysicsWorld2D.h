@@ -13,6 +13,7 @@
 #include <Physics/Contact2D.h>
 #include <Physics/PlacedShapes2D.h>
 #include <Physics/Query2D.h>
+#include <Physics/Slide2D.h>
 #include <Scene/Components.h>
 
 namespace Thane {
@@ -53,6 +54,8 @@ namespace Thane {
         using TouchMap = std::map<ShapePair, Touch>;
 
         void MoveMovers(float dt);
+        void MoveMover(Entity mover, const std::vector<uint32_t>& shapes, const Vec2f& move);
+        std::vector<BlockingPair2D> FindBlockingPairs(const std::vector<uint32_t>& shapes, float reach) const;
 
         TouchMap FindTouches(const std::vector<uint32_t>& shapes) const;
         std::optional<Touch> FindTouch(const PlacedShape2D& first, const PlacedShape2D& second) const;

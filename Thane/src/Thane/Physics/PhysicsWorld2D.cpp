@@ -2,12 +2,14 @@
 
 #include <algorithm>
 #include <optional>
+#include <unordered_map>
 
 #include <Utils/Logging.h>
 
 namespace Thane {
     static constexpr float s_TouchGap = 0.01f;
     static constexpr float s_LetGoGap = 0.02f;
+    static constexpr float s_PushOutReach = 0.5f;
 
     static constexpr char s_Query[] = "A physics query";
 
@@ -125,6 +127,10 @@ namespace Thane {
     }
 
     void PhysicsWorld2D::MoveMovers(float dt) {
+        std::unordered_map<entt::entity, std::vector<uint32_t>> shapes;
+        for (uint32_t id : m_Shapes.GetMoving())
+            shapes[m_Shapes.Get(id).Owner].push_back(id);
+
         auto movers = m_Scene.GetView<MoverComponent2D>();
         for (auto handle = movers.rbegin(); handle != movers.rend(); ++handle) {
             Entity mover(*handle, &m_Scene);
@@ -135,9 +141,45 @@ namespace Thane {
                 continue;
             }
 
-            Vec2f move = GetVelocity(mover) * dt;
-            mover.GetComponent<TransformComponent>().Translation += { move.X, move.Y, 0.0f };
+            MoveMover(mover, shapes[mover], GetVelocity(mover) * dt);
         }
+    }
+
+    void PhysicsWorld2D::MoveMover(Entity mover, const std::vector<uint32_t>& shapes, const Vec2f& move) {
+        std::vector<BlockingPair2D> pairs = FindBlockingPairs(shapes, Vec2f::Magnitude(move) + s_PushOutReach);
+
+        Vec2f moved = Slide2D::GetWayOut(pairs);
+        for (const Vec2f& part : Slide2D::GetPath(pairs, moved, move))
+            moved += part;
+
+        if (moved == Vec2f())
+            return;
+
+        mover.GetComponent<TransformComponent>().Translation += { moved.X, moved.Y, 0.0f };
+
+        std::vector<Entity> parts;
+        for (uint32_t id : shapes)
+            parts.push_back(m_Shapes.Get(id).Part);
+        for (Entity part : parts)
+            m_Shapes.RefreshCollider(part);
+    }
+
+    std::vector<BlockingPair2D> PhysicsWorld2D::FindBlockingPairs(const std::vector<uint32_t>& shapes, float reach) const {
+        std::vector<BlockingPair2D> pairs;
+        for (uint32_t id : shapes) {
+            const PlacedShape2D& shape = m_Shapes.Get(id);
+            for (const PlacedShape2D* nearby : m_Shapes.FindNear(shape.Bounds.GetGrown(reach))) {
+                if (nearby->Owner == shape.Owner || CollisionTags::GetCurrent().GetAnswer(shape.Tag, nearby->Tag) != CollisionAnswer::Block)
+                    continue;
+
+                for (const ConvexShape2D& own : shape.FindPiecesNear(nearby->Bounds.GetGrown(reach))) {
+                    for (const ConvexShape2D& wall : nearby->FindPiecesNear(own.GetBounds().GetGrown(reach)))
+                        pairs.push_back({ own, wall });
+                }
+            }
+        }
+
+        return pairs;
     }
 
     PhysicsWorld2D::TouchMap PhysicsWorld2D::FindTouches(const std::vector<uint32_t>& shapes) const {

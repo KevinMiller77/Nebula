@@ -18,6 +18,7 @@ namespace Thane {
             : m_Scene(scene) {}
 
         void Refresh();
+        void RefreshCollider(Entity entity);
         void FinishStep();
         void Clear();
 
@@ -61,7 +62,6 @@ namespace Thane {
         void RefreshAll();
 
         void RemoveGoneColliders();
-        void RefreshCollider(Entity entity);
         void RemoveShapes(PlacedCollider& collider);
 
         void ReadShapes(Entity entity, PlacedCollider& collider);

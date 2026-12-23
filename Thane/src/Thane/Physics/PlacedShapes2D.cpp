@@ -76,6 +76,7 @@ namespace Thane {
             if (IsMoving(collider.Owner))
                 moving.insert(moving.end(), collider.Shapes.begin(), collider.Shapes.end());
         }
+        std::sort(moving.begin(), moving.end());
 
         return moving;
     }
