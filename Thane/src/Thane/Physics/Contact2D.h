@@ -18,5 +18,8 @@ namespace Thane {
         // The way the other surface faces
         Vec2f Direction;
         float Speed = 0.0f;
+
+        // They didn't walk into each other: one appeared there, or a script set its position
+        bool AlreadyInside = false;
     };
 }

@@ -141,9 +141,10 @@ TEST_SUITE("Scene scripts") {
         scene->OnPlay();
 
         scene->OnFixedUpdateRuntime(0.1f);
-        CHECK(s_Counts.Created == 0);
-        scene->OnFixedUpdateRuntime(0.1f);
         CHECK(s_Counts.Created == 100);
+        CHECK(s_Counts.Updated == 0);
+
+        scene->OnFixedUpdateRuntime(0.1f);
         CHECK(s_Counts.Updated == 100);
     }
 

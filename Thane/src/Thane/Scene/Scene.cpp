@@ -81,6 +81,7 @@ namespace Thane {
 	void Scene::OnPlay()
 	{
 		m_Playing = true;
+		m_Physics->Reset();
 
 		StartNewScripts();
 		StartNewSounds();
@@ -115,6 +116,21 @@ namespace Thane {
 					running.push_back(slot.Instance);
 			}
 		});
+
+		return running;
+	}
+
+	std::vector<ScriptableEntity*> Scene::GetRunningScripts(Entity entity)
+	{
+		std::vector<ScriptableEntity*> running;
+		if (!entity.HasComponent<NativeScriptComponent>())
+			return running;
+
+		for (NativeScriptComponent::Slot& slot : entity.GetComponent<NativeScriptComponent>().Scripts)
+		{
+			if (slot.Instance)
+				running.push_back(slot.Instance);
+		}
 
 		return running;
 	}
@@ -163,15 +179,8 @@ namespace Thane {
 
 	void Scene::DestroyScripts(entt::entity entity)
 	{
-		std::vector<ScriptableEntity*> scripts;
-		for (NativeScriptComponent::Slot& slot : m_Registry.get<NativeScriptComponent>(entity).Scripts)
-		{
-			if (slot.Instance)
-				scripts.push_back(slot.Instance);
-		}
-
 		// The slots stay filled until the end, so scripts can still find each other in OnDestroy
-		RunScripts(scripts, [this](ScriptableEntity& script)
+		RunScripts(GetRunningScripts({ entity, this }), [this](ScriptableEntity& script)
 		{
 			m_DestroyedScripts.emplace_back(&script);
 			script.OnDestroy();
@@ -535,6 +544,8 @@ namespace Thane {
 		StartNewScripts();
 		RunScripts(GetRunningScripts(), [dt](ScriptableEntity& script) { script.OnFixedUpdate(dt); });
 
+		// Entities made in this step hear their first events
+		StartNewScripts();
 		if (m_Playing)
 			m_Physics->Step(dt);
 	}

@@ -92,6 +92,7 @@ namespace Thane{
         void DestroyEntityTree(Entity entity);
 
         std::vector<ScriptableEntity*> GetRunningScripts();
+        std::vector<ScriptableEntity*> GetRunningScripts(Entity entity);
         void StartNewScripts();
         void RunScripts(const std::vector<ScriptableEntity*>& scripts, const std::function<void(ScriptableEntity&)>& run);
         void DestroyScripts(entt::entity entity);
@@ -138,6 +139,7 @@ namespace Thane{
         Ref<RenderPass> m_PostPasses[2];
     
         friend class Entity;
+        friend class PhysicsWorld2D;
         friend class SceneSerializer;
     };
 }
