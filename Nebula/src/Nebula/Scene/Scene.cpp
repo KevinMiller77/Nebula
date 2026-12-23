@@ -99,24 +99,26 @@ namespace Nebula{
 	
 	void Scene::RemoveEntity(Entity entity)
 	{
-		if (entity.IsValid())
-		{
-			if (entity.HasComponent<ParentEntityComponent>())
-			{
-				auto& pec = entity.GetComponent<ParentEntityComponent>();
-				for (Entity ent : pec.children)
-				{
-					if (ent.IsValid())
-					{
-						RemoveEntity(ent);
-					}
-				}
-				pec.children.clear();
-			}
-			Registry.destroy(entity);
+		if (!entity.IsValid())
+			return;
 
-			EvaluateChildren();
+		DestroyEntityTree(entity);
+		EvaluateChildren();
+	}
+
+	void Scene::DestroyEntityTree(Entity entity)
+	{
+		if (entity.HasComponent<ParentEntityComponent>())
+		{
+			std::vector<Entity> children = entity.GetComponent<ParentEntityComponent>().children;
+			for (Entity child : children)
+			{
+				if (child.IsValid())
+					DestroyEntityTree(child);
+			}
 		}
+
+		Registry.destroy(entity);
 	}
 
 	void Scene::BeginScene(entt::entity mainCamera)
@@ -660,31 +662,14 @@ namespace Nebula{
 
 	void Scene::EvaluateChildren()
 	{
-
 		auto parentsView = Registry.view<ParentEntityComponent>();
-
-		for (auto& parentComp : parentsView)
+		for (auto parentEntity : parentsView)
 		{
-			auto& parent = parentsView.get<ParentEntityComponent>(parentComp);
-			std::vector<int> stale;
-
-			auto& children = parent.children;
-			for (int i = 0; i < children.size(); i++)
-			{
-				auto child = children[i];
-				if (!child.IsValid())
-				{
-					stale.push_back(i);
-				}
-			}
-
-			for (int idx : stale)
-			{
-				children.erase(children.begin() + idx);
-			}
+			auto& children = parentsView.get<ParentEntityComponent>(parentEntity).children;
+			children.erase(std::remove_if(children.begin(), children.end(), [](Entity child) { return !child.IsValid(); }), children.end());
 		}
-
 	}
+
 	void Scene::OnUpdateEditor(float ts, EditorCamera& camera)
     {
 		NEB_PROFILE_FUNCTION();

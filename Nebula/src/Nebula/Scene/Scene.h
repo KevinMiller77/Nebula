@@ -100,6 +100,7 @@ namespace Nebula{
             int TileLayer;
         };
 
+        void DestroyEntityTree(Entity entity);
         float SpriteSortY(Entity entity, const Mat4f& modelMat);
         void FlushSprites();
         void DrawSprite(Entity entity, const Mat4f& modelMat);
