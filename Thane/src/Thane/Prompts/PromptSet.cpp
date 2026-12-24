@@ -25,6 +25,7 @@ namespace Thane {
 
     void PromptSet::SetCell(const InputCode& input, const Vec2i& columnAndRow) {
         m_Cells.insert_or_assign(input, columnAndRow);
+        m_Pictures.erase(input);
         MarkDirty();
     }
 
@@ -58,6 +59,29 @@ namespace Thane {
 
         bool isInSheet = cell.X >= 0 && cell.Y >= 0 && region.Left + region.Width <= (int)sheet.Width && region.Bottom >= 0;
         return sheet.Loaded && isInSheet ? std::optional<Recti>(region) : std::nullopt;
+    }
+
+    Ref<Texture2D> PromptSet::GetPicture(const InputCode& input) const {
+        auto known = m_Pictures.find(input);
+        if (known != m_Pictures.end())
+            return known->second;
+
+        Ref<Texture2D>& picture = m_Pictures[input];
+        std::optional<Recti> region = GetRegion(input);
+        if (!region) {
+            if (m_Cells.count(input) > 0 && GetSheet().Loaded)
+                LOG_ERR("[Prompts] %s: The cell of %s is outside the picture\n", GetFilePath().u8string().c_str(), input.GetName().c_str());
+
+            return nullptr;
+        }
+
+        if (!m_SheetTexture) {
+            m_SheetTexture = Texture2D::CreateWithMipMaps(GetSheet());
+            m_Sheet->Pixels = {};
+        }
+
+        picture = m_SheetTexture->GetSubTexture(region->Left, region->Bottom, region->Width, region->Height);
+        return picture;
     }
 
     void PromptSet::Serialize(YAML::Node& data) const {

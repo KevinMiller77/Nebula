@@ -53,6 +53,37 @@ TEST_SUITE("PromptSet") {
         CHECK(set->GetRegion(KeyCode::E) == Recti { 2, 2, 2, 2 });
     }
 
+    TEST_CASE("A cell outside the sheet has no picture, and says so once") {
+        Project project;
+        Ref<PromptSet> set = PromptSet::Create(project.Texture, 2);
+        set->SetCodeName("Keys");
+
+        SUBCASE("Too far right") { set->SetCell(KeyCode::E, { 2, 0 }); }
+        SUBCASE("Too far down") { set->SetCell(KeyCode::E, { 0, 3 }); }
+        SUBCASE("Below zero") { set->SetCell(KeyCode::E, { -1, 0 }); }
+
+        ErrorLog log;
+        CHECK(set->GetPicture(KeyCode::E) == nullptr);
+        CHECK(set->GetPicture(KeyCode::E) == nullptr);
+        REQUIRE(log.Errors.size() == 1);
+        CHECK(log.Errors[0].find("Key.E") != std::string::npos);
+
+        set->SetCell(KeyCode::E, { 5, 5 });
+        CHECK(set->GetPicture(KeyCode::E) == nullptr);
+        CHECK(log.Errors.size() == 2);
+    }
+
+    TEST_CASE("A set without a picture to cut from says so once") {
+        Ref<PromptSet> set = PromptSet::Create(nullptr, 2);
+        set->SetCell(KeyCode::E, { 0, 0 });
+        set->SetCell(KeyCode::Q, { 1, 0 });
+
+        ErrorLog log;
+        CHECK(set->GetPicture(KeyCode::E) == nullptr);
+        CHECK(set->GetPicture(KeyCode::Q) == nullptr);
+        CHECK(log.Errors.size() == 1);
+    }
+
     TEST_CASE("A bad cell is named and skipped, and the others are kept") {
         Project project;
         Ref<PromptSet> set = PromptSet::Create(project.Texture, 2);

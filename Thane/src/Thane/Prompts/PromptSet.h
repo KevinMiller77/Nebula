@@ -25,6 +25,7 @@ namespace Thane {
         const std::map<InputCode, Vec2i>& GetCells() const { return m_Cells; }
 
         std::optional<Recti> GetRegion(const InputCode& input) const;
+        Ref<Texture2D> GetPicture(const InputCode& input) const;
 
         void Serialize(YAML::Node& data) const override;
         bool Deserialize(const YAML::Node& data, uint32_t version) override;
@@ -40,5 +41,7 @@ namespace Thane {
         std::map<InputCode, Vec2i> m_Cells;
 
         mutable std::optional<Image> m_Sheet;
+        mutable Ref<Texture2D> m_SheetTexture;
+        mutable std::map<InputCode, Ref<Texture2D>> m_Pictures;
     };
 }
