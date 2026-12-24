@@ -2,6 +2,7 @@
 
 #include <map>
 #include <string>
+#include <thread>
 
 #ifndef _MSC_VER
 #include <cstdlib>
@@ -13,6 +14,7 @@
 namespace Thane {
     static constexpr int MaxDepth = 32;
 
+    static const std::thread::id s_MainThread = std::this_thread::get_id();
     static int s_Depth = 0;
     static bool s_IsCircle = false;
 
@@ -35,6 +37,14 @@ namespace Thane {
 
         return name;
 #endif
+    }
+
+    static bool IsMainThread(const EventChannel& channel) {
+        if (std::this_thread::get_id() == s_MainThread)
+            return true;
+
+        LOG_ERR("[Events] %s was used on another thread. Events only work on the main thread\n", channel.EventName.c_str());
+        return false;
     }
 
     Listener& Listener::operator=(Listener&& other) {
@@ -64,6 +74,9 @@ namespace Thane {
     }
 
     Listener Events::Listen(const Ref<EventChannel>& channel, const OnAnyEvent& onEvent) {
+        if (!IsMainThread(*channel))
+            return {};
+
         uint64_t id = ++channel->LastID;
         channel->Listeners[id] = CreateRef<OnAnyEvent>(onEvent);
 
@@ -71,7 +84,7 @@ namespace Thane {
     }
 
     void Events::Send(EventChannel& channel, const void* event) {
-        if (s_IsCircle)
+        if (!IsMainThread(channel) || s_IsCircle)
             return;
 
         if (s_Depth == MaxDepth) {

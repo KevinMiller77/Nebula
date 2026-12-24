@@ -1,5 +1,7 @@
 #include <doctest/doctest.h>
 
+#include <thread>
+
 #include <Thane.h>
 
 using namespace Thane;
@@ -111,5 +113,20 @@ TEST_SUITE("Listeners") {
         ring.Stop();
         Events::Send(Rang());
         CHECK(heard == 34);
+    }
+
+    TEST_CASE("Another thread can't send or listen") {
+        int heard = 0;
+        Listener listener = Events::Listen<Rang>([&](const Rang&) { heard++; });
+
+        int errors = CountErrors([] {
+            std::thread([] {
+                Events::Send(Rang());
+                CHECK_FALSE(Events::Listen<Rang>([](const Rang&) {}).IsListening());
+            }).join();
+        });
+
+        CHECK(errors == 2);
+        CHECK(heard == 0);
     }
 }
