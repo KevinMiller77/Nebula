@@ -1,4 +1,6 @@
 #include <algorithm>
+#include <set>
+#include <utility>
 #include <vector>
 
 #include <doctest/doctest.h>
@@ -45,6 +47,35 @@ TEST_SUITE("Engine prompts") {
         }
 
         CHECK(log.Errors.empty());
+    }
+
+    TEST_CASE("Wide keys are twice as wide as the others, and as high") {
+        Ref<PromptSet> set = LoadEngineSet("Keyboard");
+        Recti letter = *set->GetRegion(KeyCode::E);
+        CHECK(letter.Width == letter.Height);
+
+        for (KeyCode key : { KeyCode::Space, KeyCode::Tab, KeyCode::LeftShift, KeyCode::RightShift, KeyCode::LeftControl, KeyCode::RightControl, KeyCode::Alt, KeyCode::CapsLock, KeyCode::Backspace }) {
+            CAPTURE(InputCode(key).GetName());
+            Recti wide = *set->GetRegion(key);
+            CHECK(wide.Width == letter.Width * 2);
+            CHECK(wide.Height == letter.Height);
+        }
+    }
+
+    TEST_CASE("No two pictures of the keyboard overlap, but both Shifts and both Ctrls share one") {
+        Ref<PromptSet> set = LoadEngineSet("Keyboard");
+        CHECK(set->GetRegion(KeyCode::LeftShift) == set->GetRegion(KeyCode::RightShift));
+        CHECK(set->GetRegion(KeyCode::LeftControl) == set->GetRegion(KeyCode::RightControl));
+
+        std::set<std::pair<int, int>> taken;
+        for (const auto& [input, cell] : set->GetCells()) {
+            if (input == KeyCode::RightShift || input == KeyCode::RightControl)
+                continue;
+
+            CAPTURE(input.GetName());
+            for (int column = cell.Column; column < cell.Column + cell.ColumnCount; column++)
+                CHECK(taken.insert({ column, cell.Row }).second);
+        }
     }
 
     TEST_CASE("Every gamepad input has a picture of its own on each gamepad") {

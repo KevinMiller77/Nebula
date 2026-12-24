@@ -72,6 +72,15 @@ TEST_SUITE("Prompts in text") {
         CHECK(prompt.Center == Vec2f(15.0f, 10.0f));
     }
 
+    TEST_CASE("A wide key takes more room, and is as high as the others") {
+        Sign sign;
+        std::vector<PlacedPrompt> prompts = sign.Place("{Key.Space}{Key.E}");
+        REQUIRE(prompts.size() == 2);
+        CHECK(prompts[0].Size == Vec2f(2.0f, 1.0f));
+        CHECK(prompts[0].Center.X == 1.0f);
+        CHECK(prompts[1].Center.X == 2.5f);
+    }
+
     TEST_CASE("A picture wraps like a word, and counts when a line is centered") {
         Sign sign;
         sign.Params.MaxWidth = 2.5f;
