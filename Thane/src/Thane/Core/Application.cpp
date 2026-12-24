@@ -83,6 +83,7 @@ namespace Thane {
         CollisionTags::Use(project.Collision);
 
         AssetManager::Open(project.Folder, project.RawFolder, project.AssetFolder);
+        Actions::Use(project.ActionSets);
 
         if (project.Icon.IsValid())
             window->SetIcon(AssetManager::Load<TextureAsset>(project.Icon)->GetFile());

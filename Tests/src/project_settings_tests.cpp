@@ -33,6 +33,7 @@ TEST_SUITE("ProjectSettings") {
         camp.WindowSize = { 640, 360 };
         camp.Icon = Thane::GUID::Generate();
         camp.StartScene = Thane::GUID::Generate();
+        camp.ActionSets = { Thane::GUID::Generate(), Thane::GUID::Generate() };
         REQUIRE(camp.Save(folder / s_File));
 
         ProjectSettings loaded = ProjectSettings::Load(folder / s_File);
@@ -44,6 +45,7 @@ TEST_SUITE("ProjectSettings") {
         CHECK(loaded.WindowSize.Y == 360);
         CHECK(loaded.Icon == camp.Icon);
         CHECK(loaded.StartScene == camp.StartScene);
+        CHECK(loaded.ActionSets == camp.ActionSets);
     }
 
     TEST_CASE("The window, icon and start scene can be left out") {

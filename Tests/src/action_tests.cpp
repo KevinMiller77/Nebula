@@ -1,18 +1,23 @@
 #include <doctest/doctest.h>
 
 #include <Actions/Actions.h>
+#include <Asset/AssetManager.h>
+#include <Asset/AssetTypes.h>
 #include <Events/WindowEvent.h>
 #include <Events/Events.h>
 #include <Events/KeyEvent.h>
 #include <Events/MouseEvent.h>
+#include <Utils/FileIO.h>
 #include <Utils/Logging.h>
 
+#include "temp_folder.h"
 #include "test_keys.h"
 
 using namespace Thane;
 
 namespace {
     constexpr float s_Frame = 0.25f;
+    constexpr char s_WorldID[] = "11111111-1111-4111-8111-111111111111";
 
     std::string ToText(const ActionEvent& event) {
         static const char* moments[] = { "started", "ongoing", "triggered", "stopped", "canceled" };
@@ -290,5 +295,47 @@ TEST_SUITE("Actions") {
         Actions::Pop(player.Menu);
         Actions::Push(player.Menu);
         CHECK(log.Errors.size() == 1);
+    }
+
+    TEST_CASE("The project's sets are on, and names in the others are known") {
+        TempFolder folder;
+        AssetTypes::RegisterEngineTypes();
+        AssetManager::Open(folder.Path(), "raw");
+
+        Player player;
+        Actions::Reset();
+
+        Ref<ActionSet> boat = CreateRef<ActionSet>();
+        boat->SetCodeName("Boat");
+        boat->Add({ "Anchor", { KeyCode::Q } });
+        REQUIRE(AssetManager::Save(player.World, "input/World.thebble"));
+        REQUIRE(AssetManager::Save(boat, "input/Boat.thebble"));
+
+        ErrorLog log;
+        Actions::Use({ player.World->GetID(), Thane::GUID::Generate() });
+        CHECK(log.Errors.size() == 1);
+
+        Actions::IsHeld("Anchor");
+        player.Press(KeyCode::Space);
+        CHECK(player.Update() == Moments { "Attack started", "Attack triggered" });
+        CHECK(log.Errors.size() == 1);
+
+        AssetManager::Open(folder / "missing", "raw");
+    }
+
+    TEST_CASE("A wrong input in one of the project's sets is reported once") {
+        TempFolder folder;
+        AssetTypes::RegisterEngineTypes();
+        REQUIRE(SaveFile(folder / "assets/World.thebble", std::string("Thebble: 1\nType: ActionSet\nTypeVersion: 1\nId: ") + s_WorldID +
+                                                              "\nCodeName: World\nData:\n  Actions:\n    - {Name: Attack, Inputs: [Key.Spcae]}\n"));
+        AssetManager::Open(folder.Path(), "raw");
+        Actions::Reset();
+
+        ErrorLog log;
+        Actions::Use({ Thane::GUID::FromString(s_WorldID) });
+        CHECK(log.Errors.size() == 1);
+
+        Actions::Reset();
+        AssetManager::Open(folder / "missing", "raw");
     }
 }

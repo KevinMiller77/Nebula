@@ -23,6 +23,7 @@ namespace Thane {
     StrKey( Icon        );
 
     StrKey( StartScene  );
+    StrKey( ActionSets  );
     StrKey( Collision   );
 
     StrKey( Tags        );
@@ -34,7 +35,8 @@ namespace Thane {
         StrKey::Project,     StrKey::Name,
         StrKey::AssetFolder, StrKey::RawFolder,
         StrKey::WindowSize,  StrKey::Icon,
-        StrKey::StartScene,  StrKey::Collision
+        StrKey::StartScene,  StrKey::ActionSets,
+        StrKey::Collision
     };
 
     static const std::pair<const char*, CollisionAnswer> s_AnswerKeys[] = {
@@ -135,6 +137,9 @@ namespace Thane {
         if (StartScene.IsValid())
             root[StrKey::StartScene] = StartScene.ToString();
 
+        for (const GUID& set : ActionSets)
+            root[StrKey::ActionSets].push_back(set.ToString());
+
         YAML::Node collision = SaveCollision(Collision);
         if (!collision.IsNull())
             root[StrKey::Collision] = collision;
@@ -174,6 +179,9 @@ namespace Thane {
             project.Icon = ReadID(root[StrKey::Icon]);
 
             project.StartScene = ReadID(root[StrKey::StartScene]);
+            for (const YAML::Node& set : root[StrKey::ActionSets])
+                project.ActionSets.push_back(ReadID(set));
+
             if (root[StrKey::Collision])
                 project.Collision = LoadCollision(root[StrKey::Collision]);
 

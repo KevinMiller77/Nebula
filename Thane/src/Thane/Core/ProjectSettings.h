@@ -2,6 +2,7 @@
 
 #include <filesystem>
 #include <string>
+#include <vector>
 
 #include <Math/Math.h>
 #include <Physics/CollisionTags.h>
@@ -22,6 +23,8 @@ namespace Thane {
         GUID Icon;
 
         GUID StartScene;
+
+        std::vector<GUID> ActionSets;
 
         CollisionTags Collision;
 

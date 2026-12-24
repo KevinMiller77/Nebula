@@ -8,6 +8,7 @@
 #include <utility>
 #include <vector>
 
+#include <Asset/AssetManager.h>
 #include <Core/Input.h>
 #include <Events/Events.h>
 #include <Events/KeyEvent.h>
@@ -70,6 +71,25 @@ namespace Thane {
             if (known != action.Kind && s_State.MixedKinds.insert(action.Name).second)
                 LOG_ERR("[Actions] The kind of %s is %s in the set %s, but %s in another one\n", action.Name.c_str(), ActionKindNames.at(action.Kind).c_str(),
                         set->GetCodeName().c_str(), ActionKindNames.at(known).c_str());
+        }
+    }
+
+    void Actions::Use(const std::vector<GUID>& sets) {
+        std::vector<Ref<ActionSet>> allSets;
+        for (const AssetEntry& entry : AssetManager::GetAll()) {
+            if (entry.Header.Type == ActionSet::TypeName)
+                allSets.push_back(AssetManager::Load<ActionSet>(entry.Header.ID));
+        }
+
+        for (const Ref<ActionSet>& set : allSets)
+            AddKnownNames(set);
+
+        for (const GUID& id : sets) {
+            Ref<ActionSet> set = AssetManager::Load<ActionSet>(id);
+
+            bool isFound = set->GetID() == id;
+            if (isFound)
+                Push(set);
         }
     }
 
