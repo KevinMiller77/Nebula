@@ -15,6 +15,7 @@ namespace Thane {
     public:
         struct ActiveAction {
             Action Description;
+            std::string SetName;
 
             std::set<InputCode> PressedWhileOn;
             Vec2f Value = { 0.0f, 0.0f };
@@ -63,5 +64,6 @@ namespace Thane {
         std::map<InputCode, Vec2f> m_HeldInputs;
 
         std::vector<ActionEvent> m_Moments;
+        std::string m_LastChange;
     };
 }

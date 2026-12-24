@@ -1,15 +1,33 @@
 #include "ActionStack.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <utility>
 
+#include <Debugging/DebugVariables.h>
+#include <Utils/EnumNames.h>
 #include <Utils/Logging.h>
 
 namespace Thane {
     static const Vec2f s_Zero = { 0.0f, 0.0f };
     static const Vec2f s_Pressed = { 1.0f, 0.0f };
 
+    static constexpr char s_SetChange[]  = "a change of sets";
+    static constexpr char s_ReleaseAll[] = "losing the focus";
+
+    static const EnumNames<ActionMoment> s_MomentNames = {
+        THN_NAME(ActionMoment, Started), THN_NAME(ActionMoment, Ongoing), THN_NAME(ActionMoment, Triggered),
+        THN_NAME(ActionMoment, Stopped), THN_NAME(ActionMoment, Canceled)
+    };
+
+    static bool IsLogging() {
+        static const bool isLogging = std::getenv(DebugVariables::Actions) != nullptr;
+        return isLogging;
+    }
+
     void ActionStack::Push(const Ref<ActionSet>& set) {
+        m_LastChange = s_SetChange;
+
         size_t index = FindSet(set);
         if (index < m_SetsFromBottom.size()) {
             LOG_WRN("[Actions] The set %s is already on. It moves to the top\n", set->GetCodeName().c_str());
@@ -23,6 +41,8 @@ namespace Thane {
     }
 
     void ActionStack::Pop(const Ref<ActionSet>& set) {
+        m_LastChange = s_SetChange;
+
         size_t index = FindSet(set);
         if (index == m_SetsFromBottom.size()) {
             LOG_WRN("[Actions] The set %s isn't on, so it can't be turned off\n", set->GetCodeName().c_str());
@@ -35,6 +55,8 @@ namespace Thane {
     }
 
     void ActionStack::Swap(const Ref<ActionSet>& from, const Ref<ActionSet>& to) {
+        m_LastChange = s_SetChange;
+
         size_t index = FindSet(from);
         if (index == m_SetsFromBottom.size() || FindSet(to) < m_SetsFromBottom.size()) {
             LOG_ERR("[Actions] Can't swap %s for %s. The first must be on, and the second off\n", from->GetCodeName().c_str(), to->GetCodeName().c_str());
@@ -48,6 +70,8 @@ namespace Thane {
     }
 
     void ActionStack::SetInput(const InputCode& input, Vec2f value) {
+        m_LastChange = input.GetName();
+
         if (value == s_Zero) {
             if (m_HeldInputs.erase(input) == 0)
                 return;
@@ -64,6 +88,8 @@ namespace Thane {
     }
 
     void ActionStack::ReleaseInputs() {
+        m_LastChange = s_ReleaseAll;
+
         m_HeldInputs.clear();
         for (ActiveSet& set : m_SetsFromBottom) {
             for (ActiveAction& action : set.Actions)
@@ -125,7 +151,7 @@ namespace Thane {
                 }
             }
 
-            active.Actions.push_back({ action });
+            active.Actions.push_back({ action, set->GetCodeName() });
         }
 
         return active;
@@ -205,6 +231,9 @@ namespace Thane {
     }
 
     void ActionStack::AddMoment(const ActiveAction& action, ActionMoment moment) {
+        if (IsLogging() && moment != ActionMoment::Ongoing)
+            LOG_INF("[Actions] %s in %s: %s, because of %s\n", action.Description.Name.c_str(), action.SetName.c_str(), s_MomentNames.at(moment).c_str(), m_LastChange.c_str());
+
         m_Moments.push_back({ action.Description.Name, moment, action.Value, action.Value.X, action.HeldTime });
     }
 
