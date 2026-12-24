@@ -1,10 +1,11 @@
 #include "CopiedFileAsset.h"
 
+#include <Core/ThaneCommon.h>
 #include <Utils/FileIO.h>
 #include <Utils/Logging.h>
 
 namespace Thane {
-    static constexpr char s_FileChunk[] = "File";
+    StrKey( File );
 
     bool CopiedFileAsset::Import(const std::filesystem::path& source) {
         std::vector<uint8_t> file;
@@ -31,12 +32,12 @@ namespace Thane {
     }
 
     void CopiedFileAsset::SerializeChunks(std::vector<BinaryAssetChunk>& chunks) const {
-        chunks.push_back({ s_FileChunk, m_File });
+        chunks.push_back({ StrKey::File, m_File });
     }
 
     bool CopiedFileAsset::DeserializeChunks(std::vector<BinaryAssetChunk> chunks, uint32_t version) {
         for (BinaryAssetChunk& chunk : chunks) {
-            if (chunk.Name == s_FileChunk)
+            if (chunk.Name == StrKey::File)
                 m_File = std::move(chunk.Data);
         }
 

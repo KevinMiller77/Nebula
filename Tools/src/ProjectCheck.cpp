@@ -11,16 +11,17 @@
 #include <Asset/AssetRegistry.h>
 #include <Asset/ShaderAsset.h>
 #include <Asset/TextureAsset.h>
+#include <Core/ThaneCommon.h>
 #include <Graphics/Material.h>
 #include <Scene/SceneAsset.h>
 #include <Utils/FileIO.h>
 #include <Utils/Logging.h>
 
 namespace Thane {
-    static constexpr char s_OwnID[]        = "Id";
+    StrKey( Id     );
 
-    static constexpr char s_ShapePoints[]  = "Points";
-    static constexpr char s_ShapeTag[]     = "Tag";
+    StrKey( Points );
+    StrKey( Tag    );
 
     static constexpr char s_ProjectIcon[]  = "The project's icon";
     static constexpr char s_ProjectScene[] = "The project's start scene";
@@ -57,15 +58,15 @@ namespace Thane {
 
         if (node.IsMap()) {
             for (const auto& entry : node) {
-                if (entry.first.Scalar() != s_OwnID)
+                if (entry.first.Scalar() != StrKey::Id)
                     FindLinks(entry.second, links);
             }
         }
     }
 
     static void FindShapeTags(const YAML::Node& node, std::set<std::string>& tags) {
-        if (node.IsMap() && node[s_ShapePoints] && node[s_ShapeTag])
-            tags.insert(node[s_ShapeTag].Scalar());
+        if (node.IsMap() && node[StrKey::Points] && node[StrKey::Tag])
+            tags.insert(node[StrKey::Tag].Scalar());
 
         for (const auto& item : node)
             FindShapeTags(node.IsMap() ? item.second : item, tags);

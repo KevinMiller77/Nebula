@@ -2,6 +2,7 @@
 
 #include <fstream>
 
+#include <Core/ThaneCommon.h>
 #include <Utils/UniqueName.h>
 
 namespace Thane {
@@ -54,10 +55,8 @@ namespace Thane {
             constexpr char On[]              = "1";
         }
 
-        namespace MeshExtensions {
-            constexpr char FBX[] = "fbx";
-            constexpr char OBJ[] = "obj";
-        }
+        StrKey( fbx );
+        StrKey( obj );
 
         void TokenizeLine(std::vector<std::string>& tokenDst, const std::string& line) {
             std::string currentToken;
@@ -487,11 +486,11 @@ namespace Thane {
             out->filepath = filepath;
 
             const std::string ext = filepath.substr(filepath.size() - 3);
-            if (ext == MeshExtensions::FBX) {
+            if (ext == StrKey::fbx) {
                 out->meshScene = ImportMesh_FBX(filepath);
                 return out;
             }
-            if (ext == MeshExtensions::OBJ) {
+            if (ext == StrKey::obj) {
                 out->meshScene = ImportMesh_OBJ(filepath);
                 return out;    
             }

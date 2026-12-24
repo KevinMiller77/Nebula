@@ -5,25 +5,22 @@
 #include <fstream>
 #include <glad/glad.h>
 #include <shaderc/shaderc.hpp>
+#include <Core/ThaneCommon.h>
 #include <Graphics/Renderer.h>
 #include <Graphics/ShaderNames.h>
 
 namespace Thane{
 	static constexpr char s_EntryPoint[] = "main";
 
-	namespace ShaderStages {
-		constexpr char Vertex[]   = "vertex";
-		constexpr char Fragment[] = "fragment";
-		constexpr char Pixel[]    = "pixel";
-		constexpr char Compute[]  = "compute";
-	}
+	StrKey( vertex          );
+	StrKey( fragment        );
+	StrKey( pixel           );
+	StrKey( compute         );
 
-	namespace SamplerTypes {
-		constexpr char Sampler2D[]       = "sampler2D";
-		constexpr char Sampler2DMS[]     = "sampler2DMS";
-		constexpr char SamplerCube[]     = "samplerCube";
-		constexpr char Sampler2DShadow[] = "sampler2DShadow";
-	}
+	StrKey( sampler2D       );
+	StrKey( sampler2DMS     );
+	StrKey( samplerCube     );
+	StrKey( sampler2DShadow );
 
 	namespace ShaderCache {
 		constexpr char Folder[]         = "cached";
@@ -37,9 +34,9 @@ namespace Thane{
 
     static GLenum ShaderTypeFromString(const std::string& type)
 	{
-		if (type == ShaderStages::Vertex)
+		if (type == StrKey::vertex)
 			return GL_VERTEX_SHADER;
-		if (type == ShaderStages::Fragment || type == ShaderStages::Pixel)
+		if (type == StrKey::fragment || type == StrKey::pixel)
 			return GL_FRAGMENT_SHADER;
 
 		LOG_ERR("[GL][Shader] Unknown shader type!\n");
@@ -620,7 +617,7 @@ namespace Thane{
 			assert(eol != std::string::npos && "Syntax error");
 			size_t begin = pos + typeTokenLength + 1;
 			std::string type = source.substr(begin, eol - begin);
-			if (!(type == ShaderStages::Vertex || type == ShaderStages::Fragment || type == ShaderStages::Pixel || type == ShaderStages::Compute)) {
+			if (!(type == StrKey::vertex || type == StrKey::fragment || type == StrKey::pixel || type == StrKey::compute)) {
 				assert("Invalid shader type specified");
 			}
 
@@ -730,10 +727,10 @@ namespace Thane{
 
 	static bool IsTypeStringResource(const std::string& type)
 	{
-		if (type == SamplerTypes::Sampler2D)		return true;
-		if (type == SamplerTypes::Sampler2DMS)		return true;
-		if (type == SamplerTypes::SamplerCube)		return true;
-		if (type == SamplerTypes::Sampler2DShadow)	return true;
+		if (type == StrKey::sampler2D)		return true;
+		if (type == StrKey::sampler2DMS)		return true;
+		if (type == StrKey::samplerCube)		return true;
+		if (type == StrKey::sampler2DShadow)	return true;
 		return false;
 	}
 
@@ -748,11 +745,11 @@ namespace Thane{
 
 	GLenum GLShader::ShaderTypeFromString(const std::string& type)
 	{
-		if (type == ShaderStages::Vertex)
+		if (type == StrKey::vertex)
 			return GL_VERTEX_SHADER;
-		if (type == ShaderStages::Fragment || type == ShaderStages::Pixel)
+		if (type == StrKey::fragment || type == StrKey::pixel)
 			return GL_FRAGMENT_SHADER;
-		if (type == ShaderStages::Compute)
+		if (type == StrKey::compute)
 			return GL_COMPUTE_SHADER;
 
 		return GL_NONE;
