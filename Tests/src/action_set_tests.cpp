@@ -60,6 +60,16 @@ TEST_SUITE("ActionSet") {
         CHECK(set.GetActions()[2].Name == "Action");
     }
 
+    TEST_CASE("An action without a name in the file gets one") {
+        TempFolder folder;
+        Ref<ActionSet> set = LoadSet(folder, "  Actions:\n    - Inputs: [Key.E]\n    - Name:\n    - Name: Attack\n");
+        REQUIRE(set);
+        REQUIRE(set->GetActions().size() == 3);
+        CHECK(set->GetActions()[0].Name == "Action");
+        CHECK(set->GetActions()[1].Name == "Action1");
+        CHECK(set->GetActions()[2].Name == "Attack");
+    }
+
     TEST_CASE("Inputs that are unknown or don't fit are problems, and are kept") {
         TempFolder folder;
         Ref<ActionSet> set = LoadSet(folder, "  Actions:\n"

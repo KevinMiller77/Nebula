@@ -1,0 +1,11 @@
+#pragma once
+
+#include <string>
+
+#include <yaml-cpp/yaml.h>
+
+namespace Thane {
+    inline std::string ReadText(const YAML::Node& saved) {
+        return saved && saved.IsScalar() ? saved.as<std::string>() : "";
+    }
+}

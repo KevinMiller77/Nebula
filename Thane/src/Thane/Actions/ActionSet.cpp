@@ -7,6 +7,7 @@
 #include <Core/ThaneCommon.h>
 #include <Utils/EnumNames.h>
 #include <Utils/Logging.h>
+#include <Utils/TextYAML.h>
 #include <Utils/UniqueName.h>
 
 namespace Thane {
@@ -127,7 +128,7 @@ namespace Thane {
             return false;
 
         for (const YAML::Node& saved : data[StrKey::Actions]) {
-            Action action(saved[StrKey::Name].as<std::string>());
+            Action action(ReadText(saved[StrKey::Name]));
             if (saved[StrKey::Kind] && !FindByName(ActionKindNames, saved[StrKey::Kind].as<std::string>(), action.Kind))
                 return false;
 
