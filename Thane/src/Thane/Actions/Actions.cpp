@@ -143,7 +143,7 @@ namespace Thane {
 
     static const ActionStack::ActiveAction* FindHeld(const std::string& name) {
         const ActionStack::ActiveAction* action = Find(name);
-        return action && action->Value != Vec2f(0.0f, 0.0f) ? action : nullptr;
+        return action && action->IsGoingOn ? action : nullptr;
     }
 
     bool Actions::IsHeld(const std::string& name) {
@@ -153,6 +153,11 @@ namespace Thane {
     float Actions::GetHeldTime(const std::string& name) {
         const ActionStack::ActiveAction* action = FindHeld(name);
         return action ? action->HeldTime : 0.0f;
+    }
+
+    float Actions::GetProgress(const std::string& name) {
+        const ActionStack::ActiveAction* action = FindHeld(name);
+        return action ? action->GetProgress() : 0.0f;
     }
 
     static Vec2f GetValue(const std::string& name, ActionKind kind) {
@@ -260,6 +265,11 @@ namespace Thane {
         s_State.FrameMoments.clear();
         s_State.Stack.AddTime(ts);
         ApplySetChanges();
+
+        while (s_State.Stack.CountNextByTime()) {
+            SendMoments();
+            ApplySetChanges();
+        }
 
         float wheel = std::exchange(s_State.Wheel, 0.0f);
         s_State.Stack.SetInput(MouseCode::Wheel, { wheel, 0.0f });

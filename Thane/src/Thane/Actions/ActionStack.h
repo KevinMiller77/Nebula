@@ -19,7 +19,12 @@ namespace Thane {
 
             std::set<InputCode> PressedWhileOn;
             Vec2f Value = { 0.0f, 0.0f };
+
+            bool IsGoingOn = false;
+            bool HasTriggered = false;
             float HeldTime = 0.0f;
+
+            float GetProgress() const;
         };
 
         void Push(const Ref<ActionSet>& set);
@@ -30,6 +35,7 @@ namespace Thane {
         void ReleaseInputs();
 
         void AddTime(float ts);
+        bool CountNextByTime();
         void AddOngoing();
 
         std::vector<ActionEvent> TakeMoments();
@@ -54,6 +60,11 @@ namespace Thane {
         void ReleaseHiddenButtons();
         void RefreshValues(ActionMoment endedAs);
         void Cancel(ActiveSet& set);
+
+        void Start(ActiveAction& action);
+        void Trigger(ActiveAction& action);
+        bool CountByTime(ActiveAction& action);
+        void End(ActiveAction& action, ActionMoment endedAs);
         void AddMoment(const ActiveAction& action, ActionMoment moment);
 
         Vec2f GetInput(size_t set, const InputCode& input) const;

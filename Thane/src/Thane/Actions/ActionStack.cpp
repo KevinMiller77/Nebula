@@ -14,6 +14,7 @@ namespace Thane {
 
     static constexpr char s_SetChange[]  = "a change of sets";
     static constexpr char s_ReleaseAll[] = "losing the focus";
+    static constexpr char s_Time[]       = "the time";
 
     static const EnumNames<ActionMoment> s_MomentNames = {
         THN_NAME(ActionMoment, Started), THN_NAME(ActionMoment, Ongoing), THN_NAME(ActionMoment, Triggered),
@@ -91,12 +92,8 @@ namespace Thane {
         m_LastChange = s_ReleaseAll;
 
         m_HeldInputs.clear();
-        for (ActiveSet& set : m_SetsFromBottom) {
-            for (ActiveAction& action : set.Actions)
-                action.PressedWhileOn.clear();
-        }
-
-        RefreshValues(ActionMoment::Canceled);
+        for (ActiveSet& set : m_SetsFromBottom)
+            Cancel(set);
     }
 
     void ActionStack::AddTime(float ts) {
@@ -106,10 +103,23 @@ namespace Thane {
         }
     }
 
+    bool ActionStack::CountNextByTime() {
+        m_LastChange = s_Time;
+
+        for (ActiveSet& set : m_SetsFromBottom) {
+            for (ActiveAction& action : set.Actions) {
+                if (CountByTime(action))
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
     void ActionStack::AddOngoing() {
         for (const ActiveSet& set : m_SetsFromBottom) {
             for (const ActiveAction& action : set.Actions) {
-                if (action.Value != s_Zero)
+                if (action.IsGoingOn)
                     AddMoment(action, ActionMoment::Ongoing);
             }
         }
@@ -143,6 +153,9 @@ namespace Thane {
         for (Action action : set->GetActions()) {
             std::vector<ActionInput>& inputs = action.Inputs;
             inputs.erase(std::remove_if(inputs.begin(), inputs.end(), [&](const ActionInput& input) { return !input.Fits(action.Kind); }), inputs.end());
+
+            if (!action.When.FitsKind(action.Kind) || !action.When.HasNeededTime())
+                action.When = {};
 
             for (const ActionInput& input : inputs) {
                 for (const InputCode& code : input.Codes) {
@@ -210,31 +223,65 @@ namespace Thane {
                 bool isHeld = action.Value != s_Zero;
 
                 if (wasHeld && !isHeld)
-                    AddMoment(action, endedAs);
+                    End(action, endedAs);
                 else if (isHeld && !wasHeld)
                     started.push_back(&action);
             }
         }
 
-        for (ActiveAction* action : started) {
-            action->HeldTime = 0.0f;
-            AddMoment(*action, ActionMoment::Started);
-            AddMoment(*action, ActionMoment::Triggered);
-        }
+        for (ActiveAction* action : started)
+            Start(*action);
     }
 
     void ActionStack::Cancel(ActiveSet& set) {
         for (ActiveAction& action : set.Actions) {
-            if (std::exchange(action.Value, s_Zero) != s_Zero)
-                AddMoment(action, ActionMoment::Canceled);
+            action.PressedWhileOn.clear();
+            action.Value = s_Zero;
+            End(action, ActionMoment::Canceled);
         }
+    }
+
+    void ActionStack::Start(ActiveAction& action) {
+        action.IsGoingOn = true;
+        action.HasTriggered = false;
+        action.HeldTime = 0.0f;
+        AddMoment(action, ActionMoment::Started);
+
+        if (action.Description.When.Rule == ActionRule::Press)
+            Trigger(action);
+    }
+
+    void ActionStack::Trigger(ActiveAction& action) {
+        action.HasTriggered = true;
+        AddMoment(action, ActionMoment::Triggered);
+    }
+
+    bool ActionStack::CountByTime(ActiveAction& action) {
+        const ActionWhen& when = action.Description.When;
+        if (when.Rule != ActionRule::Hold || !action.IsGoingOn || action.HasTriggered || action.HeldTime < when.Seconds)
+            return false;
+
+        Trigger(action);
+        return true;
+    }
+
+    void ActionStack::End(ActiveAction& action, ActionMoment endedAs) {
+        if (std::exchange(action.IsGoingOn, false))
+            AddMoment(action, action.HasTriggered ? endedAs : ActionMoment::Canceled);
+    }
+
+    float ActionStack::ActiveAction::GetProgress() const {
+        if (HasTriggered)
+            return 1.0f;
+
+        return Description.When.Rule == ActionRule::Hold ? std::min(HeldTime / Description.When.Seconds, 1.0f) : 0.0f;
     }
 
     void ActionStack::AddMoment(const ActiveAction& action, ActionMoment moment) {
         if (IsLogging() && moment != ActionMoment::Ongoing)
             LOG_INF("[Actions] %s in %s: %s, because of %s\n", action.Description.Name.c_str(), action.SetName.c_str(), s_MomentNames.at(moment).c_str(), m_LastChange.c_str());
 
-        m_Moments.push_back({ action.Description.Name, moment, action.Value, action.Value.X, action.HeldTime });
+        m_Moments.push_back({ action.Description.Name, moment, action.Value, action.Value.X, action.HeldTime, action.GetProgress() });
     }
 
     Vec2f ActionStack::GetInput(size_t set, const InputCode& input) const {

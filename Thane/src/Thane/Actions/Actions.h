@@ -31,6 +31,7 @@ namespace Thane {
 
         static bool IsHeld(const std::string& name);
         static float GetHeldTime(const std::string& name);
+        static float GetProgress(const std::string& name);
 
         static Vec2f GetAxis2D(const std::string& name);
         static float GetAxis(const std::string& name);

@@ -15,6 +15,7 @@ namespace Thane {
         float Axis;
 
         float HeldTime;
+        float Progress;
 
         bool Is(const std::string& name) const { return Name == name; }
     };
