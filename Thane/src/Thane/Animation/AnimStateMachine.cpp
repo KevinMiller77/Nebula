@@ -12,34 +12,34 @@ namespace Thane {
     static constexpr char s_AnyStateName[]     = "*";
     static constexpr char s_DefaultStateName[] = "State";
 
-    StrKey( Source        );
-    StrKey( EntryState    );
+    Str( Source        );
+    Str( EntryState    );
 
-    StrKey( States        );
-    StrKey( Name          );
-    StrKey( Sequence      );
-    StrKey( PlayRate      );
+    Str( States        );
+    Str( Name          );
+    Str( Sequence      );
+    Str( PlayRate      );
 
-    StrKey( Transitions   );
-    StrKey( From          );
-    StrKey( To            );
-    StrKey( Conditions    );
+    Str( Transitions   );
+    Str( From          );
+    Str( To            );
+    Str( Conditions    );
 
-    StrKey( Type          );
-    StrKey( Param         );
-    StrKey( Compare       );
-    StrKey( Value         );
+    Str( Type          );
+    Str( Param         );
+    Str( Compare       );
+    Str( Value         );
 
-    StrKey( Float         );
-    StrKey( Bool          );
-    StrKey( Trigger       );
-    StrKey( SequenceEnded );
+    Str( Float         );
+    Str( Bool          );
+    Str( Trigger       );
+    Str( SequenceEnded );
 
     static const EnumNames<AnimCondition::Kind> s_KindNames = {
-        { AnimCondition::Kind::Float,         StrKey::Float },
-        { AnimCondition::Kind::Bool,          StrKey::Bool },
-        { AnimCondition::Kind::Trigger,       StrKey::Trigger },
-        { AnimCondition::Kind::SequenceEnded, StrKey::SequenceEnded }
+        { AnimCondition::Kind::Float,         Str::Float },
+        { AnimCondition::Kind::Bool,          Str::Bool },
+        { AnimCondition::Kind::Trigger,       Str::Trigger },
+        { AnimCondition::Kind::SequenceEnded, Str::SequenceEnded }
     };
 
     static const EnumNames<AnimCompare> s_CompareNames = {
@@ -54,35 +54,35 @@ namespace Thane {
     static YAML::Node SaveCondition(const AnimCondition& condition) {
         YAML::Node saved;
         saved.SetStyle(YAML::EmitterStyle::Flow);
-        saved[StrKey::Type] = s_KindNames.at(condition.Type);
+        saved[Str::Type] = s_KindNames.at(condition.Type);
 
         if (condition.Type != AnimCondition::Kind::SequenceEnded)
-            saved[StrKey::Param] = condition.Param;
+            saved[Str::Param] = condition.Param;
 
         if (condition.Type == AnimCondition::Kind::Bool)
-            saved[StrKey::Value] = condition.BoolValue;
+            saved[Str::Value] = condition.BoolValue;
 
         if (condition.Type == AnimCondition::Kind::Float) {
-            saved[StrKey::Compare] = s_CompareNames.at(condition.Op);
-            saved[StrKey::Value] = condition.Value;
+            saved[Str::Compare] = s_CompareNames.at(condition.Op);
+            saved[Str::Value] = condition.Value;
         }
 
         return saved;
     }
 
     static bool LoadCondition(const YAML::Node& saved, AnimCondition& condition) {
-        if (!FindByName(s_KindNames, saved[StrKey::Type].as<std::string>(), condition.Type))
+        if (!FindByName(s_KindNames, saved[Str::Type].as<std::string>(), condition.Type))
             return false;
 
         if (condition.Type != AnimCondition::Kind::SequenceEnded)
-            condition.Param = saved[StrKey::Param].as<std::string>();
+            condition.Param = saved[Str::Param].as<std::string>();
 
         if (condition.Type == AnimCondition::Kind::Bool)
-            condition.BoolValue = saved[StrKey::Value].as<bool>();
+            condition.BoolValue = saved[Str::Value].as<bool>();
 
         if (condition.Type == AnimCondition::Kind::Float) {
-            condition.Value = saved[StrKey::Value].as<float>();
-            return FindByName(s_CompareNames, saved[StrKey::Compare].as<std::string>(), condition.Op);
+            condition.Value = saved[Str::Value].as<float>();
+            return FindByName(s_CompareNames, saved[Str::Compare].as<std::string>(), condition.Op);
         }
 
         return true;
@@ -154,17 +154,17 @@ namespace Thane {
     }
 
     void AnimStateMachine::Serialize(YAML::Node& data) const {
-        data[StrKey::Source] = m_Source;
+        data[Str::Source] = m_Source;
         if (m_EntryState < m_States.size())
-            data[StrKey::EntryState] = m_States[m_EntryState].Name;
+            data[Str::EntryState] = m_States[m_EntryState].Name;
 
         for (const AnimState& state : m_States) {
             YAML::Node saved;
-            saved[StrKey::Name] = state.Name;
-            saved[StrKey::Sequence] = state.SequenceName;
-            saved[StrKey::PlayRate] = state.PlayRate;
+            saved[Str::Name] = state.Name;
+            saved[Str::Sequence] = state.SequenceName;
+            saved[Str::PlayRate] = state.PlayRate;
 
-            data[StrKey::States].push_back(saved);
+            data[Str::States].push_back(saved);
         }
 
         for (const AnimTransition& transition : m_Transitions) {
@@ -172,30 +172,30 @@ namespace Thane {
                 continue;
 
             YAML::Node saved;
-            saved[StrKey::From] = transition.From == AnyState ? s_AnyStateName : m_States[transition.From].Name;
-            saved[StrKey::To] = m_States[transition.To].Name;
+            saved[Str::From] = transition.From == AnyState ? s_AnyStateName : m_States[transition.From].Name;
+            saved[Str::To] = m_States[transition.To].Name;
             for (const AnimCondition& condition : transition.Conditions)
-                saved[StrKey::Conditions].push_back(SaveCondition(condition));
+                saved[Str::Conditions].push_back(SaveCondition(condition));
 
-            data[StrKey::Transitions].push_back(saved);
+            data[Str::Transitions].push_back(saved);
         }
     }
 
     bool AnimStateMachine::Deserialize(const YAML::Node& data, uint32_t version) {
-        m_Source = data[StrKey::Source].as<AssetRef<AnimSource>>();
+        m_Source = data[Str::Source].as<AssetRef<AnimSource>>();
 
-        for (const YAML::Node& saved : data[StrKey::States])
-            AddState(saved[StrKey::Name].as<std::string>(), saved[StrKey::Sequence].as<std::string>(), saved[StrKey::PlayRate].as<float>(1.0f));
+        for (const YAML::Node& saved : data[Str::States])
+            AddState(saved[Str::Name].as<std::string>(), saved[Str::Sequence].as<std::string>(), saved[Str::PlayRate].as<float>(1.0f));
 
-        if (data[StrKey::EntryState])
-            SetEntryState(data[StrKey::EntryState].as<std::string>());
+        if (data[Str::EntryState])
+            SetEntryState(data[Str::EntryState].as<std::string>());
 
-        for (const YAML::Node& saved : data[StrKey::Transitions]) {
-            AnimTransition& transition = AddTransition(saved[StrKey::From].as<std::string>(), saved[StrKey::To].as<std::string>());
+        for (const YAML::Node& saved : data[Str::Transitions]) {
+            AnimTransition& transition = AddTransition(saved[Str::From].as<std::string>(), saved[Str::To].as<std::string>());
             if (transition.From == NoState || transition.To == NoState)
                 return false;
 
-            for (const YAML::Node& savedCondition : saved[StrKey::Conditions]) {
+            for (const YAML::Node& savedCondition : saved[Str::Conditions]) {
                 if (!LoadCondition(savedCondition, transition.Conditions.emplace_back()))
                     return false;
             }

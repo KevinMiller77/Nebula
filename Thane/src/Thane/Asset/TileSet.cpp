@@ -8,14 +8,14 @@
 #include <Utils/Logging.h>
 
 namespace Thane {
-    StrKey( Texture   );
-    StrKey( TileSize  );
-    StrKey( Margin    );
-    StrKey( Spacing   );
-    StrKey( Tiles     );
-    StrKey( Tile      );
-    StrKey( Tags      );
-    StrKey( Colliders );
+    Str( Texture   );
+    Str( TileSize  );
+    Str( Margin    );
+    Str( Spacing   );
+    Str( Tiles     );
+    Str( Tile      );
+    Str( Tags      );
+    Str( Colliders );
 
     static Ref<TextureAsset> ImportTexture(const std::string& path) {
         Ref<TextureAsset> texture = CreateRef<TextureAsset>();
@@ -130,34 +130,34 @@ namespace Thane {
     }
 
     void TileSet::Serialize(YAML::Node& data) const {
-        data[StrKey::Texture] = m_Texture;
-        data[StrKey::TileSize] = Vec2i((int)m_TileWidth, (int)m_TileHeight);
-        data[StrKey::Margin] = m_Margin;
-        data[StrKey::Spacing] = m_Spacing;
+        data[Str::Texture] = m_Texture;
+        data[Str::TileSize] = Vec2i((int)m_TileWidth, (int)m_TileHeight);
+        data[Str::Margin] = m_Margin;
+        data[Str::Spacing] = m_Spacing;
 
         for (const auto& [tile, details] : m_Details) {
             if (details.Tags.empty() && details.Colliders.empty())
                 continue;
 
             YAML::Node node;
-            node[StrKey::Tile] = tile;
+            node[Str::Tile] = tile;
 
             for (const std::string& tag : details.Tags)
-                node[StrKey::Tags].push_back(tag);
+                node[Str::Tags].push_back(tag);
             if (!details.Tags.empty())
-                node[StrKey::Tags].SetStyle(YAML::EmitterStyle::Flow);
+                node[Str::Tags].SetStyle(YAML::EmitterStyle::Flow);
 
             if (!details.Colliders.empty())
-                node[StrKey::Colliders] = details.Colliders;
+                node[Str::Colliders] = details.Colliders;
 
-            data[StrKey::Tiles].push_back(node);
+            data[Str::Tiles].push_back(node);
         }
     }
 
     bool TileSet::Deserialize(const YAML::Node& data, uint32_t version) {
-        Vec2i tileSize = data[StrKey::TileSize].as<Vec2i>();
-        int margin = data[StrKey::Margin].as<int>(0);
-        int spacing = data[StrKey::Spacing].as<int>(0);
+        Vec2i tileSize = data[Str::TileSize].as<Vec2i>();
+        int margin = data[Str::Margin].as<int>(0);
+        int spacing = data[Str::Spacing].as<int>(0);
         if (tileSize.X <= 0 || tileSize.Y <= 0 || margin < 0 || spacing < 0)
             return false;
 
@@ -166,20 +166,20 @@ namespace Thane {
         m_Margin = (uint32_t)margin;
         m_Spacing = (uint32_t)spacing;
 
-        for (const YAML::Node& node : data[StrKey::Tiles]) {
-            int tile = node[StrKey::Tile].as<int>();
+        for (const YAML::Node& node : data[Str::Tiles]) {
+            int tile = node[Str::Tile].as<int>();
             if (tile < 0)
                 return false;
 
             TileDetails& details = m_Details[(uint32_t)tile];
-            for (const YAML::Node& tag : node[StrKey::Tags])
+            for (const YAML::Node& tag : node[Str::Tags])
                 details.Tags.insert(tag.as<std::string>());
 
-            if (node[StrKey::Colliders])
-                details.Colliders = node[StrKey::Colliders].as<std::vector<Collider2D>>();
+            if (node[Str::Colliders])
+                details.Colliders = node[Str::Colliders].as<std::vector<Collider2D>>();
         }
 
-        m_Texture = data[StrKey::Texture].as<AssetRef<TextureAsset>>();
+        m_Texture = data[Str::Texture].as<AssetRef<TextureAsset>>();
 
         return true;
     }

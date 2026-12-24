@@ -14,16 +14,16 @@ namespace Thane {
     static constexpr int s_MaxSide = 16384;
     static constexpr char s_DefaultLayerName[] = "Layer";
 
-    StrKey( TileSet   );
-    StrKey( Size      );
-    StrKey( TileSize  );
+    Str( TileSet   );
+    Str( Size      );
+    Str( TileSize  );
 
-    StrKey( Layers    );
-    StrKey( Name      );
-    StrKey( Tint      );
-    StrKey( Visible   );
-    StrKey( SortLayer );
-    StrKey( Rows      );
+    Str( Layers    );
+    Str( Name      );
+    Str( Tint      );
+    Str( Visible   );
+    Str( SortLayer );
+    Str( Rows      );
 
     TileMap::TileMap(const Ref<TileSet>& tiles, uint32_t width, uint32_t height, float tileSize)
         : m_TileSet(tiles), m_Width(width), m_Height(height), m_TileSize(tileSize) {}
@@ -80,50 +80,50 @@ namespace Thane {
     }
 
     void TileMap::Serialize(YAML::Node& data) const {
-        data[StrKey::TileSet] = m_TileSet;
-        data[StrKey::Size] = Vec2i((int)m_Width, (int)m_Height);
-        data[StrKey::TileSize] = m_TileSize;
+        data[Str::TileSet] = m_TileSet;
+        data[Str::Size] = Vec2i((int)m_Width, (int)m_Height);
+        data[Str::TileSize] = m_TileSize;
 
         for (const TileMapLayer& layer : m_Layers) {
             YAML::Node saved;
-            saved[StrKey::Name] = layer.Name;
-            saved[StrKey::Tint] = layer.Tint;
-            saved[StrKey::Visible] = layer.Visible;
-            saved[StrKey::SortLayer] = layer.SortLayer;
+            saved[Str::Name] = layer.Name;
+            saved[Str::Tint] = layer.Tint;
+            saved[Str::Visible] = layer.Visible;
+            saved[Str::SortLayer] = layer.SortLayer;
 
             for (uint32_t y = 0; y < m_Height; y++) {
                 std::ostringstream row;
                 for (uint32_t x = 0; x < m_Width; x++)
                     row << (x == 0 ? "" : " ") << layer.Tiles[(size_t)y * m_Width + x];
 
-                saved[StrKey::Rows].push_back(row.str());
+                saved[Str::Rows].push_back(row.str());
             }
 
-            data[StrKey::Layers].push_back(saved);
+            data[Str::Layers].push_back(saved);
         }
     }
 
     bool TileMap::Deserialize(const YAML::Node& data, uint32_t version) {
-        Vec2i size = data[StrKey::Size].as<Vec2i>();
-        m_TileSize = data[StrKey::TileSize].as<float>(1.0f);
+        Vec2i size = data[Str::Size].as<Vec2i>();
+        m_TileSize = data[Str::TileSize].as<float>(1.0f);
         if (size.X <= 0 || size.Y <= 0 || size.X > s_MaxSide || size.Y > s_MaxSide || m_TileSize <= 0.0f)
             return false;
 
         m_Width = (uint32_t)size.X;
         m_Height = (uint32_t)size.Y;
 
-        for (const YAML::Node& saved : data[StrKey::Layers]) {
+        for (const YAML::Node& saved : data[Str::Layers]) {
             TileMapLayer layer;
-            layer.Name = GetUniqueName(ReadText(saved[StrKey::Name]), s_DefaultLayerName, m_Layers);
-            layer.Tint = saved[StrKey::Tint].as<Vec4f>(layer.Tint);
-            layer.Visible = saved[StrKey::Visible].as<bool>(true);
-            layer.SortLayer = saved[StrKey::SortLayer].as<int>(0);
+            layer.Name = GetUniqueName(ReadText(saved[Str::Name]), s_DefaultLayerName, m_Layers);
+            layer.Tint = saved[Str::Tint].as<Vec4f>(layer.Tint);
+            layer.Visible = saved[Str::Visible].as<bool>(true);
+            layer.SortLayer = saved[Str::SortLayer].as<int>(0);
 
-            if (saved[StrKey::Rows].size() != m_Height)
+            if (saved[Str::Rows].size() != m_Height)
                 return false;
 
             layer.Tiles.reserve((size_t)m_Width * m_Height);
-            for (const YAML::Node& savedRow : saved[StrKey::Rows]) {
+            for (const YAML::Node& savedRow : saved[Str::Rows]) {
                 std::istringstream row(savedRow.as<std::string>());
                 size_t rowEnd = layer.Tiles.size() + m_Width;
 
@@ -137,7 +137,7 @@ namespace Thane {
             m_Layers.push_back(std::move(layer));
         }
 
-        m_TileSet = data[StrKey::TileSet].as<AssetRef<TileSet>>();
+        m_TileSet = data[Str::TileSet].as<AssetRef<TileSet>>();
 
         return true;
     }

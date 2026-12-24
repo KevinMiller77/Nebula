@@ -11,13 +11,13 @@
 #include <Utils/TextYAML.h>
 
 namespace Thane {
-    StrKey( Id             );
-    StrKey( Path           );
-    StrKey( CodeName       );
+    Str( Id             );
+    Str( Path           );
+    Str( CodeName       );
 
-    StrKey( SourceSize     );
-    StrKey( SourceModified );
-    StrKey( SourcePath     );
+    Str( SourceSize     );
+    Str( SourceModified );
+    Str( SourcePath     );
 
     static std::vector<AssetEntry> ReadHeaders(const std::filesystem::path& folder) {
         std::vector<AssetEntry> entries;
@@ -175,13 +175,13 @@ namespace Thane {
 
         try {
             for (const YAML::Node& asset : YAML::Load(text)) {
-                GUID id = GUID::FromString(asset[StrKey::Id].as<std::string>());
+                GUID id = GUID::FromString(asset[Str::Id].as<std::string>());
                 LastSeen& lastSeen = m_LastSeen[id];
-                lastSeen.Path = asset[StrKey::Path].as<std::string>();
-                lastSeen.CodeName = ReadText(asset[StrKey::CodeName]);
-                lastSeen.Source.Size = asset[StrKey::SourceSize].as<uint64_t>(0);
-                lastSeen.Source.Modified = asset[StrKey::SourceModified].as<int64_t>(0);
-                lastSeen.Source.Path = ReadText(asset[StrKey::SourcePath]);
+                lastSeen.Path = asset[Str::Path].as<std::string>();
+                lastSeen.CodeName = ReadText(asset[Str::CodeName]);
+                lastSeen.Source.Size = asset[Str::SourceSize].as<uint64_t>(0);
+                lastSeen.Source.Modified = asset[Str::SourceModified].as<int64_t>(0);
+                lastSeen.Source.Path = ReadText(asset[Str::SourcePath]);
             }
         } catch (const YAML::Exception&) {
             LOG_WRN("[Asset] %s is broken, so it is made again\n", m_IndexFile.u8string().c_str());
@@ -194,14 +194,14 @@ namespace Thane {
         out << YAML::BeginSeq;
         for (const auto& [id, lastSeen] : m_LastSeen) {
             out << YAML::BeginMap;
-            out << YAML::Key << StrKey::Id << YAML::Value << id.ToString();
-            out << YAML::Key << StrKey::Path << YAML::Value << lastSeen.Path;
+            out << YAML::Key << Str::Id << YAML::Value << id.ToString();
+            out << YAML::Key << Str::Path << YAML::Value << lastSeen.Path;
             if (!lastSeen.CodeName.empty())
-                out << YAML::Key << StrKey::CodeName << YAML::Value << lastSeen.CodeName;
+                out << YAML::Key << Str::CodeName << YAML::Value << lastSeen.CodeName;
             if (!(lastSeen.Source == FileStamp())) {
-                out << YAML::Key << StrKey::SourceSize << YAML::Value << lastSeen.Source.Size;
-                out << YAML::Key << StrKey::SourceModified << YAML::Value << lastSeen.Source.Modified;
-                out << YAML::Key << StrKey::SourcePath << YAML::Value << lastSeen.Source.Path;
+                out << YAML::Key << Str::SourceSize << YAML::Value << lastSeen.Source.Size;
+                out << YAML::Key << Str::SourceModified << YAML::Value << lastSeen.Source.Modified;
+                out << YAML::Key << Str::SourcePath << YAML::Value << lastSeen.Source.Path;
             }
             out << YAML::EndMap;
         }

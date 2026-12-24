@@ -10,7 +10,7 @@
 namespace Thane {
     static constexpr char s_DefaultSequenceName[] = "Sequence";
 
-    StrKey( Sequences );
+    Str( Sequences );
 
     std::string AnimSource::AddSequence(const std::string& name, const Ref<AnimSequence>& sequence) {
         UniqueName unique(name, s_DefaultSequenceName);
@@ -42,11 +42,11 @@ namespace Thane {
 
     void AnimSource::Serialize(YAML::Node& data) const {
         for (const auto& [name, sequence] : m_Sequences)
-            data[StrKey::Sequences][name] = sequence;
+            data[Str::Sequences][name] = sequence;
     }
 
     bool AnimSource::Deserialize(const YAML::Node& data, uint32_t version) {
-        for (const auto& saved : data[StrKey::Sequences])
+        for (const auto& saved : data[Str::Sequences])
             m_Sequences[saved.first.as<std::string>()] = saved.second.as<AssetRef<AnimSequence>>();
 
         return true;

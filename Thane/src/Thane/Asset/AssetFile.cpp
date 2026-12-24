@@ -13,14 +13,14 @@
 #include <Utils/TextYAML.h>
 
 namespace Thane {
-    StrKey( Thebble     );
-    StrKey( Type        );
-    StrKey( TypeVersion );
+    Str( Thebble     );
+    Str( Type        );
+    Str( TypeVersion );
 
-    StrKey( Id          );
-    StrKey( CodeName    );
+    Str( Id          );
+    Str( CodeName    );
 
-    StrKey( Data        );
+    Str( Data        );
 
     namespace GitMergeMarkers {
         constexpr char Ours[]   = "<<<<<<< ";
@@ -50,7 +50,7 @@ namespace Thane {
                 return std::nullopt;
             }
 
-            if (text.empty() && !StartsWithKey(line, StrKey::Thebble)) {
+            if (text.empty() && !StartsWithKey(line, Str::Thebble)) {
                 LogError(path, "isn't an asset file");
                 return std::nullopt;
             }
@@ -60,7 +60,7 @@ namespace Thane {
                 return std::nullopt;
             }
 
-            if (headerOnly && StartsWithKey(line, StrKey::Data))
+            if (headerOnly && StartsWithKey(line, Str::Data))
                 break;
 
             text += line + '\n';
@@ -95,17 +95,17 @@ namespace Thane {
     }
 
     static std::optional<AssetHeader> ParseHeader(const YAML::Node& root, const std::filesystem::path& path) {
-        uint32_t format = root[StrKey::Thebble].as<uint32_t>();
+        uint32_t format = root[Str::Thebble].as<uint32_t>();
         if (format > AssetFile::FormatVersion) {
             LogError(path, "was saved by a newer version of Thane");
             return std::nullopt;
         }
 
         AssetHeader header;
-        header.Type = root[StrKey::Type].as<std::string>();
-        header.TypeVersion = root[StrKey::TypeVersion].as<uint32_t>();
-        header.ID = GUID::FromString(root[StrKey::Id].as<std::string>());
-        header.CodeName = ReadText(root[StrKey::CodeName]);
+        header.Type = root[Str::Type].as<std::string>();
+        header.TypeVersion = root[Str::TypeVersion].as<uint32_t>();
+        header.ID = GUID::FromString(root[Str::Id].as<std::string>());
+        header.CodeName = ReadText(root[Str::CodeName]);
 
         if (!header.ID.IsValid()) {
             LogError(path, "has a broken ID");
@@ -141,13 +141,13 @@ namespace Thane {
         asset.Serialize(data);
 
         YAML::Node root;
-        root[StrKey::Thebble] = FormatVersion;
-        root[StrKey::Type] = asset.GetTypeName();
-        root[StrKey::Id] = asset.GetID().ToString();
+        root[Str::Thebble] = FormatVersion;
+        root[Str::Type] = asset.GetTypeName();
+        root[Str::Id] = asset.GetID().ToString();
         if (!asset.GetCodeName().empty())
-            root[StrKey::CodeName] = asset.GetCodeName();
-        root[StrKey::TypeVersion] = asset.GetTypeVersion();
-        root[StrKey::Data] = data;
+            root[Str::CodeName] = asset.GetCodeName();
+        root[Str::TypeVersion] = asset.GetTypeVersion();
+        root[Str::Data] = data;
 
         std::vector<BinaryAssetChunk> chunks;
         asset.SerializeChunks(chunks);
@@ -184,7 +184,7 @@ namespace Thane {
 
             asset->m_FilePath = path;
 
-            if (!asset->Deserialize(root[StrKey::Data], header->TypeVersion) ||
+            if (!asset->Deserialize(root[Str::Data], header->TypeVersion) ||
                 !asset->DeserializeChunks(std::move(chunks), header->TypeVersion)) {
                 LogError(path, "has data that isn't a valid " + header->Type);
                 return nullptr;
@@ -221,7 +221,7 @@ namespace Thane {
             return false;
 
         try {
-            data.reset(YAML::Load(*text)[StrKey::Data]);
+            data.reset(YAML::Load(*text)[Str::Data]);
             return true;
         } catch (const YAML::Exception& error) {
             LogError(path, error.what());
@@ -240,9 +240,9 @@ namespace Thane {
             if (!ParseHeader(root, from))
                 return false;
 
-            root[StrKey::Id] = GUID::Generate().ToString();
-            if (root[StrKey::CodeName])
-                root[StrKey::CodeName] = codeName;
+            root[Str::Id] = GUID::Generate().ToString();
+            if (root[Str::CodeName])
+                root[Str::CodeName] = codeName;
 
             return WriteThebble(to, root, chunks);
         } catch (const YAML::Exception& error) {

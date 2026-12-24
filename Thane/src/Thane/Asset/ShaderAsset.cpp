@@ -14,12 +14,12 @@
 #include <Utils/SHA256.h>
 
 namespace Thane {
-    StrKey( Source       );
-    StrKey( EngineSource );
+    Str( Source       );
+    Str( EngineSource );
 
-    StrKey( CodeHash     );
-    StrKey( Parameters   );
-    StrKey( Textures     );
+    Str( CodeHash     );
+    Str( Parameters   );
+    Str( Textures     );
 
     static constexpr const char* s_Extensions[] = { ShaderExtensions::Metal, ShaderExtensions::OpenGL };
 
@@ -132,27 +132,27 @@ namespace Thane {
     void ShaderAsset::Serialize(YAML::Node& data) const {
         std::filesystem::path inEngine = m_PathWithoutExtension.lexically_relative(std::filesystem::u8path(EngineAssets::Root()));
         if (IsInside(inEngine))
-            data[StrKey::EngineSource] = inEngine.generic_u8string();
+            data[Str::EngineSource] = inEngine.generic_u8string();
         else
-            data[StrKey::Source] = m_PathWithoutExtension.lexically_proximate(AssetManager::GetRawFolder()).generic_u8string();
+            data[Str::Source] = m_PathWithoutExtension.lexically_proximate(AssetManager::GetRawFolder()).generic_u8string();
 
         for (const auto& [extension, version] : m_Versions) {
             YAML::Node saved = data[extension];
-            saved[StrKey::CodeHash] = version.CodeHash;
+            saved[Str::CodeHash] = version.CodeHash;
 
             for (const auto& [name, type] : version.Parameters.Values)
-                saved[StrKey::Parameters][name] = ShaderParameters::GetTypeName(type);
+                saved[Str::Parameters][name] = ShaderParameters::GetTypeName(type);
 
             for (const std::string& name : version.Parameters.Textures)
-                saved[StrKey::Textures].push_back(name);
+                saved[Str::Textures].push_back(name);
         }
     }
 
     bool ShaderAsset::Deserialize(const YAML::Node& data, uint32_t version) {
-        if (data[StrKey::EngineSource])
-            m_PathWithoutExtension = EngineAssets::Path(data[StrKey::EngineSource].as<std::string>());
+        if (data[Str::EngineSource])
+            m_PathWithoutExtension = EngineAssets::Path(data[Str::EngineSource].as<std::string>());
         else
-            m_PathWithoutExtension = AssetManager::GetRawFolder() / std::filesystem::u8path(data[StrKey::Source].as<std::string>());
+            m_PathWithoutExtension = AssetManager::GetRawFolder() / std::filesystem::u8path(data[Str::Source].as<std::string>());
         m_PathWithoutExtension = m_PathWithoutExtension.lexically_normal();
 
         for (const char* extension : s_Extensions) {
@@ -161,9 +161,9 @@ namespace Thane {
                 continue;
 
             ShaderVersion& version = m_Versions[extension];
-            version.CodeHash = saved[StrKey::CodeHash].as<std::string>();
+            version.CodeHash = saved[Str::CodeHash].as<std::string>();
 
-            for (const auto& parameter : saved[StrKey::Parameters]) {
+            for (const auto& parameter : saved[Str::Parameters]) {
                 ShaderUniformType type = ShaderParameters::GetType(parameter.second.as<std::string>());
                 if (type == ShaderUniformType::None)
                     return false;
@@ -171,7 +171,7 @@ namespace Thane {
                 version.Parameters.Values[parameter.first.as<std::string>()] = type;
             }
 
-            for (const YAML::Node& name : saved[StrKey::Textures])
+            for (const YAML::Node& name : saved[Str::Textures])
                 version.Parameters.Textures.insert(name.as<std::string>());
         }
 

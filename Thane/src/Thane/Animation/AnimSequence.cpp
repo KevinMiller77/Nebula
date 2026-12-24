@@ -13,18 +13,18 @@ namespace Thane {
     static constexpr int s_MaxDirections = 360;
     static constexpr char s_DefaultNotifyName[] = "Notify";
 
-    StrKey( DirectionCount  );
-    StrKey( Directions      );
-    StrKey( Angle           );
-    StrKey( Flipbook        );
-    StrKey( FlipX           );
+    Str( DirectionCount  );
+    Str( Directions      );
+    Str( Angle           );
+    Str( Flipbook        );
+    Str( FlipX           );
 
-    StrKey( FramesPerSecond );
-    StrKey( Loop            );
+    Str( FramesPerSecond );
+    Str( Loop            );
 
-    StrKey( Notifies        );
-    StrKey( Frame           );
-    StrKey( Name            );
+    Str( Notifies        );
+    Str( Frame           );
+    Str( Name            );
 
     AnimSequence::AnimSequence(uint32_t directionCount)
         : m_Directions(std::max(directionCount, 1u)) {}
@@ -86,7 +86,7 @@ namespace Thane {
     }
 
     void AnimSequence::Serialize(YAML::Node& data) const {
-        data[StrKey::DirectionCount] = GetDirectionCount();
+        data[Str::DirectionCount] = GetDirectionCount();
 
         for (size_t i = 0; i < m_Directions.size(); i++) {
             const DirectionEntry& direction = m_Directions[i];
@@ -94,43 +94,43 @@ namespace Thane {
                 continue;
 
             YAML::Node saved;
-            saved[StrKey::Angle] = 360.0f * (float)i / (float)m_Directions.size();
-            saved[StrKey::Flipbook] = direction.Book;
+            saved[Str::Angle] = 360.0f * (float)i / (float)m_Directions.size();
+            saved[Str::Flipbook] = direction.Book;
             if (direction.FlipX)
-                saved[StrKey::FlipX] = true;
+                saved[Str::FlipX] = true;
 
-            data[StrKey::Directions].push_back(saved);
+            data[Str::Directions].push_back(saved);
         }
 
-        data[StrKey::FramesPerSecond] = m_FramesPerSecond;
-        data[StrKey::Loop] = m_Loop;
+        data[Str::FramesPerSecond] = m_FramesPerSecond;
+        data[Str::Loop] = m_Loop;
 
         for (const AnimNotify& notify : m_Notifies) {
             YAML::Node saved;
-            saved[StrKey::Frame] = notify.Frame;
-            saved[StrKey::Name] = notify.Name;
+            saved[Str::Frame] = notify.Frame;
+            saved[Str::Name] = notify.Name;
 
-            data[StrKey::Notifies].push_back(saved);
+            data[Str::Notifies].push_back(saved);
         }
     }
 
     bool AnimSequence::Deserialize(const YAML::Node& data, uint32_t version) {
-        int directionCount = data[StrKey::DirectionCount].as<int>(1);
-        m_FramesPerSecond = data[StrKey::FramesPerSecond].as<float>();
-        m_Loop = data[StrKey::Loop].as<bool>(true);
+        int directionCount = data[Str::DirectionCount].as<int>(1);
+        m_FramesPerSecond = data[Str::FramesPerSecond].as<float>();
+        m_Loop = data[Str::Loop].as<bool>(true);
 
         if (directionCount < 1 || directionCount > s_MaxDirections || m_FramesPerSecond <= 0.0f)
             return false;
 
         m_Directions.resize((size_t)directionCount);
-        for (const YAML::Node& saved : data[StrKey::Directions]) {
-            DirectionEntry& direction = m_Directions[SlotFor(saved[StrKey::Angle].as<float>())];
-            direction.Book = saved[StrKey::Flipbook].as<AssetRef<Flipbook>>();
-            direction.FlipX = saved[StrKey::FlipX].as<bool>(false);
+        for (const YAML::Node& saved : data[Str::Directions]) {
+            DirectionEntry& direction = m_Directions[SlotFor(saved[Str::Angle].as<float>())];
+            direction.Book = saved[Str::Flipbook].as<AssetRef<Flipbook>>();
+            direction.FlipX = saved[Str::FlipX].as<bool>(false);
         }
 
-        for (const YAML::Node& saved : data[StrKey::Notifies])
-            AddNotify(saved[StrKey::Frame].as<uint32_t>(), ReadText(saved[StrKey::Name]));
+        for (const YAML::Node& saved : data[Str::Notifies])
+            AddNotify(saved[Str::Frame].as<uint32_t>(), ReadText(saved[Str::Name]));
 
         return true;
     }

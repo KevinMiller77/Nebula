@@ -5,7 +5,7 @@
 #include <Utils/Logging.h>
 
 namespace Thane {
-    StrKey( File );
+    Str( File );
 
     bool CopiedFileAsset::Import(const std::filesystem::path& source) {
         std::vector<uint8_t> file;
@@ -32,12 +32,12 @@ namespace Thane {
     }
 
     void CopiedFileAsset::SerializeChunks(std::vector<BinaryAssetChunk>& chunks) const {
-        chunks.push_back({ StrKey::File, m_File });
+        chunks.push_back({ Str::File, m_File });
     }
 
     bool CopiedFileAsset::DeserializeChunks(std::vector<BinaryAssetChunk> chunks, uint32_t version) {
         for (BinaryAssetChunk& chunk : chunks) {
-            if (chunk.Name == StrKey::File)
+            if (chunk.Name == Str::File)
                 m_File = std::move(chunk.Data);
         }
 

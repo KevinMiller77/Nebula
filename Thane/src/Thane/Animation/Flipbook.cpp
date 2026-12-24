@@ -15,17 +15,17 @@
 namespace Thane {
     static constexpr char s_PictureExtension[] = ".png";
 
-    StrKey( Pivot         );
-    StrKey( PixelsPerUnit );
+    Str( Pivot         );
+    Str( PixelsPerUnit );
 
-    StrKey( Frames        );
+    Str( Frames        );
 
-    StrKey( Picture       );
-    StrKey( Sprite        );
-    StrKey( TileSet       );
-    StrKey( Tile          );
+    Str( Picture       );
+    Str( Sprite        );
+    Str( TileSet       );
+    Str( Tile          );
 
-    StrKey( HoldTicks     );
+    Str( HoldTicks     );
 
     bool Flipbook::Import(const std::filesystem::path& folder) {
         std::vector<std::filesystem::path> paths;
@@ -175,52 +175,52 @@ namespace Thane {
 
     void Flipbook::Serialize(YAML::Node& data) const {
         if (m_Pivot)
-            data[StrKey::Pivot] = *m_Pivot;
-        data[StrKey::PixelsPerUnit] = m_PixelsPerUnit;
+            data[Str::Pivot] = *m_Pivot;
+        data[Str::PixelsPerUnit] = m_PixelsPerUnit;
 
         for (const FlipbookFrame& frame : m_Frames) {
             YAML::Node saved;
 
             if (frame.Sprite.GetID().IsValid()) {
-                saved[StrKey::Sprite] = frame.Sprite;
+                saved[Str::Sprite] = frame.Sprite;
             } else if (frame.Tiles.GetID().IsValid()) {
-                saved[StrKey::TileSet] = frame.Tiles;
-                saved[StrKey::Tile] = frame.Tile;
+                saved[Str::TileSet] = frame.Tiles;
+                saved[Str::Tile] = frame.Tile;
             } else if (!frame.Picture.File.empty()) {
-                saved[StrKey::Picture] = frame.Picture.Name;
+                saved[Str::Picture] = frame.Picture.Name;
             } else {
                 LOG_ERR("[Flipbook] %s has a frame made from a plain texture, so the frame isn't saved\n", GetCodeName().c_str());
                 continue;
             }
 
             if (frame.HoldTicks != 1)
-                saved[StrKey::HoldTicks] = frame.HoldTicks;
+                saved[Str::HoldTicks] = frame.HoldTicks;
 
-            data[StrKey::Frames].push_back(saved);
+            data[Str::Frames].push_back(saved);
         }
     }
 
     bool Flipbook::Deserialize(const YAML::Node& data, uint32_t version) {
-        m_PixelsPerUnit = data[StrKey::PixelsPerUnit].as<float>(m_PixelsPerUnit);
+        m_PixelsPerUnit = data[Str::PixelsPerUnit].as<float>(m_PixelsPerUnit);
         if (!(m_PixelsPerUnit > 0.0f))
             return false;
 
-        if (data[StrKey::Pivot])
-            m_Pivot = data[StrKey::Pivot].as<Vec2f>();
+        if (data[Str::Pivot])
+            m_Pivot = data[Str::Pivot].as<Vec2f>();
 
-        for (const YAML::Node& saved : data[StrKey::Frames]) {
+        for (const YAML::Node& saved : data[Str::Frames]) {
             FlipbookFrame frame;
-            frame.HoldTicks = saved[StrKey::HoldTicks].as<uint32_t>(1);
+            frame.HoldTicks = saved[Str::HoldTicks].as<uint32_t>(1);
             if (frame.HoldTicks == 0)
                 return false;
 
-            if (saved[StrKey::Sprite]) {
-                frame.Sprite = saved[StrKey::Sprite].as<AssetRef<Sprite>>();
-            } else if (saved[StrKey::TileSet]) {
-                frame.Tiles = saved[StrKey::TileSet].as<AssetRef<TileSet>>();
-                frame.Tile = saved[StrKey::Tile].as<uint32_t>();
+            if (saved[Str::Sprite]) {
+                frame.Sprite = saved[Str::Sprite].as<AssetRef<Sprite>>();
+            } else if (saved[Str::TileSet]) {
+                frame.Tiles = saved[Str::TileSet].as<AssetRef<TileSet>>();
+                frame.Tile = saved[Str::Tile].as<uint32_t>();
             } else {
-                frame.Picture.Name = saved[StrKey::Picture].as<std::string>();
+                frame.Picture.Name = saved[Str::Picture].as<std::string>();
             }
 
             m_Frames.push_back(std::move(frame));

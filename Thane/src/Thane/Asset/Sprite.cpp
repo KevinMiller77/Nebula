@@ -8,11 +8,11 @@
 #include <Utils/Logging.h>
 
 namespace Thane {
-    StrKey( Texture       );
-    StrKey( Region        );
-    StrKey( Pivot         );
-    StrKey( PixelsPerUnit );
-    StrKey( Colliders     );
+    Str( Texture       );
+    Str( Region        );
+    Str( Pivot         );
+    Str( PixelsPerUnit );
+    Str( Colliders     );
 
     static bool IsInside(const Recti& region, const Ref<Texture2D>& texture) {
         return region.Left >= 0 && region.Bottom >= 0 && region.Left + region.Width <= (int)texture->GetWidth() && region.Bottom + region.Height <= (int)texture->GetHeight();
@@ -93,35 +93,35 @@ namespace Thane {
     }
 
     void Sprite::Serialize(YAML::Node& data) const {
-        data[StrKey::Texture] = m_Texture;
+        data[Str::Texture] = m_Texture;
         if (m_Region)
-            data[StrKey::Region] = *m_Region;
+            data[Str::Region] = *m_Region;
         if (m_Pivot)
-            data[StrKey::Pivot] = *m_Pivot;
-        data[StrKey::PixelsPerUnit] = m_PixelsPerUnit;
+            data[Str::Pivot] = *m_Pivot;
+        data[Str::PixelsPerUnit] = m_PixelsPerUnit;
 
         if (!m_Colliders.empty())
-            data[StrKey::Colliders] = m_Colliders;
+            data[Str::Colliders] = m_Colliders;
     }
 
     bool Sprite::Deserialize(const YAML::Node& data, uint32_t version) {
-        m_PixelsPerUnit = data[StrKey::PixelsPerUnit].as<float>();
+        m_PixelsPerUnit = data[Str::PixelsPerUnit].as<float>();
         if (!(m_PixelsPerUnit > 0.0f))
             return false;
 
-        if (data[StrKey::Region]) {
-            m_Region = data[StrKey::Region].as<Recti>();
+        if (data[Str::Region]) {
+            m_Region = data[Str::Region].as<Recti>();
             if (m_Region->Width <= 0 || m_Region->Height <= 0)
                 return false;
         }
 
-        if (data[StrKey::Pivot])
-            m_Pivot = data[StrKey::Pivot].as<Vec2f>();
+        if (data[Str::Pivot])
+            m_Pivot = data[Str::Pivot].as<Vec2f>();
 
-        if (data[StrKey::Colliders])
-            m_Colliders = data[StrKey::Colliders].as<std::vector<Collider2D>>();
+        if (data[Str::Colliders])
+            m_Colliders = data[Str::Colliders].as<std::vector<Collider2D>>();
 
-        m_Texture = data[StrKey::Texture].as<AssetRef<TextureAsset>>();
+        m_Texture = data[Str::Texture].as<AssetRef<TextureAsset>>();
 
         return true;
     }
