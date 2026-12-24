@@ -46,7 +46,17 @@ namespace Thane{
 		RightStick,
 
 		LeftTrigger,
-		RightTrigger
+		RightTrigger,
+
+		LeftStickX,
+		LeftStickY,
+		RightStickX,
+		RightStickY,
+
+		DPadUp,
+		DPadDown,
+		DPadLeft,
+		DPadRight
 	};
 
 	enum class KeyCode

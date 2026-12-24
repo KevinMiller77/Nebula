@@ -58,7 +58,11 @@ namespace Thane {
         THN_NAME(GamepadCode, LeftShoulder), THN_NAME(GamepadCode, RightShoulder),
         THN_NAME(GamepadCode, LeftStickPress), THN_NAME(GamepadCode, RightStickPress),
         THN_NAME(GamepadCode, DPad), THN_NAME(GamepadCode, LeftStick), THN_NAME(GamepadCode, RightStick),
-        THN_NAME(GamepadCode, LeftTrigger), THN_NAME(GamepadCode, RightTrigger)
+        THN_NAME(GamepadCode, LeftTrigger), THN_NAME(GamepadCode, RightTrigger),
+        THN_NAME(GamepadCode, LeftStickX), THN_NAME(GamepadCode, LeftStickY),
+        THN_NAME(GamepadCode, RightStickX), THN_NAME(GamepadCode, RightStickY),
+        THN_NAME(GamepadCode, DPadUp), THN_NAME(GamepadCode, DPadDown),
+        THN_NAME(GamepadCode, DPadLeft), THN_NAME(GamepadCode, DPadRight)
     };
 
     template<typename T>

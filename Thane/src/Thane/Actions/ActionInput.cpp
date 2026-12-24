@@ -19,8 +19,12 @@ namespace Thane {
         return input == GamepadCode::LeftTrigger || input == GamepadCode::RightTrigger;
     }
 
+    static bool IsStickSide(const InputCode& input) {
+        return input == GamepadCode::LeftStickX || input == GamepadCode::LeftStickY || input == GamepadCode::RightStickX || input == GamepadCode::RightStickY;
+    }
+
     static bool IsButton(const InputCode& input) {
-        return !IsStick(input) && !(input == MouseCode::Wheel);
+        return !IsStick(input) && !IsStickSide(input) && !(input == MouseCode::Wheel);
     }
 
     bool ActionInput::Fits(ActionKind kind) const {
@@ -32,7 +36,7 @@ namespace Thane {
                 return IsSingle() && areButtons;
 
             case ActionKind::Axis:
-                return (IsPair() && areButtons) || (IsSingle() && (input == MouseCode::Wheel || IsTrigger(input)));
+                return (IsPair() && areButtons) || (IsSingle() && (input == MouseCode::Wheel || IsTrigger(input) || IsStickSide(input)));
 
             case ActionKind::Axis2D:
                 return (IsFourWay() && areButtons) || (IsSingle() && IsStick(input));

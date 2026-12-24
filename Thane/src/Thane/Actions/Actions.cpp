@@ -190,12 +190,8 @@ namespace Thane {
         return GetValue(name, ActionKind::Axis).X;
     }
 
-    static void ChangeInput(const InputCode& input, Vec2f value) {
-        s_State.InputChanges.push_back([=] { s_State.Stack.SetInput(input, value); });
-    }
-
     static void ChangeInput(const InputCode& input, bool isDown) {
-        ChangeInput(input, Vec2f(isDown ? 1.0f : 0.0f, 0.0f));
+        s_State.InputChanges.push_back([=] { s_State.Stack.SetInput(input, { isDown ? 1.0f : 0.0f, 0.0f }); });
     }
 
     static Vec2f FindStrongest(const std::map<int, Vec2f>& byGamepad) {
@@ -208,11 +204,43 @@ namespace Thane {
         return strongest;
     }
 
-    static void ChangeGamepadInput(int gamepad, GamepadCode input, Vec2f value) {
-        Vec2f& current = s_State.GamepadInputs[input][gamepad];
-        current = InputSettings::GetCurrent().GetDeadZone(input).RemoveFrom(value, current != s_Rest);
+    static std::map<GamepadCode, Vec2f> GetSides(GamepadCode input, Vec2f value) {
+        auto oneWay = [](float amount) { return Vec2f(std::max(amount, 0.0f), 0.0f); };
 
-        ChangeInput(input, FindStrongest(s_State.GamepadInputs[input]));
+        switch (input) {
+            case GamepadCode::LeftStick:
+                return { { GamepadCode::LeftStickX, { value.X, 0.0f } }, { GamepadCode::LeftStickY, { value.Y, 0.0f } } };
+
+            case GamepadCode::RightStick:
+                return { { GamepadCode::RightStickX, { value.X, 0.0f } }, { GamepadCode::RightStickY, { value.Y, 0.0f } } };
+
+            case GamepadCode::DPad:
+                return { { GamepadCode::DPadUp, oneWay(value.Y) }, { GamepadCode::DPadDown, oneWay(-value.Y) },
+                         { GamepadCode::DPadLeft, oneWay(-value.X) }, { GamepadCode::DPadRight, oneWay(value.X) } };
+
+            default:
+                return {};
+        }
+    }
+
+    static void ChangeGamepadInput(int gamepad, GamepadCode input, Vec2f value) {
+        std::map<GamepadCode, Vec2f> changes = GetSides(input, value);
+        changes[input] = value;
+
+        const InputSettings& settings = InputSettings::GetCurrent();
+        for (auto& [changed, amount] : changes) {
+            bool hasOwnZone = settings.DeadZones.count(changed) > 0;
+            DeadZone zone = settings.GetDeadZone(hasOwnZone ? changed : input);
+
+            Vec2f& current = s_State.GamepadInputs[changed][gamepad];
+            current = zone.RemoveFrom(amount, current != s_Rest);
+            amount = FindStrongest(s_State.GamepadInputs[changed]);
+        }
+
+        s_State.InputChanges.push_back([=] {
+            for (const auto& [changed, amount] : changes)
+                s_State.Stack.SetInput(changed, amount);
+        });
     }
 
     static void MoveGamepad(const GamepadInputEvent& event) {

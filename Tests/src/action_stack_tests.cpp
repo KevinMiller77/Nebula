@@ -77,6 +77,32 @@ TEST_SUITE("ActionStack") {
         CHECK_FALSE(IsHeld(stack, "Attack"));
     }
 
+    TEST_CASE("A set that uses one side of a stick or d-pad keeps all of it from the sets below") {
+        const std::vector<std::vector<GamepadCode>> groups = {
+            { GamepadCode::LeftStick, GamepadCode::LeftStickX, GamepadCode::LeftStickY },
+            { GamepadCode::RightStick, GamepadCode::RightStickX, GamepadCode::RightStickY },
+            { GamepadCode::DPad, GamepadCode::DPadUp, GamepadCode::DPadDown, GamepadCode::DPadLeft, GamepadCode::DPadRight }
+        };
+
+        auto getKind = [](GamepadCode input) {
+            return ActionInput(input).Fits(ActionKind::Button) ? ActionKind::Button : ActionInput(input).Fits(ActionKind::Axis) ? ActionKind::Axis : ActionKind::Axis2D;
+        };
+
+        for (const std::vector<GamepadCode>& group : groups) {
+            for (GamepadCode above : group) {
+                for (GamepadCode below : group) {
+                    ActionStack stack;
+                    stack.Push(MakeSet("World", { "Below", getKind(below), { below } }));
+                    stack.SetInput(below, s_Down);
+                    CHECK(IsHeld(stack, "Below"));
+
+                    stack.Push(MakeSet("Menu", { "Above", getKind(above), { above } }));
+                    CHECK_FALSE(IsHeld(stack, "Below"));
+                }
+            }
+        }
+    }
+
     TEST_CASE("A trigger that shakes at half way presses a button once") {
         ActionStack stack;
         stack.Push(MakeSet("Car", { "Horn", { GamepadCode::RightTrigger } }));

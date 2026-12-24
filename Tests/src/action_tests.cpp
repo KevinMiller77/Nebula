@@ -408,6 +408,44 @@ TEST_SUITE("Actions") {
         CHECK(player.Update() == Moments { "Gas stopped", "Horn stopped" });
     }
 
+    TEST_CASE("A stick moves each of its sides, with a dead zone of its own") {
+        Player player;
+        Ref<ActionSet> plane = CreateRef<ActionSet>();
+        plane->Add({ "Roll", ActionKind::Axis, { GamepadCode::LeftStickX } });
+        plane->Add({ "Pitch", ActionKind::Axis, { GamepadCode::LeftStickY } });
+        plane->Add({ "Yaw", ActionKind::Axis, { GamepadCode::RightStickX } });
+        plane->Add({ "Climb", ActionKind::Axis, { GamepadCode::RightStickY } });
+        Actions::Push(plane);
+
+        player.Send<GamepadInputEvent>(0, GamepadCode::LeftStick, Vec2f(0.1f, -0.93f));
+        CHECK(player.Update() == Moments { "Pitch started", "Pitch triggered" });
+        CHECK(Actions::GetAxis("Pitch") == -1.0f);
+
+        player.Send<GamepadInputEvent>(0, GamepadCode::LeftStick, Vec2f(-0.93f, 0.0f));
+        player.Send<GamepadInputEvent>(0, GamepadCode::RightStick, Vec2f(0.93f, 0.93f));
+        player.Update();
+        CHECK(Actions::GetAxis("Roll") == -1.0f);
+        CHECK(Actions::GetAxis("Pitch") == 0.0f);
+        CHECK(Actions::GetAxis("Yaw") == 1.0f);
+        CHECK(Actions::GetAxis("Climb") == 1.0f);
+    }
+
+    TEST_CASE("Each side of the d-pad is a button, and a diagonal is two") {
+        Player player;
+        Ref<ActionSet> menu = CreateRef<ActionSet>();
+        menu->Add({ "Up", { GamepadCode::DPadUp } });
+        menu->Add({ "Down", { GamepadCode::DPadDown } });
+        menu->Add({ "Left", { GamepadCode::DPadLeft } });
+        menu->Add({ "Right", { GamepadCode::DPadRight } });
+        Actions::Push(menu);
+
+        player.Send<GamepadInputEvent>(0, GamepadCode::DPad, Vec2f(1.0f, 1.0f));
+        CHECK(player.Update() == Moments { "Up started", "Up triggered", "Right started", "Right triggered" });
+
+        player.Send<GamepadInputEvent>(0, GamepadCode::DPad, Vec2f(-1.0f, -1.0f));
+        CHECK(player.Update() == Moments { "Up stopped", "Down started", "Down triggered", "Left started", "Left triggered", "Right stopped" });
+    }
+
     TEST_CASE("Two gamepads drive the same actions") {
         Player player;
         Ref<ActionSet> car = MakeCar();
@@ -422,6 +460,34 @@ TEST_SUITE("Actions") {
 
         player.Send<GamepadInputEvent>(1, GamepadCode::South, Vec2f(0.0f, 0.0f));
         CHECK(player.Update() == Moments { "Jump stopped" });
+    }
+
+    TEST_CASE("Two gamepads can each push a side of their own") {
+        Player player;
+        Ref<ActionSet> plane = CreateRef<ActionSet>();
+        plane->Add({ "Roll", ActionKind::Axis, { GamepadCode::LeftStickX } });
+        plane->Add({ "Pitch", ActionKind::Axis, { GamepadCode::LeftStickY } });
+        Actions::Push(plane);
+
+        player.Send<GamepadInputEvent>(0, GamepadCode::LeftStick, Vec2f(0.6f, 0.0f));
+        player.Send<GamepadInputEvent>(1, GamepadCode::LeftStick, Vec2f(0.0f, 0.7f));
+        CHECK(player.Update() == Moments { "Roll started", "Roll triggered", "Pitch started", "Pitch triggered" });
+    }
+
+    TEST_CASE("The push that opens a menu doesn't move in it") {
+        Player player;
+        Ref<ActionSet> world = CreateRef<ActionSet>();
+        world->Add({ "Browse", ActionKind::Axis2D, { GamepadCode::DPad } });
+        Actions::Push(world);
+
+        player.Menu->Add({ "Up", { GamepadCode::DPadUp } });
+        Listener openMenu = Events::Listen<ActionEvent>([&](const ActionEvent& event) {
+            if (event.Is("Browse") && event.Moment == ActionMoment::Triggered)
+                Actions::Push(player.Menu);
+        });
+
+        player.Send<GamepadInputEvent>(0, GamepadCode::DPad, Vec2f(0.0f, 1.0f));
+        CHECK(player.Update() == Moments { "Browse started", "Browse triggered", "Browse canceled" });
     }
 
     TEST_CASE("The gamepad pushed furthest wins") {

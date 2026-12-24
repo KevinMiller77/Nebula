@@ -152,9 +152,17 @@ namespace Thane {
     }
 
     static std::set<InputCode> GetInputsThatMoveTogether(const InputCode& input) {
-        std::set<InputCode> wheel = { MouseCode::Wheel, MouseCode::WheelUp, MouseCode::WheelDown };
-        if (wheel.count(input) > 0)
-            return wheel;
+        static const std::set<InputCode> s_Groups[] = {
+            { MouseCode::Wheel, MouseCode::WheelUp, MouseCode::WheelDown },
+            { GamepadCode::LeftStick, GamepadCode::LeftStickX, GamepadCode::LeftStickY },
+            { GamepadCode::RightStick, GamepadCode::RightStickX, GamepadCode::RightStickY },
+            { GamepadCode::DPad, GamepadCode::DPadUp, GamepadCode::DPadDown, GamepadCode::DPadLeft, GamepadCode::DPadRight }
+        };
+
+        for (const std::set<InputCode>& group : s_Groups) {
+            if (group.count(input) > 0)
+                return group;
+        }
 
         return { input };
     }

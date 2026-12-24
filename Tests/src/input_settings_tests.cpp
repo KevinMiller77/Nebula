@@ -112,6 +112,30 @@ TEST_SUITE("InputSettings") {
         Actions::Reset();
     }
 
+    TEST_CASE("One side of a stick has the dead zone of its stick, until the game gives it one") {
+        Ref<ActionSet> car = CreateRef<ActionSet>();
+        car->Add({ "Steer", ActionKind::Axis, { GamepadCode::LeftStickX } });
+        Actions::Reset();
+        Actions::Push(car);
+
+        InputSettings settings;
+        settings.DeadZones[GamepadCode::LeftStick] = { 0.4f, 0.5f, 1.0f };
+        UsedSettings used(settings);
+
+        GamepadInputEvent push(0, GamepadCode::LeftStick, Vec2f(0.3f, 0.0f));
+        Actions::OnEvent(push);
+        Actions::Update(0.1f);
+        CHECK(Actions::GetAxis("Steer") == 0.0f);
+
+        settings.DeadZones[GamepadCode::LeftStickX] = { 0.0f, 0.0f, 1.0f };
+        InputSettings::Use(settings);
+        Actions::OnEvent(push);
+        Actions::Update(0.1f);
+        CHECK(Actions::GetAxis("Steer") == doctest::Approx(0.3f));
+
+        Actions::Reset();
+    }
+
     TEST_CASE("Dead zones that can't work are errors") {
         for (const DeadZone& wrong : { DeadZone { -0.1f, 0.2f, 0.9f }, DeadZone { 0.3f, 0.2f, 0.9f }, DeadZone { 0.1f, 0.9f, 0.9f }, DeadZone { 0.1f, 0.2f, 1.1f } }) {
             InputSettings settings;

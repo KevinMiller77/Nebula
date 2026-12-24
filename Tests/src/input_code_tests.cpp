@@ -1,6 +1,7 @@
 #include <doctest/doctest.h>
 
 #include <set>
+#include <vector>
 
 #include <Events/InputCodes.h>
 
@@ -8,8 +9,11 @@ using namespace Thane;
 
 TEST_SUITE("InputCode") {
     TEST_CASE("Every input has a name, and the name leads back to it") {
-        for (const InputCode& input : { InputCode(KeyCode::Space), InputCode(KeyCode::W), InputCode(MouseCode::ButtonLeft),
-                                        InputCode(MouseCode::WheelUp), InputCode(GamepadCode::LeftStick) })
+        std::vector<InputCode> inputs = { KeyCode::Space, KeyCode::W, MouseCode::ButtonLeft, MouseCode::WheelUp };
+        for (int code = (int)GamepadCode::South; code <= (int)GamepadCode::DPadRight; code++)
+            inputs.push_back((GamepadCode)code);
+
+        for (const InputCode& input : inputs)
             CHECK(InputCode::FromName(input.GetName()) == input);
 
         CHECK(InputCode(KeyCode::Space).GetName() == "Key.Space");

@@ -26,6 +26,22 @@ TEST_SUITE("ActionInput") {
             CHECK_FALSE(input.Fits(ActionKind::Axis2D));
     }
 
+    TEST_CASE("One side of a stick is an axis, and one side of the d-pad is a button") {
+        for (GamepadCode side : { GamepadCode::LeftStickX, GamepadCode::LeftStickY, GamepadCode::RightStickX, GamepadCode::RightStickY }) {
+            CHECK(ActionInput(side).Fits(ActionKind::Axis));
+            CHECK_FALSE(ActionInput(side).Fits(ActionKind::Button));
+            CHECK_FALSE(ActionInput(side).Fits(ActionKind::Axis2D));
+        }
+
+        for (GamepadCode side : { GamepadCode::DPadUp, GamepadCode::DPadDown, GamepadCode::DPadLeft, GamepadCode::DPadRight }) {
+            CHECK(ActionInput(side).Fits(ActionKind::Button));
+            CHECK_FALSE(ActionInput(side).Fits(ActionKind::Axis));
+        }
+
+        CHECK(ActionInput::Axis(GamepadCode::DPadLeft, GamepadCode::DPadRight).Fits(ActionKind::Axis));
+        CHECK_FALSE(ActionInput::Axis(GamepadCode::LeftStickX, KeyCode::E).Fits(ActionKind::Axis));
+    }
+
     TEST_CASE("Only buttons can be a side of an axis") {
         CHECK(ActionInput::Axis(MouseCode::WheelDown, MouseCode::WheelUp).Fits(ActionKind::Axis));
         CHECK_FALSE(ActionInput::Axis(KeyCode::Q, MouseCode::Wheel).Fits(ActionKind::Axis));
