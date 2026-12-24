@@ -141,5 +141,6 @@ namespace Thane{
         friend class Entity;
         friend class PhysicsWorld2D;
         friend class SceneSerializer;
+        friend class ScriptableEntity;
     };
 }

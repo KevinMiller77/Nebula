@@ -47,13 +47,21 @@ namespace Thane {
         return false;
     }
 
+    Listener::~Listener() {
+        if (m_StopsWhenDestroyed)
+            Stop();
+    }
+
     Listener& Listener::operator=(Listener&& other) {
         if (this == &other)
             return *this;
 
-        Stop();
+        if (m_StopsWhenDestroyed)
+            Stop();
+
         m_Channel = std::move(other.m_Channel);
         m_ID = other.m_ID;
+        m_StopsWhenDestroyed = other.m_StopsWhenDestroyed;
 
         return *this;
     }
@@ -64,6 +72,10 @@ namespace Thane {
 
         Ref<EventChannel> channel = std::move(m_Channel);
         auto removed = channel->Listeners.extract(m_ID);
+    }
+
+    bool Listener::IsListening() const {
+        return m_Channel && m_Channel->Listeners.count(m_ID) > 0;
     }
 
     Ref<EventChannel> Events::CreateChannel(const std::type_info& type) {
@@ -80,7 +92,7 @@ namespace Thane {
         uint64_t id = ++channel->LastID;
         channel->Listeners[id] = CreateRef<OnAnyEvent>(onEvent);
 
-        return Listener(channel, id);
+        return Listener(channel, id, true);
     }
 
     void Events::Send(EventChannel& channel, const void* event) {

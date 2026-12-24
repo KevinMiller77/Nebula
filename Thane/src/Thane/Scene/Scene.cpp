@@ -182,6 +182,7 @@ namespace Thane {
 		RunScripts(GetRunningScripts({ entity, this }), [this](ScriptableEntity& script)
 		{
 			m_DestroyedScripts.emplace_back(&script);
+			script.m_Listeners.clear();
 			script.OnDestroy();
 		});
 

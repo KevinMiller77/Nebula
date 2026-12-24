@@ -1,6 +1,11 @@
 #pragma once
 
+#include <functional>
+#include <vector>
+
+#include <Events/Events.h>
 #include <Physics/Contact2D.h>
+#include <Utils/MethodTraits.h>
 
 #include "Entity.h"
 
@@ -34,8 +39,58 @@ namespace Thane {
 
 		virtual void OnOverlapBegin(const Contact2D& contact) {}
 		virtual void OnOverlapEnd(const Contact2D& contact) {}
+
+		// Stops when the script is removed. Keep the result only to stop earlier
+		template<typename Event, typename Function>
+		Listener Listen(Function function)
+		{
+			return KeepListener(Events::Listen<Event>([this, function](const Event& event) mutable
+			{
+				RunSafely([&] { Call(function, event); });
+			}));
+		}
+
+		template<typename Function>
+		Listener Listen(Function function)
+		{
+			using Event = typename MethodTraits<decltype(GetMethod(function))>::FirstArg;
+			static_assert(!std::is_void_v<Event>, "Say which event it hears: Listen<MonsterKilled>(...)");
+
+			return Listen<Event>(function);
+		}
 	private:
+		template<typename Function>
+		static auto GetMethod(Function function)
+		{
+			if constexpr (std::is_member_function_pointer_v<Function>)
+				return function;
+			else
+				return &Function::operator();
+		}
+
+		template<typename Function, typename Event>
+		void Call(Function& function, const Event& event)
+		{
+			if constexpr (std::is_member_function_pointer_v<Function>)
+			{
+				auto* script = static_cast<typename MethodTraits<Function>::Class*>(this);
+				if constexpr (std::is_invocable_v<Function, decltype(script), const Event&>)
+					(script->*function)(event);
+				else
+					(script->*function)();
+			}
+			else if constexpr (std::is_invocable_v<Function, const Event&>)
+				function(event);
+			else
+				function();
+		}
+
+		Listener KeepListener(Listener listener);
+		void RunSafely(const std::function<void()>& run);
+
 		Entity AttachedEntity;
+		std::vector<Listener> m_Listeners;
+
 		friend class PhysicsWorld2D;
 		friend class Scene;
 	};
