@@ -13,9 +13,9 @@
 using namespace Thane;
 
 namespace {
-    StrKey( Label  );
-    StrKey( Weight );
-    StrKey( Size   );
+    Str( Label  );
+    Str( Weight );
+    Str( Size   );
 
     class Rock : public Asset {
     public:
@@ -24,16 +24,16 @@ namespace {
         uint32_t GetTypeVersion() const override { return 2; }
 
         void Serialize(YAML::Node& data) const override {
-            data[StrKey::Label] = Label;
-            data[StrKey::Weight] = Weight;
-            data[StrKey::Size] = Size;
+            data[Str::Label] = Label;
+            data[Str::Weight] = Weight;
+            data[Str::Size] = Size;
         }
 
         bool Deserialize(const YAML::Node& data, uint32_t version) override {
-            Label = data[StrKey::Label].as<std::string>();
-            Weight = data[StrKey::Weight].as<float>();
+            Label = data[Str::Label].as<std::string>();
+            Weight = data[Str::Weight].as<float>();
             if (version >= 2)
-                Size = data[StrKey::Size].as<Vec2f>();
+                Size = data[Str::Size].as<Vec2f>();
 
             return Weight >= 0.0f;
         }
@@ -43,29 +43,29 @@ namespace {
         Vec2f Size { 1.0f, 1.0f };
     };
 
-    StrKey( Width  );
-    StrKey( Pixels );
+    Str( Width  );
+    Str( Pixels );
 
     class Picture : public Asset {
     public:
         static constexpr const char* TypeName = "Picture";
         const char* GetTypeName() const override { return TypeName; }
 
-        void Serialize(YAML::Node& data) const override { data[StrKey::Width] = Width; }
+        void Serialize(YAML::Node& data) const override { data[Str::Width] = Width; }
 
         bool Deserialize(const YAML::Node& data, uint32_t version) override {
-            Width = data[StrKey::Width].as<uint32_t>();
+            Width = data[Str::Width].as<uint32_t>();
             return true;
         }
 
         void SerializeChunks(std::vector<BinaryAssetChunk>& chunks) const override {
             if (!Pixels.empty())
-                chunks.push_back({ StrKey::Pixels, Pixels });
+                chunks.push_back({ Str::Pixels, Pixels });
         }
 
         bool DeserializeChunks(std::vector<BinaryAssetChunk> chunks, uint32_t version) override {
             for (BinaryAssetChunk& chunk : chunks) {
-                if (chunk.Name == StrKey::Pixels)
+                if (chunk.Name == Str::Pixels)
                     Pixels = std::move(chunk.Data);
             }
 

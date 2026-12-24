@@ -20,11 +20,11 @@ namespace Thane {
 
     static constexpr char s_ActionSetFile[] = "input/World.thebble";
 
-    StrKey( World    );
+    Str( World    );
 
-    StrKey( Move     );
-    StrKey( Interact );
-    StrKey( Pause    );
+    Str( Move     );
+    Str( Interact );
+    Str( Pause    );
 
     namespace TemplateFiles {
         constexpr char Main[]      = "src/main.cpp";
@@ -53,10 +53,10 @@ namespace Thane {
         ActionInput arrows = ActionInput::Axis2D(KeyCode::Up, KeyCode::Down, KeyCode::Left, KeyCode::Right);
 
         Ref<ActionSet> set = CreateRef<ActionSet>();
-        set->SetCodeName(StrKey::World);
-        set->Add({ StrKey::Move, ActionKind::Axis2D, { letters, arrows, GamepadCode::LeftStick } });
-        set->Add({ StrKey::Interact, { KeyCode::E, GamepadCode::South } });
-        set->Add({ StrKey::Pause, { KeyCode::Escape, GamepadCode::Start } });
+        set->SetCodeName(Str::World);
+        set->Add({ Str::Move, ActionKind::Axis2D, { letters, arrows, GamepadCode::LeftStick } });
+        set->Add({ Str::Interact, { KeyCode::E, GamepadCode::South } });
+        set->Add({ Str::Pause, { KeyCode::Escape, GamepadCode::Start } });
 
         return set;
     }

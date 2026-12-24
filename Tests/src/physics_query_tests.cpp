@@ -5,13 +5,13 @@
 using namespace Thane;
 
 namespace {
-    StrKey( Feet  );
-    StrKey( Water );
+    Str( Feet  );
+    Str( Water );
 
     Entity AddBox(const Ref<Scene>& scene, const std::string& name, const Vec2f& corner, const char* tag = CollisionTags::Solid) {
         Entity entity = scene->CreateEntity(name);
         entity.GetComponent<TransformComponent>().Translation = { corner.X, corner.Y, 0.0f };
-        entity.AddComponent<ColliderComponent2D>().Add({ CollisionShape2D::Box({ 0.0f, 0.0f }, { 1.0f, 1.0f }), tag, StrKey::Feet });
+        entity.AddComponent<ColliderComponent2D>().Add({ CollisionShape2D::Box({ 0.0f, 0.0f }, { 1.0f, 1.0f }), tag, Str::Feet });
 
         return entity;
     }
@@ -28,7 +28,7 @@ TEST_SUITE("Physics queries") {
         auto hit = scene->GetPhysics().Raycast({ 0.0f, 0.5f }, { 10.0f, 0.5f }, { CollisionTags::Solid });
         REQUIRE(hit);
         CHECK(hit->Owner == closer);
-        CHECK(hit->Collider == StrKey::Feet);
+        CHECK(hit->Collider == Str::Feet);
         CHECK(hit->Tag == CollisionTags::Solid);
         CHECK(hit->Distance == doctest::Approx(2.0f));
         CHECK(hit->Point.X == doctest::Approx(2.0f));
@@ -65,7 +65,7 @@ TEST_SUITE("Physics queries") {
         CHECK(physics.Raycast(from, to, {})->Part == shield);
         CHECK(physics.Raycast(from, to, { CollisionTags::Body })->Owner == body);
         CHECK(physics.Raycast(from, to, { { CollisionTags::Solid, CollisionTags::Body }, body })->Owner == wall);
-        CHECK_FALSE(physics.Raycast(from, to, { StrKey::Water }));
+        CHECK_FALSE(physics.Raycast(from, to, { Str::Water }));
     }
 
     TEST_CASE("A shape is stopped by what a ray would miss") {

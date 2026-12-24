@@ -15,7 +15,7 @@
 using namespace Thane;
 
 namespace {
-    StrKey( Act );
+    Str( Act );
 
     constexpr float s_Frame = 0.125f;
 
@@ -29,7 +29,7 @@ namespace {
 
     struct Player {
         explicit Player(const ActionWhen& when) {
-            World->Add({ StrKey::Act, { KeyCode::E }, when });
+            World->Add({ Str::Act, { KeyCode::E }, when });
 
             Actions::Reset();
             Actions::Push(World);
@@ -106,7 +106,7 @@ TEST_SUITE("ActionRules") {
 
     TEST_CASE("The progress of a Hold goes from 0 to 1 and stays there") {
         Player player(ActionWhen::Hold(0.5f));
-        CHECK(Actions::GetProgress(StrKey::Act) == 0.0f);
+        CHECK(Actions::GetProgress(Str::Act) == 0.0f);
 
         player.Press();
         player.Wait(1);
@@ -114,7 +114,7 @@ TEST_SUITE("ActionRules") {
 
         player.Wait(1);
         CHECK(player.Last.Progress == 0.25f);
-        CHECK(Actions::GetProgress(StrKey::Act) == 0.25f);
+        CHECK(Actions::GetProgress(Str::Act) == 0.25f);
 
         SUBCASE("Held") {
             player.Wait(6);
@@ -130,7 +130,7 @@ TEST_SUITE("ActionRules") {
         }
 
         player.Wait(1);
-        CHECK(Actions::GetProgress(StrKey::Act) == 0.0f);
+        CHECK(Actions::GetProgress(Str::Act) == 0.0f);
     }
 
     TEST_CASE("Tap counts when let go in time") {
@@ -153,7 +153,7 @@ TEST_SUITE("ActionRules") {
             player.Wait(5);
             CHECK(player.Heard() == Moments { Started, Ongoing, Canceled });
             CHECK(player.Last.HeldTime == 0.25f);
-            CHECK_FALSE(Actions::IsHeld(StrKey::Act));
+            CHECK_FALSE(Actions::IsHeld(Str::Act));
 
             player.Release();
             player.Wait(1);
@@ -169,7 +169,7 @@ TEST_SUITE("ActionRules") {
 
         SUBCASE("In time, and held") {
             player.Hold(1);
-            CHECK(Actions::IsHeld(StrKey::Act));
+            CHECK(Actions::IsHeld(Str::Act));
 
             player.Hold(8);
             CHECK(player.Heard() == Moments { Started, Ongoing, Triggered, Ongoing, Stopped });
@@ -229,7 +229,7 @@ TEST_SUITE("ActionRules") {
     TEST_CASE("A new direction counts at once and begins the repeats again, and letting one go doesn't") {
         Actions::Reset();
         Ref<ActionSet> menu = CreateRef<ActionSet>();
-        menu->Add({ StrKey::Act, ActionKind::Axis2D, { TestKeys::WASD }, ActionWhen::Repeat(0.5f, 0.25f) });
+        menu->Add({ Str::Act, ActionKind::Axis2D, { TestKeys::WASD }, ActionWhen::Repeat(0.5f, 0.25f) });
         Actions::Push(menu);
 
         auto countAfter = [](KeyCode key, bool isDown) {
@@ -237,12 +237,12 @@ TEST_SUITE("ActionRules") {
             KeyReleasedEvent release((int)key);
             Actions::OnEvent(isDown ? (Event&)press : (Event&)release);
             Actions::Update(s_Frame);
-            return Actions::WasTriggered(StrKey::Act);
+            return Actions::WasTriggered(Str::Act);
         };
         auto framesUntilNext = [] {
             for (int frames = 1; frames < 20; frames++) {
                 Actions::Update(s_Frame);
-                if (Actions::WasTriggered(StrKey::Act))
+                if (Actions::WasTriggered(Str::Act))
                     return frames;
             }
             return 0;
@@ -256,7 +256,7 @@ TEST_SUITE("ActionRules") {
 
         CHECK(countAfter(KeyCode::W, true));
         CHECK_FALSE(countAfter(KeyCode::D, false));
-        CHECK(Actions::GetHeldTime(StrKey::Act) == 8 * s_Frame);
+        CHECK(Actions::GetHeldTime(Str::Act) == 8 * s_Frame);
         CHECK(framesUntilNext() == 3);
 
         Actions::Reset();
@@ -265,7 +265,7 @@ TEST_SUITE("ActionRules") {
     TEST_CASE("Repeat works for an axis, with its value") {
         Actions::Reset();
         Ref<ActionSet> menu = CreateRef<ActionSet>();
-        menu->Add({ StrKey::Act, ActionKind::Axis, { ActionInput::Axis(KeyCode::Up, KeyCode::Down) }, ActionWhen::Repeat(0.25f, 0.125f) });
+        menu->Add({ Str::Act, ActionKind::Axis, { ActionInput::Axis(KeyCode::Up, KeyCode::Down) }, ActionWhen::Repeat(0.25f, 0.125f) });
         Actions::Push(menu);
 
         float moved = 0.0f;
@@ -288,12 +288,12 @@ TEST_SUITE("ActionRules") {
         player.Hold(2);
         player.Wait(3);
         CHECK(player.Heard() == Moments { Started, Triggered, Ongoing });
-        CHECK(Actions::IsHeld(StrKey::Act));
-        CHECK(Actions::GetHeldTime(StrKey::Act) == 5 * s_Frame);
+        CHECK(Actions::IsHeld(Str::Act));
+        CHECK(Actions::GetHeldTime(Str::Act) == 5 * s_Frame);
 
         player.Hold(2);
         CHECK(player.Heard() == Moments { Stopped });
-        CHECK_FALSE(Actions::IsHeld(StrKey::Act));
+        CHECK_FALSE(Actions::IsHeld(Str::Act));
 
         player.Hold(1);
         CHECK(player.Heard() == Moments { Started, Triggered, Ongoing });
@@ -329,7 +329,7 @@ TEST_SUITE("ActionRules") {
         menu->SetBlocks(ActionBlocks::Everything);
 
         Ref<ActionSet> sameAction = CreateRef<ActionSet>();
-        sameAction->Add({ StrKey::Act, { KeyCode::F } });
+        sameAction->Add({ Str::Act, { KeyCode::F } });
 
         const std::map<std::string, std::function<void(Player&)>> ways = {
             { "Its set turned off", [](Player& player) { Actions::Pop(player.World); } },
@@ -425,7 +425,7 @@ TEST_SUITE("ActionRules") {
         Ref<ActionSet> menu = CreateRef<ActionSet>();
         menu->SetBlocks(ActionBlocks::Everything);
         Listener openMenu = Events::Listen<ActionEvent>([&](const ActionEvent& event) {
-            if (event.Is(StrKey::Act) && event.Moment == Triggered)
+            if (event.Is(Str::Act) && event.Moment == Triggered)
                 Actions::Push(menu);
         });
 
@@ -437,7 +437,7 @@ TEST_SUITE("ActionRules") {
         Actions::OnEvent(attack);
         player.Wait(1);
 
-        CHECK(Actions::WasTriggered(StrKey::Act));
+        CHECK(Actions::WasTriggered(Str::Act));
         CHECK_FALSE(Actions::WasTriggered("Skip"));
         CHECK(Actions::WasCanceled("Skip"));
         CHECK_FALSE(Actions::WasStarted("Attack"));

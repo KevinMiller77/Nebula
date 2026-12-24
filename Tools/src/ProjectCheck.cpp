@@ -18,10 +18,10 @@
 #include <Utils/Logging.h>
 
 namespace Thane {
-    StrKey( Id     );
+    Str( Id     );
 
-    StrKey( Points );
-    StrKey( Tag    );
+    Str( Points );
+    Str( Tag    );
 
     static constexpr char s_ProjectIcon[]  = "The project's icon";
     static constexpr char s_ProjectScene[] = "The project's start scene";
@@ -58,15 +58,15 @@ namespace Thane {
 
         if (node.IsMap()) {
             for (const auto& entry : node) {
-                if (entry.first.Scalar() != StrKey::Id)
+                if (entry.first.Scalar() != Str::Id)
                     FindLinks(entry.second, links);
             }
         }
     }
 
     static void FindShapeTags(const YAML::Node& node, std::set<std::string>& tags) {
-        if (node.IsMap() && node[StrKey::Points] && node[StrKey::Tag])
-            tags.insert(node[StrKey::Tag].Scalar());
+        if (node.IsMap() && node[Str::Points] && node[Str::Tag])
+            tags.insert(node[Str::Tag].Scalar());
 
         for (const auto& item : node)
             FindShapeTags(node.IsMap() ? item.second : item, tags);

@@ -8,8 +8,8 @@
 using namespace Thane;
 
 namespace {
-    StrKey( Camp  );
-    StrKey( Water );
+    Str( Camp  );
+    Str( Water );
 
     constexpr char s_File[]            = "Camp.thane";
     constexpr char s_Assets[]          = "content";
@@ -28,7 +28,7 @@ TEST_SUITE("ProjectSettings") {
         TempFolder folder;
 
         ProjectSettings camp;
-        camp.Name = StrKey::Camp;
+        camp.Name = Str::Camp;
         camp.AssetFolder = s_Assets;
         camp.RawFolder = s_Raw;
         camp.WindowSize = { 640, 360 };
@@ -54,7 +54,7 @@ TEST_SUITE("ProjectSettings") {
         REQUIRE(SaveFile(folder / s_File, "Project: 1\nName: Camp\nAssetFolder: assets\nRawFolder: raw\n"));
 
         ProjectSettings loaded = ProjectSettings::Load(folder / s_File);
-        CHECK(loaded.Name == StrKey::Camp);
+        CHECK(loaded.Name == Str::Camp);
         CHECK(loaded.WindowSize.X == ProjectSettings().WindowSize.X);
         CHECK_FALSE(loaded.Icon.IsValid());
         CHECK_FALSE(loaded.StartScene.IsValid());
@@ -77,9 +77,9 @@ TEST_SUITE("ProjectSettings") {
 
         ProjectSettings camp;
         camp.Folder = folder.Path();
-        REQUIRE(camp.Collision.AddTag(StrKey::Water));
-        camp.Collision.SetAnswer(StrKey::Water, CollisionTags::Body, CollisionAnswer::Block);
-        camp.Collision.SetAnswer(StrKey::Water, StrKey::Water, CollisionAnswer::Overlap);
+        REQUIRE(camp.Collision.AddTag(Str::Water));
+        camp.Collision.SetAnswer(Str::Water, CollisionTags::Body, CollisionAnswer::Block);
+        camp.Collision.SetAnswer(Str::Water, Str::Water, CollisionAnswer::Overlap);
         camp.Collision.SetAnswer(CollisionTags::Body, CollisionTags::Body, CollisionAnswer::Ignore);
         REQUIRE(camp.Save(folder / s_File));
 

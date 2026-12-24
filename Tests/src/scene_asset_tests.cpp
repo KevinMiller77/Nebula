@@ -7,8 +7,8 @@
 using namespace Thane;
 
 namespace {
-    StrKey( Meadow );
-    StrKey( Tree   );
+    Str( Meadow );
+    Str( Tree   );
 
     constexpr char s_MeadowFile[] = "scenes/Meadow.thicket";
 
@@ -40,25 +40,25 @@ TEST_SUITE("SceneAsset") {
         REQUIRE(AssetManager::Save(tree, "Tree.thebble"));
 
         Ref<Scene> scene = CreateRef<Scene>(RenderPassSpecification());
-        scene->CreateEntity(StrKey::Tree).AddComponent<SpriteRendererComponent>().Sprite = tree;
+        scene->CreateEntity(Str::Tree).AddComponent<SpriteRendererComponent>().Sprite = tree;
 
         Ref<SceneAsset> meadow = CreateRef<SceneAsset>();
-        meadow->SetCodeName(StrKey::Meadow);
+        meadow->SetCodeName(Str::Meadow);
         meadow->CopyFrom(*scene);
         REQUIRE(AssetManager::Save(meadow, s_MeadowFile));
         CHECK_FALSE(meadow->IsDirty());
         meadow = nullptr;
 
         REQUIRE(AssetManager::Open(project.Folder.Path(), "raw"));
-        Ref<Scene> loaded = AssetManager::Load<SceneAsset>(StrKey::Meadow)->CreateScene();
-        CHECK(FirstEntity(loaded).GetName() == StrKey::Tree);
+        Ref<Scene> loaded = AssetManager::Load<SceneAsset>(Str::Meadow)->CreateScene();
+        CHECK(FirstEntity(loaded).GetName() == Str::Tree);
         CHECK(FirstEntity(loaded).GetComponent<SpriteRendererComponent>().Sprite.GetID() == tree->GetID());
     }
 
     TEST_CASE("Every scene made from one asset is its own") {
         Project project;
         Ref<Scene> scene = CreateRef<Scene>(RenderPassSpecification());
-        scene->CreateEntity(StrKey::Tree);
+        scene->CreateEntity(Str::Tree);
 
         SceneAsset asset;
         asset.CopyFrom(*scene);
@@ -79,7 +79,7 @@ TEST_SUITE("SceneAsset") {
 
     TEST_CASE("A missing scene gives an empty one") {
         Project project;
-        Ref<Scene> scene = AssetManager::Load<SceneAsset>(StrKey::Meadow)->CreateScene();
+        Ref<Scene> scene = AssetManager::Load<SceneAsset>(Str::Meadow)->CreateScene();
         CHECK(scene->GetView<TransformComponent>().empty());
     }
 }

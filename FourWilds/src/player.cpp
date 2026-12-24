@@ -2,15 +2,15 @@
 
 using namespace Thane;
 
-StrKey( Player );
-StrKey( Feet   );
-StrKey( Speed  );
-StrKey( Step   );
+Str( Player );
+Str( Feet   );
+Str( Speed  );
+Str( Step   );
 
 namespace Player {
     void Movement::OnUpdate(float ts) {
         auto& movement = GetComponent<MovementInfo>();
-        movement.Direction = Actions::GetAxis2D(StrKey::Move);
+        movement.Direction = Actions::GetAxis2D(Str::Move);
         movement.Speed = movement.Direction.Magnitude();
 
         GetComponent<MoverComponent2D>().Velocity = movement.Direction * m_WalkSpeed;
@@ -19,28 +19,28 @@ namespace Player {
     void Animation::OnUpdate(float ts) {
         auto& movement = GetComponent<MovementInfo>();
         auto& animator = GetComponent<SpriteAnimatorComponent>();
-        animator.Animator->SetFloat(StrKey::Speed, movement.Speed);
+        animator.Animator->SetFloat(Str::Speed, movement.Speed);
         animator.Animator->SetFacing(movement.Direction);
     }
 
     void Footsteps::OnCreate() {
         auto& animator = GetComponent<SpriteAnimatorComponent>();
         animator.Animator->OnNotify = [this](const std::string& name) {
-            if (name == StrKey::Step)
+            if (name == Str::Step)
                 LOG_INF("[FourWilds] Step %u\n", ++m_Steps);
         };
     }
 
-    void Attack::OnEvent(const Triggered<StrKey::Attack>& action) {
+    void Attack::OnEvent(const Triggered<Str::Attack>& action) {
         LOG_INF("[FourWilds] Attack\n");
     }
 
     EPlayer::EPlayer(Thane::Entity entity) : Entity(entity) {
         AddComponent<SpriteRendererComponent>();
-        AddComponent<SpriteAnimatorComponent>(AssetManager::Load<AnimStateMachine>(StrKey::Player));
+        AddComponent<SpriteAnimatorComponent>(AssetManager::Load<AnimStateMachine>(Str::Player));
         AddComponent<MovementInfo>();
 
-        AddComponent<ColliderComponent2D>().Add({ CollisionShape2D::Capsule({ -0.095f, 0.1f }, { 0.095f, 0.1f }, 0.125f), CollisionTags::Body, StrKey::Feet });
+        AddComponent<ColliderComponent2D>().Add({ CollisionShape2D::Capsule({ -0.095f, 0.1f }, { 0.095f, 0.1f }, 0.125f), CollisionTags::Body, Str::Feet });
         AddComponent<MoverComponent2D>();
 
         AddComponent<NativeScriptComponent>()

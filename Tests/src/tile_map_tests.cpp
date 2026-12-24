@@ -8,9 +8,9 @@
 using namespace Thane;
 
 namespace {
-    StrKey( Layers );
-    StrKey( Name   );
-    StrKey( Ground );
+    Str( Layers );
+    Str( Name   );
+    Str( Ground );
 
     YAML::Node Saved(const TileMap& map) {
         YAML::Node data;
@@ -35,15 +35,15 @@ TEST_SUITE("TileMap") {
 
     TEST_CASE("Every layer has a name of its own, also in a file someone edited") {
         TileMap map(CreateRef<TileSet>(), 1, 1);
-        map.AddLayer(StrKey::Ground);
-        map.AddLayer(StrKey::Ground);
+        map.AddLayer(Str::Ground);
+        map.AddLayer(Str::Ground);
         map.AddLayer("");
         CHECK(map.GetLayers()[1].Name == "Ground1");
         CHECK(map.GetLayers()[2].Name == "Layer");
 
         YAML::Node data = Saved(map);
-        data[StrKey::Layers][1][StrKey::Name] = StrKey::Ground;
-        data[StrKey::Layers][2].remove(StrKey::Name);
+        data[Str::Layers][1][Str::Name] = Str::Ground;
+        data[Str::Layers][2].remove(Str::Name);
 
         TileMap loaded;
         REQUIRE(loaded.Deserialize(data, 1));

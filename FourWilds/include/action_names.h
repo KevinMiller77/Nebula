@@ -2,5 +2,5 @@
 
 #include <Core/ThaneCommon.h>
 
-StrKey( Move   );
-StrKey( Attack );
+Str( Move   );
+Str( Attack );

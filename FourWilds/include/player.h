@@ -32,9 +32,9 @@ namespace Player {
         uint32_t m_Steps = 0;
     };
 
-    class Attack : public Thane::ScriptableEntity, public Thane::TriggeredListener<StrKey::Attack> {
+    class Attack : public Thane::ScriptableEntity, public Thane::TriggeredListener<Str::Attack> {
     protected:
-        void OnEvent(const Thane::Triggered<StrKey::Attack>& action) override;
+        void OnEvent(const Thane::Triggered<Str::Attack>& action) override;
     };
 
     struct EPlayer : Thane::Entity {

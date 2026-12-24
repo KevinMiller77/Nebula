@@ -8,17 +8,17 @@
 using namespace Thane;
 
 namespace {
-    StrKey( Entities       );
-    StrKey( Id             );
+    Str( Entities       );
+    Str( Id             );
 
-    StrKey( Components     );
-    StrKey( SpriteRenderer );
-    StrKey( Color          );
-    StrKey( Scripts        );
+    Str( Components     );
+    Str( SpriteRenderer );
+    Str( Color          );
+    Str( Scripts        );
 
-    StrKey( Target         );
-    StrKey( Loot           );
-    StrKey( Gold           );
+    Str( Target         );
+    Str( Loot           );
+    Str( Gold           );
 
     Ref<Scene> NewScene() {
         ComponentTypes::RegisterEngineTypes();
@@ -50,11 +50,11 @@ namespace {
     };
 
     void SaveFollow(Entity entity, YAML::Node& data) {
-        data[StrKey::Target] = entity.GetComponent<Follow>().Target.GetComponent<TagComponent>().ID.ToString();
+        data[Str::Target] = entity.GetComponent<Follow>().Target.GetComponent<TagComponent>().ID.ToString();
     }
 
     void LoadFollow(Entity entity, const YAML::Node& data) {
-        entity.GetComponent<Follow>().Target = entity.GetScene()->FindEntity(Thane::GUID::FromString(data[StrKey::Target].as<std::string>()));
+        entity.GetComponent<Follow>().Target = entity.GetScene()->FindEntity(Thane::GUID::FromString(data[Str::Target].as<std::string>()));
     }
 
     struct Unregistered {
@@ -127,7 +127,7 @@ TEST_SUITE("SceneSerializer") {
         transform.InheritScale = true;
         transform.LineCoords[1] = { 4.0f, 5.0f, 6.0f };
 
-        YAML::Node entities = Saved(scene)[StrKey::Entities];
+        YAML::Node entities = Saved(scene)[Str::Entities];
         REQUIRE(entities.size() == 2);
         CHECK(entities[0]["Name"].as<std::string>() == "Tree");
         CHECK(entities[1]["Name"].as<std::string>() == "Rock");
@@ -228,11 +228,11 @@ TEST_SUITE("SceneSerializer") {
         Ref<Scene> scene = NewScene();
         scene->CreateEntity("Chest").AddComponent<Unregistered>();
         YAML::Node data = Saved(scene);
-        CHECK(data[StrKey::Entities][0][StrKey::Components].size() == 1);
+        CHECK(data[Str::Entities][0][Str::Components].size() == 1);
 
-        data[StrKey::Entities][0][StrKey::Components][StrKey::Loot][StrKey::Gold] = 5;
+        data[Str::Entities][0][Str::Components][Str::Loot][Str::Gold] = 5;
         YAML::Node again = Saved(SceneSerializer::Deserialize(data));
-        CHECK(again[StrKey::Entities][0][StrKey::Components][StrKey::Loot][StrKey::Gold].as<int>() == 5);
+        CHECK(again[Str::Entities][0][Str::Components][Str::Loot][Str::Gold].as<int>() == 5);
     }
 
     TEST_CASE("Broken entities load as far as they can") {
@@ -242,8 +242,8 @@ TEST_SUITE("SceneSerializer") {
         scene->CreateEntity("Second");
 
         YAML::Node data = Saved(scene);
-        data[StrKey::Entities][0][StrKey::Components][StrKey::SpriteRenderer][StrKey::Color] = "red";
-        data[StrKey::Entities][1][StrKey::Id] = data[StrKey::Entities][0][StrKey::Id].as<std::string>();
+        data[Str::Entities][0][Str::Components][Str::SpriteRenderer][Str::Color] = "red";
+        data[Str::Entities][1][Str::Id] = data[Str::Entities][0][Str::Id].as<std::string>();
 
         Ref<Scene> loaded = SceneSerializer::Deserialize(data);
         CHECK(loaded->GetView<TransformComponent>().size() == 2);
@@ -294,7 +294,7 @@ TEST_SUITE("SceneSerializer") {
         Entity player = scene->CreateEntity("Player");
         player.AddComponent<NativeScriptComponent>().Bind<Walk>().Bind<Unnamed>().Bind("Missing");
 
-        YAML::Node scripts = Saved(scene)[StrKey::Entities][0][StrKey::Components][StrKey::Scripts];
+        YAML::Node scripts = Saved(scene)[Str::Entities][0][Str::Components][Str::Scripts];
         REQUIRE(scripts.size() == 2);
         CHECK(scripts[0].as<std::string>() == "Walk");
         CHECK(scripts[1].as<std::string>() == "Missing");

@@ -5,7 +5,7 @@
 using namespace Thane;
 
 namespace {
-    StrKey( Feet );
+    Str( Feet );
 
     constexpr float Step = 1.0f / 60.0f;
 
@@ -17,7 +17,7 @@ namespace {
         Entity AddBox(float x, const char* tag) {
             Entity entity = Area->CreateEntity("Box");
             entity.GetComponent<TransformComponent>().Translation = { x, 0.0f, 0.0f };
-            entity.AddComponent<ColliderComponent2D>().Add({ CollisionShape2D::Box({ 0.0f, 0.0f }, { 1.0f, 1.0f }), tag, StrKey::Feet });
+            entity.AddComponent<ColliderComponent2D>().Add({ CollisionShape2D::Box({ 0.0f, 0.0f }, { 1.0f, 1.0f }), tag, Str::Feet });
 
             return entity;
         }

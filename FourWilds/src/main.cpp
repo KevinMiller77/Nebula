@@ -8,14 +8,14 @@ using namespace Thane;
 
 static constexpr char s_TitleFade[] = "Title.Fade";
 
-StrKey( Player );
-StrKey( Camera );
+Str( Player );
+Str( Camera );
 
-StrKey( Sway   );
-StrKey( Time   );
+Str( Sway   );
+Str( Time   );
 
-StrKey( Fade   );
-StrKey( Amount );
+Str( Fade   );
+Str( Amount );
 
 class GameLayer : public Layer {
 public:
@@ -23,11 +23,11 @@ public:
 
     void OnAttach() override {
         m_Scene = AssetManager::Load<SceneAsset>(Application::Get()->GetProject().StartScene)->CreateScene();
-        m_Sway = AssetManager::Load<Material>(StrKey::Sway);
-        m_Fade = AssetManager::Load<Material>(StrKey::Fade);
+        m_Sway = AssetManager::Load<Material>(Str::Sway);
+        m_Fade = AssetManager::Load<Material>(Str::Fade);
 
-        Player::EPlayer player = m_Scene->CreateEntity<Player::EPlayer>(StrKey::Player);
-        m_Scene->CreateEntity<FollowCamera::ECamera>(StrKey::Camera, player);
+        Player::EPlayer player = m_Scene->CreateEntity<Player::EPlayer>(Str::Player);
+        m_Scene->CreateEntity<FollowCamera::ECamera>(Str::Camera, player);
 
         m_Scene->OnPlay();
     }
@@ -42,10 +42,10 @@ public:
 
     void OnUpdate(float ts) override {
         m_Time += ts;
-        m_Sway->Set(StrKey::Time, m_Time);
+        m_Sway->Set(Str::Time, m_Time);
 
         if (m_Fade) {
-            m_Fade->Set(StrKey::Amount, 1.0f - m_Time / FourWilds::FadeInSeconds);
+            m_Fade->Set(Str::Amount, 1.0f - m_Time / FourWilds::FadeInSeconds);
             if (m_Time >= FourWilds::FadeInSeconds) {
                 m_Scene->RemovePostEffect(m_Fade);
                 m_Fade = nullptr;

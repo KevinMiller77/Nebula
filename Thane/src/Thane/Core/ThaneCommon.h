@@ -18,4 +18,3 @@ typedef long double         float96;
 typedef unsigned char byte;
 
 #define Str(name) namespace Str { inline constexpr char name[] = #name; }
-#define StrKey(name) namespace StrKey { inline constexpr char name[] = #name; }

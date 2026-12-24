@@ -16,7 +16,7 @@ using namespace Thane;
 namespace fs = std::filesystem;
 
 namespace {
-    StrKey( Texture );
+    Str( Texture );
 
     constexpr char s_BrokenID[] = "12345";
 
@@ -124,11 +124,11 @@ TEST_SUITE("Sprite") {
 
         SUBCASE("No texture") {
             sprite.Serialize(data);
-            CHECK(data[StrKey::Texture].IsNull());
+            CHECK(data[Str::Texture].IsNull());
         }
         SUBCASE("Broken ID") {
             sprite.Serialize(data);
-            data[StrKey::Texture] = s_BrokenID;
+            data[Str::Texture] = s_BrokenID;
         }
 
         Sprite loaded;
@@ -136,7 +136,7 @@ TEST_SUITE("Sprite") {
 
         YAML::Node savedAgain;
         loaded.Serialize(savedAgain);
-        CHECK(savedAgain[StrKey::Texture].IsNull());
+        CHECK(savedAgain[Str::Texture].IsNull());
     }
 
     TEST_CASE("Broken sprites aren't loaded") {
