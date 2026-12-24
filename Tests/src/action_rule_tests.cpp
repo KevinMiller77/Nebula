@@ -10,6 +10,8 @@
 #include <Events/KeyEvent.h>
 #include <Events/WindowEvent.h>
 
+#include "test_keys.h"
+
 using namespace Thane;
 
 namespace {
@@ -195,11 +197,92 @@ TEST_SUITE("ActionRules") {
         }
     }
 
+    TEST_CASE("Repeat counts at once and then again each time") {
+        Player player(ActionWhen::Repeat(0.25f));
+
+        SUBCASE("Held") {
+            player.Hold(5);
+            CHECK(player.Heard() == Moments { Started, Triggered, Ongoing, Triggered, Ongoing, Triggered, Ongoing, Stopped });
+
+            player.Hold(3);
+            CHECK(player.Heard() == Moments { Started, Triggered, Ongoing, Triggered, Ongoing, Stopped });
+        }
+
+        SUBCASE("A long frame counts once, and the next one comes on time") {
+            player.Press();
+            player.Wait(1);
+            player.Heard();
+
+            Actions::Update(0.875f);
+            CHECK(player.Heard() == Moments { Triggered, Ongoing });
+
+            player.Wait(1);
+            CHECK(player.Heard() == Moments { Triggered, Ongoing });
+        }
+    }
+
+    TEST_CASE("A new direction counts at once and begins the repeats again, and letting one go doesn't") {
+        Actions::Reset();
+        Ref<ActionSet> menu = CreateRef<ActionSet>();
+        menu->Add({ StrKey::Act, ActionKind::Axis2D, { TestKeys::WASD }, ActionWhen::Repeat(0.5f) });
+        Actions::Push(menu);
+
+        auto countAfter = [](KeyCode key, bool isDown) {
+            KeyPressedEvent press((int)key, 0);
+            KeyReleasedEvent release((int)key);
+            Actions::OnEvent(isDown ? (Event&)press : (Event&)release);
+            Actions::Update(s_Frame);
+            return Actions::WasTriggered(StrKey::Act);
+        };
+        auto framesUntilNext = [] {
+            for (int frames = 1; frames < 20; frames++) {
+                Actions::Update(s_Frame);
+                if (Actions::WasTriggered(StrKey::Act))
+                    return frames;
+            }
+            return 0;
+        };
+
+        CHECK(countAfter(KeyCode::S, true));
+        Actions::Update(s_Frame);
+        CHECK(countAfter(KeyCode::D, true));
+        CHECK_FALSE(countAfter(KeyCode::S, false));
+        CHECK(framesUntilNext() == 3);
+
+        CHECK(countAfter(KeyCode::W, true));
+        CHECK_FALSE(countAfter(KeyCode::D, false));
+        CHECK(Actions::GetHeldTime(StrKey::Act) == 8 * s_Frame);
+
+        Actions::Reset();
+    }
+
+    TEST_CASE("Repeat works for an axis, with its value") {
+        Actions::Reset();
+        Ref<ActionSet> menu = CreateRef<ActionSet>();
+        menu->Add({ StrKey::Act, ActionKind::Axis, { ActionInput::Axis(KeyCode::Up, KeyCode::Down) }, ActionWhen::Repeat(0.25f) });
+        Actions::Push(menu);
+
+        float moved = 0.0f;
+        Listener onMove = Events::Listen<ActionEvent>([&](const ActionEvent& event) {
+            if (event.Moment == Triggered)
+                moved += event.Axis;
+        });
+
+        KeyPressedEvent press((int)KeyCode::Up, 0);
+        Actions::OnEvent(press);
+        for (int i = 0; i < 5; i++)
+            Actions::Update(s_Frame);
+        CHECK(moved == -3.0f);
+
+        Actions::Reset();
+    }
+
     TEST_CASE("Whatever takes the input away cancels an action once, also when no key is down") {
         ActionWhen when;
         SUBCASE("Hold") { when = ActionWhen::Hold(0.5f); }
         SUBCASE("Tap") { when = ActionWhen::Tap(0.5f); }
         SUBCASE("DoubleTap") { when = ActionWhen::DoubleTap(0.5f); }
+        SUBCASE("Repeat") { when = ActionWhen::Repeat(2.0f); }
 
         Ref<ActionSet> menu = CreateRef<ActionSet>();
         menu->SetBlocks(ActionBlocks::Everything);
@@ -215,7 +298,7 @@ TEST_SUITE("ActionRules") {
         };
 
         bool goesOnWithoutKey = when.Rule == ActionRule::DoubleTap;
-        Moments expected = Moments { Started, Ongoing, Canceled };
+        Moments expected = when.CountsAtOnce() ? Moments { Started, Triggered, Ongoing, Canceled } : Moments { Started, Ongoing, Canceled };
 
         for (const auto& [way, takeAway] : ways) {
             for (bool isLetGo : { false, true }) {

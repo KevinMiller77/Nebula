@@ -33,6 +33,7 @@ TEST_SUITE("ActionSet") {
         world.Add({ "Eat", { KeyCode::E }, ActionWhen::Hold(0.5f) });
         world.Add({ "Jab", { KeyCode::F }, ActionWhen::Tap(0.2f) });
         world.Add({ "Dash", { KeyCode::G }, ActionWhen::DoubleTap(0.3f) });
+        world.Add({ "Browse", ActionKind::Axis, { ActionInput::Axis(KeyCode::Up, KeyCode::Down) }, ActionWhen::Repeat(0.1f) });
         CHECK(world.FindProblems().empty());
         REQUIRE(AssetFile::Save(world, folder / "World.thebble"));
 
@@ -41,7 +42,7 @@ TEST_SUITE("ActionSet") {
         CHECK(loaded->GetBlocks() == ActionBlocks::Everything);
 
         const std::vector<Action>& actions = loaded->GetActions();
-        REQUIRE(actions.size() == 7);
+        REQUIRE(actions.size() == 8);
 
         for (size_t i = 0; i < actions.size(); i++) {
             const Action& saved = world.GetActions()[i];

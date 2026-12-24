@@ -1,6 +1,7 @@
 #include "ActionStack.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <utility>
 
@@ -218,18 +219,31 @@ namespace Thane {
         }
     }
 
+    static Vec2f GetSides(Vec2f value) {
+        auto getSide = [](float amount) { return std::abs(amount) < 0.5f ? 0.0f : std::copysign(1.0f, amount); };
+        return { getSide(value.X), getSide(value.Y) };
+    }
+
+    static bool TurnsToNewSide(Vec2f from, Vec2f to) {
+        Vec2f before = GetSides(from);
+        Vec2f now = GetSides(to);
+
+        return before != s_Zero && ((now.X != 0.0f && now.X != before.X) || (now.Y != 0.0f && now.Y != before.Y));
+    }
+
     void ActionStack::RefreshValues(ActionMoment endedAs) {
         std::vector<ActiveAction*> pressed;
 
         for (size_t set = 0; set < m_SetsFromBottom.size(); set++) {
             for (ActiveAction& action : m_SetsFromBottom[set].Actions) {
-                bool wasHeld = action.Value != s_Zero;
-                action.Value = GetValue(set, action);
+                Vec2f before = std::exchange(action.Value, GetValue(set, action));
+                bool wasHeld = before != s_Zero;
                 bool isHeld = action.Value != s_Zero;
+                bool isRepeatedAnew = action.Description.When.Rule == ActionRule::Repeat && TurnsToNewSide(before, action.Value);
 
                 if (wasHeld && !isHeld)
                     LetGo(action, endedAs);
-                else if (isHeld && !wasHeld)
+                else if (isHeld && (!wasHeld || isRepeatedAnew))
                     pressed.push_back(&action);
                 else if (action.IsGoingOn && !isHeld && !CanBePressed(set, action.Description))
                     End(action, ActionMoment::Canceled);
@@ -238,7 +252,7 @@ namespace Thane {
 
         for (ActiveAction* action : pressed) {
             if (action->IsGoingOn)
-                Trigger(*action);
+                PressAgain(*action);
             else
                 Start(*action);
         }
@@ -256,9 +270,11 @@ namespace Thane {
         action.IsGoingOn = true;
         action.HasTriggered = false;
         action.HeldTime = 0.0f;
+        action.RepeatsFrom = 0.0f;
+        action.Repeats = 0.0f;
         AddMoment(action, ActionMoment::Started);
 
-        if (action.Description.When.Rule == ActionRule::Press)
+        if (action.Description.When.CountsAtOnce())
             Trigger(action);
     }
 
@@ -269,6 +285,8 @@ namespace Thane {
 
     bool ActionStack::CountByTime(ActiveAction& action) {
         const ActionWhen& when = action.Description.When;
+        if (when.Rule == ActionRule::Repeat)
+            return Repeat(action);
         if (!action.IsGoingOn || action.HasTriggered || action.HeldTime < when.Seconds)
             return false;
 
@@ -278,6 +296,22 @@ namespace Thane {
             End(action, ActionMoment::Canceled);
 
         return true;
+    }
+
+    bool ActionStack::Repeat(ActiveAction& action) {
+        float repeats = std::floor((action.HeldTime - action.RepeatsFrom) / action.Description.When.Seconds);
+        if (!action.IsGoingOn || repeats <= action.Repeats)
+            return false;
+
+        action.Repeats = repeats;
+        Trigger(action);
+        return true;
+    }
+
+    void ActionStack::PressAgain(ActiveAction& action) {
+        action.RepeatsFrom = action.HeldTime;
+        action.Repeats = 0.0f;
+        Trigger(action);
     }
 
     void ActionStack::LetGo(ActiveAction& action, ActionMoment endedAs) {

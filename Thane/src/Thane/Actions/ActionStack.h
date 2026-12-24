@@ -23,6 +23,8 @@ namespace Thane {
             bool IsGoingOn = false;
             bool HasTriggered = false;
             float HeldTime = 0.0f;
+            float RepeatsFrom = 0.0f;
+            float Repeats = 0.0f;
 
             float GetProgress() const;
         };
@@ -65,6 +67,8 @@ namespace Thane {
         void Start(ActiveAction& action);
         void Trigger(ActiveAction& action);
         bool CountByTime(ActiveAction& action);
+        bool Repeat(ActiveAction& action);
+        void PressAgain(ActiveAction& action);
         void LetGo(ActiveAction& action, ActionMoment endedAs);
         void End(ActiveAction& action, ActionMoment endedAs);
         void AddMoment(const ActiveAction& action, ActionMoment moment);

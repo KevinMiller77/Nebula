@@ -38,7 +38,8 @@ namespace Thane {
     };
 
     static const EnumNames<ActionRule> s_RuleNames = {
-        THN_NAME(ActionRule, Press), THN_NAME(ActionRule, Hold), THN_NAME(ActionRule, Tap), THN_NAME(ActionRule, DoubleTap)
+        THN_NAME(ActionRule, Press), THN_NAME(ActionRule, Hold), THN_NAME(ActionRule, Tap), THN_NAME(ActionRule, DoubleTap),
+        THN_NAME(ActionRule, Repeat)
     };
 
     static YAML::Node SaveInput(const ActionInput& input) {
