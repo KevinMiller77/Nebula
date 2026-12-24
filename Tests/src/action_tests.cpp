@@ -635,6 +635,7 @@ TEST_SUITE("Actions") {
         player.Send<WindowLostFocusEvent>();
         CHECK(player.Update() == Moments { "Jump canceled" });
 
+        player.Send<WindowFocusEvent>();
         player.Send<GamepadInputEvent>(1, GamepadCode::South, Vec2f(0.0f, 0.0f));
         player.Send<GamepadInputEvent>(0, GamepadCode::South, Vec2f(0.9f, 0.0f));
         CHECK(player.Update().empty());
@@ -642,6 +643,46 @@ TEST_SUITE("Actions") {
         player.Send<GamepadInputEvent>(0, GamepadCode::South, Vec2f(0.0f, 0.0f));
         player.Send<GamepadInputEvent>(0, GamepadCode::South, Vec2f(1.0f, 0.0f));
         CHECK(player.Update() == Moments { "Jump started", "Jump triggered" });
+    }
+
+    TEST_CASE("A gamepad does nothing without the focus, nor does what was pressed meanwhile") {
+        Player player;
+        Ref<ActionSet> car = MakeCar();
+        Actions::Push(car);
+        player.Send<WindowLostFocusEvent>();
+
+        player.Send<GamepadInputEvent>(0, GamepadCode::South, Vec2f(1.0f, 0.0f));
+        player.Send<GamepadInputEvent>(1, GamepadCode::LeftStick, Vec2f(1.0f, 0.0f));
+        CHECK(player.Update().empty());
+
+        player.Send<WindowFocusEvent>();
+        player.Send<GamepadInputEvent>(0, GamepadCode::South, Vec2f(0.9f, 0.0f));
+        player.Send<GamepadInputEvent>(1, GamepadCode::LeftStick, Vec2f(0.0f, 1.0f));
+        CHECK(player.Update().empty());
+
+        player.Send<GamepadInputEvent>(0, GamepadCode::South, Vec2f(0.0f, 0.0f));
+        player.Send<GamepadInputEvent>(0, GamepadCode::South, Vec2f(1.0f, 0.0f));
+        CHECK(player.Update() == Moments { "Jump started", "Jump triggered" });
+    }
+
+    TEST_CASE("What is let go without the focus works at once when the window is back") {
+        Player player;
+        Ref<ActionSet> car = MakeCar();
+        Actions::Push(car);
+        player.Send<WindowLostFocusEvent>();
+
+        player.Send<GamepadInputEvent>(0, GamepadCode::South, Vec2f(1.0f, 0.0f));
+        player.Send<GamepadInputEvent>(0, GamepadCode::South, Vec2f(0.0f, 0.0f));
+        player.Send<GamepadInputEvent>(0, GamepadCode::LeftStick, Vec2f(1.0f, 0.0f));
+        player.Send<GamepadInputEvent>(0, GamepadCode::LeftStick, Vec2f(0.12f, 0.0f));
+        player.Send<WindowFocusEvent>();
+        CHECK(player.Update().empty());
+
+        player.Send<GamepadInputEvent>(0, GamepadCode::South, Vec2f(1.0f, 0.0f));
+        CHECK(player.Update() == Moments { "Jump started", "Jump triggered" });
+
+        player.Send<GamepadInputEvent>(0, GamepadCode::LeftStick, Vec2f(1.0f, 0.0f));
+        CHECK(player.Update() == Moments { "Drive started", "Drive triggered" });
     }
 
     TEST_CASE("The project's sets are on, and names in the others are known") {

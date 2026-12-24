@@ -282,12 +282,14 @@ namespace Thane {
         std::pair<int, GamepadCode> source = { event.GetGamepad(), event.GetInput() };
         std::set<std::pair<int, GamepadCode>>& waiting = s_State.WaitingForRest;
 
-        if (event.GetValue().Magnitude() <= InputSettings::GetCurrent().GetDeadZone(event.GetInput()).RestsUpTo)
+        bool isIgnored = event.IsHandled() || !s_State.HasFocus;
+        if (event.GetValue().Magnitude() < InputSettings::GetCurrent().GetDeadZone(event.GetInput()).MovesFrom)
             waiting.erase(source);
-        else if (event.IsHandled())
+        else if (isIgnored)
             waiting.insert(source);
 
-        ChangeGamepadInput(event.GetGamepad(), event.GetInput(), waiting.count(source) > 0 ? s_Rest : event.GetValue());
+        bool isAtRest = isIgnored || waiting.count(source) > 0;
+        ChangeGamepadInput(event.GetGamepad(), event.GetInput(), isAtRest ? s_Rest : event.GetValue());
     }
 
     static void LetGoOfEverything() {
