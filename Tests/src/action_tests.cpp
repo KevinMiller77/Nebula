@@ -5,6 +5,7 @@
 #include <Events/Events.h>
 #include <Events/KeyEvent.h>
 #include <Events/MouseEvent.h>
+#include <Utils/Logging.h>
 
 #include "test_keys.h"
 
@@ -66,6 +67,20 @@ namespace {
             else
                 Heard.push_back(ToText(event));
         });
+    };
+
+    struct ErrorLog {
+        ErrorLog() {
+            Sink = Log::AddSink([this](LogLevel level, const char* text) {
+                if (level == LogLevel::Error)
+                    Errors.push_back(text);
+            }, false);
+        }
+
+        ~ErrorLog() { Log::RemoveSink(Sink); }
+
+        std::vector<std::string> Errors;
+        uint32_t Sink = 0;
     };
 
     using Moments = std::vector<std::string>;
@@ -243,5 +258,37 @@ TEST_SUITE("Actions") {
         CHECK_FALSE(Actions::WasTriggered("Attack"));
         CHECK(countInSteps(3) == 1);
         CHECK(countInSteps(1) == 0);
+    }
+
+    TEST_CASE("A name no set has is reported once, with the closest one") {
+        Player player;
+        ErrorLog log;
+
+        Actions::IsHeld("Atack");
+        Actions::IsHeld("Attack");
+        Actions::IsHeld("Anchor");
+        CHECK(log.Errors.empty());
+
+        Ref<ActionSet> boat = CreateRef<ActionSet>();
+        boat->Add({ "Anchor", { KeyCode::Q } });
+        Actions::AddKnownNames(boat);
+
+        player.Update();
+        Actions::IsHeld("Atack");
+        player.Update();
+        REQUIRE(log.Errors.size() == 1);
+        CHECK(log.Errors[0].find("Atack isn't an action. Did you mean Attack?") != std::string::npos);
+    }
+
+    TEST_CASE("One name with two kinds is one error, however often its set is turned on") {
+        Player player;
+        ErrorLog log;
+
+        player.Menu->Add({ "Move", { KeyCode::Enter } });
+        Actions::Push(player.Menu);
+        player.Update();
+        Actions::Pop(player.Menu);
+        Actions::Push(player.Menu);
+        CHECK(log.Errors.size() == 1);
     }
 }

@@ -14,6 +14,8 @@ namespace Thane {
         static void Pop(const Ref<ActionSet>& set);
         static void Swap(const Ref<ActionSet>& from, const Ref<ActionSet>& to);
 
+        static void AddKnownNames(const Ref<ActionSet>& set);
+
         static bool WasStarted(const std::string& name);
         static bool WasTriggered(const std::string& name);
         static bool WasStopped(const std::string& name);

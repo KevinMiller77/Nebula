@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <functional>
+#include <map>
 #include <set>
 #include <utility>
 #include <vector>
@@ -12,6 +13,7 @@
 #include <Events/KeyEvent.h>
 #include <Events/MouseEvent.h>
 #include <Utils/Logging.h>
+#include <Utils/StringOps.h>
 #include "ActionStack.h"
 
 namespace Thane {
@@ -25,7 +27,12 @@ namespace Thane {
         std::set<std::pair<std::string, ActionMoment>> StepMoments;
         bool IsInStep = false;
 
+        std::map<std::string, ActionKind> KnownNames;
+        std::set<std::string> UncheckedNames;
+
+        std::set<std::string> WrongNames;
         std::set<std::string> WrongKinds;
+        std::set<std::string> MixedKinds;
 
         float Wheel = 0.0f;
         float WheelNotches = 0.0f;
@@ -41,6 +48,7 @@ namespace Thane {
     }
 
     void Actions::Push(const Ref<ActionSet>& set) {
+        AddKnownNames(set);
         ChangeSets(set != nullptr, [=] { s_State.Stack.Push(set); });
     }
 
@@ -49,10 +57,44 @@ namespace Thane {
     }
 
     void Actions::Swap(const Ref<ActionSet>& from, const Ref<ActionSet>& to) {
+        AddKnownNames(to);
         ChangeSets(from && to, [=] { s_State.Stack.Swap(from, to); });
     }
 
+    void Actions::AddKnownNames(const Ref<ActionSet>& set) {
+        if (!set)
+            return;
+
+        for (const Action& action : set->GetActions()) {
+            ActionKind known = s_State.KnownNames.insert({ action.Name, action.Kind }).first->second;
+            if (known != action.Kind && s_State.MixedKinds.insert(action.Name).second)
+                LOG_ERR("[Actions] The kind of %s is %s in the set %s, but %s in another one\n", action.Name.c_str(), ActionKindNames.at(action.Kind).c_str(),
+                        set->GetCodeName().c_str(), ActionKindNames.at(known).c_str());
+        }
+    }
+
+    static void CheckAtEndOfFrame(const std::string& name) {
+        if (s_State.KnownNames.count(name) == 0)
+            s_State.UncheckedNames.insert(name);
+    }
+
+    static void CheckNames() {
+        if (s_State.KnownNames.empty())
+            return;
+
+        std::vector<std::string> known;
+        for (const auto& [name, kind] : s_State.KnownNames)
+            known.push_back(name);
+
+        for (const std::string& name : std::exchange(s_State.UncheckedNames, {})) {
+            if (s_State.KnownNames.count(name) == 0 && s_State.WrongNames.insert(name).second)
+                LOG_ERR("[Actions] %s isn't an action. Did you mean %s?\n", name.c_str(), FindClosest(name, known).c_str());
+        }
+    }
+
     static bool Was(const std::string& name, ActionMoment moment) {
+        CheckAtEndOfFrame(name);
+
         const auto& moments = s_State.IsInStep ? s_State.StepMoments : s_State.FrameMoments;
         return moments.count({ name, moment }) > 0;
     }
@@ -62,8 +104,13 @@ namespace Thane {
     bool Actions::WasStopped(const std::string& name) { return Was(name, ActionMoment::Stopped); }
     bool Actions::WasCanceled(const std::string& name) { return Was(name, ActionMoment::Canceled); }
 
+    static const ActionStack::ActiveAction* Find(const std::string& name) {
+        CheckAtEndOfFrame(name);
+        return s_State.Stack.Find(name);
+    }
+
     static const ActionStack::ActiveAction* FindHeld(const std::string& name) {
-        const ActionStack::ActiveAction* action = s_State.Stack.Find(name);
+        const ActionStack::ActiveAction* action = Find(name);
         return action && action->Value != Vec2f(0.0f, 0.0f) ? action : nullptr;
     }
 
@@ -77,7 +124,7 @@ namespace Thane {
     }
 
     static Vec2f GetValue(const std::string& name, ActionKind kind) {
-        const ActionStack::ActiveAction* action = s_State.Stack.Find(name);
+        const ActionStack::ActiveAction* action = Find(name);
         if (!action)
             return { 0.0f, 0.0f };
 
@@ -187,6 +234,9 @@ namespace Thane {
 
         s_State.Stack.AddOngoing();
         SendMoments();
+
+        if (!s_State.UncheckedNames.empty())
+            CheckNames();
     }
 
     void Actions::BeginStep() {
