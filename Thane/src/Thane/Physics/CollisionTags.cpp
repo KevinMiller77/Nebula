@@ -2,11 +2,12 @@
 
 #include <algorithm>
 
+#include <Core/ThaneCommon.h>
 #include <Utils/Logging.h>
 #include <Utils/StringOps.h>
 
 namespace Thane {
-    static constexpr char s_Table[] = "The tag table";
+    LogStr( Table, "The tag table" );
 
     static CollisionTags& Current() {
         static CollisionTags s_Tags;
@@ -42,8 +43,8 @@ namespace Thane {
     }
 
     bool CollisionTags::SetAnswer(const std::string& first, const std::string& second, CollisionAnswer answer) {
-        std::optional<uint32_t> a = FindOrReport(first, s_Table);
-        std::optional<uint32_t> b = FindOrReport(second, s_Table);
+        std::optional<uint32_t> a = FindOrReport(first, LogStr::Table);
+        std::optional<uint32_t> b = FindOrReport(second, LogStr::Table);
         if (!a || !b)
             return false;
 

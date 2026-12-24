@@ -60,10 +60,10 @@ namespace Thane {
         { Str::Ignore,  CollisionAnswer::Ignore }
     };
 
-    static constexpr char s_BrokenID[]     = "this isn't an ID";
-    static constexpr char s_BrokenTag[]    = "this collision tag can't be used";
-    static constexpr char s_BrokenAnswer[] = "this pair of collision tags already has another answer";
-    static constexpr char s_UnknownWord[]  = " isn't known here. Did you mean ";
+    LogStr( BrokenID,     "this isn't an ID" );
+    LogStr( BrokenTag,    "this collision tag can't be used" );
+    LogStr( BrokenAnswer, "this pair of collision tags already has another answer" );
+    LogStr( UnknownWord,  " isn't known here. Did you mean " );
 
     static void LogError(const std::filesystem::path& file, const std::string& problem) {
         LOG_ERR("[Project] %s: %s\n", file.u8string().c_str(), problem.c_str());
@@ -75,7 +75,7 @@ namespace Thane {
 
         GUID id = GUID::FromString(node.as<std::string>());
         if (!id.IsValid())
-            throw YAML::RepresentationException(node.Mark(), s_BrokenID);
+            throw YAML::RepresentationException(node.Mark(), LogStr::BrokenID);
 
         return id;
     }
@@ -112,7 +112,7 @@ namespace Thane {
         CollisionTags tags;
         for (const YAML::Node& name : saved[Str::Tags]) {
             if (!tags.AddTag(name.as<std::string>()))
-                throw YAML::RepresentationException(name.Mark(), s_BrokenTag);
+                throw YAML::RepresentationException(name.Mark(), LogStr::BrokenTag);
         }
 
         std::map<std::set<std::string>, CollisionAnswer> answers;
@@ -120,10 +120,10 @@ namespace Thane {
             for (const YAML::Node& pair : saved[key]) {
                 auto names = pair.as<std::array<std::string, 2>>();
                 if (!tags.SetAnswer(names[0], names[1], answer))
-                    throw YAML::RepresentationException(pair.Mark(), s_BrokenTag);
+                    throw YAML::RepresentationException(pair.Mark(), LogStr::BrokenTag);
 
                 if (answers.insert({ { names[0], names[1] }, answer }).first->second != answer)
-                    throw YAML::RepresentationException(pair.Mark(), s_BrokenAnswer);
+                    throw YAML::RepresentationException(pair.Mark(), LogStr::BrokenAnswer);
             }
         }
 
@@ -134,7 +134,7 @@ namespace Thane {
         for (const auto& entry : saved) {
             std::string key = entry.first.as<std::string>();
             if (std::find(known.begin(), known.end(), key) == known.end())
-                throw YAML::RepresentationException(entry.first.Mark(), key + s_UnknownWord + FindClosest(key, known));
+                throw YAML::RepresentationException(entry.first.Mark(), key + LogStr::UnknownWord + FindClosest(key, known));
         }
     }
 
@@ -231,7 +231,7 @@ namespace Thane {
         std::string name = saved.as<std::string>();
         InputCode code = InputCode::FromName(name);
         if (!code.IsKnown())
-            throw YAML::RepresentationException(saved.Mark(), name + s_UnknownWord + InputCode::FindSimilarName(name));
+            throw YAML::RepresentationException(saved.Mark(), name + LogStr::UnknownWord + InputCode::FindSimilarName(name));
 
         return code;
     }

@@ -18,3 +18,4 @@ typedef long double         float96;
 typedef unsigned char byte;
 
 #define Str(name) namespace Str { inline constexpr char name[] = #name; }
+#define LogStr(name, text) namespace LogStr { constexpr char name[] = text; }

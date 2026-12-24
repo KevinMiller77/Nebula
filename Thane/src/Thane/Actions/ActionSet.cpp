@@ -12,11 +12,12 @@
 #include <Utils/UniqueName.h>
 
 namespace Thane {
-    static constexpr char s_DefaultName[]  = "Action";
-    static constexpr char s_UnknownInput[] = " isn't an input. Did you mean ";
-    static constexpr char s_WrongKind[]    = " doesn't fit an action of the kind ";
-    static constexpr char s_NeedsTime[]    = " needs a time above zero";
-    static constexpr char s_NeedsTimes[]   = " needs Delay and Every, both above zero";
+    static constexpr char s_DefaultName[] = "Action";
+
+    LogStr( UnknownInput, " isn't an input. Did you mean " );
+    LogStr( WrongKind,    " doesn't fit an action of the kind " );
+    LogStr( NeedsTime,    " needs a time above zero" );
+    LogStr( NeedsTimes,   " needs Delay and Every, both above zero" );
 
     Str( Blocks   );
 
@@ -163,19 +164,19 @@ namespace Thane {
                     if (code.IsKnown())
                         continue;
 
-                    problems.push_back(action.Name + ": " + code.GetName() + s_UnknownInput + InputCode::FindSimilarName(code.GetName()) + "?");
+                    problems.push_back(action.Name + ": " + code.GetName() + LogStr::UnknownInput + InputCode::FindSimilarName(code.GetName()) + "?");
                     isKnown = false;
                 }
 
                 if (isKnown && !input.Fits(action.Kind))
-                    problems.push_back(action.Name + ": " + FindWrongCode(input).GetName() + s_WrongKind + ActionKindNames.at(action.Kind));
+                    problems.push_back(action.Name + ": " + FindWrongCode(input).GetName() + LogStr::WrongKind + ActionKindNames.at(action.Kind));
             }
 
             const ActionWhen& when = action.When;
             if (!when.FitsKind(action.Kind))
-                problems.push_back(action.Name + ": " + s_RuleNames.at(when.Rule) + s_WrongKind + ActionKindNames.at(action.Kind));
+                problems.push_back(action.Name + ": " + s_RuleNames.at(when.Rule) + LogStr::WrongKind + ActionKindNames.at(action.Kind));
             else if (!when.HasNeededTime())
-                problems.push_back(action.Name + ": " + s_RuleNames.at(when.Rule) + (when.Rule == ActionRule::Repeat ? s_NeedsTimes : s_NeedsTime));
+                problems.push_back(action.Name + ": " + s_RuleNames.at(when.Rule) + (when.Rule == ActionRule::Repeat ? LogStr::NeedsTimes : LogStr::NeedsTime));
         }
 
         return problems;

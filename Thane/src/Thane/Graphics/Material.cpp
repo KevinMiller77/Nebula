@@ -14,12 +14,10 @@ namespace Thane {
 	Str( Values   );
 	Str( Textures );
 
-	namespace MaterialProblems {
-		constexpr char NoValue[]   = "the shader has no value ";
-		constexpr char WrongType[] = " isn't a ";
-		constexpr char NotSaved[]  = " has no saved value";
-		constexpr char NoTexture[] = "the shader has no texture ";
-	}
+	LogStr( NoValue,   "the shader has no value " );
+	LogStr( WrongType, " isn't a " );
+	LogStr( NotSaved,  " has no saved value" );
+	LogStr( NoTexture, "the shader has no texture " );
 
 	//////////////////////////////////////////////////////////////////////////////////
 	// Material
@@ -309,22 +307,22 @@ namespace Thane {
 
 			auto parameter = parameters.Values.find(name);
 			if (parameter == parameters.Values.end())
-				problems.push_back(MaterialProblems::NoValue + name);
+				problems.push_back(LogStr::NoValue + name);
 			else if (!CanHold(parameter->second, value.second))
-				problems.push_back(name + MaterialProblems::WrongType + ShaderParameters::GetTypeName(parameter->second));
+				problems.push_back(name + LogStr::WrongType + ShaderParameters::GetTypeName(parameter->second));
 		}
 
 		for (const auto& [name, type] : parameters.Values)
 		{
 			if (!saved.count(name))
-				problems.push_back(name + MaterialProblems::NotSaved);
+				problems.push_back(name + LogStr::NotSaved);
 		}
 
 		for (const auto& texture : data[Str::Textures])
 		{
 			std::string name = texture.first.as<std::string>();
 			if (!parameters.Textures.count(name))
-				problems.push_back(MaterialProblems::NoTexture + name);
+				problems.push_back(LogStr::NoTexture + name);
 		}
 
 		return problems;

@@ -1,5 +1,6 @@
 #include "ShaderParameters.h"
 
+#include <Core/ThaneCommon.h>
 #include <Graphics/Material.h>
 
 namespace Thane {
@@ -21,13 +22,11 @@ namespace Thane {
 
     static constexpr char s_UnknownType[] = "None";
 
-    namespace DifferenceText {
-        constexpr char Texture[]   = "texture ";
-        constexpr char Missing[]   = " is missing";
-        constexpr char Extra[]     = " is extra";
-        constexpr char Is[]        = " is a ";
-        constexpr char InsteadOf[] = " instead of a ";
-    }
+    LogStr( Texture,   "texture " );
+    LogStr( Missing,   " is missing" );
+    LogStr( Extra,     " is extra" );
+    LogStr( Is,        " is a " );
+    LogStr( InsteadOf, " instead of a " );
 
     const char* ShaderParameters::GetTypeName(ShaderUniformType type) {
         for (const TypeName& known : s_TypeNames) {
@@ -67,24 +66,24 @@ namespace Thane {
         for (const auto& [name, type] : Values) {
             auto found = actual.Values.find(name);
             if (found == actual.Values.end())
-                differences.push_back(name + DifferenceText::Missing);
+                differences.push_back(name + LogStr::Missing);
             else if (found->second != type)
-                differences.push_back(name + DifferenceText::Is + GetTypeName(found->second) + DifferenceText::InsteadOf + GetTypeName(type));
+                differences.push_back(name + LogStr::Is + GetTypeName(found->second) + LogStr::InsteadOf + GetTypeName(type));
         }
 
         for (const auto& [name, type] : actual.Values) {
             if (Values.count(name) == 0)
-                differences.push_back(name + DifferenceText::Extra);
+                differences.push_back(name + LogStr::Extra);
         }
 
         for (const std::string& name : Textures) {
             if (actual.Textures.count(name) == 0)
-                differences.push_back(DifferenceText::Texture + name + DifferenceText::Missing);
+                differences.push_back(LogStr::Texture + name + LogStr::Missing);
         }
 
         for (const std::string& name : actual.Textures) {
             if (Textures.count(name) == 0)
-                differences.push_back(DifferenceText::Texture + name + DifferenceText::Extra);
+                differences.push_back(LogStr::Texture + name + LogStr::Extra);
         }
 
         return differences;

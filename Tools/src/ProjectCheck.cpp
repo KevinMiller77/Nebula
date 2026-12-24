@@ -33,10 +33,10 @@ namespace Thane {
     Str( CellSize );
     Str( Cells    );
 
-    static constexpr char s_ProjectIcon[]    = "The project's icon";
-    static constexpr char s_ProjectScene[]   = "The project's start scene";
-    static constexpr char s_ProjectSet[]     = "A set in the project's ActionSets";
-    static constexpr char s_ProjectPrompts[] = "A set in the project's Prompts";
+    LogStr( ProjectIcon,    "The project's icon" );
+    LogStr( ProjectScene,   "The project's start scene" );
+    LogStr( ProjectSet,     "A set in the project's ActionSets" );
+    LogStr( ProjectPrompts, "A set in the project's Prompts" );
 
     static constexpr const char* s_ShaderExtensions[] = { ShaderExtensions::Metal, ShaderExtensions::OpenGL };
 
@@ -252,14 +252,14 @@ namespace Thane {
         if (std::filesystem::exists(folder, error))
             ScanFolder(folder, registry);
 
-        CheckProjectLink(s_ProjectIcon, project.Icon, TextureAsset::TypeName, registry);
-        CheckProjectLink(s_ProjectScene, project.StartScene, SceneAsset::TypeName, registry);
+        CheckProjectLink(LogStr::ProjectIcon, project.Icon, TextureAsset::TypeName, registry);
+        CheckProjectLink(LogStr::ProjectScene, project.StartScene, SceneAsset::TypeName, registry);
         for (const GUID& set : project.ActionSets)
-            CheckProjectLink(s_ProjectSet, set, ActionSet::TypeName, registry);
+            CheckProjectLink(LogStr::ProjectSet, set, ActionSet::TypeName, registry);
 
-        CheckProjectLink(s_ProjectPrompts, project.Input.KeyboardPrompts, PromptSet::TypeName, registry);
+        CheckProjectLink(LogStr::ProjectPrompts, project.Input.KeyboardPrompts, PromptSet::TypeName, registry);
         for (const auto& [kind, set] : project.Input.GamepadPrompts)
-            CheckProjectLink(s_ProjectPrompts, set, PromptSet::TypeName, registry);
+            CheckProjectLink(LogStr::ProjectPrompts, set, PromptSet::TypeName, registry);
 
         for (const AssetEntry& asset : registry.GetAll())
             CheckAsset(asset, folder, registry, project.Collision);

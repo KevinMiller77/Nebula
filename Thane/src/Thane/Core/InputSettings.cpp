@@ -9,10 +9,10 @@
 namespace Thane {
     Str( AxisSide );
 
-    static constexpr char s_NotAGamepad[] = " has a dead zone, but isn't on a gamepad";
-    static constexpr char s_WrongZone[]   = ": its dead zone needs RestsUpTo from 0, MovesFrom from there, and FullFrom above both and up to 1";
-    static constexpr char s_NotAButton[]  = " has a press point, but can't be a button";
-    static constexpr char s_WrongPress[]  = ": its press point needs LetGoBelow above 0, and PressedFrom from there up to 1";
+    LogStr( NotAGamepad, " has a dead zone, but isn't on a gamepad" );
+    LogStr( WrongZone,   ": its dead zone needs RestsUpTo from 0, MovesFrom from there, and FullFrom above both and up to 1" );
+    LogStr( NotAButton,  " has a press point, but can't be a button" );
+    LogStr( WrongPress,  ": its press point needs LetGoBelow above 0, and PressedFrom from there up to 1" );
 
     static InputSettings s_Current;
 
@@ -59,20 +59,20 @@ namespace Thane {
 
         for (const auto& [input, zone] : DeadZones) {
             if (input.Device != InputCode::DeviceKind::Gamepad)
-                problems.push_back(input.GetName() + s_NotAGamepad);
+                problems.push_back(input.GetName() + LogStr::NotAGamepad);
             if (!zone.IsValid())
-                problems.push_back(input.GetName() + s_WrongZone);
+                problems.push_back(input.GetName() + LogStr::WrongZone);
         }
 
         for (const auto& [input, point] : PressPoints) {
             if (!ActionInput(input).Fits(ActionKind::Button))
-                problems.push_back(input.GetName() + s_NotAButton);
+                problems.push_back(input.GetName() + LogStr::NotAButton);
             if (!point.IsValid())
-                problems.push_back(input.GetName() + s_WrongPress);
+                problems.push_back(input.GetName() + LogStr::WrongPress);
         }
 
         if (!AxisSide.IsValid())
-            problems.push_back(std::string(Str::AxisSide) + s_WrongPress);
+            problems.push_back(std::string(Str::AxisSide) + LogStr::WrongPress);
 
         return problems;
     }

@@ -9,6 +9,7 @@
 #include <Asset/AssetHandle.h>
 #include <Asset/AssetRegistry.h>
 #include <Asset/AssetTypes.h>
+#include <Core/ThaneCommon.h>
 #include <Utils/FileIO.h>
 #include <Utils/Logging.h>
 
@@ -20,6 +21,8 @@ namespace Thane {
         constexpr char GitIgnore[] = ".gitignore";
         constexpr char IgnoreAll[] = "*\n";
     }
+
+    LogStr( NeededByFile, ", needed by " );
 
     struct AssetManagerData {
         std::filesystem::path Folder;
@@ -58,8 +61,7 @@ namespace Thane {
         if (s_Data.FilesBeingRead.empty())
             return "";
 
-        std::string text = ", needed by ";
-        return text + s_Data.FilesBeingRead.back();
+        return LogStr::NeededByFile + s_Data.FilesBeingRead.back();
     }
 
     static Ref<Asset> LoadEntry(const AssetEntry& entry) {

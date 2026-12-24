@@ -4,6 +4,7 @@
 #include <cmath>
 #include <optional>
 
+#include <Core/ThaneCommon.h>
 #include <Utils/Logging.h>
 
 namespace Thane {
@@ -12,7 +13,7 @@ namespace Thane {
     static constexpr float s_PushOutReach = 0.1f;
     static constexpr float s_LongestRayPart = 4.0f;
 
-    static constexpr char s_Query[] = "A physics query";
+    LogStr( Query, "A physics query" );
 
     static Vec2f GetVelocity(Entity owner) {
         return PlacedShapes2D::IsMoving(owner) ? owner.GetComponent<MoverComponent2D>().Velocity : Vec2f();
@@ -457,7 +458,7 @@ namespace Thane {
             if (std::optional<uint32_t> tag = tags.Find(name))
                 wanted.insert(*tag);
             else if (m_ReportedTags.insert(name).second)
-                tags.FindOrReport(name, s_Query);
+                tags.FindOrReport(name, LogStr::Query);
         }
 
         std::vector<const PlacedShape2D*> matching;

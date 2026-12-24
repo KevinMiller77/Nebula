@@ -6,6 +6,7 @@
 #include <utility>
 
 #include <Core/InputSettings.h>
+#include <Core/ThaneCommon.h>
 #include <Debugging/DebugVariables.h>
 #include <Utils/EnumNames.h>
 #include <Utils/Logging.h>
@@ -14,9 +15,9 @@ namespace Thane {
     static const Vec2f s_Zero = { 0.0f, 0.0f };
     static const Vec2f s_Pressed = { 1.0f, 0.0f };
 
-    static constexpr char s_SetChange[]  = "a change of sets";
-    static constexpr char s_ReleaseAll[] = "losing the focus";
-    static constexpr char s_Time[]       = "the time";
+    LogStr( SetChange,  "a change of sets" );
+    LogStr( ReleaseAll, "losing the focus" );
+    LogStr( Time,       "the time" );
 
     static const EnumNames<ActionMoment> s_MomentNames = {
         THN_NAME(ActionMoment, Started), THN_NAME(ActionMoment, Ongoing), THN_NAME(ActionMoment, Triggered),
@@ -29,7 +30,7 @@ namespace Thane {
     }
 
     void ActionStack::Push(const Ref<ActionSet>& set) {
-        m_LastChange = s_SetChange;
+        m_LastChange = LogStr::SetChange;
 
         size_t index = FindSet(set);
         if (index < m_SetsFromBottom.size()) {
@@ -44,7 +45,7 @@ namespace Thane {
     }
 
     void ActionStack::Pop(const Ref<ActionSet>& set) {
-        m_LastChange = s_SetChange;
+        m_LastChange = LogStr::SetChange;
 
         size_t index = FindSet(set);
         if (index == m_SetsFromBottom.size()) {
@@ -58,7 +59,7 @@ namespace Thane {
     }
 
     void ActionStack::Swap(const Ref<ActionSet>& from, const Ref<ActionSet>& to) {
-        m_LastChange = s_SetChange;
+        m_LastChange = LogStr::SetChange;
 
         size_t index = FindSet(from);
         if (index == m_SetsFromBottom.size() || FindSet(to) < m_SetsFromBottom.size()) {
@@ -99,7 +100,7 @@ namespace Thane {
     }
 
     void ActionStack::ReleaseInputs() {
-        m_LastChange = s_ReleaseAll;
+        m_LastChange = LogStr::ReleaseAll;
 
         m_HeldInputs.clear();
         m_PressedInputs.clear();
@@ -115,7 +116,7 @@ namespace Thane {
     }
 
     bool ActionStack::CountNextByTime() {
-        m_LastChange = s_Time;
+        m_LastChange = LogStr::Time;
 
         for (ActiveSet& set : m_SetsFromBottom) {
             for (ActiveAction& action : set.Actions) {
