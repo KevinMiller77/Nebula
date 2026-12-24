@@ -9,7 +9,9 @@
 
 #include <Actions/Actions.h>
 #include <Asset/AssetFile.h>
+#include <Asset/AssetManager.h>
 #include <Core/EngineAssets.h>
+#include <Core/InputSettings.h>
 #include <Core/PlatformInfo.h>
 #include <Core/ThaneCommon.h>
 #include <Utils/EnumNames.h>
@@ -29,10 +31,6 @@ namespace Thane {
 #else
     static constexpr char s_SuperKey[] = "Windows";
 #endif
-
-    static const EnumNames<GamepadKind> s_GamepadKindNames = {
-        THN_NAME(GamepadKind, Xbox), THN_NAME(GamepadKind, PlayStation), THN_NAME(GamepadKind, Switch)
-    };
 
     static const EnumNames<KeyCode> s_PrintedOnKeys = {
         { KeyCode::KPDecimal, "Num ." }, { KeyCode::KPDivide, "Num /" }, { KeyCode::KPMultiply, "Num *" },
@@ -62,10 +60,29 @@ namespace Thane {
 
     static GamepadKind s_GamepadKind = GamepadKind::Xbox;
 
-    Ref<PromptSet> InputPrompts::GetPromptSet(InputCode::DeviceKind device) {
+    // Asks the asset manager every time, so a set that is saved or opened again is noticed. One that can't be used is reported once.
+    static Ref<PromptSet> LoadGameSet(const GUID& id) {
+        static std::map<GUID, Ref<PromptSet>> s_KeptLoaded;
+        static std::set<GUID> s_Missing;
+        static std::set<GUID> s_Broken;
+
+        bool exists = AssetManager::Exists<PromptSet>(id);
+        if (s_Broken.count(id) > 0 || (!exists && s_Missing.count(id) > 0))
+            return nullptr;
+
+        Ref<PromptSet> set = AssetManager::Load<PromptSet>(id);
+        if (set->GetID() != id) {
+            (exists ? s_Broken : s_Missing).insert(id);
+            return nullptr;
+        }
+
+        s_KeptLoaded[id] = set;
+        return set;
+    }
+
+    static Ref<PromptSet> LoadEngineSet(const std::string& name) {
         static std::map<std::string, Ref<PromptSet>> s_Sets;
 
-        std::string name = device == InputCode::DeviceKind::Gamepad ? s_GamepadKindNames.at(s_GamepadKind) : Str::Keyboard;
         auto known = s_Sets.find(name);
         if (known == s_Sets.end())
             known = s_Sets.insert({ name, AssetFile::Load<PromptSet>(EngineAssets::Path(s_SetFolder + name + AssetExtensions::Thebble)) }).first;
@@ -73,14 +90,33 @@ namespace Thane {
         return known->second;
     }
 
+    // The one the game brings comes first. What it doesn't have is taken from the engine's.
+    std::vector<Ref<PromptSet>> InputPrompts::GetPromptSets(InputCode::DeviceKind device) {
+        std::vector<Ref<PromptSet>> sets;
+
+        GUID gameSet = InputSettings::GetCurrent().GetPrompts(device, s_GamepadKind);
+        if (Ref<PromptSet> set = gameSet.IsValid() ? LoadGameSet(gameSet) : nullptr)
+            sets.push_back(set);
+
+        bool isGamepad = device == InputCode::DeviceKind::Gamepad;
+        if (Ref<PromptSet> engineSet = LoadEngineSet(isGamepad ? GamepadKindNames.at(s_GamepadKind) : Str::Keyboard))
+            sets.push_back(engineSet);
+
+        return sets;
+    }
+
     bool InputPrompts::HasPicture(const InputCode& input) {
-        Ref<PromptSet> set = GetPromptSet(input.Device);
-        return set && set->GetRegion(input);
+        std::vector<Ref<PromptSet>> sets = GetPromptSets(input.Device);
+        return std::any_of(sets.begin(), sets.end(), [&](const Ref<PromptSet>& set) { return set->GetRegion(input).has_value(); });
     }
 
     Ref<Texture2D> InputPrompts::GetPicture(const InputCode& input) {
-        Ref<PromptSet> set = GetPromptSet(input.Device);
-        return set ? set->GetPicture(input) : nullptr;
+        for (const Ref<PromptSet>& set : GetPromptSets(input.Device)) {
+            if (Ref<Texture2D> picture = set->GetPicture(input))
+                return picture;
+        }
+
+        return nullptr;
     }
 
     static std::string SplitIntoWords(const std::string& name) {

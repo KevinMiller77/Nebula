@@ -346,6 +346,11 @@ namespace Thane {
         return s_Data.Registry.Find(type, codeName) != nullptr;
     }
 
+    bool AssetManager::Exists(const std::string& type, const GUID& id) {
+        const AssetEntry* entry = s_Data.Registry.Find(id);
+        return entry && entry->Header.Type == type;
+    }
+
     bool AssetManager::Save(const Ref<Asset>& asset, const std::string& path) {
         if (!SaveAsset(asset, path))
             return false;

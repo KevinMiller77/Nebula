@@ -1,16 +1,55 @@
 #include <doctest/doctest.h>
 
 #include <Actions/Actions.h>
+#include <Asset/AssetFile.h>
+#include <Asset/AssetManager.h>
 #include <Asset/AssetTypes.h>
+#include <Core/InputSettings.h>
 #include <Prompts/InputPrompts.h>
+#include <Utils/FileIO.h>
 
 #include "error_log.h"
+#include "temp_folder.h"
 #include "test_keys.h"
 
 using namespace Thane;
 
 namespace {
     using Inputs = std::vector<InputCode>;
+    using Sets = std::vector<Ref<PromptSet>>;
+
+    struct OwnPictures {
+        TempFolder Folder;
+        Ref<PromptSet> Own;
+
+        OwnPictures() {
+            AssetTypes::RegisterEngineTypes();
+            Ref<TextureAsset> sheet = CreateRef<TextureAsset>();
+            REQUIRE(SaveFile(Folder / "keys.ppm", "P6 2 2 255\n" + std::string(2 * 2 * 3, '\x7f')));
+            REQUIRE(sheet->Import(Folder / "keys.ppm"));
+
+            Reopen();
+            REQUIRE(AssetManager::Save(sheet, "Sheet.thebble"));
+            Own = PromptSet::Create(sheet, 2);
+            Own->SetCell(KeyCode::F13, { 0, 0 });
+            REQUIRE(AssetManager::Save(Own, "Own.thebble"));
+        }
+
+        ~OwnPictures() {
+            InputSettings::Use({});
+            AssetManager::Open(Folder / "missing", "raw");
+        }
+
+        std::filesystem::path File() const { return Folder / "assets/Own.thebble"; }
+
+        void Reopen() { REQUIRE(AssetManager::Open(Folder.Path(), "raw")); }
+
+        void UseForKeyboard() {
+            InputSettings settings;
+            settings.KeyboardPrompts = Own->GetID();
+            REQUIRE(InputSettings::Use(settings));
+        }
+    };
 
     struct ActiveSets {
         Ref<ActionSet> World = CreateRef<ActionSet>();
@@ -54,22 +93,99 @@ TEST_SUITE("InputPrompts") {
 
     TEST_CASE("The kind of gamepad decides the pictures and the texts") {
         AssetTypes::RegisterEngineTypes();
-        Ref<PromptSet> keyboard = InputPrompts::GetPromptSet(InputCode::DeviceKind::Keyboard);
-        Ref<PromptSet> xbox = InputPrompts::GetPromptSet(InputCode::DeviceKind::Gamepad);
-        REQUIRE(keyboard);
-        REQUIRE(xbox);
-        CHECK(InputPrompts::GetPromptSet(InputCode::DeviceKind::Mouse) == keyboard);
+        Sets keyboard = InputPrompts::GetPromptSets(InputCode::DeviceKind::Keyboard);
+        Sets xbox = InputPrompts::GetPromptSets(InputCode::DeviceKind::Gamepad);
+        REQUIRE(keyboard.size() == 1);
+        REQUIRE(xbox.size() == 1);
+        CHECK(InputPrompts::GetPromptSets(InputCode::DeviceKind::Mouse) == keyboard);
         CHECK(InputPrompts::GetText(GamepadCode::South) == "A");
         CHECK(InputPrompts::GetText(GamepadCode::LeftStickPress) == "LS");
 
         InputPrompts::SetGamepadKind(GamepadKind::Switch);
-        CHECK(InputPrompts::GetPromptSet(InputCode::DeviceKind::Gamepad) != xbox);
-        CHECK(InputPrompts::GetPromptSet(InputCode::DeviceKind::Keyboard) == keyboard);
+        CHECK(InputPrompts::GetPromptSets(InputCode::DeviceKind::Gamepad) != xbox);
+        CHECK(InputPrompts::GetPromptSets(InputCode::DeviceKind::Keyboard) == keyboard);
         CHECK(InputPrompts::GetText(GamepadCode::South) == "B");
 
         InputPrompts::SetGamepadKind(GamepadKind::PlayStation);
         CHECK(InputPrompts::GetText(GamepadCode::South) == "Cross");
         InputPrompts::SetGamepadKind(GamepadKind::Xbox);
+    }
+
+    TEST_CASE("A game's own pictures come first, and the engine's fill the gaps") {
+        AssetTypes::RegisterEngineTypes();
+        Sets engine = InputPrompts::GetPromptSets(InputCode::DeviceKind::Gamepad);
+
+        OwnPictures game;
+        InputSettings settings;
+        settings.GamepadPrompts[GamepadKind::Xbox] = game.Own->GetID();
+        REQUIRE(InputSettings::Use(settings));
+
+        Sets sets = InputPrompts::GetPromptSets(InputCode::DeviceKind::Gamepad);
+        REQUIRE(sets.size() == 2);
+        CHECK(sets[0]->GetID() == game.Own->GetID());
+        CHECK(sets[1] == engine.at(0));
+        CHECK(InputPrompts::HasPicture(GamepadCode::South));
+        CHECK(InputPrompts::GetPromptSets(InputCode::DeviceKind::Keyboard).size() == 1);
+
+        InputPrompts::SetGamepadKind(GamepadKind::Switch);
+        CHECK(InputPrompts::GetPromptSets(InputCode::DeviceKind::Gamepad).size() == 1);
+        InputPrompts::SetGamepadKind(GamepadKind::Xbox);
+
+        InputSettings::Use({});
+        CHECK(InputPrompts::GetPromptSets(InputCode::DeviceKind::Gamepad) == engine);
+    }
+
+    TEST_CASE("A game can add a picture the engine doesn't have, for keys and for the mouse") {
+        OwnPictures game;
+        CHECK_FALSE(InputPrompts::HasPicture(KeyCode::F13));
+
+        game.UseForKeyboard();
+        CHECK(InputPrompts::HasPicture(KeyCode::F13));
+        CHECK(InputPrompts::GetPromptSets(InputCode::DeviceKind::Mouse).size() == 2);
+    }
+
+    TEST_CASE("Pictures are found once they are saved, and read again when the project is opened again") {
+        OwnPictures game;
+        std::filesystem::rename(game.File(), game.Folder / "away.thebble");
+        game.Reopen();
+        game.UseForKeyboard();
+        CHECK_FALSE(InputPrompts::HasPicture(KeyCode::F13));
+
+        std::filesystem::rename(game.Folder / "away.thebble", game.File());
+        game.Reopen();
+        CHECK(InputPrompts::HasPicture(KeyCode::F13));
+        CHECK_FALSE(InputPrompts::HasPicture(KeyCode::F14));
+
+        game.Own->SetCell(KeyCode::F14, { 0, 0 });
+        REQUIRE(AssetFile::Save(*game.Own, game.File()));
+        game.Reopen();
+        CHECK(InputPrompts::HasPicture(KeyCode::F14));
+    }
+
+    TEST_CASE("Pictures that can't be read are reported once, and the engine's are used") {
+        OwnPictures game;
+        game.Own = PromptSet::Create(nullptr, 0);
+        REQUIRE(AssetFile::Save(*game.Own, game.File()));
+        game.Reopen();
+        game.UseForKeyboard();
+
+        CHECK(InputPrompts::HasPicture(KeyCode::E));
+        ErrorLog log;
+        CHECK(InputPrompts::HasPicture(KeyCode::E));
+        CHECK(log.Errors.empty());
+    }
+
+    TEST_CASE("Pictures that are missing are reported once, and the engine's are used") {
+        AssetTypes::RegisterEngineTypes();
+        InputSettings settings;
+        settings.KeyboardPrompts = GUID::Generate();
+        InputSettings::Use(settings);
+
+        ErrorLog log;
+        CHECK(InputPrompts::HasPicture(KeyCode::E));
+        CHECK(InputPrompts::HasPicture(KeyCode::E));
+        CHECK(log.Errors.size() == 1);
+        InputSettings::Use({});
     }
 
     TEST_CASE("An action shows its first key or mouse input, or else its first one") {

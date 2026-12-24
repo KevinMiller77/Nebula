@@ -93,7 +93,7 @@ TEST_SUITE("ProjectSettings") {
         }
     }
 
-    TEST_CASE("Dead zones and press points come back from the file") {
+    TEST_CASE("Dead zones, press points and prompts come back from the file") {
         TempFolder folder;
 
         ProjectSettings camp;
@@ -101,6 +101,8 @@ TEST_SUITE("ProjectSettings") {
         camp.Input.DeadZones[GamepadCode::LeftStick] = { 0.05f, 0.1f, 0.95f };
         camp.Input.PressPoints[GamepadCode::RightTrigger] = { 0.2f, 0.1f };
         camp.Input.AxisSide = { 0.7f, 0.6f };
+        camp.Input.KeyboardPrompts = GUID::Generate();
+        camp.Input.GamepadPrompts[GamepadKind::Switch] = GUID::Generate();
         REQUIRE(camp.Save(folder / s_File));
 
         std::string text;
@@ -117,6 +119,8 @@ TEST_SUITE("ProjectSettings") {
         CHECK(loaded.GetPressPoint(GamepadCode::RightTrigger).LetGoBelow == 0.1f);
         CHECK(loaded.AxisSide.PressedFrom == 0.7f);
         CHECK(loaded.AxisSide.LetGoBelow == 0.6f);
+        CHECK(loaded.KeyboardPrompts == camp.Input.KeyboardPrompts);
+        CHECK(loaded.GamepadPrompts == camp.Input.GamepadPrompts);
     }
 
     TEST_CASE("A project that sets nothing for its input doesn't write about it") {
@@ -149,7 +153,9 @@ TEST_SUITE("ProjectSettings") {
             { "  DeadZones:\n    Pad.LeftStick: { MovesFrom: big }\n", "bad conversion" },
             { "  DeadZones:\n    Pad.LeftStick: { MovesFrom: 0.05 }\n", "Pad.LeftStick" },
             { "  PressPoints:\n    Pad.RightTrigger: { PressFrom: 0.2 }\n", "PressedFrom" },
-            { "  AxisSide: { PressedFrom: 2 }\n", "AxisSide" }
+            { "  AxisSide: { PressedFrom: 2 }\n", "AxisSide" },
+            { "  Prompts: { Keybord: ~ }\n", "Keyboard" },
+            { "  Prompts: { Xbox: green }\n", "isn't an ID" }
         };
 
         for (const auto& [text, named] : mistakes) {

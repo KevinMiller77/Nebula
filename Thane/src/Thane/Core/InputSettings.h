@@ -6,6 +6,7 @@
 
 #include <Events/InputCodes.h>
 #include <Math/Math.h>
+#include <Utils/GUID.h>
 
 namespace Thane {
     struct DeadZone {
@@ -30,8 +31,12 @@ namespace Thane {
         std::map<InputCode, PressPoint> PressPoints;
         PressPoint AxisSide;
 
+        GUID KeyboardPrompts;
+        std::map<GamepadKind, GUID> GamepadPrompts;
+
         DeadZone GetDeadZone(const InputCode& input) const;
         PressPoint GetPressPoint(const InputCode& input) const;
+        GUID GetPrompts(InputCode::DeviceKind device, GamepadKind gamepad) const;
 
         std::vector<std::string> FindProblems() const;
 

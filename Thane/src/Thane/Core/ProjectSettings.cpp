@@ -43,6 +43,9 @@ namespace Thane {
     Str( PressedFrom );
     Str( LetGoBelow  );
 
+    Str( Prompts     );
+    Str( Keyboard    );
+
     static constexpr const char* s_ProjectKeys[] = {
         Str::Project,     Str::Name,
         Str::AssetFolder, Str::RawFolder,
@@ -180,6 +183,31 @@ namespace Thane {
         return point;
     }
 
+    static YAML::Node SavePrompts(const InputSettings& input) {
+        YAML::Node saved;
+        if (input.KeyboardPrompts.IsValid())
+            saved[Str::Keyboard] = input.KeyboardPrompts.ToString();
+
+        for (const auto& [kind, set] : input.GamepadPrompts) {
+            if (set.IsValid())
+                saved[GamepadKindNames.at(kind)] = set.ToString();
+        }
+
+        return saved;
+    }
+
+    static void LoadPrompts(const YAML::Node& saved, InputSettings& input) {
+        std::vector<std::string> known = { Str::Keyboard };
+        for (const auto& [kind, name] : GamepadKindNames) {
+            known.push_back(name);
+            if (saved[name])
+                input.GamepadPrompts[kind] = ReadID(saved[name]);
+        }
+
+        CheckInputKeys(saved, known);
+        input.KeyboardPrompts = ReadID(saved[Str::Keyboard]);
+    }
+
     static YAML::Node SaveInputSettings(const InputSettings& input) {
         YAML::Node saved;
         for (const auto& [code, zone] : input.DeadZones)
@@ -191,6 +219,10 @@ namespace Thane {
         const PressPoint usual;
         if (input.AxisSide.PressedFrom != usual.PressedFrom || input.AxisSide.LetGoBelow != usual.LetGoBelow)
             saved[Str::AxisSide] = SavePressPoint(input.AxisSide);
+
+        YAML::Node prompts = SavePrompts(input);
+        if (!prompts.IsNull())
+            saved[Str::Prompts] = prompts;
 
         return saved;
     }
@@ -205,7 +237,7 @@ namespace Thane {
     }
 
     static InputSettings LoadInputSettings(const YAML::Node& saved) {
-        CheckInputKeys(saved, { Str::DeadZones, Str::PressPoints, Str::AxisSide });
+        CheckInputKeys(saved, { Str::DeadZones, Str::PressPoints, Str::AxisSide, Str::Prompts });
 
         InputSettings input;
         for (const auto& entry : saved[Str::DeadZones])
@@ -216,6 +248,9 @@ namespace Thane {
 
         if (saved[Str::AxisSide])
             input.AxisSide = LoadPressPoint(saved[Str::AxisSide]);
+
+        if (saved[Str::Prompts])
+            LoadPrompts(saved[Str::Prompts], input);
 
         std::vector<std::string> problems = input.FindProblems();
         if (!problems.empty())

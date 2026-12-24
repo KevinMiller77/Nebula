@@ -28,6 +28,8 @@ namespace Thane {
 
         template<typename T>
         static bool Exists(const std::string& codeName) { return Exists(T::TypeName, codeName); }
+        template<typename T>
+        static bool Exists(const GUID& id) { return Exists(T::TypeName, id); }
 
         static bool Save(const Ref<Asset>& asset, const std::string& path);
 
@@ -40,6 +42,7 @@ namespace Thane {
         static Ref<Asset> LoadByName(const std::string& type, const std::string& codeName);
         static Ref<Asset> LoadByID(const std::string& type, const GUID& id);
         static bool Exists(const std::string& type, const std::string& codeName);
+        static bool Exists(const std::string& type, const GUID& id);
 
         template<typename T>
         static Ref<T> OrEmpty(const Ref<Asset>& asset) {

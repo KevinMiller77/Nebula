@@ -46,6 +46,14 @@ namespace Thane {
         return found == PressPoints.end() ? PressPoint() : found->second;
     }
 
+    GUID InputSettings::GetPrompts(InputCode::DeviceKind device, GamepadKind gamepad) const {
+        if (device != InputCode::DeviceKind::Gamepad)
+            return KeyboardPrompts;
+
+        auto found = GamepadPrompts.find(gamepad);
+        return found == GamepadPrompts.end() ? GUID() : found->second;
+    }
+
     std::vector<std::string> InputSettings::FindProblems() const {
         std::vector<std::string> problems;
 

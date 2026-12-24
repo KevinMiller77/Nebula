@@ -64,6 +64,10 @@ namespace Thane{
 
 	enum class GamepadKind { Xbox, PlayStation, Switch };
 
+	inline const EnumNames<GamepadKind> GamepadKindNames = {
+		THN_NAME(GamepadKind, Xbox), THN_NAME(GamepadKind, PlayStation), THN_NAME(GamepadKind, Switch)
+	};
+
 	enum class KeyCode
 	{
 		// From glfw3.h

@@ -23,7 +23,7 @@ namespace Thane {
         static std::optional<std::vector<InputCode>> FindInputs(const std::string& inputOrAction);
         static std::string FindSimilarName(const std::string& inputOrAction, const std::vector<std::string>& actions);
 
-        static Ref<PromptSet> GetPromptSet(InputCode::DeviceKind device);
+        static std::vector<Ref<PromptSet>> GetPromptSets(InputCode::DeviceKind device);
 
         static void SetGamepadKind(GamepadKind kind);
         static GamepadKind GetGamepadKind();
