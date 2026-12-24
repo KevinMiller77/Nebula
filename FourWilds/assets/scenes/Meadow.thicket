@@ -214,3 +214,25 @@ Data:
           Hidden: false
         Scripts:
           - Title.Fade
+    - Name: Controls
+      Id: e2e4ce47-7d50-464a-97f5-b0b0e012f2ae
+      ScreenOverlay: true
+      Components:
+        Transform:
+          Translation: [32, 32, 0]
+          Rotation: [0, 0, 0]
+          Scale: [1, 1, 1]
+          InheritScale: false
+          LineStart: [0, 0, 0]
+          LineEnd: [0, 0, 0]
+        Text:
+          Text: "{Move}  Walk     {Attack}  Attack"
+          Font: 59554d13-0a9b-44e8-8619-adf93983d04b
+          Align: Left
+          Size: 28
+          MaxWidth: 0
+          Color: [1, 1, 1, 0.8]
+          RichText: true
+          PromptSize: 1.25
+          SortLayer: 0
+          Hidden: false
