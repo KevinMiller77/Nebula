@@ -55,8 +55,8 @@ namespace Thane {
             constexpr char On[]              = "1";
         }
 
-        StrKey( fbx );
-        StrKey( obj );
+        Str( fbx );
+        Str( obj );
 
         void TokenizeLine(std::vector<std::string>& tokenDst, const std::string& line) {
             std::string currentToken;
@@ -486,11 +486,11 @@ namespace Thane {
             out->filepath = filepath;
 
             const std::string ext = filepath.substr(filepath.size() - 3);
-            if (ext == StrKey::fbx) {
+            if (ext == Str::fbx) {
                 out->meshScene = ImportMesh_FBX(filepath);
                 return out;
             }
-            if (ext == StrKey::obj) {
+            if (ext == Str::obj) {
                 out->meshScene = ImportMesh_OBJ(filepath);
                 return out;    
             }

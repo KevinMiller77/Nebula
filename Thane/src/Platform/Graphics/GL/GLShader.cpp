@@ -12,15 +12,15 @@
 namespace Thane{
 	static constexpr char s_EntryPoint[] = "main";
 
-	StrKey( vertex          );
-	StrKey( fragment        );
-	StrKey( pixel           );
-	StrKey( compute         );
+	Str( vertex          );
+	Str( fragment        );
+	Str( pixel           );
+	Str( compute         );
 
-	StrKey( sampler2D       );
-	StrKey( sampler2DMS     );
-	StrKey( samplerCube     );
-	StrKey( sampler2DShadow );
+	Str( sampler2D       );
+	Str( sampler2DMS     );
+	Str( samplerCube     );
+	Str( sampler2DShadow );
 
 	namespace ShaderCache {
 		constexpr char Folder[]         = "cached";
@@ -34,9 +34,9 @@ namespace Thane{
 
     static GLenum ShaderTypeFromString(const std::string& type)
 	{
-		if (type == StrKey::vertex)
+		if (type == Str::vertex)
 			return GL_VERTEX_SHADER;
-		if (type == StrKey::fragment || type == StrKey::pixel)
+		if (type == Str::fragment || type == Str::pixel)
 			return GL_FRAGMENT_SHADER;
 
 		LOG_ERR("[GL][Shader] Unknown shader type!\n");
@@ -617,7 +617,7 @@ namespace Thane{
 			assert(eol != std::string::npos && "Syntax error");
 			size_t begin = pos + typeTokenLength + 1;
 			std::string type = source.substr(begin, eol - begin);
-			if (!(type == StrKey::vertex || type == StrKey::fragment || type == StrKey::pixel || type == StrKey::compute)) {
+			if (!(type == Str::vertex || type == Str::fragment || type == Str::pixel || type == Str::compute)) {
 				assert("Invalid shader type specified");
 			}
 
@@ -727,10 +727,10 @@ namespace Thane{
 
 	static bool IsTypeStringResource(const std::string& type)
 	{
-		if (type == StrKey::sampler2D)		return true;
-		if (type == StrKey::sampler2DMS)		return true;
-		if (type == StrKey::samplerCube)		return true;
-		if (type == StrKey::sampler2DShadow)	return true;
+		if (type == Str::sampler2D)		return true;
+		if (type == Str::sampler2DMS)		return true;
+		if (type == Str::samplerCube)		return true;
+		if (type == Str::sampler2DShadow)	return true;
 		return false;
 	}
 
@@ -745,11 +745,11 @@ namespace Thane{
 
 	GLenum GLShader::ShaderTypeFromString(const std::string& type)
 	{
-		if (type == StrKey::vertex)
+		if (type == Str::vertex)
 			return GL_VERTEX_SHADER;
-		if (type == StrKey::fragment || type == StrKey::pixel)
+		if (type == Str::fragment || type == Str::pixel)
 			return GL_FRAGMENT_SHADER;
-		if (type == StrKey::compute)
+		if (type == Str::compute)
 			return GL_COMPUTE_SHADER;
 
 		return GL_NONE;

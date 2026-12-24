@@ -9,18 +9,18 @@
 #include <Utils/EnumNames.h>
 
 namespace Thane {
-    StrKey( Type    );
-    StrKey( Points  );
-    StrKey( Radius  );
+    Str( Type    );
+    Str( Points  );
+    Str( Radius  );
 
-    StrKey( Polygon );
-    StrKey( Circle  );
-    StrKey( Capsule );
+    Str( Polygon );
+    Str( Circle  );
+    Str( Capsule );
 
     static const EnumNames<CollisionShape2D::ShapeType> s_TypeNames = {
-        { CollisionShape2D::ShapeType::Polygon, StrKey::Polygon },
-        { CollisionShape2D::ShapeType::Circle,  StrKey::Circle },
-        { CollisionShape2D::ShapeType::Capsule, StrKey::Capsule }
+        { CollisionShape2D::ShapeType::Polygon, Str::Polygon },
+        { CollisionShape2D::ShapeType::Circle,  Str::Circle },
+        { CollisionShape2D::ShapeType::Capsule, Str::Capsule }
     };
 
     bool CollisionShape2D::IsValid() const {
@@ -80,19 +80,19 @@ namespace YAML {
 
     Node convert<CollisionShape2D>::encode(const CollisionShape2D& shape) {
         Node node;
-        node[StrKey::Type] = s_TypeNames.at(shape.Type);
-        node[StrKey::Points] = shape.Points;
-        node[StrKey::Points].SetStyle(EmitterStyle::Flow);
+        node[Str::Type] = s_TypeNames.at(shape.Type);
+        node[Str::Points] = shape.Points;
+        node[Str::Points].SetStyle(EmitterStyle::Flow);
         if (shape.Type != ShapeType::Polygon)
-            node[StrKey::Radius] = shape.Radius;
+            node[Str::Radius] = shape.Radius;
 
         return node;
     }
 
     bool convert<CollisionShape2D>::decode(const Node& node, CollisionShape2D& shape) {
-        shape.Points = node[StrKey::Points].as<std::vector<Vec2f>>();
-        shape.Radius = node[StrKey::Radius].as<float>(0.0f);
+        shape.Points = node[Str::Points].as<std::vector<Vec2f>>();
+        shape.Radius = node[Str::Radius].as<float>(0.0f);
 
-        return FindByName(s_TypeNames, node[StrKey::Type].as<std::string>(), shape.Type) && shape.IsValid();
+        return FindByName(s_TypeNames, node[Str::Type].as<std::string>(), shape.Type) && shape.IsValid();
     }
 }

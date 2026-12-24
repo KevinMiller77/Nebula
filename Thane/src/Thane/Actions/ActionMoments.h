@@ -8,7 +8,7 @@
 namespace Thane {
     template<ActionMoment When, const char*... Names>
     struct ActionMomentEvent : ActionEvent {
-        static_assert(sizeof...(Names) > 0, "Say which action it hears: Triggered<StrKey::Attack>");
+        static_assert(sizeof...(Names) > 0, "Say which action it hears: Triggered<Str::Attack>");
 
         [[nodiscard]] static Listener Listen(const std::function<void(const ActionMomentEvent&)>& onMoment) {
             return Actions::Listen({ Names... }, When, [onMoment](const ActionEvent& event) { onMoment({ event }); });

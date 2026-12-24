@@ -10,9 +10,9 @@
 #include <Math/MathYAML.h>
 
 namespace Thane {
-	StrKey( Shader   );
-	StrKey( Values   );
-	StrKey( Textures );
+	Str( Shader   );
+	Str( Values   );
+	Str( Textures );
 
 	namespace MaterialProblems {
 		constexpr char NoValue[]   = "the shader has no value ";
@@ -249,26 +249,26 @@ namespace Thane {
 		if (!m_ShaderAsset.Get())
 			LOG_ERR("[Material] %s was made from a plain shader, so its file can't be loaded. Make it from a ShaderAsset\n", GetCodeName().c_str());
 
-		data[StrKey::Shader] = m_ShaderAsset;
+		data[Str::Shader] = m_ShaderAsset;
 
 		YAML::Node values(YAML::NodeType::Map);
 		SerializeValues(values);
 		if (values.size() > 0)
-			data[StrKey::Values] = values;
+			data[Str::Values] = values;
 
 		for (const auto& [name, texture] : m_TextureAssets)
-			data[StrKey::Textures][name] = texture;
+			data[Str::Textures][name] = texture;
 	}
 
 	bool Material::Deserialize(const YAML::Node& data, uint32_t version)
 	{
-		SetShader(data[StrKey::Shader].as<AssetRef<ShaderAsset>>());
+		SetShader(data[Str::Shader].as<AssetRef<ShaderAsset>>());
 		if (!m_Shader)
 			return false;
 
-		DeserializeValues(data[StrKey::Values] ? data[StrKey::Values] : YAML::Node(YAML::NodeType::Map));
+		DeserializeValues(data[Str::Values] ? data[Str::Values] : YAML::Node(YAML::NodeType::Map));
 
-		for (const auto& texture : data[StrKey::Textures])
+		for (const auto& texture : data[Str::Textures])
 			SetTexture(texture.first.as<std::string>(), texture.second.as<AssetRef<TextureAsset>>());
 
 		return true;
@@ -302,7 +302,7 @@ namespace Thane {
 		std::vector<std::string> problems;
 
 		std::set<std::string> saved;
-		for (const auto& value : data[StrKey::Values])
+		for (const auto& value : data[Str::Values])
 		{
 			std::string name = value.first.as<std::string>();
 			saved.insert(name);
@@ -320,7 +320,7 @@ namespace Thane {
 				problems.push_back(name + MaterialProblems::NotSaved);
 		}
 
-		for (const auto& texture : data[StrKey::Textures])
+		for (const auto& texture : data[Str::Textures])
 		{
 			std::string name = texture.first.as<std::string>();
 			if (!parameters.Textures.count(name))

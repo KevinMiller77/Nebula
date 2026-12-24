@@ -18,23 +18,23 @@ namespace Thane {
     static constexpr char s_NeedsTime[]    = " needs a time above zero";
     static constexpr char s_NeedsTimes[]   = " needs Delay and Every, both above zero";
 
-    StrKey( Blocks   );
+    Str( Blocks   );
 
-    StrKey( Actions  );
-    StrKey( Name     );
-    StrKey( Kind     );
-    StrKey( Inputs   );
-    StrKey( When     );
-    StrKey( Delay    );
-    StrKey( Every    );
+    Str( Actions  );
+    Str( Name     );
+    Str( Kind     );
+    Str( Inputs   );
+    Str( When     );
+    Str( Delay    );
+    Str( Every    );
 
-    StrKey( Negative );
-    StrKey( Positive );
+    Str( Negative );
+    Str( Positive );
 
-    StrKey( Up       );
-    StrKey( Down     );
-    StrKey( Left     );
-    StrKey( Right    );
+    Str( Up       );
+    Str( Down     );
+    Str( Left     );
+    Str( Right    );
 
     static const EnumNames<ActionBlocks> s_BlocksNames = {
         THN_NAME(ActionBlocks, SameInputs), THN_NAME(ActionBlocks, Everything), THN_NAME(ActionBlocks, Nothing)
@@ -53,13 +53,13 @@ namespace Thane {
         saved.SetStyle(YAML::EmitterStyle::Flow);
 
         if (input.IsPair()) {
-            saved[StrKey::Negative] = input.Codes[0].GetName();
-            saved[StrKey::Positive] = input.Codes[1].GetName();
+            saved[Str::Negative] = input.Codes[0].GetName();
+            saved[Str::Positive] = input.Codes[1].GetName();
         } else {
-            saved[StrKey::Up] = input.Codes[0].GetName();
-            saved[StrKey::Down] = input.Codes[1].GetName();
-            saved[StrKey::Left] = input.Codes[2].GetName();
-            saved[StrKey::Right] = input.Codes[3].GetName();
+            saved[Str::Up] = input.Codes[0].GetName();
+            saved[Str::Down] = input.Codes[1].GetName();
+            saved[Str::Left] = input.Codes[2].GetName();
+            saved[Str::Right] = input.Codes[3].GetName();
         }
 
         return saved;
@@ -73,10 +73,10 @@ namespace Thane {
         if (!saved.IsMap())
             return LoadCode(saved);
 
-        if (saved[StrKey::Negative])
-            return ActionInput::Axis(LoadCode(saved[StrKey::Negative]), LoadCode(saved[StrKey::Positive]));
+        if (saved[Str::Negative])
+            return ActionInput::Axis(LoadCode(saved[Str::Negative]), LoadCode(saved[Str::Positive]));
 
-        return ActionInput::Axis2D(LoadCode(saved[StrKey::Up]), LoadCode(saved[StrKey::Down]), LoadCode(saved[StrKey::Left]), LoadCode(saved[StrKey::Right]));
+        return ActionInput::Axis2D(LoadCode(saved[Str::Up]), LoadCode(saved[Str::Down]), LoadCode(saved[Str::Left]), LoadCode(saved[Str::Right]));
     }
 
     static YAML::Node SaveWhen(const ActionWhen& when) {
@@ -88,8 +88,8 @@ namespace Thane {
 
         YAML::Node time = saved[s_RuleNames.at(when.Rule)];
         if (when.Rule == ActionRule::Repeat) {
-            time[StrKey::Delay] = when.Seconds;
-            time[StrKey::Every] = when.Every;
+            time[Str::Delay] = when.Seconds;
+            time[Str::Every] = when.Every;
         } else {
             time = when.Seconds;
         }
@@ -127,8 +127,8 @@ namespace Thane {
 
         const YAML::Node& time = setting.second;
         if (when.Rule == ActionRule::Repeat && time.IsMap()) {
-            when.Seconds = time[StrKey::Delay].as<float>(0.0f);
-            when.Every = time[StrKey::Every].as<float>(0.0f);
+            when.Seconds = time[Str::Delay].as<float>(0.0f);
+            when.Every = time[Str::Every].as<float>(0.0f);
         } else {
             when.Seconds = time.as<float>(0.0f);
         }
@@ -182,37 +182,37 @@ namespace Thane {
     }
 
     void ActionSet::Serialize(YAML::Node& data) const {
-        data[StrKey::Blocks] = s_BlocksNames.at(m_Blocks);
+        data[Str::Blocks] = s_BlocksNames.at(m_Blocks);
 
         for (const Action& action : m_Actions) {
             YAML::Node saved;
-            saved[StrKey::Name] = action.Name;
+            saved[Str::Name] = action.Name;
             if (action.Kind != ActionKind::Button)
-                saved[StrKey::Kind] = ActionKindNames.at(action.Kind);
+                saved[Str::Kind] = ActionKindNames.at(action.Kind);
             if (action.When.Rule != ActionRule::Press)
-                saved[StrKey::When] = SaveWhen(action.When);
+                saved[Str::When] = SaveWhen(action.When);
 
             for (const ActionInput& input : action.Inputs)
-                saved[StrKey::Inputs].push_back(SaveInput(input));
+                saved[Str::Inputs].push_back(SaveInput(input));
 
-            data[StrKey::Actions].push_back(saved);
+            data[Str::Actions].push_back(saved);
         }
     }
 
     bool ActionSet::Deserialize(const YAML::Node& data, uint32_t version) {
         std::string file = GetFilePath().u8string();
-        if (!LoadName(data[StrKey::Blocks], s_BlocksNames, file, m_Blocks))
+        if (!LoadName(data[Str::Blocks], s_BlocksNames, file, m_Blocks))
             return false;
 
-        for (const YAML::Node& saved : data[StrKey::Actions]) {
-            Action action(ReadText(saved[StrKey::Name]));
+        for (const YAML::Node& saved : data[Str::Actions]) {
+            Action action(ReadText(saved[Str::Name]));
             std::string owner = file + ": " + action.Name;
 
-            if (!LoadName(saved[StrKey::Kind], ActionKindNames, owner, action.Kind))
+            if (!LoadName(saved[Str::Kind], ActionKindNames, owner, action.Kind))
                 return false;
-            action.When = LoadWhen(saved[StrKey::When], owner);
+            action.When = LoadWhen(saved[Str::When], owner);
 
-            for (const YAML::Node& input : saved[StrKey::Inputs])
+            for (const YAML::Node& input : saved[Str::Inputs])
                 action.Inputs.push_back(LoadInput(input));
 
             Add(action);

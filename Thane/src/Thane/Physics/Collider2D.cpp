@@ -7,9 +7,9 @@
 #include <Utils/UniqueName.h>
 
 namespace Thane {
-    StrKey( Name    );
-    StrKey( Tag     );
-    StrKey( Enabled );
+    Str( Name    );
+    Str( Tag     );
+    Str( Enabled );
 
     std::string Collider2D::AddTo(std::vector<Collider2D>& colliders, Collider2D collider) {
         collider.Name = GetUniqueName(collider.Name, DefaultName, colliders);
@@ -24,10 +24,10 @@ namespace YAML {
 
     Node convert<Collider2D>::encode(const Collider2D& collider) {
         Node node;
-        node[StrKey::Name] = collider.Name;
-        node[StrKey::Tag] = collider.Tag;
+        node[Str::Name] = collider.Name;
+        node[Str::Tag] = collider.Tag;
         if (!collider.Enabled)
-            node[StrKey::Enabled] = false;
+            node[Str::Enabled] = false;
 
         for (const auto& part : Node(collider.Shape))
             node[part.first] = part.second;
@@ -36,9 +36,9 @@ namespace YAML {
     }
 
     bool convert<Collider2D>::decode(const Node& node, Collider2D& collider) {
-        collider.Name = ReadText(node[StrKey::Name]);
-        collider.Tag = ReadText(node[StrKey::Tag]);
-        collider.Enabled = node[StrKey::Enabled].as<bool>(true);
+        collider.Name = ReadText(node[Str::Name]);
+        collider.Tag = ReadText(node[Str::Tag]);
+        collider.Enabled = node[Str::Enabled].as<bool>(true);
 
         return convert<CollisionShape2D>::decode(node, collider.Shape);
     }

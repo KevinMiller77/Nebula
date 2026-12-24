@@ -24,27 +24,27 @@
 
 namespace Thane {
     namespace {
-        StrKey( seed       );
-        StrKey( wait       );
-        StrKey( frame      );
-        StrKey( frames     );
-        StrKey( quit       );
+        Str( seed       );
+        Str( wait       );
+        Str( frame      );
+        Str( frames     );
+        Str( quit       );
 
-        StrKey( key        );
-        StrKey( mouse      );
-        StrKey( scroll     );
+        Str( key        );
+        Str( mouse      );
+        Str( scroll     );
 
-        StrKey( resize     );
-        StrKey( fullscreen );
-        StrKey( maximize   );
-        StrKey( capture    );
+        Str( resize     );
+        Str( fullscreen );
+        Str( maximize   );
+        Str( capture    );
 
-        StrKey( down       );
-        StrKey( up         );
-        StrKey( move       );
+        Str( down       );
+        Str( up         );
+        Str( move       );
 
-        StrKey( tap        );
-        StrKey( click      );
+        Str( tap        );
+        Str( click      );
 
         enum class Op {
             Frames, Wait,
@@ -120,36 +120,36 @@ namespace Thane {
             in >> word;
             word = Lower(word);
 
-            if (word == StrKey::frame) {
+            if (word == Str::frame) {
                 out.push_back({ Op::Frames, 1 });
                 return true;
             }
-            if (word == StrKey::seed) {
+            if (word == Str::seed) {
                 long long seed = 0;
                 if (!(in >> seed))
                     return false;
                 out.push_back({ Op::Seed, (int)(uint32_t)seed });
                 return true;
             }
-            if (word == StrKey::frames || word == StrKey::quit) {
-                int count = word == StrKey::frames ? 1 : 0;
+            if (word == Str::frames || word == Str::quit) {
+                int count = word == Str::frames ? 1 : 0;
                 in >> count;
-                out.push_back({ word == StrKey::frames ? Op::Frames : Op::Quit, count });
+                out.push_back({ word == Str::frames ? Op::Frames : Op::Quit, count });
                 return true;
             }
-            if (word == StrKey::wait) {
+            if (word == Str::wait) {
                 float seconds = 0.0f;
                 if (!(in >> seconds))
                     return false;
                 out.push_back({ Op::Wait, 0, seconds });
                 return true;
             }
-            if (word == StrKey::key || word == StrKey::mouse) {
+            if (word == Str::key || word == Str::mouse) {
                 std::string action, target;
                 in >> action >> target;
                 action = Lower(action);
 
-                if (word == StrKey::mouse && action == StrKey::move) {
+                if (word == Str::mouse && action == Str::move) {
                     float y = 0.0f;
                     char* end = nullptr;
                     float x = std::strtof(target.c_str(), &end);
@@ -160,16 +160,16 @@ namespace Thane {
                 }
 
                 int code = 0;
-                if (!(word == StrKey::key ? ParseKey(target, code) : ParseButton(target, code)))
+                if (!(word == Str::key ? ParseKey(target, code) : ParseButton(target, code)))
                     return false;
 
-                Op down = word == StrKey::key ? Op::KeyDown : Op::MouseDown;
-                Op up = word == StrKey::key ? Op::KeyUp : Op::MouseUp;
-                if (action == StrKey::down) {
+                Op down = word == Str::key ? Op::KeyDown : Op::MouseDown;
+                Op up = word == Str::key ? Op::KeyUp : Op::MouseUp;
+                if (action == Str::down) {
                     out.push_back({ down, code });
-                } else if (action == StrKey::up) {
+                } else if (action == Str::up) {
                     out.push_back({ up, code });
-                } else if (action == StrKey::tap || action == StrKey::click) {
+                } else if (action == Str::tap || action == Str::click) {
                     out.push_back({ down, code });
                     out.push_back({ Op::Frames, 1 });
                     out.push_back({ up, code });
@@ -178,16 +178,16 @@ namespace Thane {
                 }
                 return true;
             }
-            if (word == StrKey::scroll || word == StrKey::resize) {
+            if (word == Str::scroll || word == Str::resize) {
                 float a = 0.0f, b = 0.0f;
                 if (!(in >> a >> b))
                     return false;
-                out.push_back({ word == StrKey::scroll ? Op::Scroll : Op::Resize, 0, a, b });
+                out.push_back({ word == Str::scroll ? Op::Scroll : Op::Resize, 0, a, b });
                 return true;
             }
 
             static const std::pair<const char*, Op> simple[] = {
-                { StrKey::fullscreen, Op::Fullscreen }, { StrKey::maximize, Op::Maximize }, { StrKey::capture, Op::Capture }
+                { Str::fullscreen, Op::Fullscreen }, { Str::maximize, Op::Maximize }, { Str::capture, Op::Capture }
             };
             for (const auto& [name, op] : simple) {
                 if (word == name) {
@@ -282,7 +282,7 @@ namespace Thane {
         void RecordLine(const char* line) {
             uint64_t frame = s_InTick ? s_Frame : s_Frame + 1;
             if (frame > s_RecordedFrame) {
-                s_Record << StrKey::frames << ' ' << frame - s_RecordedFrame << "\n";
+                s_Record << Str::frames << ' ' << frame - s_RecordedFrame << "\n";
                 s_RecordedFrame = frame;
             }
 
@@ -347,7 +347,7 @@ namespace Thane {
                         Application::Get()->RequestExit(s_ExitCode);
                         if (s_Record.is_open()) {
                             s_InTick = true;
-                            RecordLine((std::string(StrKey::quit) + " " + std::to_string(s_ExitCode) + "\n").c_str());
+                            RecordLine((std::string(Str::quit) + " " + std::to_string(s_ExitCode) + "\n").c_str());
                             s_InTick = false;
                         }
                     }
@@ -373,34 +373,34 @@ namespace Thane {
                     case EventType::KeyPressed:
                     case EventType::KeyReleased: {
                         bool pressed = event.GetEventType() == EventType::KeyPressed;
-                        std::snprintf(line, sizeof(line), "%s %s %s\n", StrKey::key, pressed ? StrKey::down : StrKey::up, KeyName(((KeyEvent&)event).GetKeyCode()).c_str());
+                        std::snprintf(line, sizeof(line), "%s %s %s\n", Str::key, pressed ? Str::down : Str::up, KeyName(((KeyEvent&)event).GetKeyCode()).c_str());
                         break;
                     }
                     case EventType::MouseButtonPressed:
                     case EventType::MouseButtonReleased: {
                         bool pressed = event.GetEventType() == EventType::MouseButtonPressed;
-                        std::snprintf(line, sizeof(line), "%s %s %d\n", StrKey::mouse, pressed ? StrKey::down : StrKey::up, (int)((MouseButtonEvent&)event).getButton());
+                        std::snprintf(line, sizeof(line), "%s %s %d\n", Str::mouse, pressed ? Str::down : Str::up, (int)((MouseButtonEvent&)event).getButton());
                         break;
                     }
                     case EventType::MouseMoved: {
                         Vec2f pos = ((MouseMovedEvent&)event).getPos();
-                        std::snprintf(line, sizeof(line), "%s %s %.9g %.9g\n", StrKey::mouse, StrKey::move, pos.X, pos.Y);
+                        std::snprintf(line, sizeof(line), "%s %s %.9g %.9g\n", Str::mouse, Str::move, pos.X, pos.Y);
                         break;
                     }
                     case EventType::MouseScrolled: {
                         MouseScrolledEvent& scroll = (MouseScrolledEvent&)event;
-                        std::snprintf(line, sizeof(line), "%s %.9g %.9g\n", StrKey::scroll, scroll.GetXOffset(), scroll.GetYOffset());
+                        std::snprintf(line, sizeof(line), "%s %.9g %.9g\n", Str::scroll, scroll.GetXOffset(), scroll.GetYOffset());
                         break;
                     }
                     case EventType::WindowResize: {
                         Vec2u size = ((WindowResizeEvent&)event).GetScreenSize();
                         if (size.X == 0 || size.Y == 0)
                             return;
-                        std::snprintf(line, sizeof(line), "%s %u %u\n", StrKey::resize, size.X, size.Y);
+                        std::snprintf(line, sizeof(line), "%s %u %u\n", Str::resize, size.X, size.Y);
                         break;
                     }
                     case EventType::WindowClose:
-                        std::snprintf(line, sizeof(line), "%s\n", StrKey::quit);
+                        std::snprintf(line, sizeof(line), "%s\n", Str::quit);
                         break;
                     default:
                         return;
@@ -435,7 +435,7 @@ namespace Thane {
             s_Record.open(recordPath);
             if (s_Record) {
                 s_Record << "# Thane input recording\n";
-                s_Record << StrKey::seed << ' ' << Random::GetSeed() << "\n";
+                s_Record << Str::seed << ' ' << Random::GetSeed() << "\n";
                 app->PushOverlay(CreateRef<RecorderLayer>());
                 LOG_INF("[Autopilot] Recording to %s\n", recordPath);
             } else {

@@ -10,9 +10,9 @@
 #define THN_BUTTON(name) { MouseCode::Button##name, #name }
 
 namespace Thane {
-    StrKey( Key   );
-    StrKey( Mouse );
-    StrKey( Pad   );
+    Str( Key   );
+    Str( Mouse );
+    Str( Pad   );
 
     static constexpr char s_Separator[] = ".";
 
@@ -70,9 +70,9 @@ namespace Thane {
     static const std::map<std::string, InputCode>& GetAllByName() {
         static const std::map<std::string, InputCode> s_All = [] {
             std::map<std::string, InputCode> all;
-            AddNames(all, StrKey::Key, s_KeyNames);
-            AddNames(all, StrKey::Mouse, s_MouseNames);
-            AddNames(all, StrKey::Pad, s_GamepadNames);
+            AddNames(all, Str::Key, s_KeyNames);
+            AddNames(all, Str::Mouse, s_MouseNames);
+            AddNames(all, Str::Pad, s_GamepadNames);
 
             return all;
         }();
