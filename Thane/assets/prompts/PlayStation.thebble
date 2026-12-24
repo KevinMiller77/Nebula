@@ -1,0 +1,32 @@
+Thebble: 1
+Type: PromptSet
+Id: f527790f-c166-4813-a91b-6107cfc8c171
+CodeName: PlayStation
+TypeVersion: 1
+Data:
+  EngineSource: prompts/PlayStation.png
+  CellSize: 128
+  Cells:
+    Pad.DPad: [8, 1]
+    Pad.DPadDown: [0, 2]
+    Pad.DPadLeft: [1, 2]
+    Pad.DPadRight: [2, 2]
+    Pad.DPadUp: [9, 1]
+    Pad.East: [1, 0]
+    Pad.LeftShoulder: [6, 0]
+    Pad.LeftStick: [2, 1]
+    Pad.LeftStickPress: [0, 1]
+    Pad.LeftStickX: [4, 1]
+    Pad.LeftStickY: [5, 1]
+    Pad.LeftTrigger: [8, 0]
+    Pad.North: [3, 0]
+    Pad.RightShoulder: [7, 0]
+    Pad.RightStick: [3, 1]
+    Pad.RightStickPress: [1, 1]
+    Pad.RightStickX: [6, 1]
+    Pad.RightStickY: [7, 1]
+    Pad.RightTrigger: [9, 0]
+    Pad.Select: [5, 0]
+    Pad.South: [0, 0]
+    Pad.Start: [4, 0]
+    Pad.West: [2, 0]
