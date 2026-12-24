@@ -1,7 +1,7 @@
 #include "MacGamepads.h"
 
 #include <algorithm>
-#include <map>
+#include <utility>
 
 #include <GameController/GameController.hpp>
 
@@ -26,17 +26,53 @@ namespace Thane {
         return { pad->xAxis()->value(), pad->yAxis()->value() };
     }
 
-    static GamepadTracker::Amounts ReadAmounts(const GC::ExtendedGamepad* gamepad) {
-        GamepadTracker::Amounts amounts = {
-            { GamepadCode::DPad, ReadDirectionPad(gamepad->dpad()) },
+    static GamepadTracker::Amounts ReadSticks(const GC::ExtendedGamepad* gamepad) {
+        return {
             { GamepadCode::LeftStick, ReadDirectionPad(gamepad->leftThumbstick()) },
             { GamepadCode::RightStick, ReadDirectionPad(gamepad->rightThumbstick()) }
         };
+    }
 
+    static GamepadTracker::Amounts ReadButtons(const GC::ExtendedGamepad* gamepad) {
+        GamepadTracker::Amounts amounts = { { GamepadCode::DPad, ReadDirectionPad(gamepad->dpad()) } };
         for (const auto& [input, button] : FindButtons(gamepad))
             amounts[input] = { button->value(), 0.0f };
 
         return amounts;
+    }
+
+    // Apple tells of a diagonal in two calls, first X and then Y. Those become one change.
+    static void CollectDirections(GC::DirectionPad* pad, Ref<std::vector<GamepadTracker::Amounts>> changes) {
+        __block Vec2f last = ReadDirectionPad(pad);
+        __block bool hasOnlyMovedX = false;
+
+        pad->setValueChangedHandler(^(GC::DirectionPad*, float x, float y) {
+            bool isSecondCall = hasOnlyMovedX && x == last.X && !changes->empty() && changes->back().count(GamepadCode::DPad);
+            if (isSecondCall)
+                changes->pop_back();
+
+            changes->push_back({ { GamepadCode::DPad, { x, y } } });
+            hasOnlyMovedX = !isSecondCall && y == last.Y;
+            last = { x, y };
+        });
+    }
+
+    static void StartCollecting(const GC::ExtendedGamepad* gamepad, Ref<std::vector<GamepadTracker::Amounts>> changes) {
+        for (const auto& [input, button] : FindButtons(gamepad)) {
+            GamepadCode code = input;
+            button->setValueChangedHandler(^(GC::ButtonInput*, float amount, bool) {
+                changes->push_back({ { code, { amount, 0.0f } } });
+            });
+        }
+
+        CollectDirections(gamepad->dpad(), changes);
+    }
+
+    static void StopCollecting(const GC::ExtendedGamepad* gamepad) {
+        for (const auto& [input, button] : FindButtons(gamepad))
+            button->setValueChangedHandler(nullptr);
+
+        gamepad->dpad()->setValueChangedHandler(nullptr);
     }
 
     static std::vector<GC::Controller*> FindPluggedIn() {
@@ -52,18 +88,14 @@ namespace Thane {
         return pluggedIn;
     }
 
-    static bool Contains(const std::vector<GC::Controller*>& controllers, GC::Controller* wanted) {
-        return std::find(controllers.begin(), controllers.end(), wanted) != controllers.end();
-    }
-
     MacGamepads::MacGamepads() {
         GC::Controller::setShouldMonitorBackgroundEvents(true);
     }
 
     MacGamepads::~MacGamepads() {
-        for (GC::Controller* controller : m_Controllers) {
-            if (controller)
-                controller->release();
+        for (Gamepad& gamepad : m_Gamepads) {
+            if (gamepad.Controller)
+                ReleaseController(gamepad);
         }
     }
 
@@ -72,34 +104,52 @@ namespace Thane {
         RemoveUnplugged(pluggedIn, send);
         AddNew(pluggedIn);
 
-        for (size_t i = 0; i < m_Controllers.size(); i++) {
-            if (m_Controllers[i])
-                m_Tracker.SendChanges((int)i, ReadAmounts(m_Controllers[i]->extendedGamepad()), send);
+        for (size_t i = 0; i < m_Gamepads.size(); i++) {
+            const Gamepad& gamepad = m_Gamepads[i];
+            if (!gamepad.Controller)
+                continue;
+
+            m_Tracker.SendChanges((int)i, ReadSticks(gamepad.Controller->extendedGamepad()), send);
+
+            for (const GamepadTracker::Amounts& change : std::exchange(*gamepad.ButtonChanges, {}))
+                m_Tracker.SendChanges((int)i, change, send);
         }
     }
 
     void MacGamepads::RemoveUnplugged(const std::vector<GC::Controller*>& pluggedIn, const GamepadTracker::EventCallbackFn& send) {
-        for (size_t i = 0; i < m_Controllers.size(); i++) {
-            GC::Controller*& controller = m_Controllers[i];
-            if (!controller || Contains(pluggedIn, controller))
+        for (size_t i = 0; i < m_Gamepads.size(); i++) {
+            Gamepad& gamepad = m_Gamepads[i];
+            if (!gamepad.Controller || std::find(pluggedIn.begin(), pluggedIn.end(), gamepad.Controller) != pluggedIn.end())
                 continue;
 
-            controller->release();
-            controller = nullptr;
+            ReleaseController(gamepad);
             m_Tracker.SendRelease((int)i, send);
         }
     }
 
     void MacGamepads::AddNew(const std::vector<GC::Controller*>& pluggedIn) {
         for (GC::Controller* controller : pluggedIn) {
-            if (Contains(m_Controllers, controller))
+            if (FindPlace(controller) != m_Gamepads.end())
                 continue;
 
-            auto freePlace = std::find(m_Controllers.begin(), m_Controllers.end(), nullptr);
-            if (freePlace == m_Controllers.end())
-                freePlace = m_Controllers.insert(freePlace, nullptr);
+            auto freePlace = FindPlace(nullptr);
+            if (freePlace == m_Gamepads.end())
+                freePlace = m_Gamepads.insert(freePlace, Gamepad());
 
-            *freePlace = controller->retain();
+            freePlace->Controller = controller->retain();
+            freePlace->ButtonChanges = CreateRef<std::vector<GamepadTracker::Amounts>>();
+            freePlace->ButtonChanges->push_back(ReadButtons(controller->extendedGamepad()));
+            StartCollecting(controller->extendedGamepad(), freePlace->ButtonChanges);
         }
+    }
+
+    std::vector<MacGamepads::Gamepad>::iterator MacGamepads::FindPlace(const GC::Controller* controller) {
+        return std::find_if(m_Gamepads.begin(), m_Gamepads.end(), [&](const Gamepad& gamepad) { return gamepad.Controller == controller; });
+    }
+
+    void MacGamepads::ReleaseController(Gamepad& gamepad) {
+        StopCollecting(gamepad.Controller->extendedGamepad());
+        gamepad.Controller->release();
+        gamepad = {};
     }
 }

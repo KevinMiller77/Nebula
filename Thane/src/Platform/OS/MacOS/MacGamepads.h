@@ -2,6 +2,7 @@
 
 #include <vector>
 
+#include <Core/Ref.h>
 #include <Events/GamepadTracker.h>
 
 namespace GC { class Controller; }
@@ -15,10 +16,18 @@ namespace Thane {
         void SendInputs(const GamepadTracker::EventCallbackFn& send);
 
     private:
+        struct Gamepad {
+            GC::Controller* Controller = nullptr;
+            Ref<std::vector<GamepadTracker::Amounts>> ButtonChanges;
+        };
+
+        static void ReleaseController(Gamepad& gamepad);
+
         void RemoveUnplugged(const std::vector<GC::Controller*>& pluggedIn, const GamepadTracker::EventCallbackFn& send);
         void AddNew(const std::vector<GC::Controller*>& pluggedIn);
+        std::vector<Gamepad>::iterator FindPlace(const GC::Controller* controller);
 
-        std::vector<GC::Controller*> m_Controllers;
+        std::vector<Gamepad> m_Gamepads;
         GamepadTracker m_Tracker;
     };
 }

@@ -29,12 +29,16 @@ namespace GC::Private::Selector {
     _APPKIT_PRIVATE_DEF_SEL( xAxis, "xAxis" );
     _APPKIT_PRIVATE_DEF_SEL( yAxis, "yAxis" );
     _APPKIT_PRIVATE_DEF_SEL( value, "value" );
+    _APPKIT_PRIVATE_DEF_SEL( setValueChangedHandler, "setValueChangedHandler:" );
 }
 
 namespace GC {
     class ButtonInput : public NS::Referencing<ButtonInput> {
     public:
+        using ValueChangedHandler = void (^)(ButtonInput*, float value, bool pressed);
+
         float value() const;
+        void setValueChangedHandler(ValueChangedHandler handler);
     };
 
     class AxisInput : public NS::Referencing<AxisInput> {
@@ -44,8 +48,11 @@ namespace GC {
 
     class DirectionPad : public NS::Referencing<DirectionPad> {
     public:
+        using ValueChangedHandler = void (^)(DirectionPad*, float x, float y);
+
         AxisInput* xAxis() const;
         AxisInput* yAxis() const;
+        void setValueChangedHandler(ValueChangedHandler handler);
     };
 
     class ExtendedGamepad : public NS::Referencing<ExtendedGamepad> {
@@ -161,4 +168,12 @@ _NS_INLINE float GC::AxisInput::value() const {
 
 _NS_INLINE float GC::ButtonInput::value() const {
     return _OBJ_C_SEND( float, this, value );
+}
+
+_NS_INLINE void GC::DirectionPad::setValueChangedHandler(ValueChangedHandler handler) {
+    return _OBJ_C_SEND_V( void, this, setValueChangedHandler, handler );
+}
+
+_NS_INLINE void GC::ButtonInput::setValueChangedHandler(ValueChangedHandler handler) {
+    return _OBJ_C_SEND_V( void, this, setValueChangedHandler, handler );
 }

@@ -4,10 +4,13 @@
 
 #ifdef THN_PLATFORM_MACOS
 
+#include <algorithm>
 #include <vector>
 
+#include <CoreFoundation/CoreFoundation.h>
 #include <objc/message.h>
 
+#include <Core/Ref.h>
 #include <GameController/GameController.hpp>
 #include <Platform/OS/MacOS/MacGamepads.h>
 
@@ -47,6 +50,10 @@ namespace {
         ((void (*)(void*, SEL, float, float))objc_msgSend)(pad, sel_registerName("setValueForXAxis:yAxis:"), x, y);
     }
 
+    bool HasHandler(const void* input) {
+        return ((id (*)(const void*, SEL))objc_msgSend)(input, sel_registerName("valueChangedHandler"));
+    }
+
     class FakeGamepads {
     public:
         FakeGamepads() {
@@ -61,16 +68,23 @@ namespace {
         }
 
         SentInputs Update() {
+            CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.01, false);
+            return SendWithoutEventLoop();
+        }
+
+        SentInputs SendWithoutEventLoop() {
             SentInputs sent;
-            m_Gamepads.SendInputs(CollectInto(sent));
+            m_Gamepads->SendInputs(CollectInto(sent));
             return sent;
         }
+
+        void Close() { m_Gamepads = nullptr; }
 
     private:
         NS::AutoreleasePool* m_Pool = NS::AutoreleasePool::alloc()->init();
         Method m_Controllers;
         IMP m_Original;
-        MacGamepads m_Gamepads;
+        Scope<MacGamepads> m_Gamepads = CreateScope<MacGamepads>();
     };
 
     const Vec2f Rest = { 0.0f, 0.0f };
@@ -110,6 +124,103 @@ TEST_SUITE("MacGamepads") {
             SetDirection(pad, 0.0f, 0.0f);
             CHECK(fakes.Update() == SentInputs { { 0, input, Rest } });
         }
+    }
+
+    TEST_CASE("Taps between two frames are heard, in their order") {
+        FakeGamepads fakes;
+        GC::Controller* controller = MakeGamepad();
+        GC::ExtendedGamepad* gamepad = controller->extendedGamepad();
+        s_PluggedIn = { controller };
+        fakes.Update();
+
+        SetButton(gamepad->buttonB(), 1.0f);
+        SetButton(gamepad->buttonA(), 1.0f);
+        SetButton(gamepad->buttonB(), 0.0f);
+        SetButton(gamepad->buttonA(), 0.0f);
+        CHECK(fakes.Update() == SentInputs { { 0, GamepadCode::East, Pressed }, { 0, GamepadCode::South, Pressed }, { 0, GamepadCode::East, Rest }, { 0, GamepadCode::South, Rest } });
+
+        const Vec2f taps[] = { { 1.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 1.0f } };
+        for (Vec2f tap : taps) {
+            SetDirection(gamepad->dpad(), tap.X, tap.Y);
+            SetDirection(gamepad->dpad(), 0.0f, 0.0f);
+            CHECK(fakes.Update() == SentInputs { { 0, GamepadCode::DPad, tap }, { 0, GamepadCode::DPad, Rest } });
+        }
+    }
+
+    TEST_CASE("The d-pad passes through no direction that wasn't pressed") {
+        FakeGamepads fakes;
+        GC::Controller* controller = MakeGamepad();
+        GC::DirectionPad* pad = controller->extendedGamepad()->dpad();
+        s_PluggedIn = { controller };
+        fakes.Update();
+
+        const Vec2f directions[] = { { 1.0f, 1.0f }, { -1.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, -1.0f }, { 0.0f, 0.0f } };
+        for (Vec2f direction : directions) {
+            SetDirection(pad, direction.X, direction.Y);
+            CHECK(fakes.Update() == SentInputs { { 0, GamepadCode::DPad, direction } });
+        }
+    }
+
+    TEST_CASE("Sticks are sent before the buttons of the same frame") {
+        FakeGamepads fakes;
+        GC::Controller* controller = MakeGamepad();
+        s_PluggedIn = { controller };
+        fakes.Update();
+
+        SetButton(controller->extendedGamepad()->rightTrigger(), 1.0f);
+        SetDirection(controller->extendedGamepad()->leftThumbstick(), 1.0f, 0.0f);
+        CHECK(fakes.Update() == SentInputs { { 0, GamepadCode::LeftStick, { 1.0f, 0.0f } }, { 0, GamepadCode::RightTrigger, Pressed } });
+    }
+
+    TEST_CASE("A button is only sent once Apple tells of it") {
+        FakeGamepads fakes;
+        GC::Controller* controller = MakeGamepad();
+        s_PluggedIn = { controller };
+        fakes.Update();
+
+        SetButton(controller->extendedGamepad()->leftTrigger(), 0.6f);
+        CHECK(fakes.SendWithoutEventLoop().empty());
+        CHECK(fakes.Update() == SentInputs { { 0, GamepadCode::LeftTrigger, { 0.6f, 0.0f } } });
+    }
+
+    TEST_CASE("What is held while plugging in is heard") {
+        FakeGamepads fakes;
+        GC::Controller* controller = MakeGamepad();
+        SetButton(controller->extendedGamepad()->buttonA(), 1.0f);
+        SetDirection(controller->extendedGamepad()->dpad(), 0.0f, 1.0f);
+
+        s_PluggedIn = { controller };
+        SentInputs sent = fakes.Update();
+        CHECK(sent.size() == 2);
+        CHECK(std::count(sent.begin(), sent.end(), SentInput { 0, GamepadCode::South, Pressed }) == 1);
+        CHECK(std::count(sent.begin(), sent.end(), SentInput { 0, GamepadCode::DPad, { 0.0f, 1.0f } }) == 1);
+    }
+
+    TEST_CASE("A gamepad that is pulled out in the middle of a press is no longer heard") {
+        FakeGamepads fakes;
+        GC::Controller* controller = MakeGamepad();
+        GC::ExtendedGamepad* gamepad = controller->extendedGamepad();
+        s_PluggedIn = { controller };
+        fakes.Update();
+        CHECK(HasHandler(gamepad->buttonA()));
+        CHECK(HasHandler(gamepad->dpad()));
+
+        SetButton(gamepad->buttonA(), 1.0f);
+        s_PluggedIn.clear();
+        CHECK(fakes.Update().empty());
+        CHECK(!HasHandler(gamepad->buttonA()));
+        CHECK(!HasHandler(gamepad->dpad()));
+    }
+
+    TEST_CASE("Nothing listens to a gamepad after the window is gone") {
+        FakeGamepads fakes;
+        GC::Controller* controller = MakeGamepad();
+        s_PluggedIn = { controller };
+        fakes.Update();
+
+        fakes.Close();
+        CHECK(!HasHandler(controller->extendedGamepad()->buttonA()));
+        CHECK(!HasHandler(controller->extendedGamepad()->dpad()));
     }
 
     TEST_CASE("A gamepad keeps its number, and the next one takes the first that is free") {
