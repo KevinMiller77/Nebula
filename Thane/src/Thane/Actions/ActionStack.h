@@ -19,6 +19,7 @@ namespace Thane {
 
             std::set<InputCode> PressedWhileOn;
             Vec2f Value = { 0.0f, 0.0f };
+            Vec2f Sides = { 0.0f, 0.0f };
 
             bool IsGoingOn = false;
             bool HasTriggered = false;
@@ -61,6 +62,7 @@ namespace Thane {
         bool CanBePressed(size_t set, const Action& action) const;
 
         void Press(const InputCode& input);
+        void LetGo(const InputCode& input);
         void ReleaseHiddenButtons();
         void RefreshValues(ActionMoment endedAs);
         void Cancel(ActiveSet& set);
@@ -80,6 +82,7 @@ namespace Thane {
 
         std::vector<ActiveSet> m_SetsFromBottom;
         std::map<InputCode, Vec2f> m_HeldInputs;
+        std::set<InputCode> m_PressedInputs;
 
         std::vector<ActionEvent> m_Moments;
         std::string m_LastChange;

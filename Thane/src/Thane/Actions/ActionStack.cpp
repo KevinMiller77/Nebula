@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <utility>
 
+#include <Core/InputSettings.h>
 #include <Debugging/DebugVariables.h>
 #include <Utils/EnumNames.h>
 #include <Utils/Logging.h>
@@ -74,17 +75,18 @@ namespace Thane {
     void ActionStack::SetInput(const InputCode& input, Vec2f value) {
         m_LastChange = input.GetName();
 
-        if (value == s_Zero) {
-            if (m_HeldInputs.erase(input) == 0)
-                return;
+        if (value != s_Zero)
+            m_HeldInputs[input] = value;
+        else if (m_HeldInputs.erase(input) == 0)
+            return;
 
-            for (ActiveSet& set : m_SetsFromBottom) {
-                for (ActiveAction& action : set.Actions)
-                    action.PressedWhileOn.erase(input);
-            }
-        } else if (m_HeldInputs.insert_or_assign(input, value).second) {
+        bool wasPressed = m_PressedInputs.count(input) > 0;
+        bool isPressed = InputSettings::GetCurrent().GetPressPoint(input).IsPressed(value.Magnitude(), wasPressed);
+
+        if (isPressed && !wasPressed)
             Press(input);
-        }
+        else if (wasPressed && !isPressed)
+            LetGo(input);
 
         RefreshValues(ActionMoment::Stopped);
     }
@@ -100,6 +102,7 @@ namespace Thane {
         m_LastChange = s_ReleaseAll;
 
         m_HeldInputs.clear();
+        m_PressedInputs.clear();
         for (ActiveSet& set : m_SetsFromBottom)
             Cancel(set);
     }
@@ -202,6 +205,8 @@ namespace Thane {
     }
 
     void ActionStack::Press(const InputCode& input) {
+        m_PressedInputs.insert(input);
+
         for (size_t set = 0; set < m_SetsFromBottom.size(); set++) {
             if (IsInputHidden(set, input))
                 continue;
@@ -212,6 +217,15 @@ namespace Thane {
                         action.PressedWhileOn.insert(input);
                 }
             }
+        }
+    }
+
+    void ActionStack::LetGo(const InputCode& input) {
+        m_PressedInputs.erase(input);
+
+        for (ActiveSet& set : m_SetsFromBottom) {
+            for (ActiveAction& action : set.Actions)
+                action.PressedWhileOn.erase(input);
         }
     }
 
@@ -226,15 +240,16 @@ namespace Thane {
         }
     }
 
-    static Vec2f GetSides(Vec2f value) {
-        auto getSide = [](float amount) { return std::abs(amount) < 0.5f ? 0.0f : std::copysign(1.0f, amount); };
-        return { getSide(value.X), getSide(value.Y) };
+    static Vec2f GetSides(Vec2f value, Vec2f before) {
+        auto getSide = [](float amount, float sideBefore) {
+            bool wasOnSide = amount * sideBefore > 0.0f;
+            return InputSettings::GetCurrent().AxisSide.IsPressed(std::abs(amount), wasOnSide) ? std::copysign(1.0f, amount) : 0.0f;
+        };
+
+        return { getSide(value.X, before.X), getSide(value.Y, before.Y) };
     }
 
-    static bool TurnsToNewSide(Vec2f from, Vec2f to) {
-        Vec2f before = GetSides(from);
-        Vec2f now = GetSides(to);
-
+    static bool TurnsToNewSide(Vec2f before, Vec2f now) {
         return before != s_Zero && ((now.X != 0.0f && now.X != before.X) || (now.Y != 0.0f && now.Y != before.Y));
     }
 
@@ -243,10 +258,12 @@ namespace Thane {
 
         for (size_t set = 0; set < m_SetsFromBottom.size(); set++) {
             for (ActiveAction& action : m_SetsFromBottom[set].Actions) {
-                Vec2f before = std::exchange(action.Value, GetValue(set, action));
-                bool wasHeld = before != s_Zero;
+                Vec2f value = GetValue(set, action);
+                Vec2f sidesBefore = std::exchange(action.Sides, GetSides(value, action.Sides));
+
+                bool wasHeld = std::exchange(action.Value, value) != s_Zero;
                 bool isHeld = action.Value != s_Zero;
-                bool isRepeatedAnew = action.Description.When.Rule == ActionRule::Repeat && TurnsToNewSide(before, action.Value);
+                bool isRepeatedAnew = action.Description.When.Rule == ActionRule::Repeat && TurnsToNewSide(sidesBefore, action.Sides);
 
                 if (wasHeld && !isHeld)
                     LetGo(action, endedAs);
@@ -381,12 +398,12 @@ namespace Thane {
         Vec2f stick = s_Zero;
 
         for (const ActionInput& input : action.Inputs) {
-            auto isDown = [&](size_t code) { return GetInput(set, input.Codes[code]) == s_Zero ? 0.0f : 1.0f; };
+            auto getAmount = [&](size_t code) { return GetInput(set, input.Codes[code]).X; };
 
             if (input.IsFourWay())
-                keys += Vec2f(isDown(3) - isDown(2), isDown(0) - isDown(1));
+                keys += Vec2f(getAmount(3) - getAmount(2), getAmount(0) - getAmount(1));
             else if (input.IsPair())
-                keys += Vec2f(isDown(1) - isDown(0), 0.0f);
+                keys += Vec2f(getAmount(1) - getAmount(0), 0.0f);
             else if (Vec2f value = GetInput(set, input.Codes.front()); value.Magnitude() > stick.Magnitude())
                 stick = value;
         }

@@ -77,6 +77,58 @@ TEST_SUITE("ActionStack") {
         CHECK_FALSE(IsHeld(stack, "Attack"));
     }
 
+    TEST_CASE("A trigger that shakes at half way presses a button once") {
+        ActionStack stack;
+        stack.Push(MakeSet("Car", { "Horn", { GamepadCode::RightTrigger } }));
+
+        stack.SetInput(GamepadCode::RightTrigger, { 0.49f, 0.0f });
+        CHECK_FALSE(IsHeld(stack, "Horn"));
+
+        stack.SetInput(GamepadCode::RightTrigger, { 0.5f, 0.0f });
+        stack.SetInput(GamepadCode::RightTrigger, { 0.45f, 0.0f });
+        CHECK(IsHeld(stack, "Horn"));
+        CHECK(stack.TakeMoments().size() == 2);
+
+        stack.SetInput(GamepadCode::RightTrigger, { 0.39f, 0.0f });
+        CHECK_FALSE(IsHeld(stack, "Horn"));
+    }
+
+    TEST_CASE("A stick that shakes between two sides repeats once") {
+        ActionStack stack;
+        stack.Push(MakeSet("Menu", { "Step", ActionKind::Axis2D, { GamepadCode::LeftStick }, ActionWhen::Repeat(0.5f, 0.1f) }));
+
+        stack.SetInput(GamepadCode::LeftStick, { 0.7f, 0.0f });
+        stack.TakeMoments();
+
+        stack.SetInput(GamepadCode::LeftStick, { 0.7f, 0.51f });
+        CHECK(stack.TakeMoments().size() == 1);
+
+        for (float up : { 0.45f, 0.51f, 0.45f, 0.51f })
+            stack.SetInput(GamepadCode::LeftStick, { 0.7f, up });
+        CHECK(stack.TakeMoments().empty());
+
+        stack.SetInput(GamepadCode::LeftStick, { 0.7f, 0.3f });
+        stack.SetInput(GamepadCode::LeftStick, { 0.7f, 0.51f });
+        CHECK(stack.TakeMoments().size() == 1);
+    }
+
+    TEST_CASE("Two triggers make one axis with every amount between, like gas and brake") {
+        ActionStack stack;
+        stack.Push(MakeSet("Car", { "Drive", ActionKind::Axis, { ActionInput::Axis(GamepadCode::LeftTrigger, GamepadCode::RightTrigger) } }));
+
+        stack.SetInput(GamepadCode::RightTrigger, { 0.25f, 0.0f });
+        CHECK(stack.Find("Drive")->Value == Vec2f(0.25f, 0.0f));
+
+        stack.SetInput(GamepadCode::RightTrigger, { 0.75f, 0.0f });
+        CHECK(stack.Find("Drive")->Value == Vec2f(0.75f, 0.0f));
+
+        stack.SetInput(GamepadCode::LeftTrigger, { 0.5f, 0.0f });
+        CHECK(stack.Find("Drive")->Value == Vec2f(0.25f, 0.0f));
+
+        stack.SetInput(GamepadCode::RightTrigger, { 0.0f, 0.0f });
+        CHECK(stack.Find("Drive")->Value == Vec2f(-0.5f, 0.0f));
+    }
+
     TEST_CASE("A set pushed twice is on once") {
         Ref<ActionSet> world = MakeWorld();
 

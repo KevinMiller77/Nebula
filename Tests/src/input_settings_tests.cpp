@@ -1,0 +1,92 @@
+#include <doctest/doctest.h>
+
+#include <limits>
+
+#include <Actions/ActionStack.h>
+#include <Core/InputSettings.h>
+
+#include "error_log.h"
+
+using namespace Thane;
+
+namespace {
+    struct UsedSettings {
+        explicit UsedSettings(const InputSettings& settings) { InputSettings::Use(settings); }
+        ~UsedSettings() { InputSettings::Use({}); }
+    };
+}
+
+TEST_SUITE("InputSettings") {
+    TEST_CASE("A game chooses where each trigger presses, and the others stay as they are") {
+        InputSettings settings;
+        settings.PressPoints[GamepadCode::RightTrigger] = { 0.1f, 0.05f };
+        UsedSettings used(settings);
+
+        Ref<ActionSet> set = CreateRef<ActionSet>();
+        set->Add({ "Shoot", { GamepadCode::RightTrigger } });
+        set->Add({ "Block", { GamepadCode::LeftTrigger } });
+
+        ActionStack stack;
+        stack.Push(set);
+        stack.SetInput(GamepadCode::RightTrigger, { 0.1f, 0.0f });
+        stack.SetInput(GamepadCode::LeftTrigger, { 0.49f, 0.0f });
+        CHECK(stack.Find("Shoot")->IsGoingOn);
+        CHECK_FALSE(stack.Find("Block")->IsGoingOn);
+
+        stack.SetInput(GamepadCode::RightTrigger, { 0.06f, 0.0f });
+        CHECK(stack.Find("Shoot")->IsGoingOn);
+
+        stack.SetInput(GamepadCode::RightTrigger, { 0.04f, 0.0f });
+        CHECK_FALSE(stack.Find("Shoot")->IsGoingOn);
+    }
+
+    TEST_CASE("A game chooses how far to a side a stick must be to repeat anew") {
+        InputSettings settings;
+        settings.AxisSide = { 0.9f, 0.8f };
+        UsedSettings used(settings);
+
+        Ref<ActionSet> set = CreateRef<ActionSet>();
+        set->Add({ "Step", ActionKind::Axis2D, { GamepadCode::LeftStick }, ActionWhen::Repeat(0.5f, 0.1f) });
+
+        ActionStack stack;
+        stack.Push(set);
+        stack.SetInput(GamepadCode::LeftStick, { 0.95f, 0.0f });
+        stack.TakeMoments();
+
+        stack.SetInput(GamepadCode::LeftStick, { 0.0f, 0.85f });
+        CHECK(stack.TakeMoments().empty());
+
+        stack.SetInput(GamepadCode::LeftStick, { 0.95f, 0.0f });
+        stack.TakeMoments();
+        stack.SetInput(GamepadCode::LeftStick, { 0.0f, 0.95f });
+        CHECK(stack.TakeMoments().size() == 1);
+    }
+
+    TEST_CASE("Press points that can't work are errors, and the ones before stay") {
+        InputSettings good;
+        good.PressPoints[GamepadCode::RightTrigger] = { 0.3f, 0.2f };
+        UsedSettings used(good);
+
+        float notANumber = std::numeric_limits<float>::quiet_NaN();
+        for (const PressPoint& wrong : { PressPoint { 0.5f, 0.0f }, PressPoint { 0.3f, 0.4f }, PressPoint { 1.1f, 0.4f }, PressPoint { notANumber, 0.4f } }) {
+            ErrorLog log;
+            InputSettings settings;
+            settings.PressPoints[GamepadCode::RightTrigger] = wrong;
+            CHECK_FALSE(InputSettings::Use(settings));
+            CHECK(log.Errors.size() == 1);
+
+            settings.PressPoints.clear();
+            settings.AxisSide = wrong;
+            CHECK_FALSE(InputSettings::Use(settings));
+        }
+
+        ErrorLog log;
+        InputSettings settings;
+        settings.PressPoints[GamepadCode::LeftStick] = {};
+        CHECK_FALSE(InputSettings::Use(settings));
+        REQUIRE(log.Errors.size() == 1);
+        CHECK(log.Errors[0].find("Pad.LeftStick") != std::string::npos);
+
+        CHECK(InputSettings::GetCurrent().GetPressPoint(GamepadCode::RightTrigger).PressedFrom == 0.3f);
+    }
+}

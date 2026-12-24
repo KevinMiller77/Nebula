@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 
+#include <Core/InputSettings.h>
 #include <Math/Math.h>
 #include <Physics/CollisionTags.h>
 #include <Utils/GUID.h>
@@ -27,6 +28,7 @@ namespace Thane {
         std::vector<GUID> ActionSets;
 
         CollisionTags Collision;
+        InputSettings Input;
 
         bool Save(const std::filesystem::path& file) const;
         static ProjectSettings Load(const std::filesystem::path& file);
