@@ -8,8 +8,8 @@
 #include <Events/KeyEvent.h>
 #include <Events/MouseEvent.h>
 #include <Utils/FileIO.h>
-#include <Utils/Logging.h>
 
+#include "error_log.h"
 #include "temp_folder.h"
 #include "test_keys.h"
 
@@ -72,20 +72,6 @@ namespace {
             else
                 Heard.push_back(ToText(event));
         });
-    };
-
-    struct ErrorLog {
-        ErrorLog() {
-            Sink = Log::AddSink([this](LogLevel level, const char* text) {
-                if (level == LogLevel::Error)
-                    Errors.push_back(text);
-            }, false);
-        }
-
-        ~ErrorLog() { Log::RemoveSink(Sink); }
-
-        std::vector<std::string> Errors;
-        uint32_t Sink = 0;
     };
 
     using Moments = std::vector<std::string>;
