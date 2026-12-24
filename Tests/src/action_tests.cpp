@@ -198,4 +198,50 @@ TEST_SUITE("Actions") {
         player.Update();
         CHECK(player.Last.Axis == 3.0f);
     }
+
+    TEST_CASE("Asking tells what goes on now") {
+        Player player;
+        player.Press(KeyCode::W);
+        player.Press(KeyCode::Space);
+        player.Update();
+        player.Update();
+
+        CHECK(Actions::GetAxis2D("Move") == Vec2f(0.0f, 1.0f));
+        CHECK(Actions::IsHeld("Attack"));
+        CHECK(Actions::GetHeldTime("Attack") == s_Frame);
+        CHECK_FALSE(Actions::WasTriggered("Attack"));
+
+        CHECK(Actions::GetAxis2D("Attack") == Vec2f(0.0f, 0.0f));
+        CHECK(Actions::GetAxis("Move") == 0.0f);
+
+        player.Release(KeyCode::Space);
+        player.Update();
+        CHECK(Actions::WasStopped("Attack"));
+        CHECK_FALSE(Actions::WasCanceled("Attack"));
+        CHECK_FALSE(Actions::IsHeld("Attack"));
+        CHECK(Actions::GetHeldTime("Attack") == 0.0f);
+    }
+
+    TEST_CASE("A tap is seen by exactly one frame and one step, however they fall") {
+        Player player;
+        auto countInSteps = [](int steps) {
+            int seen = 0;
+            for (int i = 0; i < steps; i++) {
+                Actions::BeginStep();
+                seen += Actions::WasTriggered("Attack");
+                Actions::EndStep();
+            }
+            return seen;
+        };
+
+        player.Press(KeyCode::Space);
+        player.Release(KeyCode::Space);
+        player.Update();
+        CHECK(Actions::WasTriggered("Attack"));
+
+        player.Update();
+        CHECK_FALSE(Actions::WasTriggered("Attack"));
+        CHECK(countInSteps(3) == 1);
+        CHECK(countInSteps(1) == 0);
+    }
 }

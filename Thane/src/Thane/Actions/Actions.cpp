@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <functional>
+#include <set>
 #include <utility>
 #include <vector>
 
@@ -19,6 +20,12 @@ namespace Thane {
 
         std::vector<std::function<void()>> SetChanges;
         std::vector<std::function<void()>> InputChanges;
+
+        std::set<std::pair<std::string, ActionMoment>> FrameMoments;
+        std::set<std::pair<std::string, ActionMoment>> StepMoments;
+        bool IsInStep = false;
+
+        std::set<std::string> WrongKinds;
 
         float Wheel = 0.0f;
         float WheelNotches = 0.0f;
@@ -43,6 +50,53 @@ namespace Thane {
 
     void Actions::Swap(const Ref<ActionSet>& from, const Ref<ActionSet>& to) {
         ChangeSets(from && to, [=] { s_State.Stack.Swap(from, to); });
+    }
+
+    static bool Was(const std::string& name, ActionMoment moment) {
+        const auto& moments = s_State.IsInStep ? s_State.StepMoments : s_State.FrameMoments;
+        return moments.count({ name, moment }) > 0;
+    }
+
+    bool Actions::WasStarted(const std::string& name) { return Was(name, ActionMoment::Started); }
+    bool Actions::WasTriggered(const std::string& name) { return Was(name, ActionMoment::Triggered); }
+    bool Actions::WasStopped(const std::string& name) { return Was(name, ActionMoment::Stopped); }
+    bool Actions::WasCanceled(const std::string& name) { return Was(name, ActionMoment::Canceled); }
+
+    static const ActionStack::ActiveAction* FindHeld(const std::string& name) {
+        const ActionStack::ActiveAction* action = s_State.Stack.Find(name);
+        return action && action->Value != Vec2f(0.0f, 0.0f) ? action : nullptr;
+    }
+
+    bool Actions::IsHeld(const std::string& name) {
+        return FindHeld(name) != nullptr;
+    }
+
+    float Actions::GetHeldTime(const std::string& name) {
+        const ActionStack::ActiveAction* action = FindHeld(name);
+        return action ? action->HeldTime : 0.0f;
+    }
+
+    static Vec2f GetValue(const std::string& name, ActionKind kind) {
+        const ActionStack::ActiveAction* action = s_State.Stack.Find(name);
+        if (!action)
+            return { 0.0f, 0.0f };
+
+        ActionKind actual = action->Description.Kind;
+        if (actual == kind)
+            return action->Value;
+
+        if (s_State.WrongKinds.insert(name).second)
+            LOG_ERR("[Actions] The kind of %s is %s, not %s, so its value is zero\n", name.c_str(), ActionKindNames.at(actual).c_str(), ActionKindNames.at(kind).c_str());
+
+        return { 0.0f, 0.0f };
+    }
+
+    Vec2f Actions::GetAxis2D(const std::string& name) {
+        return GetValue(name, ActionKind::Axis2D);
+    }
+
+    float Actions::GetAxis(const std::string& name) {
+        return GetValue(name, ActionKind::Axis).X;
     }
 
     static void ChangeInput(const InputCode& input, bool isDown) {
@@ -98,8 +152,14 @@ namespace Thane {
     }
 
     static void SendMoments() {
-        for (const ActionEvent& moment : s_State.Stack.TakeMoments())
+        for (const ActionEvent& moment : s_State.Stack.TakeMoments()) {
+            if (moment.Moment != ActionMoment::Ongoing) {
+                s_State.FrameMoments.insert({ moment.Name, moment.Moment });
+                s_State.StepMoments.insert({ moment.Name, moment.Moment });
+            }
+
             Events::Send(moment);
+        }
     }
 
     static void ApplySetChanges() {
@@ -110,6 +170,7 @@ namespace Thane {
     }
 
     void Actions::Update(float ts) {
+        s_State.FrameMoments.clear();
         s_State.Stack.AddTime(ts);
         ApplySetChanges();
 
@@ -126,6 +187,15 @@ namespace Thane {
 
         s_State.Stack.AddOngoing();
         SendMoments();
+    }
+
+    void Actions::BeginStep() {
+        s_State.IsInStep = true;
+    }
+
+    void Actions::EndStep() {
+        s_State.IsInStep = false;
+        s_State.StepMoments.clear();
     }
 
     void Actions::Reset() {

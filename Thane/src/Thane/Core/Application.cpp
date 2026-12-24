@@ -136,6 +136,8 @@ namespace Thane {
 
         while (m_FixedAccumulator >= m_Spec.FixedStep)
         {
+            Actions::BeginStep();
+
             for (Ref<Layer> layer : EngLayerStack)
             {
                 layer->OnFixedUpdate(m_Spec.FixedStep);
@@ -146,6 +148,7 @@ namespace Thane {
                 childInstance->OnAppFixedUpdate(m_Spec.FixedStep);
             }
 
+            Actions::EndStep();
             m_FixedAccumulator -= m_Spec.FixedStep;
         }
     }
