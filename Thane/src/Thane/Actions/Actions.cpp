@@ -136,44 +136,44 @@ namespace Thane {
         });
     }
 
-    static bool Was(const std::string& name, ActionMoment moment) {
+    static bool HadMoment(const std::string& name, ActionMoment moment) {
         CheckAtEndOfFrame(name);
 
         const auto& moments = s_State.IsInStep ? s_State.StepMoments : s_State.FrameMoments;
         return moments.count({ name, moment }) > 0;
     }
 
-    bool Actions::WasStarted(const std::string& name) { return Was(name, ActionMoment::Started); }
-    bool Actions::WasTriggered(const std::string& name) { return Was(name, ActionMoment::Triggered); }
-    bool Actions::WasStopped(const std::string& name) { return Was(name, ActionMoment::Stopped); }
-    bool Actions::WasCanceled(const std::string& name) { return Was(name, ActionMoment::Canceled); }
+    bool Actions::WasStarted(const std::string& name) { return HadMoment(name, ActionMoment::Started); }
+    bool Actions::WasTriggered(const std::string& name) { return HadMoment(name, ActionMoment::Triggered); }
+    bool Actions::WasStopped(const std::string& name) { return HadMoment(name, ActionMoment::Stopped); }
+    bool Actions::WasCanceled(const std::string& name) { return HadMoment(name, ActionMoment::Canceled); }
 
-    static const ActionStack::ActiveAction* Find(const std::string& name) {
+    static const ActionStack::ActiveAction* FindAction(const std::string& name) {
         CheckAtEndOfFrame(name);
         return s_State.Stack.Find(name);
     }
 
-    static const ActionStack::ActiveAction* FindHeld(const std::string& name) {
-        const ActionStack::ActiveAction* action = Find(name);
+    static const ActionStack::ActiveAction* FindHeldAction(const std::string& name) {
+        const ActionStack::ActiveAction* action = FindAction(name);
         return action && action->IsGoingOn ? action : nullptr;
     }
 
     bool Actions::IsHeld(const std::string& name) {
-        return FindHeld(name) != nullptr;
+        return FindHeldAction(name) != nullptr;
     }
 
     float Actions::GetHeldTime(const std::string& name) {
-        const ActionStack::ActiveAction* action = FindHeld(name);
+        const ActionStack::ActiveAction* action = FindHeldAction(name);
         return action ? action->HeldTime : 0.0f;
     }
 
     float Actions::GetProgress(const std::string& name) {
-        const ActionStack::ActiveAction* action = FindHeld(name);
+        const ActionStack::ActiveAction* action = FindHeldAction(name);
         return action ? action->GetProgress() : 0.0f;
     }
 
     static Vec2f GetValue(const std::string& name, ActionKind kind) {
-        const ActionStack::ActiveAction* action = Find(name);
+        const ActionStack::ActiveAction* action = FindAction(name);
         if (!action)
             return { 0.0f, 0.0f };
 

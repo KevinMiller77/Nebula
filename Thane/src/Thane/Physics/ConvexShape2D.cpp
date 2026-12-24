@@ -8,7 +8,7 @@ namespace Thane {
     static constexpr float s_Tiny = 1e-6f;
     static constexpr float s_SameSide = 1e-3f;
 
-    static Vec2f Outward(const Vec2f& start, const Vec2f& end) {
+    static Vec2f GetOutwardNormal(const Vec2f& start, const Vec2f& end) {
         Vec2f along = end - start;
         return Vec2f(along.Y, -along.X) * (1.0f / along.Magnitude());
     }
@@ -51,7 +51,8 @@ namespace Thane {
     }
 
     // Every offset from a point of the first to a point of the second. The shapes meet where it holds zero
-    static std::vector<Vec2f> GetOffsets(const std::vector<Vec2f>& first, const std::vector<Vec2f>& second) {
+    // The outline of every offset from a point of the first to a point of the second. The two shapes overlap when it holds the origin.
+    static std::vector<Vec2f> GetOffsetOutline(const std::vector<Vec2f>& first, const std::vector<Vec2f>& second) {
         std::vector<Vec2f> offsets;
         offsets.reserve(first.size() * second.size());
         for (const Vec2f& from : first) {
@@ -164,7 +165,7 @@ namespace Thane {
     }
 
     Separation2D ConvexShape2D::GetSeparation(const ConvexShape2D& other) const {
-        std::vector<Vec2f> offsets = GetOffsets(Points, other.Points);
+        std::vector<Vec2f> offsets = GetOffsetOutline(Points, other.Points);
 
         bool overlaps = offsets.size() > 2;
         float distance = FLT_MAX, depth = FLT_MAX;
@@ -174,7 +175,7 @@ namespace Thane {
             const Vec2f& start = offsets[i];
             const Vec2f& end = offsets[(i + 1) % offsets.size()];
 
-            Vec2f outward = Outward(start, end);
+            Vec2f outward = GetOutwardNormal(start, end);
             float height = Vec2f::Dot(outward, start);
             overlaps = overlaps && height > 0.0f;
             if (height < depth) {
@@ -235,7 +236,7 @@ namespace Thane {
     }
 
     static std::optional<CastHit2D> CastAtSide(const Vec2f& motion, const Vec2f& start, const Vec2f& end, float radius) {
-        Vec2f outward = Outward(start, end);
+        Vec2f outward = GetOutwardNormal(start, end);
         float speed = -Vec2f::Dot(outward, motion);
         if (speed <= 0.0f)
             return std::nullopt;
@@ -255,7 +256,7 @@ namespace Thane {
         if (!bounds.GetUnion({ bounds.Min + motion, bounds.Max + motion }).GetGrown(s_Tiny).Overlaps(target.GetBounds()))
             return std::nullopt;
 
-        std::vector<Vec2f> offsets = GetOffsets(Points, target.Points);
+        std::vector<Vec2f> offsets = GetOffsetOutline(Points, target.Points);
         float radius = Radius + target.Radius;
 
         std::optional<CastHit2D> first;

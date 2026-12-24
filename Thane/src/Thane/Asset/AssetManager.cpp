@@ -49,7 +49,7 @@ namespace Thane {
         return StaysInFolder(path) && AssetFile::HasExtension(path);
     }
 
-    static bool IsInside(const std::filesystem::path& path, const std::filesystem::path& folder) {
+    static bool IsInFolder(const std::filesystem::path& path, const std::filesystem::path& folder) {
         std::filesystem::path relative = path.lexically_relative(folder);
         return !relative.empty() && *relative.begin() != "..";
     }
@@ -270,7 +270,7 @@ namespace Thane {
 
         std::filesystem::path folder = (root / assetFolder).lexically_normal();
         std::filesystem::path raw = (root / rawFolder).lexically_normal();
-        if (IsInside(raw, folder)) {
+        if (IsInFolder(raw, folder)) {
             LOG_ERR("[Asset] The raw folder can't be inside the asset folder %s\n", folder.u8string().c_str());
             return false;
         }

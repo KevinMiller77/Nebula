@@ -180,7 +180,7 @@ namespace Thane {
         return point;
     }
 
-    static YAML::Node SaveInput(const InputSettings& input) {
+    static YAML::Node SaveInputSettings(const InputSettings& input) {
         YAML::Node saved;
         for (const auto& [code, zone] : input.DeadZones)
             saved[Str::DeadZones][code.GetName()] = SaveDeadZone(zone);
@@ -204,7 +204,7 @@ namespace Thane {
         return code;
     }
 
-    static InputSettings LoadInput(const YAML::Node& saved) {
+    static InputSettings LoadInputSettings(const YAML::Node& saved) {
         CheckInputKeys(saved, { Str::DeadZones, Str::PressPoints, Str::AxisSide });
 
         InputSettings input;
@@ -254,7 +254,7 @@ namespace Thane {
         if (!collision.IsNull())
             root[Str::Collision] = collision;
 
-        YAML::Node input = SaveInput(Input);
+        YAML::Node input = SaveInputSettings(Input);
         if (!input.IsNull())
             root[Str::Input] = input;
 
@@ -300,7 +300,7 @@ namespace Thane {
                 project.Collision = LoadCollision(root[Str::Collision]);
 
             if (root[Str::Input])
-                project.Input = LoadInput(root[Str::Input]);
+                project.Input = LoadInputSettings(root[Str::Input]);
 
             std::error_code error;
             project.Folder = std::filesystem::absolute(file, error).parent_path();

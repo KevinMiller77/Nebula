@@ -14,7 +14,7 @@ namespace Thane {
     Str( PixelsPerUnit );
     Str( Colliders     );
 
-    static bool IsInside(const Recti& region, const Ref<Texture2D>& texture) {
+    static bool FitsInTexture(const Recti& region, const Ref<Texture2D>& texture) {
         return region.Left >= 0 && region.Bottom >= 0 && region.Left + region.Width <= (int)texture->GetWidth() && region.Bottom + region.Height <= (int)texture->GetHeight();
     }
 
@@ -63,7 +63,7 @@ namespace Thane {
         Ref<TextureAsset> asset = m_Texture.Get() ? m_Texture.Get() : CreateRef<TextureAsset>();
         m_RegionTexture = asset->GetTexture();
 
-        if (m_Region && IsInside(*m_Region, m_RegionTexture))
+        if (m_Region && FitsInTexture(*m_Region, m_RegionTexture))
             m_RegionTexture = m_RegionTexture->GetSubTexture(m_Region->Left, m_Region->Bottom, m_Region->Width, m_Region->Height);
         else if (m_Region)
             LOG_ERR("[Sprite] %s shows a region outside its texture\n", GetCodeName().empty() ? GetID().ToString().c_str() : GetCodeName().c_str());

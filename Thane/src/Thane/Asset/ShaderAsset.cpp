@@ -46,8 +46,8 @@ namespace Thane {
         return SHA256::ToHex(SHA256::Of(code));
     }
 
-    static bool IsInside(const std::filesystem::path& relative) {
-        return !relative.empty() && *relative.begin() != "..";
+    static bool IsInEngineAssets(const std::filesystem::path& relativeToEngine) {
+        return !relativeToEngine.empty() && *relativeToEngine.begin() != "..";
     }
 
     bool ShaderAsset::Import(const std::filesystem::path& source) {
@@ -131,7 +131,7 @@ namespace Thane {
 
     void ShaderAsset::Serialize(YAML::Node& data) const {
         std::filesystem::path inEngine = m_PathWithoutExtension.lexically_relative(std::filesystem::u8path(EngineAssets::Root()));
-        if (IsInside(inEngine))
+        if (IsInEngineAssets(inEngine))
             data[Str::EngineSource] = inEngine.generic_u8string();
         else
             data[Str::Source] = m_PathWithoutExtension.lexically_proximate(AssetManager::GetRawFolder()).generic_u8string();
