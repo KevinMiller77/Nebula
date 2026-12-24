@@ -1,5 +1,7 @@
 #include <doctest/doctest.h>
 
+#include <Actions/ActionSet.h>
+#include <Asset/AssetFile.h>
 #include <Asset/AssetManager.h>
 #include <Asset/AssetTypes.h>
 #include <Asset/TextureAsset.h>
@@ -111,7 +113,14 @@ TEST_SUITE("Commands") {
         TempFolder folder;
         REQUIRE(NewGame::WriteFiles(folder.Path(), "Lost Lake"));
 
-        CHECK(ProjectSettings::Load(folder / "LostLake.thane").Name == "Lost Lake");
+        ProjectSettings project = ProjectSettings::Load(folder / "LostLake.thane");
+        CHECK(project.Name == "Lost Lake");
+
+        Ref<ActionSet> world = AssetFile::Load<ActionSet>(folder / "assets/input/World.thebble");
+        REQUIRE(world);
+        CHECK(project.ActionSets == std::vector { world->GetID() });
+        CHECK(world->GetActions().size() == 3);
+
         CHECK(Commands::Check(folder.Path()));
         CHECK(fs::exists(folder / "src/main.cpp"));
         CHECK(fs::exists(folder / ".gitignore"));

@@ -4,7 +4,10 @@
 #include <cctype>
 #include <cstdlib>
 
+#include <Actions/ActionSet.h>
+#include <Asset/AssetFile.h>
 #include <Core/ProjectSettings.h>
+#include <Core/ThaneCommon.h>
 #include <Core/VFS.h>
 #include <Utils/FileIO.h>
 #include <Utils/Logging.h>
@@ -14,6 +17,14 @@ namespace Thane {
     static constexpr char s_RawFolder[]  = "raw";
 
     static constexpr const char* s_TakenNames[] = { "thane", "thaneengine" };
+
+    static constexpr char s_ActionSetFile[] = "input/World.thebble";
+
+    StrKey( World    );
+
+    StrKey( Move     );
+    StrKey( Interact );
+    StrKey( Pause    );
 
     namespace TemplateFiles {
         constexpr char Main[]      = "src/main.cpp";
@@ -37,6 +48,19 @@ namespace Thane {
         return SaveFile(folder / to, ReplaceAll(text, s_TargetMark, target));
     }
 
+    static Ref<ActionSet> MakeFirstActionSet() {
+        ActionInput letters = ActionInput::Axis2D(KeyCode::W, KeyCode::S, KeyCode::A, KeyCode::D);
+        ActionInput arrows = ActionInput::Axis2D(KeyCode::Up, KeyCode::Down, KeyCode::Left, KeyCode::Right);
+
+        Ref<ActionSet> set = CreateRef<ActionSet>();
+        set->SetCodeName(StrKey::World);
+        set->Add({ StrKey::Move, ActionKind::Axis2D, { letters, arrows, GamepadCode::LeftStick } });
+        set->Add({ StrKey::Interact, { KeyCode::E, GamepadCode::South } });
+        set->Add({ StrKey::Pause, { KeyCode::Escape, GamepadCode::Start } });
+
+        return set;
+    }
+
     std::string NewGame::TargetName(const std::string& name) {
         std::string target;
         std::copy_if(name.begin(), name.end(), std::back_inserter(target), [](unsigned char c) { return c < 128 && std::isalnum(c); });
@@ -56,10 +80,14 @@ namespace Thane {
         project.Name = name;
         project.RawFolder = s_RawFolder;
 
+        Ref<ActionSet> actions = MakeFirstActionSet();
+        project.ActionSets = { actions->GetID() };
+
         std::error_code error;
         std::filesystem::create_directories(folder / s_RawFolder, error);
 
         return project.Save(folder / (target + ProjectSettings::Extension)) &&
+               AssetFile::Save(*actions, folder / project.AssetFolder / s_ActionSetFile) &&
                WriteTemplate(folder, TemplateFiles::Main, TemplateFiles::Main, target) &&
                WriteTemplate(folder, TemplateFiles::Premake, TemplateFiles::Premake, target) &&
                WriteTemplate(folder, TemplateFiles::GitIgnore, std::string(TemplateFiles::Hidden) + TemplateFiles::GitIgnore, target);

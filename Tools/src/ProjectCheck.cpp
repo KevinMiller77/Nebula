@@ -1,9 +1,12 @@
 #include "ProjectCheck.h"
 
+#include <algorithm>
+#include <map>
 #include <set>
 
 #include <yaml-cpp/yaml.h>
 
+#include <Actions/ActionSet.h>
 #include <Asset/AssetFile.h>
 #include <Asset/AssetRegistry.h>
 #include <Asset/ShaderAsset.h>
@@ -21,6 +24,7 @@ namespace Thane {
 
     static constexpr char s_ProjectIcon[]  = "The project's icon";
     static constexpr char s_ProjectScene[] = "The project's start scene";
+    static constexpr char s_ProjectSet[]   = "A set in the project's ActionSets";
 
     static constexpr const char* s_ShaderExtensions[] = { ShaderExtensions::Metal, ShaderExtensions::OpenGL };
 
@@ -118,6 +122,34 @@ namespace Thane {
             LOG_ERR("[Check] %s should be a %s, but no %s has the ID %s\n", what, type, type, id.ToString().c_str());
     }
 
+    static bool HasGamepadInput(const Action& action) {
+        return std::any_of(action.Inputs.begin(), action.Inputs.end(), [](const ActionInput& input) {
+            return input.Codes.front().Device == InputCode::DeviceKind::Gamepad;
+        });
+    }
+
+    static void CheckActionSets(const std::filesystem::path& folder, const AssetRegistry& registry) {
+        std::map<std::string, ActionKind> kinds;
+
+        for (const AssetEntry& entry : registry.GetAll()) {
+            if (entry.Header.Type != ActionSet::TypeName)
+                continue;
+
+            Ref<ActionSet> set = AssetFile::Load<ActionSet>(folder / std::filesystem::u8path(entry.Path));
+            if (!set)
+                continue;
+
+            for (const Action& action : set->GetActions()) {
+                ActionKind kind = kinds.insert({ action.Name, action.Kind }).first->second;
+                if (kind != action.Kind)
+                    LOG_ERR("[Check] The kind of %s is %s in %s, but %s in another set\n", action.Name.c_str(), ActionKindNames.at(action.Kind).c_str(), entry.Path.c_str(), ActionKindNames.at(kind).c_str());
+
+                if (!HasGamepadInput(action))
+                    LOG_WRN("[Check] No gamepad can reach %s in %s\n", action.Name.c_str(), entry.Path.c_str());
+            }
+        }
+    }
+
     static void ScanFolder(const std::filesystem::path& folder, AssetRegistry& registry) {
         for (const std::filesystem::path& file : ListVisibleFiles(folder)) {
             if (!AssetFile::HasExtension(file))
@@ -139,9 +171,13 @@ namespace Thane {
 
         CheckProjectLink(s_ProjectIcon, project.Icon, TextureAsset::TypeName, registry);
         CheckProjectLink(s_ProjectScene, project.StartScene, SceneAsset::TypeName, registry);
+        for (const GUID& set : project.ActionSets)
+            CheckProjectLink(s_ProjectSet, set, ActionSet::TypeName, registry);
 
         for (const AssetEntry& asset : registry.GetAll())
             CheckAsset(asset, folder, registry, project.Collision);
+
+        CheckActionSets(folder, registry);
 
         return errors.Get();
     }

@@ -3,6 +3,7 @@
 #include <Asset/AssetTypes.h>
 #include <ProjectCheck.h>
 #include <Utils/FileIO.h>
+#include <Utils/Logging.h>
 
 #include "temp_folder.h"
 
@@ -32,6 +33,15 @@ namespace {
         }
 
         size_t Check() const { return CountProblems(Settings); }
+
+        size_t CountWarnings() const {
+            size_t warnings = 0;
+            uint32_t sink = Log::AddSink([&](LogLevel level, const char* text) { warnings += level == LogLevel::Warning; }, false);
+            Check();
+            Log::RemoveSink(sink);
+
+            return warnings;
+        }
 
         TempFolder Folder;
         ProjectSettings Settings;
@@ -106,5 +116,27 @@ TEST_SUITE("ProjectCheck") {
 
         camp.AddWind("  Textures:\n    u_Leaf: ~\n");
         CHECK(camp.Check() == 2);
+    }
+
+    TEST_CASE("Action sets have to exist, know their inputs and agree on the kind of an action") {
+        Camp camp;
+        camp.Settings.ActionSets = { Thane::GUID::FromString(s_TreeID) };
+        CHECK(camp.Check() == 1);
+
+        camp.Add("World.thebble", "ActionSet", s_TreeID, "  Actions:\n    - {Name: Pause, Inputs: [Key.Escape]}\n");
+        CHECK(camp.Check() == 0);
+
+        camp.Add("Boat.thebble", "ActionSet", s_ShaderID, "  Actions:\n    - {Name: Anchor, Inputs: [Key.Spcae]}\n    - {Name: Pause, Kind: Axis}\n");
+        CHECK(camp.Check() == 2);
+    }
+
+    TEST_CASE("An action no gamepad can reach is a warning and not a problem") {
+        Camp camp;
+        camp.Add("World.thebble", "ActionSet", s_TreeID, "  Actions:\n    - {Name: Pause, Inputs: [Key.Escape]}\n");
+        CHECK(camp.CountWarnings() == 1);
+        CHECK(camp.Check() == 0);
+
+        camp.Add("World.thebble", "ActionSet", s_TreeID, "  Actions:\n    - {Name: Pause, Inputs: [Key.Escape, Pad.Start]}\n");
+        CHECK(camp.CountWarnings() == 0);
     }
 }
