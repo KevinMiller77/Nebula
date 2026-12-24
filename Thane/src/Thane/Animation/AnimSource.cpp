@@ -3,15 +3,14 @@
 #include <yaml-cpp/yaml.h>
 
 #include <Asset/AssetRefYAML.h>
+#include <Core/ThaneCommon.h>
 #include <Utils/Logging.h>
 #include <Utils/UniqueName.h>
 
 namespace Thane {
     static constexpr char s_DefaultSequenceName[] = "Sequence";
 
-    namespace AnimSourceKeys {
-        constexpr char Sequences[] = "Sequences";
-    }
+    StrKey( Sequences );
 
     std::string AnimSource::AddSequence(const std::string& name, const Ref<AnimSequence>& sequence) {
         UniqueName unique(name, s_DefaultSequenceName);
@@ -43,11 +42,11 @@ namespace Thane {
 
     void AnimSource::Serialize(YAML::Node& data) const {
         for (const auto& [name, sequence] : m_Sequences)
-            data[AnimSourceKeys::Sequences][name] = sequence;
+            data[StrKey::Sequences][name] = sequence;
     }
 
     bool AnimSource::Deserialize(const YAML::Node& data, uint32_t version) {
-        for (const auto& saved : data[AnimSourceKeys::Sequences])
+        for (const auto& saved : data[StrKey::Sequences])
             m_Sequences[saved.first.as<std::string>()] = saved.second.as<AssetRef<AnimSequence>>();
 
         return true;
