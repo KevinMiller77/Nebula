@@ -77,6 +77,14 @@ namespace {
 
     using Moments = std::vector<std::string>;
 
+    Ref<ActionSet> MakeCamera() {
+        Ref<ActionSet> camera = CreateRef<ActionSet>();
+        camera->SetCodeName("Camera");
+        camera->Add({ "Look", ActionKind::Axis2D, { MouseCode::Move } });
+
+        return camera;
+    }
+
     Ref<ActionSet> MakeCar() {
         Ref<ActionSet> car = CreateRef<ActionSet>();
         car->SetCodeName("Car");
@@ -444,6 +452,83 @@ TEST_SUITE("Actions") {
 
         player.Send<GamepadInputEvent>(0, GamepadCode::DPad, Vec2f(-1.0f, -1.0f));
         CHECK(player.Update() == Moments { "Up stopped", "Down started", "Down triggered", "Left started", "Left triggered", "Right stopped" });
+    }
+
+    TEST_CASE("Moving the mouse gives how far it went in one frame, up as positive") {
+        Player player;
+        Ref<ActionSet> camera = MakeCamera();
+        Actions::Push(camera);
+
+        player.Send<MouseMovedEvent>(Vec2f(100.0f, 100.0f));
+        CHECK(player.Update().empty());
+
+        player.Send<MouseMovedEvent>(Vec2f(103.0f, 98.0f));
+        player.Send<MouseMovedEvent>(Vec2f(110.0f, 95.0f));
+        CHECK(player.Update() == Moments { "Look started", "Look triggered" });
+        CHECK(Actions::GetAxis2D("Look") == Vec2f(10.0f, 5.0f));
+
+        CHECK(player.Update() == Moments { "Look stopped" });
+        CHECK(Actions::GetAxis2D("Look") == Vec2f(0.0f, 0.0f));
+    }
+
+    TEST_CASE("A mouse move that a layer takes, or that happens in another window, isn't made up for later") {
+        Player player;
+        Ref<ActionSet> camera = MakeCamera();
+        Actions::Push(camera);
+
+        player.Send<MouseMovedEvent>(Vec2f(0.0f, 0.0f));
+        MouseMovedEvent taken(Vec2f(50.0f, 0.0f));
+        taken.Handle();
+        Actions::OnEvent(taken);
+        CHECK(player.Update().empty());
+
+        player.Send<MouseMovedEvent>(Vec2f(51.0f, 0.0f));
+        player.Update();
+        CHECK(Actions::GetAxis2D("Look") == Vec2f(1.0f, 0.0f));
+
+        player.Send<WindowLostFocusEvent>();
+        player.Update();
+        player.Send<MouseMovedEvent>(Vec2f(400.0f, 0.0f));
+        player.Send<MouseMovedEvent>(Vec2f(420.0f, 0.0f));
+        CHECK(player.Update().empty());
+
+        player.Send<WindowFocusEvent>();
+        player.Send<MouseMovedEvent>(Vec2f(500.0f, 0.0f));
+        CHECK(player.Update().empty());
+
+        player.Send<MouseMovedEvent>(Vec2f(503.0f, 0.0f));
+        player.Update();
+        CHECK(Actions::GetAxis2D("Look") == Vec2f(3.0f, 0.0f));
+    }
+
+    TEST_CASE("A set turned on by a listener of the mouse counts for the next input of the same frame") {
+        Player player;
+        Ref<ActionSet> camera = MakeCamera();
+        Actions::Push(camera);
+        Listener openMenu = Events::Listen<ActionEvent>([&](const ActionEvent& event) {
+            if (event.Is("Look") && event.Moment == ActionMoment::Started)
+                Actions::Push(player.Menu);
+        });
+
+        player.Send<MouseMovedEvent>(Vec2f(0.0f, 0.0f));
+        player.Update();
+
+        player.Send<MouseMovedEvent>(Vec2f(9.0f, 0.0f));
+        player.Press(KeyCode::Space);
+        CHECK(player.Update() == Moments { "Look started", "Look triggered", "Look canceled" });
+    }
+
+    TEST_CASE("A menu that closes doesn't hand the last move of the mouse to the set below") {
+        Player player;
+        Ref<ActionSet> camera = MakeCamera();
+        Actions::Push(camera);
+        Actions::Push(player.Menu);
+
+        player.Send<MouseMovedEvent>(Vec2f(0.0f, 0.0f));
+        player.Send<MouseMovedEvent>(Vec2f(90.0f, 0.0f));
+        player.Update();
+        Actions::Pop(player.Menu);
+        CHECK(player.Update().empty());
     }
 
     TEST_CASE("Two gamepads drive the same actions") {

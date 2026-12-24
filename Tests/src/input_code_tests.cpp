@@ -9,7 +9,7 @@ using namespace Thane;
 
 TEST_SUITE("InputCode") {
     TEST_CASE("Every input has a name, and the name leads back to it") {
-        std::vector<InputCode> inputs = { KeyCode::Space, KeyCode::W, MouseCode::ButtonLeft, MouseCode::WheelUp };
+        std::vector<InputCode> inputs = { KeyCode::Space, KeyCode::W, MouseCode::ButtonLeft, MouseCode::WheelUp, MouseCode::Move };
         for (int code = (int)GamepadCode::South; code <= (int)GamepadCode::DPadRight; code++)
             inputs.push_back((GamepadCode)code);
 

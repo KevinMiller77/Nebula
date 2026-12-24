@@ -49,7 +49,8 @@ namespace Thane {
 
     static const EnumNames<MouseCode> s_MouseNames = {
         THN_BUTTON(Left), THN_BUTTON(Right), THN_BUTTON(Middle), THN_BUTTON(Next), THN_BUTTON(Last),
-        THN_NAME(MouseCode, WheelUp), THN_NAME(MouseCode, WheelDown), THN_NAME(MouseCode, Wheel)
+        THN_NAME(MouseCode, WheelUp), THN_NAME(MouseCode, WheelDown), THN_NAME(MouseCode, Wheel),
+        THN_NAME(MouseCode, Move)
     };
 
     static const EnumNames<GamepadCode> s_GamepadNames = {

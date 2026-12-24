@@ -24,7 +24,7 @@ namespace Thane {
     }
 
     static bool IsButton(const InputCode& input) {
-        return !IsStick(input) && !IsStickSide(input) && !(input == MouseCode::Wheel);
+        return !IsStick(input) && !IsStickSide(input) && !(input == MouseCode::Wheel) && !(input == MouseCode::Move);
     }
 
     bool ActionInput::Fits(ActionKind kind) const {
@@ -39,7 +39,7 @@ namespace Thane {
                 return (IsPair() && areButtons) || (IsSingle() && (input == MouseCode::Wheel || IsTrigger(input) || IsStickSide(input)));
 
             case ActionKind::Axis2D:
-                return (IsFourWay() && areButtons) || (IsSingle() && IsStick(input));
+                return (IsFourWay() && areButtons) || (IsSingle() && (IsStick(input) || input == MouseCode::Move));
         }
 
         return false;

@@ -4,6 +4,7 @@
 #include <cmath>
 #include <functional>
 #include <map>
+#include <optional>
 #include <set>
 #include <utility>
 #include <vector>
@@ -46,6 +47,10 @@ namespace Thane {
 
         float Wheel = 0.0f;
         float WheelNotches = 0.0f;
+
+        bool HasFocus = true;
+        std::optional<Vec2f> MousePosition;
+        Vec2f MouseMove = { 0.0f, 0.0f };
     };
 
     static ActionState s_State;
@@ -279,6 +284,25 @@ namespace Thane {
         }
     }
 
+    void Actions::SetFocus(bool hasFocus) {
+        if (!hasFocus)
+            LetGoOfEverything();
+
+        s_State.HasFocus = hasFocus;
+        s_State.MousePosition.reset();
+    }
+
+    static void MoveMouse(const MouseMovedEvent& event) {
+        if (!s_State.HasFocus)
+            return;
+
+        Vec2f to = event.getPos();
+        Vec2f from = std::exchange(s_State.MousePosition, to).value_or(to);
+
+        if (!event.IsHandled())
+            s_State.MouseMove += Vec2f(to.X - from.X, from.Y - to.Y);
+    }
+
     void Actions::OnEvent(Event& event) {
         switch (event.GetEventType()) {
             case EventType::KeyReleased:
@@ -288,8 +312,12 @@ namespace Thane {
                 ChangeInput(static_cast<MouseButtonReleasedEvent&>(event).getButton(), false);
                 return;
             case EventType::WindowLostFocus:
+            case EventType::WindowFocus:
                 if (!Input::IsScripted())
-                    LetGoOfEverything();
+                    SetFocus(event.GetEventType() == EventType::WindowFocus);
+                return;
+            case EventType::MouseMoved:
+                MoveMouse(static_cast<MouseMovedEvent&>(event));
                 return;
             case EventType::GamepadInput:
                 MoveGamepad(static_cast<GamepadInputEvent&>(event));
@@ -349,6 +377,10 @@ namespace Thane {
 
         float wheel = std::exchange(s_State.Wheel, 0.0f);
         s_State.Stack.ReplaceLastAmount(MouseCode::Wheel, { wheel, 0.0f });
+
+        Vec2f move = std::exchange(s_State.MouseMove, s_Rest);
+        s_State.Stack.ReplaceLastAmount(MouseCode::Move, move);
+
         SendMoments();
         ApplySetChanges();
 
@@ -358,6 +390,10 @@ namespace Thane {
         }
 
         s_State.Stack.SetInput(MouseCode::Wheel, { wheel, 0.0f });
+        SendMoments();
+        ApplySetChanges();
+
+        s_State.Stack.SetInput(MouseCode::Move, move);
         SendMoments();
         ApplySetChanges();
 

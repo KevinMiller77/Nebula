@@ -23,7 +23,9 @@ namespace Thane{
 
 		WheelUp                = 8,
 		WheelDown              = 9,
-		Wheel                  = 10
+		Wheel                  = 10,
+
+		Move                   = 11
 	};
 
 	enum class GamepadCode

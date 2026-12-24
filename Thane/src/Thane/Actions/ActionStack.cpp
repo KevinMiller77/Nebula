@@ -417,10 +417,9 @@ namespace Thane {
         }
 
         keys = { std::clamp(keys.X, -1.0f, 1.0f), std::clamp(keys.Y, -1.0f, 1.0f) };
+        if (keys.Magnitude() > 1.0f)
+            keys = Vec2f::Normalize(keys);
 
-        Vec2f value = stick.Magnitude() > keys.Magnitude() ? stick : keys;
-        bool isTooLong = action.Kind == ActionKind::Axis2D && value.Magnitude() > 1.0f;
-
-        return isTooLong ? Vec2f::Normalize(value) : value;
+        return stick.Magnitude() > keys.Magnitude() ? stick : keys;
     }
 }

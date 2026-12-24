@@ -187,6 +187,11 @@ namespace NS::Private::Selector {
 	)
 
 	_APPKIT_PRIVATE_DEF_SEL(
+		ns_window_setAcceptsMouseMovedEvents_,
+		"setAcceptsMouseMovedEvents:"
+	)
+
+	_APPKIT_PRIVATE_DEF_SEL(
 		ns_window_setReleasedWhenClosed_,
 		"setReleasedWhenClosed:"
 	)
@@ -261,6 +266,7 @@ namespace NS
 			void				setLevel( NS::Integer level );
 			void				setIgnoresMouseEvents( bool ignores );
 			void				setOpaque( bool opaque );
+			void				setAcceptsMouseMovedEvents( bool accepts );
 			void				setReleasedWhenClosed( bool released );
 			void				setBackgroundColor( const class Color* pColor );
 	};
@@ -405,6 +411,11 @@ _NS_INLINE void NS::Window::setReleasedWhenClosed( bool released )
 _NS_INLINE void NS::Window::setOpaque( bool opaque )
 {
 	_OBJ_C_SEND_V( void, this, ns_window_setOpaque_, opaque ? YES : NO );
+}
+
+_NS_INLINE void NS::Window::setAcceptsMouseMovedEvents( bool accepts )
+{
+	_OBJ_C_SEND_V( void, this, ns_window_setAcceptsMouseMovedEvents_, accepts ? YES : NO );
 }
 
 _NS_INLINE void NS::Window::setBackgroundColor( const class Color* pColor )

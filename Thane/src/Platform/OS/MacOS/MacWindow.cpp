@@ -363,6 +363,7 @@ namespace Thane {
 
         // AppKit frees a window on close by default; the engine still draws the rest of that frame
         m_Window->setReleasedWhenClosed( false );
+        m_Window->setAcceptsMouseMovedEvents( true );
 
         m_Context->Init();
         
