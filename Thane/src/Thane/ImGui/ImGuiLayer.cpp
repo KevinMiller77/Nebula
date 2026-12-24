@@ -40,6 +40,27 @@ namespace Thane{
         }
     }
 
+    // Not the releases, because the press may have been the game's
+    void ImGuiLayer::OnEvent(Event& event) {
+        const ImGuiIO& io = ImGui::GetIO();
+
+        switch (event.GetEventType()) {
+            case EventType::KeyPressed:
+                if (io.WantTextInput)
+                    event.Handle();
+                break;
+
+            case EventType::MouseButtonPressed:
+            case EventType::MouseScrolled:
+                if (io.WantCaptureMouse)
+                    event.Handle();
+                break;
+
+            default:
+                break;
+        }
+    }
+
     Ref<ImGuiLayer> ImGuiLayer::Create() {
         // If this is the first imgui layer, create a renderer
         if (!ImGuiLayer::m_Renderer) {
