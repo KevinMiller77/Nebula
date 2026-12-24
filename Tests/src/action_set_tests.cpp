@@ -77,6 +77,12 @@ TEST_SUITE("ActionSet") {
         CHECK(text.find("Key.Spcae") != std::string::npos);
     }
 
+    TEST_CASE("The side of an axis that doesn't fit is named") {
+        ActionSet set;
+        set.Add({ "Zoom", ActionKind::Axis, { ActionInput::Axis(KeyCode::Q, MouseCode::Wheel) } });
+        CHECK(set.FindInputProblems() == std::vector<std::string> { "Zoom: Mouse.Wheel doesn't fit an action of the kind Axis" });
+    }
+
     TEST_CASE("A file with a broken kind or half an axis isn't a set") {
         TempFolder folder;
         CHECK_FALSE(LoadSet(folder, "  Actions:\n    - Name: Attack\n      Kind: Buton\n"));

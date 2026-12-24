@@ -1,5 +1,7 @@
 #include "ActionSet.h"
 
+#include <algorithm>
+
 #include <yaml-cpp/yaml.h>
 
 #include <Core/ThaneCommon.h>
@@ -78,6 +80,11 @@ namespace Thane {
         MarkDirty();
     }
 
+    static InputCode FindWrongCode(const ActionInput& input) {
+        auto wrong = std::find_if(input.Codes.begin(), input.Codes.end(), [](const InputCode& code) { return !ActionInput(code).Fits(ActionKind::Button); });
+        return wrong == input.Codes.end() ? input.Codes.front() : *wrong;
+    }
+
     std::vector<std::string> ActionSet::FindInputProblems() const {
         std::vector<std::string> problems;
         for (const Action& action : m_Actions) {
@@ -92,7 +99,7 @@ namespace Thane {
                 }
 
                 if (isKnown && !input.Fits(action.Kind))
-                    problems.push_back(action.Name + ": " + input.Codes.front().GetName() + s_WrongKind + ActionKindNames.at(action.Kind));
+                    problems.push_back(action.Name + ": " + FindWrongCode(input).GetName() + s_WrongKind + ActionKindNames.at(action.Kind));
             }
         }
 

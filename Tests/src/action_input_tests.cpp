@@ -25,4 +25,10 @@ TEST_SUITE("ActionInput") {
         for (const ActionInput& input : { zoomKeys, ActionInput(KeyCode::W), ActionInput(GamepadCode::LeftTrigger) })
             CHECK_FALSE(input.Fits(ActionKind::Axis2D));
     }
+
+    TEST_CASE("Only buttons can be a side of an axis") {
+        CHECK(ActionInput::Axis(MouseCode::WheelDown, MouseCode::WheelUp).Fits(ActionKind::Axis));
+        CHECK_FALSE(ActionInput::Axis(KeyCode::Q, MouseCode::Wheel).Fits(ActionKind::Axis));
+        CHECK_FALSE(ActionInput::Axis2D(KeyCode::W, KeyCode::S, KeyCode::A, GamepadCode::DPad).Fits(ActionKind::Axis2D));
+    }
 }

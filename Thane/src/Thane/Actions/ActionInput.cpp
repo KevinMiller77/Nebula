@@ -1,5 +1,7 @@
 #include "ActionInput.h"
 
+#include <algorithm>
+
 namespace Thane {
     ActionInput ActionInput::Axis(const InputCode& negative, const InputCode& positive) {
         return ActionInput(std::vector<InputCode> { negative, positive });
@@ -17,18 +19,23 @@ namespace Thane {
         return input == GamepadCode::LeftTrigger || input == GamepadCode::RightTrigger;
     }
 
+    static bool IsButton(const InputCode& input) {
+        return !IsStick(input) && !(input == MouseCode::Wheel);
+    }
+
     bool ActionInput::Fits(ActionKind kind) const {
         const InputCode& input = Codes.front();
+        bool areButtons = std::all_of(Codes.begin(), Codes.end(), IsButton);
 
         switch (kind) {
             case ActionKind::Button:
-                return IsSingle() && !IsStick(input) && !(input == MouseCode::Wheel);
+                return IsSingle() && areButtons;
 
             case ActionKind::Axis:
-                return IsPair() || (IsSingle() && (input == MouseCode::Wheel || IsTrigger(input)));
+                return (IsPair() && areButtons) || (IsSingle() && (input == MouseCode::Wheel || IsTrigger(input)));
 
             case ActionKind::Axis2D:
-                return IsFourWay() || (IsSingle() && IsStick(input));
+                return (IsFourWay() && areButtons) || (IsSingle() && IsStick(input));
         }
 
         return false;
