@@ -101,8 +101,8 @@ TEST_SUITE("ProjectSettings") {
         camp.Input.DeadZones[GamepadCode::LeftStick] = { 0.05f, 0.1f, 0.95f };
         camp.Input.PressPoints[GamepadCode::RightTrigger] = { 0.2f, 0.1f };
         camp.Input.AxisSide = { 0.7f, 0.6f };
-        camp.Input.KeyboardPrompts = GUID::Generate();
-        camp.Input.GamepadPrompts[GamepadKind::Switch] = GUID::Generate();
+        camp.Input.KeyboardPrompts = Thane::GUID::Generate();
+        camp.Input.GamepadPrompts[GamepadKind::Switch] = Thane::GUID::Generate();
         REQUIRE(camp.Save(folder / s_File));
 
         std::string text;

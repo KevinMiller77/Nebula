@@ -202,7 +202,7 @@ TEST_SUITE("InputPrompts") {
     TEST_CASE("Pictures that are missing are reported once, and the engine's are used") {
         AssetTypes::RegisterEngineTypes();
         InputSettings settings;
-        settings.KeyboardPrompts = GUID::Generate();
+        settings.KeyboardPrompts = Thane::GUID::Generate();
         InputSettings::Use(settings);
 
         ErrorLog log;
