@@ -3,6 +3,8 @@
 #include <map>
 #include <string>
 
+#define THN_NAME(type, name) { type::name, #name }
+
 namespace Thane {
     template<typename T>
     using EnumNames = std::map<T, std::string>;

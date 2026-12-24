@@ -15,13 +15,12 @@
 #include <Core/Layer.h>
 #include <Debugging/DebugVariables.h>
 #include <Debugging/FrameCapture.h>
+#include <Events/InputCodes.h>
 #include <Events/KeyEvent.h>
 #include <Events/MouseEvent.h>
 #include <Events/WindowEvent.h>
 #include <Utils/Logging.h>
 #include <Utils/Random.h>
-
-#define THN_KEY(name) { #name, KeyCode::name }
 
 namespace Thane {
     namespace {
@@ -42,19 +41,13 @@ namespace Thane {
             constexpr char Capture[]    = "capture";
         }
 
-        namespace Actions {
+        namespace Verbs {
             constexpr char Down[]  = "down";
             constexpr char Up[]    = "up";
             constexpr char Move[]  = "move";
 
             constexpr char Tap[]   = "tap";
             constexpr char Click[] = "click";
-        }
-
-        namespace Buttons {
-            constexpr char Left[]   = "left";
-            constexpr char Right[]  = "right";
-            constexpr char Middle[] = "middle";
         }
 
         enum class Op {
@@ -71,27 +64,6 @@ namespace Thane {
 
             float A = 0.0f;
             float B = 0.0f;
-        };
-
-        const std::vector<std::pair<const char*, KeyCode>> s_KeyNames = {
-            THN_KEY(A), THN_KEY(B), THN_KEY(C), THN_KEY(D), THN_KEY(E), THN_KEY(F), THN_KEY(G), THN_KEY(H), THN_KEY(I),
-            THN_KEY(J), THN_KEY(K), THN_KEY(L), THN_KEY(M), THN_KEY(N), THN_KEY(O), THN_KEY(P), THN_KEY(Q), THN_KEY(R),
-            THN_KEY(S), THN_KEY(T), THN_KEY(U), THN_KEY(V), THN_KEY(W), THN_KEY(X), THN_KEY(Y), THN_KEY(Z),
-            THN_KEY(D0), THN_KEY(D1), THN_KEY(D2), THN_KEY(D3), THN_KEY(D4), THN_KEY(D5), THN_KEY(D6), THN_KEY(D7),
-            THN_KEY(D8), THN_KEY(D9),
-            THN_KEY(F1), THN_KEY(F2), THN_KEY(F3), THN_KEY(F4), THN_KEY(F5), THN_KEY(F6), THN_KEY(F7), THN_KEY(F8),
-            THN_KEY(F9), THN_KEY(F10), THN_KEY(F11), THN_KEY(F12),
-            THN_KEY(Space), THN_KEY(Enter), THN_KEY(Escape), THN_KEY(Tab), THN_KEY(Backspace), THN_KEY(Insert),
-            THN_KEY(Delete), THN_KEY(Left), THN_KEY(Right), THN_KEY(Up), THN_KEY(Down), THN_KEY(PageUp),
-            THN_KEY(PageDown), THN_KEY(Home), THN_KEY(End), THN_KEY(CapsLock), THN_KEY(ScrollLock), THN_KEY(NumLock),
-            THN_KEY(PrintScreen), THN_KEY(Pause),
-            THN_KEY(LeftShift), THN_KEY(RightShift), THN_KEY(LeftControl), THN_KEY(RightControl), THN_KEY(Alt),
-            THN_KEY(LeftSuper), THN_KEY(RightSuper),
-            THN_KEY(Apostrophe), THN_KEY(Comma), THN_KEY(Minus), THN_KEY(Period), THN_KEY(Slash), THN_KEY(Semicolon),
-            THN_KEY(Equal), THN_KEY(LeftBracket), THN_KEY(Backslash), THN_KEY(RightBracket), THN_KEY(GraveAccent),
-            THN_KEY(KP0), THN_KEY(KP1), THN_KEY(KP2), THN_KEY(KP3), THN_KEY(KP4), THN_KEY(KP5), THN_KEY(KP6),
-            THN_KEY(KP7), THN_KEY(KP8), THN_KEY(KP9), THN_KEY(KPDecimal), THN_KEY(KPDivide), THN_KEY(KPMultiply),
-            THN_KEY(KPSubtract), THN_KEY(KPAdd), THN_KEY(KPEnter)
         };
 
         constexpr int GLCaptureLagFrames = 3;
@@ -117,10 +89,11 @@ namespace Thane {
             return text;
         }
 
-        bool ParseKey(const std::string& name, int& code) {
-            for (const auto& [keyName, key] : s_KeyNames) {
-                if (Lower(keyName) == Lower(name)) {
-                    code = (int)key;
+        template<typename T>
+        bool ParseCode(const EnumNames<T>& names, const std::string& name, int& code) {
+            for (const auto& [value, valueName] : names) {
+                if (Lower(valueName) == Lower(name)) {
+                    code = (int)value;
                     return true;
                 }
             }
@@ -130,8 +103,12 @@ namespace Thane {
             return !name.empty() && *end == '\0';
         }
 
+        bool ParseKey(const std::string& name, int& code) {
+            return ParseCode(InputCode::GetKeyNames(), name, code);
+        }
+
         std::string KeyName(int code) {
-            for (const auto& [keyName, key] : s_KeyNames) {
+            for (const auto& [key, keyName] : InputCode::GetKeyNames()) {
                 if ((int)key == code)
                     return keyName;
             }
@@ -139,14 +116,7 @@ namespace Thane {
         }
 
         bool ParseButton(const std::string& name, int& code) {
-            std::string lower = Lower(name);
-            if (lower == Buttons::Left) { code = (int)MouseCode::ButtonLeft; return true; }
-            if (lower == Buttons::Right) { code = (int)MouseCode::ButtonRight; return true; }
-            if (lower == Buttons::Middle) { code = (int)MouseCode::ButtonMiddle; return true; }
-
-            char* end = nullptr;
-            code = (int)std::strtol(name.c_str(), &end, 10);
-            return !name.empty() && *end == '\0' && code >= 0 && code <= 7;
+            return ParseCode(InputCode::GetMouseNames(), name, code) && code >= (int)MouseCode::Button0 && code <= (int)MouseCode::Button7;
         }
 
         bool ParseLine(std::istringstream& in, std::vector<Command>& out) {
@@ -183,7 +153,7 @@ namespace Thane {
                 in >> action >> target;
                 action = Lower(action);
 
-                if (word == Words::Mouse && action == Actions::Move) {
+                if (word == Words::Mouse && action == Verbs::Move) {
                     float y = 0.0f;
                     char* end = nullptr;
                     float x = std::strtof(target.c_str(), &end);
@@ -199,11 +169,11 @@ namespace Thane {
 
                 Op down = word == Words::Key ? Op::KeyDown : Op::MouseDown;
                 Op up = word == Words::Key ? Op::KeyUp : Op::MouseUp;
-                if (action == Actions::Down) {
+                if (action == Verbs::Down) {
                     out.push_back({ down, code });
-                } else if (action == Actions::Up) {
+                } else if (action == Verbs::Up) {
                     out.push_back({ up, code });
-                } else if (action == Actions::Tap || action == Actions::Click) {
+                } else if (action == Verbs::Tap || action == Verbs::Click) {
                     out.push_back({ down, code });
                     out.push_back({ Op::Frames, 1 });
                     out.push_back({ up, code });
@@ -407,18 +377,18 @@ namespace Thane {
                     case EventType::KeyPressed:
                     case EventType::KeyReleased: {
                         bool pressed = event.GetEventType() == EventType::KeyPressed;
-                        std::snprintf(line, sizeof(line), "%s %s %s\n", Words::Key, pressed ? Actions::Down : Actions::Up, KeyName(((KeyEvent&)event).GetKeyCode()).c_str());
+                        std::snprintf(line, sizeof(line), "%s %s %s\n", Words::Key, pressed ? Verbs::Down : Verbs::Up, KeyName(((KeyEvent&)event).GetKeyCode()).c_str());
                         break;
                     }
                     case EventType::MouseButtonPressed:
                     case EventType::MouseButtonReleased: {
                         bool pressed = event.GetEventType() == EventType::MouseButtonPressed;
-                        std::snprintf(line, sizeof(line), "%s %s %d\n", Words::Mouse, pressed ? Actions::Down : Actions::Up, (int)((MouseButtonEvent&)event).getButton());
+                        std::snprintf(line, sizeof(line), "%s %s %d\n", Words::Mouse, pressed ? Verbs::Down : Verbs::Up, (int)((MouseButtonEvent&)event).getButton());
                         break;
                     }
                     case EventType::MouseMoved: {
                         Vec2f pos = ((MouseMovedEvent&)event).getPos();
-                        std::snprintf(line, sizeof(line), "%s %s %.9g %.9g\n", Words::Mouse, Actions::Move, pos.X, pos.Y);
+                        std::snprintf(line, sizeof(line), "%s %s %.9g %.9g\n", Words::Mouse, Verbs::Move, pos.X, pos.Y);
                         break;
                     }
                     case EventType::MouseScrolled: {

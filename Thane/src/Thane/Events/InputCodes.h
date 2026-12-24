@@ -1,5 +1,9 @@
 #pragma once
 
+#include <string>
+
+#include <Utils/EnumNames.h>
+
 namespace Thane{
 	enum class MouseCode
 	{
@@ -15,7 +19,34 @@ namespace Thane{
 		ButtonLast             = Button7,
 		ButtonLeft             = Button0,
 		ButtonRight            = Button1,
-		ButtonMiddle           = Button2
+		ButtonMiddle           = Button2,
+
+		WheelUp                = 8,
+		WheelDown              = 9,
+		Wheel                  = 10
+	};
+
+	enum class GamepadCode
+	{
+		South,
+		East,
+		West,
+		North,
+
+		Start,
+		Select,
+
+		LeftShoulder,
+		RightShoulder,
+		LeftStickPress,
+		RightStickPress,
+
+		DPad,
+		LeftStick,
+		RightStick,
+
+		LeftTrigger,
+		RightTrigger
 	};
 
 	enum class KeyCode
@@ -148,6 +179,34 @@ namespace Thane{
 		RightControl        = 345,
 		RightSuper          = 347,
 		Alt             = 342
+	};
+
+	struct InputCode
+	{
+		enum class DeviceKind { Keyboard, Mouse, Gamepad, Unknown };
+
+		InputCode(KeyCode key) : Device(DeviceKind::Keyboard), Code((int)key) {}
+		InputCode(MouseCode button) : Device(DeviceKind::Mouse), Code((int)button) {}
+		InputCode(GamepadCode button) : Device(DeviceKind::Gamepad), Code((int)button) {}
+
+		static InputCode FromName(const std::string& name);
+		std::string GetName() const;
+
+		static std::string FindSimilarName(const std::string& name);
+
+		static const EnumNames<KeyCode>& GetKeyNames();
+		static const EnumNames<MouseCode>& GetMouseNames();
+
+		bool IsKnown() const { return Device != DeviceKind::Unknown; }
+
+		bool operator==(const InputCode& other) const;
+		bool operator<(const InputCode& other) const;
+
+		DeviceKind Device;
+		int Code;
+
+		// Kept, so saving a file doesn't lose it
+		std::string UnknownName;
 	};
 
 	// From Windows
