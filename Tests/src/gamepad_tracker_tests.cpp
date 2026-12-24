@@ -1,42 +1,21 @@
 #include <doctest/doctest.h>
 
-#include <string>
-#include <vector>
-
-#include <Events/GamepadEvent.h>
-#include <Events/GamepadTracker.h>
+#include "sent_inputs.h"
 
 using namespace Thane;
 
 namespace {
-    struct SentInput {
-        int Gamepad;
-        GamepadCode Input;
-        Vec2f Amount;
-
-        bool operator==(const SentInput& other) const { return Gamepad == other.Gamepad && Input == other.Input && Amount == other.Amount; }
-    };
-
-    using SentInputs = std::vector<SentInput>;
-
     struct TrackedGamepads {
         SentInputs Change(int gamepad, const GamepadTracker::Amounts& amounts) {
             SentInputs sent;
-            Tracker.SendChanges(gamepad, amounts, Collect(sent));
+            Tracker.SendChanges(gamepad, amounts, CollectInto(sent));
             return sent;
         }
 
         SentInputs Release(int gamepad) {
             SentInputs sent;
-            Tracker.SendRelease(gamepad, Collect(sent));
+            Tracker.SendRelease(gamepad, CollectInto(sent));
             return sent;
-        }
-
-        static GamepadTracker::EventCallbackFn Collect(SentInputs& sent) {
-            return [&sent](Event& event) {
-                auto& input = static_cast<GamepadInputEvent&>(event);
-                sent.push_back({ input.GetGamepad(), input.GetInput(), input.GetValue() });
-            };
         }
 
         GamepadTracker Tracker;
