@@ -26,4 +26,14 @@ namespace Thane {
     template<const char*... Names> using TriggeredListener = EventListener<Triggered<Names...>>;
     template<const char*... Names> using StoppedListener   = EventListener<Stopped<Names...>>;
     template<const char*... Names> using CanceledListener  = EventListener<Canceled<Names...>>;
+
+    template<const char*... Names>
+    class ActionListener : public EventListener<Started<Names...>, Ongoing<Names...>, Triggered<Names...>, Stopped<Names...>, Canceled<Names...>> {
+    protected:
+        void OnEvent(const Started<Names...>& action) override {}
+        void OnEvent(const Ongoing<Names...>& action) override {}
+        void OnEvent(const Triggered<Names...>& action) override {}
+        void OnEvent(const Stopped<Names...>& action) override {}
+        void OnEvent(const Canceled<Names...>& action) override {}
+    };
 }

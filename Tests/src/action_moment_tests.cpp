@@ -27,6 +27,9 @@ namespace {
     static_assert(std::is_same_v<StoppedListener<StrKey::Shoot>, EventListener<Stopped<StrKey::Shoot>>>);
     static_assert(std::is_same_v<CanceledListener<StrKey::Shoot>, EventListener<Canceled<StrKey::Shoot>>>);
 
+    using EveryMoment = EventListener<Started<StrKey::Shoot>, Ongoing<StrKey::Shoot>, Triggered<StrKey::Shoot>, Stopped<StrKey::Shoot>, Canceled<StrKey::Shoot>>;
+    static_assert(std::is_base_of_v<EveryMoment, ActionListener<StrKey::Shoot>>);
+
     class Archer : public ScriptableEntity,
                    public StartedListener<StrKey::Shoot>,
                    public OngoingListener<StrKey::Shoot>,
@@ -39,6 +42,13 @@ namespace {
         void OnEvent(const Triggered<StrKey::Attack, StrKey::Shoot>& action) override { s_Heard.push_back(action.Is(StrKey::Attack) ? "swing" : "ready"); }
         void OnEvent(const Stopped<StrKey::Shoot>& action) override { s_Heard.push_back("fire"); }
         void OnEvent(const Canceled<StrKey::Shoot>& action) override { s_Heard.push_back("put away"); }
+    };
+
+    class Bow : public ScriptableEntity, public ActionListener<StrKey::Shoot>, public ActionListener<StrKey::Attack, StrKey::Move> {
+        void OnEvent(const Started<StrKey::Shoot>& action) override { s_Heard.push_back("draw"); }
+        void OnEvent(const Stopped<StrKey::Shoot>& action) override { s_Heard.push_back("fire"); }
+
+        void OnEvent(const Triggered<StrKey::Attack, StrKey::Move>& action) override { s_Heard.push_back(action.Is(StrKey::Attack) ? "swing" : "walk"); }
     };
 
     class Sword : public ScriptableEntity {
@@ -125,6 +135,18 @@ TEST_SUITE("ActionMoments") {
 
         s_Heard.clear();
         game.World->RemoveEntity(archer);
+        CHECK(game.Tap(KeyCode::Q).empty());
+    }
+
+    TEST_CASE("A script can listen to a whole action and write only the moments it needs") {
+        Game game;
+        Entity bow = game.Add<Bow>();
+
+        CHECK(game.Tap(KeyCode::Q) == Heard { "draw", "fire" });
+        CHECK(game.Tap(KeyCode::Space) == Heard { "swing" });
+        CHECK(game.Tap(KeyCode::W) == Heard { "walk" });
+
+        game.World->RemoveEntity(bow);
         CHECK(game.Tap(KeyCode::Q).empty());
     }
 
