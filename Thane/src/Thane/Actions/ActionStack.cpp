@@ -248,16 +248,17 @@ namespace Thane {
         }
     }
 
-    static Vec2f GetSides(Vec2f value, Vec2f before) {
-        auto getSide = [](float amount, float sideBefore) {
+    // -1, 0 or 1 on each axis. A direction is kept until the value falls below AxisSide's LetGoBelow, so a shaking stick keeps it.
+    static Vec2f ParseDirection(Vec2f value, Vec2f before) {
+        auto parseAxis = [](float amount, float sideBefore) {
             bool wasOnSide = amount * sideBefore > 0.0f;
             return InputSettings::GetCurrent().AxisSide.IsPressed(std::abs(amount), wasOnSide) ? std::copysign(1.0f, amount) : 0.0f;
         };
 
-        return { getSide(value.X, before.X), getSide(value.Y, before.Y) };
+        return { parseAxis(value.X, before.X), parseAxis(value.Y, before.Y) };
     }
 
-    static bool TurnsToNewSide(Vec2f before, Vec2f now) {
+    static bool TurnsToNewDirection(Vec2f before, Vec2f now) {
         return before != s_Zero && ((now.X != 0.0f && now.X != before.X) || (now.Y != 0.0f && now.Y != before.Y));
     }
 
@@ -267,11 +268,11 @@ namespace Thane {
         for (size_t set = 0; set < m_SetsFromBottom.size(); set++) {
             for (ActiveAction& action : m_SetsFromBottom[set].Actions) {
                 Vec2f value = GetValue(set, action);
-                Vec2f sidesBefore = std::exchange(action.Sides, GetSides(value, action.Sides));
+                Vec2f directionBefore = std::exchange(action.Direction, ParseDirection(value, action.Direction));
 
                 bool wasHeld = std::exchange(action.Value, value) != s_Zero;
                 bool isHeld = action.Value != s_Zero;
-                bool isRepeatedAnew = action.Description.When.Rule == ActionRule::Repeat && TurnsToNewSide(sidesBefore, action.Sides);
+                bool isRepeatedAnew = action.Description.When.Rule == ActionRule::Repeat && TurnsToNewDirection(directionBefore, action.Direction);
 
                 if (wasHeld && !isHeld)
                     LetGo(action, endedAs);

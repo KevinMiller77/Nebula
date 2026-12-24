@@ -209,7 +209,8 @@ namespace Thane {
         return strongest;
     }
 
-    static std::map<GamepadCode, Vec2f> GetSides(GamepadCode input, Vec2f value) {
+    // A gamepad sends a whole stick or d-pad. These are its parts: each axis of a stick, and the four sides of the d-pad from 0 to 1.
+    static std::map<GamepadCode, Vec2f> SplitIntoSides(GamepadCode input, Vec2f value) {
         auto oneWay = [](float amount) { return Vec2f(std::max(amount, 0.0f), 0.0f); };
 
         switch (input) {
@@ -229,7 +230,7 @@ namespace Thane {
     }
 
     static void ChangeGamepadInput(int gamepad, GamepadCode input, Vec2f value) {
-        std::map<GamepadCode, Vec2f> changes = GetSides(input, value);
+        std::map<GamepadCode, Vec2f> changes = SplitIntoSides(input, value);
         changes[input] = value;
 
         const InputSettings& settings = InputSettings::GetCurrent();

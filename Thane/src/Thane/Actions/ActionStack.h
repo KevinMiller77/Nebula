@@ -19,7 +19,7 @@ namespace Thane {
 
             std::set<InputCode> PressedWhileOn;
             Vec2f Value = { 0.0f, 0.0f };
-            Vec2f Sides = { 0.0f, 0.0f };
+            Vec2f Direction = { 0.0f, 0.0f };
 
             bool IsGoingOn = false;
             bool HasTriggered = false;
