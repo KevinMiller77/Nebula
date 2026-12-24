@@ -1,8 +1,14 @@
 #include <doctest/doctest.h>
 
+#include <map>
+
 #include <Core/Input.h>
 #include <Events/KeyEvent.h>
 #include <Events/MouseEvent.h>
+
+#ifdef THN_PLATFORM_WINDOWS
+#include <Platform/OS/Windows/WindowsInput.h>
+#endif
 
 using namespace Thane;
 
@@ -78,4 +84,28 @@ TEST_SUITE("Input") {
         Input::SetScripted(false);
         CHECK_FALSE(Input::IsKeyPressed(KeyCode::W));
     }
+
+#ifdef THN_PLATFORM_WINDOWS
+    TEST_CASE("Windows names keys by place") {
+        const auto& keys = WindowsInput::KeyCodeByScanCode;
+        CHECK(keys.at(0x11) == KeyCode::W);
+        CHECK(keys.at(0x1E) == KeyCode::A);
+        CHECK(keys.at(0x1F) == KeyCode::S);
+        CHECK(keys.at(0x20) == KeyCode::D);
+
+        CHECK(keys.at(0x01C) == KeyCode::Enter);
+        CHECK(keys.at(0x11C) == KeyCode::KPEnter);
+        CHECK(keys.at(0x048) == KeyCode::KP8);
+        CHECK(keys.at(0x148) == KeyCode::Up);
+
+        std::map<KeyCode, int> places;
+        for (const auto& [scanCode, key] : keys)
+            places[key]++;
+
+        for (int letter = (int)KeyCode::A; letter <= (int)KeyCode::Z; letter++)
+            CHECK(places[(KeyCode)letter] == 1);
+        for (int digit = (int)KeyCode::D0; digit <= (int)KeyCode::D9; digit++)
+            CHECK(places[(KeyCode)digit] == 1);
+    }
+#endif
 }

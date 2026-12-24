@@ -11,6 +11,7 @@
 #include <MetalKit/MetalKit.hpp>
 #include <AppKit/AppKit.hpp>
 #include <Foundation/Foundation.hpp>
+#include <IOKit/hidsystem/IOLLEvent.h>
 
 #include <Events/InputCodes.h>
 #include <Events/KeyEvent.h>
@@ -53,10 +54,14 @@ namespace Thane {
     // Modifier keys only report their combined state, not which one changed
     static const std::pair<NS::UInteger, KeyCode> s_Modifiers[] = {
         { NS::EventModifierFlagCapsLock,   KeyCode::CapsLock },
-        { NS::EventModifierFlagShift,      KeyCode::LeftShift },
-        { NS::EventModifierFlagControl,    KeyCode::LeftControl },
-        { NS::EventModifierFlagOption,     KeyCode::Alt },
-        { NS::EventModifierFlagCommand,    KeyCode::LeftSuper },
+        { NX_DEVICELSHIFTKEYMASK,          KeyCode::LeftShift },
+        { NX_DEVICERSHIFTKEYMASK,          KeyCode::RightShift },
+        { NX_DEVICELCTLKEYMASK,            KeyCode::LeftControl },
+        { NX_DEVICERCTLKEYMASK,            KeyCode::RightControl },
+        { NX_DEVICELALTKEYMASK,            KeyCode::Alt },
+        { NX_DEVICERALTKEYMASK,            KeyCode::Alt },
+        { NX_DEVICELCMDKEYMASK,            KeyCode::LeftSuper },
+        { NX_DEVICERCMDKEYMASK,            KeyCode::RightSuper },
         { NS::EventModifierFlagNumericPad, KeyCode::NumLock }
     };
 

@@ -3,243 +3,133 @@
 #include <Core/PlatformInfo.h>
 
 namespace Thane {
+    // Scan codes say where a key is, whatever is printed on it. 0x100 marks the second key with the same code
+    const std::unordered_map<int, KeyCode> WindowsInput::KeyCodeByScanCode = {
+        { 0x039, KeyCode::Space },
+        { 0x028, KeyCode::Apostrophe },
+        { 0x033, KeyCode::Comma },
+        { 0x00C, KeyCode::Minus },
+        { 0x034, KeyCode::Period },
+        { 0x035, KeyCode::Slash },
+        { 0x00B, KeyCode::D0 },
+        { 0x002, KeyCode::D1 },
+        { 0x003, KeyCode::D2 },
+        { 0x004, KeyCode::D3 },
+        { 0x005, KeyCode::D4 },
+        { 0x006, KeyCode::D5 },
+        { 0x007, KeyCode::D6 },
+        { 0x008, KeyCode::D7 },
+        { 0x009, KeyCode::D8 },
+        { 0x00A, KeyCode::D9 },
+        { 0x027, KeyCode::Semicolon },
+        { 0x00D, KeyCode::Equal },
+
+        { 0x01E, KeyCode::A },
+        { 0x030, KeyCode::B },
+        { 0x02E, KeyCode::C },
+        { 0x020, KeyCode::D },
+        { 0x012, KeyCode::E },
+        { 0x021, KeyCode::F },
+        { 0x022, KeyCode::G },
+        { 0x023, KeyCode::H },
+        { 0x017, KeyCode::I },
+        { 0x024, KeyCode::J },
+        { 0x025, KeyCode::K },
+        { 0x026, KeyCode::L },
+        { 0x032, KeyCode::M },
+        { 0x031, KeyCode::N },
+        { 0x018, KeyCode::O },
+        { 0x019, KeyCode::P },
+        { 0x010, KeyCode::Q },
+        { 0x013, KeyCode::R },
+        { 0x01F, KeyCode::S },
+        { 0x014, KeyCode::T },
+        { 0x016, KeyCode::U },
+        { 0x02F, KeyCode::V },
+        { 0x011, KeyCode::W },
+        { 0x02D, KeyCode::X },
+        { 0x015, KeyCode::Y },
+        { 0x02C, KeyCode::Z },
+
+        { 0x01A, KeyCode::LeftBracket },
+        { 0x02B, KeyCode::Backslash },
+        { 0x01B, KeyCode::RightBracket },
+        { 0x029, KeyCode::GraveAccent },
+        { 0x056, KeyCode::World2 },
+
+        { 0x001, KeyCode::Escape },
+        { 0x01C, KeyCode::Enter },
+        { 0x00F, KeyCode::Tab },
+        { 0x00E, KeyCode::Backspace },
+        { 0x152, KeyCode::Insert },
+        { 0x153, KeyCode::Delete },
+        { 0x14D, KeyCode::Right },
+        { 0x14B, KeyCode::Left },
+        { 0x150, KeyCode::Down },
+        { 0x148, KeyCode::Up },
+        { 0x149, KeyCode::PageUp },
+        { 0x151, KeyCode::PageDown },
+        { 0x147, KeyCode::Home },
+        { 0x14F, KeyCode::End },
+        { 0x03A, KeyCode::CapsLock },
+        { 0x046, KeyCode::ScrollLock },
+        { 0x145, KeyCode::NumLock },
+        { 0x137, KeyCode::PrintScreen },
+        { 0x045, KeyCode::Pause },
+
+        { 0x03B, KeyCode::F1 },
+        { 0x03C, KeyCode::F2 },
+        { 0x03D, KeyCode::F3 },
+        { 0x03E, KeyCode::F4 },
+        { 0x03F, KeyCode::F5 },
+        { 0x040, KeyCode::F6 },
+        { 0x041, KeyCode::F7 },
+        { 0x042, KeyCode::F8 },
+        { 0x043, KeyCode::F9 },
+        { 0x044, KeyCode::F10 },
+        { 0x057, KeyCode::F11 },
+        { 0x058, KeyCode::F12 },
+        { 0x064, KeyCode::F13 },
+        { 0x065, KeyCode::F14 },
+        { 0x066, KeyCode::F15 },
+        { 0x067, KeyCode::F16 },
+        { 0x068, KeyCode::F17 },
+        { 0x069, KeyCode::F18 },
+        { 0x06A, KeyCode::F19 },
+        { 0x06B, KeyCode::F20 },
+        { 0x06C, KeyCode::F21 },
+        { 0x06D, KeyCode::F22 },
+        { 0x06E, KeyCode::F23 },
+        { 0x076, KeyCode::F24 },
+
+        { 0x052, KeyCode::KP0 },
+        { 0x04F, KeyCode::KP1 },
+        { 0x050, KeyCode::KP2 },
+        { 0x051, KeyCode::KP3 },
+        { 0x04B, KeyCode::KP4 },
+        { 0x04C, KeyCode::KP5 },
+        { 0x04D, KeyCode::KP6 },
+        { 0x047, KeyCode::KP7 },
+        { 0x048, KeyCode::KP8 },
+        { 0x049, KeyCode::KP9 },
+        { 0x053, KeyCode::KPDecimal },
+        { 0x135, KeyCode::KPDivide },
+        { 0x037, KeyCode::KPMultiply },
+        { 0x04A, KeyCode::KPSubtract },
+        { 0x04E, KeyCode::KPAdd },
+        { 0x11C, KeyCode::KPEnter },
+
+        { 0x02A, KeyCode::LeftShift },
+        { 0x01D, KeyCode::LeftControl },
+        { 0x15B, KeyCode::LeftSuper },
+        { 0x036, KeyCode::RightShift },
+        { 0x11D, KeyCode::RightControl },
+        { 0x15C, KeyCode::RightSuper },
+        { 0x038, KeyCode::Alt },
+        { 0x138, KeyCode::Alt }
+    };
+
     #ifdef THN_PLATFORM_WINDOWS
-    std::unordered_map<int, KeyCode> WindowsInput::KeyCodeMapWinToThane = {
-        { VK_SPACE, KeyCode::Space},
-		{ VK_OEM_7, KeyCode::Apostrophe}, /* ' */
-		{ VK_OEM_COMMA, KeyCode::Comma}, /* , */
-		{ VK_OEM_MINUS, KeyCode::Minus}, /* - */
-		{ VK_OEM_PERIOD, KeyCode::Period}, /* . */
-		{ VK_OEM_2, KeyCode::Slash}, /* / */
-		{ 0x30, KeyCode::D0}, /* 0 */
-		{ 0x31, KeyCode::D1}, /* 1 */
-		{ 0x32, KeyCode::D2}, /* 2 */
-		{ 0x33, KeyCode::D3}, /* 3 */
-		{ 0x34, KeyCode::D4}, /* 4 */
-		{ 0x35, KeyCode::D5}, /* 5 */
-		{ 0x36, KeyCode::D6}, /* 6 */
-		{ 0x37, KeyCode::D7}, /* 7 */
-		{ 0x38, KeyCode::D8}, /* 8 */
-		{ 0x39, KeyCode::D9}, /* 9 */
-		{ VK_OEM_1, KeyCode::Semicolon}, /* ; */
-		{ VK_OEM_PLUS, KeyCode::Equal}, /* = */
-		{ 0x41, KeyCode::A},
-		{ 0x42, KeyCode::B},
-		{ 0x43, KeyCode::C},
-		{ 0x44, KeyCode::D},
-		{ 0x45, KeyCode::E},
-		{ 0x46, KeyCode::F},
-		{ 0x47, KeyCode::G},
-		{ 0x48, KeyCode::H},
-		{ 0x49, KeyCode::I},
-		{ 0x4A, KeyCode::J},
-		{ 0x4B, KeyCode::K},
-		{ 0x4C, KeyCode::L},
-		{ 0x4D, KeyCode::M},
-		{ 0x4E, KeyCode::N},
-		{ 0x4F, KeyCode::O},
-		{ 0x50, KeyCode::P},
-		{ 0x51, KeyCode::Q},
-		{ 0x52, KeyCode::R},
-		{ 0x53, KeyCode::S},
-		{ 0x54, KeyCode::T},
-		{ 0x55, KeyCode::U},
-		{ 0x56, KeyCode::V},
-		{ 0x57, KeyCode::W},
-		{ 0x58, KeyCode::X},
-		{ 0x59, KeyCode::Y},
-		{ 0x5A, KeyCode::Z},
-		{ VK_CONTROL, KeyCode::LeftControl},
-		{ VK_SHIFT, KeyCode::LeftShift},
-		{ VK_OEM_4, KeyCode::LeftBracket},  /* [ */
-		{ VK_OEM_5, KeyCode::Backslash},  /* \ */
-		{ VK_OEM_6, KeyCode::RightBracket},  /* ] */
-		{ VK_OEM_3, KeyCode::GraveAccent},  /* ` */
-		{ VK_ESCAPE, KeyCode::Escape},
-		{ VK_RETURN, KeyCode::Enter},
-		{ VK_TAB, KeyCode::Tab},
-		{ VK_BACK, KeyCode::Backspace},
-		{ VK_INSERT, KeyCode::Insert},
-		{ VK_DELETE, KeyCode::Delete},
-		{ VK_RIGHT, KeyCode::Right},
-		{ VK_LEFT, KeyCode::Left},
-		{ VK_DOWN, KeyCode::Down},
-		{ VK_UP, KeyCode::Up},
-		{ VK_PRIOR, KeyCode::PageUp},
-		{ VK_NEXT, KeyCode::PageDown},
-		{ VK_HOME, KeyCode::Home},
-		{ VK_END, KeyCode::End},
-		{ VK_CAPITAL, KeyCode::CapsLock},
-		{ VK_SCROLL, KeyCode::ScrollLock},
-		{ VK_NUMLOCK, KeyCode::NumLock},
-		{ VK_SNAPSHOT, KeyCode::PrintScreen},
-		{ VK_PAUSE, KeyCode::Pause},
-		{ VK_F1, KeyCode::F1},
-		{ VK_F2, KeyCode::F2},
-		{ VK_F3, KeyCode::F3},
-		{ VK_F4, KeyCode::F4},
-		{ VK_F5, KeyCode::F5},
-		{ VK_F6, KeyCode::F6},
-		{ VK_F7, KeyCode::F7},
-		{ VK_F8, KeyCode::F8},
-		{ VK_F9, KeyCode::F9},
-		{ VK_F10, KeyCode::F10},
-		{ VK_F11, KeyCode::F11},
-		{ VK_F12, KeyCode::F12},
-		{ VK_F13, KeyCode::F13},
-		{ VK_F14, KeyCode::F14},
-		{ VK_F15, KeyCode::F15},
-		{ VK_F16, KeyCode::F16},
-		{ VK_F17, KeyCode::F17},
-		{ VK_F18, KeyCode::F18},
-		{ VK_F19, KeyCode::F19},
-		{ VK_F20, KeyCode::F20},
-		{ VK_F21, KeyCode::F21},
-		{ VK_F22, KeyCode::F22},
-		{ VK_F23, KeyCode::F23},
-		{ VK_F24, KeyCode::F24},
-		{ VK_NUMPAD0, KeyCode::KP0},
-		{ VK_NUMPAD1, KeyCode::KP1},
-		{ VK_NUMPAD2, KeyCode::KP2},
-		{ VK_NUMPAD3, KeyCode::KP3},
-		{ VK_NUMPAD4, KeyCode::KP4},
-		{ VK_NUMPAD5, KeyCode::KP5},
-		{ VK_NUMPAD6, KeyCode::KP6},
-		{ VK_NUMPAD7, KeyCode::KP7},
-		{ VK_NUMPAD8, KeyCode::KP8},
-		{ VK_NUMPAD9, KeyCode::KP9},
-		{ VK_DECIMAL, KeyCode::KPDecimal},
-		{ VK_DIVIDE, KeyCode::KPDivide},
-		{ VK_MULTIPLY, KeyCode::KPMultiply},
-		{ VK_SUBTRACT, KeyCode::KPSubtract},
-		{ VK_ADD, KeyCode::KPAdd},
-		{ VK_RETURN, KeyCode::KPEnter},
-		{ VK_LSHIFT, KeyCode::LeftShift},
-		{ VK_LCONTROL, KeyCode::LeftControl},
-		{ VK_LMENU, KeyCode::Alt},
-		{ VK_RSHIFT, KeyCode::RightShift},
-		{ VK_RCONTROL, KeyCode::RightControl},
-		{ VK_RMENU, KeyCode::Alt},
-		{ VK_MENU, KeyCode::Alt}
-    };
-
-    std::unordered_map<KeyCode, int> WindowsInput::KeyCodeMapThaneToWin = {
-        { KeyCode::Space, VK_SPACE },
-		{ KeyCode::Apostrophe, VK_OEM_7 }, /* ' */
-		{ KeyCode::Comma, VK_OEM_COMMA }, /* , */
-		{ KeyCode::Minus, VK_OEM_MINUS }, /* - */
-		{ KeyCode::Period, VK_OEM_PERIOD }, /* . */
-		{ KeyCode::Slash, VK_OEM_2 }, /* / */
-		{ KeyCode::D0, 0x30 }, /* 0 */
-		{ KeyCode::D1, 0x31 }, /* 1 */
-		{ KeyCode::D2, 0x32 }, /* 2 */
-		{ KeyCode::D3, 0x33 }, /* 3 */
-		{ KeyCode::D4, 0x34 }, /* 4 */
-		{ KeyCode::D5, 0x35 }, /* 5 */
-		{ KeyCode::D6, 0x36 }, /* 6 */
-		{ KeyCode::D7, 0x37 }, /* 7 */
-		{ KeyCode::D8, 0x38 }, /* 8 */
-		{ KeyCode::D9, 0x39 }, /* 9 */
-		{ KeyCode::Semicolon, VK_OEM_1 }, /* ; */
-		{ KeyCode::Equal, VK_OEM_PLUS }, /* = */
-		{ KeyCode::A, 0x41 },
-		{ KeyCode::B, 0x42 },
-		{ KeyCode::C, 0x43 },
-		{ KeyCode::D, 0x44 },
-		{ KeyCode::E, 0x45 },
-		{ KeyCode::F, 0x46 },
-		{ KeyCode::G, 0x47 },
-		{ KeyCode::H, 0x48 },
-		{ KeyCode::I, 0x49 },
-		{ KeyCode::J, 0x4A },
-		{ KeyCode::K, 0x4B },
-		{ KeyCode::L, 0x4C },
-		{ KeyCode::M, 0x4D },
-		{ KeyCode::N, 0x4E },
-		{ KeyCode::O, 0x4F },
-		{ KeyCode::P, 0x50 },
-		{ KeyCode::Q, 0x51 },
-		{ KeyCode::R, 0x52 },
-		{ KeyCode::S, 0x53 },
-		{ KeyCode::T, 0x54 },
-		{ KeyCode::U, 0x55 },
-		{ KeyCode::V, 0x56 },
-		{ KeyCode::W, 0x57 },
-		{ KeyCode::X, 0x58 },
-		{ KeyCode::Y, 0x59 },
-		{ KeyCode::Z, 0x5A },
-		{ KeyCode::LeftBracket, VK_OEM_4 },  /* [ */
-		{ KeyCode::Backslash, VK_OEM_5 },  /* \ */
-		{ KeyCode::RightBracket, VK_OEM_6 },  /* ] */
-		{ KeyCode::GraveAccent, VK_OEM_3 },  /* ` */
-		{ KeyCode::Escape, VK_ESCAPE },
-		{ KeyCode::Enter, VK_RETURN },
-		{ KeyCode::Tab, VK_TAB },
-		{ KeyCode::Backspace, VK_BACK },
-		{ KeyCode::Insert, VK_INSERT },
-		{ KeyCode::Delete, VK_DELETE },
-		{ KeyCode::Right, VK_RIGHT },
-		{ KeyCode::Left, VK_LEFT },
-		{ KeyCode::Down, VK_DOWN },
-		{ KeyCode::Up, VK_UP },
-		{ KeyCode::PageUp, VK_PRIOR },
-		{ KeyCode::PageDown, VK_NEXT },
-		{ KeyCode::Home, VK_HOME },
-		{ KeyCode::End, VK_END },
-		{ KeyCode::CapsLock, VK_CAPITAL },
-		{ KeyCode::ScrollLock, VK_SCROLL },
-		{ KeyCode::NumLock, VK_NUMLOCK },
-		{ KeyCode::PrintScreen, VK_SNAPSHOT },
-		{ KeyCode::Pause, VK_PAUSE },
-		{ KeyCode::LeftControl, VK_CONTROL},
-		{ KeyCode::LeftShift, VK_SHIFT},
-		{ KeyCode::F1, VK_F1 },
-		{ KeyCode::F2, VK_F2 },
-		{ KeyCode::F3, VK_F3 },
-		{ KeyCode::F4, VK_F4 },
-		{ KeyCode::F5, VK_F5 },
-		{ KeyCode::F6, VK_F6 },
-		{ KeyCode::F7, VK_F7 },
-		{ KeyCode::F8, VK_F8 },
-		{ KeyCode::F9, VK_F9 },
-		{ KeyCode::F10, VK_F10 },
-		{ KeyCode::F11, VK_F11 },
-		{ KeyCode::F12, VK_F12 },
-		{ KeyCode::F13, VK_F13 },
-		{ KeyCode::F14, VK_F14 },
-		{ KeyCode::F15, VK_F15 },
-		{ KeyCode::F16, VK_F16 },
-		{ KeyCode::F17, VK_F17 },
-		{ KeyCode::F18, VK_F18 },
-		{ KeyCode::F19, VK_F19 },
-		{ KeyCode::F20, VK_F20 },
-		{ KeyCode::F21, VK_F21 },
-		{ KeyCode::F22, VK_F22 },
-		{ KeyCode::F23, VK_F23 },
-		{ KeyCode::F24, VK_F24 },
-		{ KeyCode::KP0, VK_NUMPAD0 },
-		{ KeyCode::KP1, VK_NUMPAD1 },
-		{ KeyCode::KP2, VK_NUMPAD2 },
-		{ KeyCode::KP3, VK_NUMPAD3 },
-		{ KeyCode::KP4, VK_NUMPAD4 },
-		{ KeyCode::KP5, VK_NUMPAD5 },
-		{ KeyCode::KP6, VK_NUMPAD6 },
-		{ KeyCode::KP7, VK_NUMPAD7 },
-		{ KeyCode::KP8, VK_NUMPAD8 },
-		{ KeyCode::KP9, VK_NUMPAD9 },
-		{ KeyCode::KPDecimal, VK_DECIMAL },
-		{ KeyCode::KPDivide, VK_DIVIDE },
-		{ KeyCode::KPMultiply, VK_MULTIPLY },
-		{ KeyCode::KPSubtract, VK_SUBTRACT },
-		{ KeyCode::KPAdd, VK_ADD },
-		{ KeyCode::KPEnter, VK_RETURN },
-		{ KeyCode::LeftShift, VK_LSHIFT },
-		{ KeyCode::LeftControl, VK_LCONTROL },
-		{ KeyCode::Alt, VK_LMENU },
-		{ KeyCode::RightShift, VK_RSHIFT },
-		{ KeyCode::RightControl, VK_RCONTROL }
-    };
-
     std::unordered_map<MouseCode, int> WindowsInput::MouseCodeMapThaneToWin = {
         { MouseCode::ButtonNext,    VK_XBUTTON1 },
         { MouseCode::ButtonLast,    VK_XBUTTON2 },
@@ -256,9 +146,6 @@ namespace Thane {
         { VK_MBUTTON , MouseCode::ButtonMiddle }
     };
     #else
-    std::unordered_map<int, KeyCode> WindowsInput::KeyCodeMapWinToThane = std::unordered_map<int, KeyCode>();
-    std::unordered_map<KeyCode, int> WindowsInput::KeyCodeMapThaneToWin = std::unordered_map<KeyCode, int>();
-
     std::unordered_map<int, MouseCode> WindowsInput::MouseCodeMapWinToThane = std::unordered_map<int, MouseCode>();
     std::unordered_map<MouseCode, int> WindowsInput::MouseCodeMapThaneToWin = std::unordered_map<MouseCode, int>();
     #endif

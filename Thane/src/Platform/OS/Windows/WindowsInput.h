@@ -5,8 +5,6 @@
 
 namespace Thane {
 
-    // Map to convert all thane KeyCodes to Windows virtual key codes
-
     class WindowsInput : public Input
     {
         public:
@@ -17,8 +15,7 @@ namespace Thane {
             virtual Vec2f GetMousePosInt() override;
             virtual void SetMousePosInt(Vec2f newPos) override;
 
-            static std::unordered_map<int, KeyCode> KeyCodeMapWinToThane;
-            static std::unordered_map<KeyCode, int> KeyCodeMapThaneToWin;
+            static const std::unordered_map<int, KeyCode> KeyCodeByScanCode;
 
             static std::unordered_map<int, MouseCode> MouseCodeMapWinToThane;
             static std::unordered_map<MouseCode, int> MouseCodeMapThaneToWin;

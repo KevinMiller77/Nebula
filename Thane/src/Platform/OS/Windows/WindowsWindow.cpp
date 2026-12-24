@@ -14,6 +14,7 @@
 #include <Thane_pch.h>
 
 #include <chrono>
+#include <optional>
 
 
 #define HINST_THISCOMPONENT ((HINSTANCE)&__ImageBase)
@@ -39,6 +40,17 @@ namespace Thane{
         return s_DefaultWindowedStyle & ~(WS_MAXIMIZEBOX | WS_THICKFRAME);
     }
 
+    static std::optional<KeyCode> GetPressedKey(WPARAM virtualKey, LPARAM lParam) {
+        int scanCode = (lParam >> 16) & 0x1FF;
+
+        // Programs that type for the user may leave it out
+        if (scanCode == 0)
+            scanCode = MapVirtualKeyW((UINT)virtualKey, MAPVK_VK_TO_VSC);
+
+        auto key = WindowsInput::KeyCodeByScanCode.find(scanCode);
+        return key != WindowsInput::KeyCodeByScanCode.end() ? std::optional(key->second) : std::nullopt;
+    }
+
     LRESULT WINAPI WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         if (ImGui_ImplWin32_WndProcHandler(hWnd, msg, wParam, lParam))
             return true;
@@ -58,16 +70,16 @@ namespace Thane{
                 static int s_KeyRepeats = 0;
                 s_KeyRepeats = (lParam & WasDown) ? s_KeyRepeats + 1 : 0;
 
-                if (WindowsInput::KeyCodeMapWinToThane.find(wParam) != WindowsInput::KeyCodeMapWinToThane.end()) {
-                    KeyPressedEvent event((int)WindowsInput::KeyCodeMapWinToThane[wParam], s_KeyRepeats);
+                if (std::optional<KeyCode> key = GetPressedKey(wParam, lParam)) {
+                    KeyPressedEvent event((int)*key, s_KeyRepeats);
                     winRef->data.EventCallback(event);
                 }
                 break;
             } 
             case WM_SYSKEYUP:
             case WM_KEYUP: {
-                if (WindowsInput::KeyCodeMapWinToThane.find(wParam) != WindowsInput::KeyCodeMapWinToThane.end()) {
-                    KeyReleasedEvent event((int)WindowsInput::KeyCodeMapWinToThane[wParam]);
+                if (std::optional<KeyCode> key = GetPressedKey(wParam, lParam)) {
+                    KeyReleasedEvent event((int)*key);
                     winRef->data.EventCallback(event);
                 }
                 break;
@@ -649,7 +661,17 @@ namespace Thane{
 
     bool WindowsInput::IsKeyPressedAsyncInt(KeyCode key) 
     {
-        return GetAsyncKeyState(KeyCodeMapThaneToWin[key]) & 0x8000;
+        if (key >= KeyCode::KP0 && key <= KeyCode::KP9)
+            return GetAsyncKeyState(VK_NUMPAD0 + (int)key - (int)KeyCode::KP0) & 0x8000;
+
+        for (const auto& [scanCode, code] : KeyCodeByScanCode)
+        {
+            UINT extended = scanCode & 0x100 ? 0xE000 : 0;
+            if (code == key && GetAsyncKeyState(MapVirtualKeyW(extended | (scanCode & 0xFF), MAPVK_VSC_TO_VK_EX)) & 0x8000)
+                return true;
+        }
+
+        return false;
     }
     bool WindowsInput::IsMouseButtonPressedAsyncInt(MouseCode key) 
     { 
