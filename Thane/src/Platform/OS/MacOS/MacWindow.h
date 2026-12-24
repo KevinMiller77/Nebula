@@ -15,6 +15,7 @@
 #include <AppKit/AppKit.hpp>
 #include <Foundation/NSNotificationCenter.hpp>
 #include <Platform/Graphics/Metal/MetalContext.h>
+#include <Platform/OS/MacOS/MacGamepads.h>
 
 namespace Thane{
 
@@ -117,6 +118,7 @@ namespace Thane{
         void EndCapture();
 
         Ref<GraphicsContext> m_Context;
+        Scope<MacGamepads> m_Gamepads;
 
         float m_FrameTime = 0.0f;
 

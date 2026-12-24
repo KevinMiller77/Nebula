@@ -10,6 +10,7 @@
 #include <Metal/Metal.hpp>
 #include <MetalKit/MetalKit.hpp>
 #include <AppKit/AppKit.hpp>
+#include <GameController/GameController.hpp>
 #include <Foundation/Foundation.hpp>
 #include <IOKit/hidsystem/IOLLEvent.h>
 
@@ -415,6 +416,7 @@ namespace Thane {
         m_Application->finishLaunching();
 
         CreateWindow_Int();
+        m_Gamepads = CreateScope<MacGamepads>();
 
         if (!info.Decorated)
             SetDecorated(false);
@@ -532,6 +534,8 @@ namespace Thane {
         if (forwardedAny) {
             m_Application->updateWindows();
         }
+
+        m_Gamepads->SendInputs(m_Data.EventCallback);
 
         // Fill in with your window update code
         m_Context->SwapBuffers();
