@@ -56,6 +56,7 @@ an epic of its own, because each tool is built with the system it edits. The ter
 | E5.M2.101 | Open an asset in another program. Saving there updates the asset |
 | E5.M2.200 | Draw collision shapes |
 | E5.M2.202 | Make collision tags and set what each pair does |
+| E5.M2.203 | Make action sets |
 | E5.M2.300 | Paint tile maps |
 | E7.M3.200 | Place and edit things in a scene |
 | E7.M4.100 | Package a game |
@@ -237,6 +238,7 @@ Thane's own physics and collision engine, with no outside library.
 | 200 | Collision shape tool | Planned |
 | 201 | Change an entity's collider in the app | Planned |
 | 202 | Make collision tags and set what each pair does | Planned |
+| 203 | Make action sets | Planned |
 | 300 | A tool to paint tile maps | Planned |
 | 400 | Asset hot reload | Planned |
 
@@ -244,8 +246,12 @@ Thane's own physics and collision engine, with no outside library.
 
 | Task | Work | Status |
 |---|---|---|
-| 100 | Input actions | Planned |
+| 100 | Action sets: say what the player can do, and which keys do it | Planned |
 | 101 | Gamepads | Planned |
+| 102 | Events: send one, and whoever listens hears it | Planned |
+| 103 | Scripts sleep when they have nothing to do each frame | Planned |
+| 104 | When an action counts: hold, tap, double tap, repeat, toggle | Planned |
+| 105 | Animation notifies on scripts | Planned |
 | 200 | Camera | Planned |
 | 300 | Find the nearest entity | Planned |
 
@@ -296,7 +302,6 @@ Quests, inventories and combat are game code. The engine supplies what they are 
 | Task | Work | Status |
 |---|---|---|
 | 100 | Data tables | Planned |
-| 200 | Events | Planned |
 | 300 | Variables | Planned |
 | 400 | Debug console | Planned |
 | 500 | App clock | Planned |
