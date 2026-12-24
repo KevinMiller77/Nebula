@@ -26,3 +26,14 @@ TEST_SUITE("ReadText") {
         CHECK(collider.Tag.empty());
     }
 }
+
+TEST_SUITE("Numbers in files") {
+    TEST_CASE("A number is saved as people write it, and comes back exactly") {
+        CHECK(YAML::Node(0.1f).Scalar() == "0.1");
+        CHECK(YAML::Node(0.35f).Scalar() == "0.35");
+        CHECK(YAML::Node(-10.0f).Scalar() == "-10");
+
+        for (float value : { 1.0f / 3.0f, 0.1f + 0.2f, 1.0e-20f, 3.4e38f, 16777217.0f })
+            CHECK(YAML::Load(YAML::Dump(YAML::Node(value))).as<float>() == value);
+    }
+}

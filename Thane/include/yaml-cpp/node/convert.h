@@ -8,6 +8,7 @@
 #endif
 
 #include <array>
+#include <charconv>
 #include <cmath>
 #include <limits>
 #include <list>
@@ -109,7 +110,8 @@ inner_encode(const T& rhs, std::stringstream& stream){
       stream << ".inf";
     }
   } else {
-    stream << rhs;
+    char shortest[64];
+    stream.write(shortest, std::to_chars(shortest, shortest + sizeof(shortest), rhs).ptr - shortest);
   }
 }
 
