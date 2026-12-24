@@ -21,6 +21,7 @@ namespace Thane {
 
         void Push(const Ref<ActionSet>& set);
         void Pop(const Ref<ActionSet>& set);
+        void Swap(const Ref<ActionSet>& from, const Ref<ActionSet>& to);
 
         void SetInput(const InputCode& input, Vec2f value);
         void ReleaseInputs();
@@ -32,17 +33,22 @@ namespace Thane {
             Ref<ActionSet> Set;
 
             std::vector<ActiveAction> Actions;
+            std::set<InputCode> Uses;
         };
 
         static ActiveSet Activate(const Ref<ActionSet>& set);
         size_t FindSet(const Ref<ActionSet>& set) const;
 
+        bool IsInputHidden(size_t set, const InputCode& input) const;
+        bool IsActionHidden(size_t set, const std::string& name) const;
+
         void Press(const InputCode& input);
+        void ReleaseHiddenButtons();
         void RefreshValues();
 
-        Vec2f GetInput(const InputCode& input) const;
-        Vec2f GetValue(const ActiveAction& action) const;
-        Vec2f CombineInputs(const Action& action) const;
+        Vec2f GetInput(size_t set, const InputCode& input) const;
+        Vec2f GetValue(size_t set, const ActiveAction& action) const;
+        Vec2f CombineInputs(size_t set, const Action& action) const;
 
         std::vector<ActiveSet> m_SetsFromBottom;
         std::map<InputCode, Vec2f> m_HeldInputs;

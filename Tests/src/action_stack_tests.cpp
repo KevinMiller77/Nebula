@@ -20,6 +20,15 @@ namespace {
         return world;
     }
 
+    Ref<ActionSet> MakeSet(const std::string& name, const Action& action, ActionBlocks blocks = ActionBlocks::SameInputs) {
+        Ref<ActionSet> set = CreateRef<ActionSet>();
+        set->SetCodeName(name);
+        set->SetBlocks(blocks);
+        set->Add(action);
+
+        return set;
+    }
+
     bool IsHeld(const ActionStack& stack, const std::string& name) {
         return stack.Find(name)->Value != s_Up;
     }
@@ -79,6 +88,97 @@ TEST_SUITE("ActionStack") {
         stack.Pop(world);
         stack.Pop(world);
         CHECK(stack.Find("Attack") == nullptr);
+    }
+
+    TEST_CASE("A set keeps its own inputs, everything or nothing from the ones below") {
+        ActionStack stack;
+        stack.Push(MakeWorld());
+
+        SUBCASE("Its own") {
+            stack.Push(MakeSet("Fishing", { "Cast", { KeyCode::A, MouseCode::ButtonLeft } }));
+            stack.SetInput(MouseCode::ButtonLeft, s_Down);
+            stack.SetInput(KeyCode::A, s_Down);
+            stack.SetInput(KeyCode::W, s_Down);
+
+            CHECK(IsHeld(stack, "Cast"));
+            CHECK_FALSE(IsHeld(stack, "Attack"));
+            CHECK(stack.Find("Move")->Value == Vec2f(0.0f, 1.0f));
+        }
+
+        SUBCASE("Everything") {
+            stack.Push(MakeSet("Menu", { "Accept", { KeyCode::Enter } }, ActionBlocks::Everything));
+            stack.SetInput(KeyCode::Space, s_Down);
+            stack.SetInput(KeyCode::W, s_Down);
+
+            CHECK_FALSE(IsHeld(stack, "Attack"));
+            CHECK_FALSE(IsHeld(stack, "Move"));
+        }
+
+        SUBCASE("Nothing") {
+            stack.Push(MakeSet("Debug", { "Fly", { KeyCode::Space } }, ActionBlocks::Nothing));
+            stack.SetInput(KeyCode::Space, s_Down);
+
+            CHECK(IsHeld(stack, "Fly"));
+            CHECK(IsHeld(stack, "Attack"));
+        }
+    }
+
+    TEST_CASE("After a menu closes, a held axis counts and a held button waits for a new press") {
+        Ref<ActionSet> menu = MakeSet("Menu", { "Accept", { KeyCode::Enter } }, ActionBlocks::Everything);
+
+        ActionStack stack;
+        stack.Push(MakeWorld());
+        stack.SetInput(KeyCode::W, s_Down);
+        stack.SetInput(KeyCode::Space, s_Down);
+
+        stack.Push(menu);
+        CHECK_FALSE(IsHeld(stack, "Move"));
+        CHECK_FALSE(IsHeld(stack, "Attack"));
+
+        stack.Pop(menu);
+        CHECK(IsHeld(stack, "Move"));
+        CHECK_FALSE(IsHeld(stack, "Attack"));
+
+        stack.SetInput(KeyCode::Space, s_Up);
+        stack.SetInput(KeyCode::Space, s_Down);
+        CHECK(IsHeld(stack, "Attack"));
+    }
+
+    TEST_CASE("A swap keeps the place, and refuses sets that are in the wrong state") {
+        Ref<ActionSet> world = MakeWorld();
+        Ref<ActionSet> boat = MakeSet("Boat", { "Anchor", { KeyCode::Space } });
+        Ref<ActionSet> top = MakeSet("Fishing", { "Cast", { KeyCode::Space } });
+
+        ActionStack stack;
+        stack.Push(world);
+        stack.Push(top);
+        stack.Swap(world, boat);
+        stack.SetInput(KeyCode::Space, s_Down);
+
+        CHECK(stack.Find("Move") == nullptr);
+        CHECK(IsHeld(stack, "Cast"));
+        CHECK_FALSE(IsHeld(stack, "Anchor"));
+
+        stack.Swap(world, MakeWorld());
+        stack.Swap(boat, top);
+        CHECK(stack.Find("Anchor") != nullptr);
+        CHECK(stack.Find("Move") == nullptr);
+    }
+
+    TEST_CASE("Pushing a set again moves it to the top") {
+        Ref<ActionSet> fishing = MakeSet("Fishing", { "Cast", { KeyCode::Space } });
+
+        ActionStack stack;
+        stack.Push(fishing);
+        stack.Push(MakeWorld());
+        stack.Push(fishing);
+        stack.SetInput(KeyCode::Space, s_Down);
+
+        CHECK(IsHeld(stack, "Cast"));
+        CHECK_FALSE(IsHeld(stack, "Attack"));
+
+        stack.Pop(fishing);
+        CHECK(stack.Find("Cast") == nullptr);
     }
 
     TEST_CASE("Releasing everything means a held key must be pressed again") {

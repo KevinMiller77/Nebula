@@ -17,6 +17,7 @@ namespace Thane {
             m_SetsFromBottom.push_back(Activate(set));
         }
 
+        ReleaseHiddenButtons();
         RefreshValues();
     }
 
@@ -28,6 +29,18 @@ namespace Thane {
         }
 
         m_SetsFromBottom.erase(m_SetsFromBottom.begin() + index);
+        RefreshValues();
+    }
+
+    void ActionStack::Swap(const Ref<ActionSet>& from, const Ref<ActionSet>& to) {
+        size_t index = FindSet(from);
+        if (index == m_SetsFromBottom.size() || FindSet(to) < m_SetsFromBottom.size()) {
+            LOG_ERR("[Actions] Can't swap %s for %s. The first must be on, and the second off\n", from->GetCodeName().c_str(), to->GetCodeName().c_str());
+            return;
+        }
+
+        m_SetsFromBottom[index] = Activate(to);
+        ReleaseHiddenButtons();
         RefreshValues();
     }
 
@@ -72,6 +85,9 @@ namespace Thane {
             std::vector<ActionInput>& inputs = action.Inputs;
             inputs.erase(std::remove_if(inputs.begin(), inputs.end(), [&](const ActionInput& input) { return !input.Fits(action.Kind); }), inputs.end());
 
+            for (const ActionInput& input : inputs)
+                active.Uses.insert(input.Codes.begin(), input.Codes.end());
+
             active.Actions.push_back({ action });
         }
 
@@ -83,48 +99,78 @@ namespace Thane {
         return found - m_SetsFromBottom.begin();
     }
 
+    bool ActionStack::IsInputHidden(size_t set, const InputCode& input) const {
+        return std::any_of(m_SetsFromBottom.begin() + set + 1, m_SetsFromBottom.end(), [&](const ActiveSet& above) {
+            ActionBlocks blocks = above.Set->GetBlocks();
+            return blocks == ActionBlocks::Everything || (blocks == ActionBlocks::SameInputs && above.Uses.count(input) > 0);
+        });
+    }
+
+    bool ActionStack::IsActionHidden(size_t set, const std::string& name) const {
+        return std::any_of(m_SetsFromBottom.begin() + set + 1, m_SetsFromBottom.end(), [&](const ActiveSet& above) {
+            return std::any_of(above.Actions.begin(), above.Actions.end(), [&](const ActiveAction& action) { return action.Description.Name == name; });
+        });
+    }
+
     void ActionStack::Press(const InputCode& input) {
-        for (ActiveSet& set : m_SetsFromBottom) {
-            for (ActiveAction& action : set.Actions) {
+        for (size_t set = 0; set < m_SetsFromBottom.size(); set++) {
+            if (IsInputHidden(set, input))
+                continue;
+
+            for (ActiveAction& action : m_SetsFromBottom[set].Actions) {
                 for (const ActionInput& wanted : action.Description.Inputs) {
-                    if (wanted.Codes.front() == input)
+                    if (wanted.Codes.front() == input && !IsActionHidden(set, action.Description.Name))
                         action.PressedWhileOn.insert(input);
                 }
             }
         }
     }
 
-    void ActionStack::RefreshValues() {
-        for (ActiveSet& set : m_SetsFromBottom) {
-            for (ActiveAction& action : set.Actions)
-                action.Value = GetValue(action);
+    void ActionStack::ReleaseHiddenButtons() {
+        for (size_t set = 0; set < m_SetsFromBottom.size(); set++) {
+            for (ActiveAction& action : m_SetsFromBottom[set].Actions) {
+                bool isHidden = IsActionHidden(set, action.Description.Name);
+
+                for (auto input = action.PressedWhileOn.begin(); input != action.PressedWhileOn.end();)
+                    input = isHidden || IsInputHidden(set, *input) ? action.PressedWhileOn.erase(input) : std::next(input);
+            }
         }
     }
 
-    Vec2f ActionStack::GetInput(const InputCode& input) const {
-        auto held = m_HeldInputs.find(input);
-        return held == m_HeldInputs.end() ? s_Zero : held->second;
+    void ActionStack::RefreshValues() {
+        for (size_t set = 0; set < m_SetsFromBottom.size(); set++) {
+            for (ActiveAction& action : m_SetsFromBottom[set].Actions)
+                action.Value = GetValue(set, action);
+        }
     }
 
-    Vec2f ActionStack::GetValue(const ActiveAction& action) const {
+    Vec2f ActionStack::GetInput(size_t set, const InputCode& input) const {
+        auto held = m_HeldInputs.find(input);
+        return held == m_HeldInputs.end() || IsInputHidden(set, input) ? s_Zero : held->second;
+    }
+
+    Vec2f ActionStack::GetValue(size_t set, const ActiveAction& action) const {
+        if (IsActionHidden(set, action.Description.Name))
+            return s_Zero;
+
         if (action.Description.Kind == ActionKind::Button)
             return action.PressedWhileOn.empty() ? s_Zero : s_Pressed;
 
-        return CombineInputs(action.Description);
+        return CombineInputs(set, action.Description);
     }
 
-    Vec2f ActionStack::CombineInputs(const Action& action) const {
+    Vec2f ActionStack::CombineInputs(size_t set, const Action& action) const {
         Vec2f keys = s_Zero;
         Vec2f stick = s_Zero;
 
         for (const ActionInput& input : action.Inputs) {
-            auto isDown = [&](size_t code) { return GetInput(input.Codes[code]) == s_Zero ? 0.0f : 1.0f; };
+            auto isDown = [&](size_t code) { return GetInput(set, input.Codes[code]) == s_Zero ? 0.0f : 1.0f; };
 
             if (input.IsFourWay())
                 keys += Vec2f(isDown(3) - isDown(2), isDown(0) - isDown(1));
             else if (input.IsPair())
                 keys += Vec2f(isDown(1) - isDown(0), 0.0f);
-            else if (Vec2f value = GetInput(input.Codes.front()); value.Magnitude() > stick.Magnitude())
+            else if (Vec2f value = GetInput(set, input.Codes.front()); value.Magnitude() > stick.Magnitude())
                 stick = value;
         }
 
