@@ -33,7 +33,7 @@ TEST_SUITE("ActionSet") {
         world.Add({ "Eat", { KeyCode::E }, ActionWhen::Hold(0.5f) });
         world.Add({ "Jab", { KeyCode::F }, ActionWhen::Tap(0.2f) });
         world.Add({ "Dash", { KeyCode::G }, ActionWhen::DoubleTap(0.3f) });
-        world.Add({ "Browse", ActionKind::Axis, { ActionInput::Axis(KeyCode::Up, KeyCode::Down) }, ActionWhen::Repeat(0.1f) });
+        world.Add({ "Browse", ActionKind::Axis, { ActionInput::Axis(KeyCode::Up, KeyCode::Down) }, ActionWhen::Repeat(0.5f, 0.1f) });
         world.Add({ "Sprint", { KeyCode::LeftShift }, ActionWhen::Toggle() });
         CHECK(world.FindProblems().empty());
         REQUIRE(AssetFile::Save(world, folder / "World.thebble"));
@@ -51,6 +51,7 @@ TEST_SUITE("ActionSet") {
             CHECK(actions[i].Kind == saved.Kind);
             CHECK(actions[i].When.Rule == saved.When.Rule);
             CHECK(actions[i].When.Seconds == saved.When.Seconds);
+            CHECK(actions[i].When.Every == saved.When.Every);
             REQUIRE(actions[i].Inputs.size() == saved.Inputs.size());
 
             for (size_t input = 0; input < saved.Inputs.size(); input++)
@@ -130,6 +131,22 @@ TEST_SUITE("ActionSet") {
             when = "{Hold: long}";
             expected = "Eat: Hold needs a time above zero";
         }
+        SUBCASE("One number for Repeat") {
+            when = "{Repeat: 0.1}";
+            expected = "Eat: Repeat needs Delay and Every, both above zero";
+        }
+        SUBCASE("Repeat without Delay") {
+            when = "{Repeat: {Every: 0.1}}";
+            expected = "Eat: Repeat needs Delay and Every, both above zero";
+        }
+        SUBCASE("Repeat without Every") {
+            when = "{Repeat: {Delay: 0.5}}";
+            expected = "Eat: Repeat needs Delay and Every, both above zero";
+        }
+        SUBCASE("Two numbers for Hold") {
+            when = "{Hold: {Delay: 0.5, Every: 0.1}}";
+            expected = "Eat: Hold needs a time above zero";
+        }
         SUBCASE("None") {
             when = "{}";
             expected = "Eat: When has 0 rules, but an action has one";
@@ -145,6 +162,14 @@ TEST_SUITE("ActionSet") {
 
         REQUIRE(log.Errors.size() == 1);
         CHECK(log.Errors[0].find(expected) != std::string::npos);
+    }
+
+    TEST_CASE("Delay and Every are read from the file as they are written") {
+        TempFolder folder;
+        Ref<ActionSet> set = LoadSet(folder, "  Actions:\n    - {Name: Browse, When: {Repeat: {Delay: 0.5, Every: 0.1}}}\n");
+        REQUIRE(set);
+        CHECK(set->GetActions()[0].When.Seconds == 0.5f);
+        CHECK(set->GetActions()[0].When.Every == 0.1f);
     }
 
     TEST_CASE("An empty rule in the file is no rule") {

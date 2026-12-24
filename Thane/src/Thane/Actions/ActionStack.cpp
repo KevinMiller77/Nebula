@@ -299,7 +299,9 @@ namespace Thane {
     }
 
     bool ActionStack::Repeat(ActiveAction& action) {
-        float repeats = std::floor((action.HeldTime - action.RepeatsFrom) / action.Description.When.Seconds);
+        const ActionWhen& when = action.Description.When;
+        float sinceDelay = action.HeldTime - action.RepeatsFrom - when.Seconds;
+        float repeats = std::floor(sinceDelay / when.Every) + 1.0f;
         if (!action.IsGoingOn || repeats <= action.Repeats)
             return false;
 

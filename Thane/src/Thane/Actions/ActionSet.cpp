@@ -16,6 +16,7 @@ namespace Thane {
     static constexpr char s_UnknownInput[] = " isn't an input. Did you mean ";
     static constexpr char s_WrongKind[]    = " doesn't fit an action of the kind ";
     static constexpr char s_NeedsTime[]    = " needs a time above zero";
+    static constexpr char s_NeedsTimes[]   = " needs Delay and Every, both above zero";
 
     StrKey( Blocks   );
 
@@ -24,6 +25,8 @@ namespace Thane {
     StrKey( Kind     );
     StrKey( Inputs   );
     StrKey( When     );
+    StrKey( Delay    );
+    StrKey( Every    );
 
     StrKey( Negative );
     StrKey( Positive );
@@ -82,7 +85,14 @@ namespace Thane {
 
         YAML::Node saved;
         saved.SetStyle(YAML::EmitterStyle::Flow);
-        saved[s_RuleNames.at(when.Rule)] = when.Seconds;
+
+        YAML::Node time = saved[s_RuleNames.at(when.Rule)];
+        if (when.Rule == ActionRule::Repeat) {
+            time[StrKey::Delay] = when.Seconds;
+            time[StrKey::Every] = when.Every;
+        } else {
+            time = when.Seconds;
+        }
 
         return saved;
     }
@@ -112,9 +122,18 @@ namespace Thane {
         }
 
         const auto& setting = *saved.begin();
-        when.Seconds = setting.second.as<float>(0.0f);
+        if (!LoadName(setting.first, s_RuleNames, owner, when.Rule))
+            return ActionWhen();
 
-        return LoadName(setting.first, s_RuleNames, owner, when.Rule) ? when : ActionWhen();
+        const YAML::Node& time = setting.second;
+        if (when.Rule == ActionRule::Repeat && time.IsMap()) {
+            when.Seconds = time[StrKey::Delay].as<float>(0.0f);
+            when.Every = time[StrKey::Every].as<float>(0.0f);
+        } else {
+            when.Seconds = time.as<float>(0.0f);
+        }
+
+        return when;
     }
 
     void ActionSet::Add(const Action& action) {
@@ -156,7 +175,7 @@ namespace Thane {
             if (!when.FitsKind(action.Kind))
                 problems.push_back(action.Name + ": " + s_RuleNames.at(when.Rule) + s_WrongKind + ActionKindNames.at(action.Kind));
             else if (!when.HasNeededTime())
-                problems.push_back(action.Name + ": " + s_RuleNames.at(when.Rule) + s_NeedsTime);
+                problems.push_back(action.Name + ": " + s_RuleNames.at(when.Rule) + (when.Rule == ActionRule::Repeat ? s_NeedsTimes : s_NeedsTime));
         }
 
         return problems;

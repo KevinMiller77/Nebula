@@ -197,15 +197,20 @@ TEST_SUITE("ActionRules") {
         }
     }
 
-    TEST_CASE("Repeat counts at once and then again each time") {
-        Player player(ActionWhen::Repeat(0.25f));
+    TEST_CASE("Repeat counts at once, waits, and then counts again and again") {
+        Player player(ActionWhen::Repeat(0.5f, 0.25f));
 
         SUBCASE("Held") {
-            player.Hold(5);
+            player.Hold(7);
             CHECK(player.Heard() == Moments { Started, Triggered, Ongoing, Triggered, Ongoing, Triggered, Ongoing, Stopped });
 
-            player.Hold(3);
+            player.Hold(5);
             CHECK(player.Heard() == Moments { Started, Triggered, Ongoing, Triggered, Ongoing, Stopped });
+        }
+
+        SUBCASE("A short press counts once") {
+            player.Hold(3);
+            CHECK(player.Heard() == Moments { Started, Triggered, Ongoing, Stopped });
         }
 
         SUBCASE("A long frame counts once, and the next one comes on time") {
@@ -224,7 +229,7 @@ TEST_SUITE("ActionRules") {
     TEST_CASE("A new direction counts at once and begins the repeats again, and letting one go doesn't") {
         Actions::Reset();
         Ref<ActionSet> menu = CreateRef<ActionSet>();
-        menu->Add({ StrKey::Act, ActionKind::Axis2D, { TestKeys::WASD }, ActionWhen::Repeat(0.5f) });
+        menu->Add({ StrKey::Act, ActionKind::Axis2D, { TestKeys::WASD }, ActionWhen::Repeat(0.5f, 0.25f) });
         Actions::Push(menu);
 
         auto countAfter = [](KeyCode key, bool isDown) {
@@ -252,6 +257,7 @@ TEST_SUITE("ActionRules") {
         CHECK(countAfter(KeyCode::W, true));
         CHECK_FALSE(countAfter(KeyCode::D, false));
         CHECK(Actions::GetHeldTime(StrKey::Act) == 8 * s_Frame);
+        CHECK(framesUntilNext() == 3);
 
         Actions::Reset();
     }
@@ -259,7 +265,7 @@ TEST_SUITE("ActionRules") {
     TEST_CASE("Repeat works for an axis, with its value") {
         Actions::Reset();
         Ref<ActionSet> menu = CreateRef<ActionSet>();
-        menu->Add({ StrKey::Act, ActionKind::Axis, { ActionInput::Axis(KeyCode::Up, KeyCode::Down) }, ActionWhen::Repeat(0.25f) });
+        menu->Add({ StrKey::Act, ActionKind::Axis, { ActionInput::Axis(KeyCode::Up, KeyCode::Down) }, ActionWhen::Repeat(0.25f, 0.125f) });
         Actions::Push(menu);
 
         float moved = 0.0f;
@@ -272,7 +278,7 @@ TEST_SUITE("ActionRules") {
         Actions::OnEvent(press);
         for (int i = 0; i < 5; i++)
             Actions::Update(s_Frame);
-        CHECK(moved == -3.0f);
+        CHECK(moved == -4.0f);
 
         Actions::Reset();
     }
@@ -316,7 +322,7 @@ TEST_SUITE("ActionRules") {
         SUBCASE("Hold") { when = ActionWhen::Hold(0.5f); }
         SUBCASE("Tap") { when = ActionWhen::Tap(0.5f); }
         SUBCASE("DoubleTap") { when = ActionWhen::DoubleTap(0.5f); }
-        SUBCASE("Repeat") { when = ActionWhen::Repeat(2.0f); }
+        SUBCASE("Repeat") { when = ActionWhen::Repeat(2.0f, 1.0f); }
         SUBCASE("Toggle") { when = ActionWhen::Toggle(); }
 
         Ref<ActionSet> menu = CreateRef<ActionSet>();
