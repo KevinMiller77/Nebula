@@ -123,6 +123,46 @@ TEST_SUITE("ActionStack") {
         }
     }
 
+    TEST_CASE("An action in two sets counts only in the upper one") {
+        Ref<ActionSet> boat = MakeSet("Boat", { "Move", ActionKind::Axis2D, { TestKeys::IJKL } });
+
+        ActionStack stack;
+        stack.Push(MakeWorld());
+        stack.Push(boat);
+        stack.SetInput(KeyCode::W, s_Down);
+        CHECK_FALSE(IsHeld(stack, "Move"));
+        CHECK(stack.TakeMoments().empty());
+
+        stack.SetInput(KeyCode::L, s_Down);
+        CHECK(stack.Find("Move")->Value == Vec2f(1.0f, 0.0f));
+        CHECK(stack.TakeMoments().size() == 2);
+
+        stack.Pop(boat);
+        CHECK(stack.Find("Move")->Value == Vec2f(0.0f, 1.0f));
+    }
+
+    TEST_CASE("A button in two sets doesn't start in the lower one when the upper one goes") {
+        Ref<ActionSet> boat = MakeSet("Boat", { "Attack", { KeyCode::F } });
+
+        ActionStack stack;
+        stack.Push(MakeWorld());
+
+        SUBCASE("Pressed while the upper one was on") {
+            stack.Push(boat);
+            stack.SetInput(KeyCode::Space, s_Down);
+        }
+
+        SUBCASE("Held since before the upper one came on") {
+            stack.SetInput(KeyCode::Space, s_Down);
+            stack.Push(boat);
+        }
+
+        CHECK_FALSE(IsHeld(stack, "Attack"));
+
+        stack.Pop(boat);
+        CHECK_FALSE(IsHeld(stack, "Attack"));
+    }
+
     TEST_CASE("After a menu closes, a held axis counts and a held button waits for a new press") {
         Ref<ActionSet> menu = MakeSet("Menu", { "Accept", { KeyCode::Enter } }, ActionBlocks::Everything);
 
