@@ -5,6 +5,13 @@
 #include "Scene.h"
 
 namespace Thane {
+    void ScriptableEntity::SetUpdating(bool updating) {
+        m_IsUpdating = updating;
+
+        if (Scene* scene = GetScene())
+            scene->ListUpdates(*this);
+    }
+
     Listener ScriptableEntity::KeepListener(Listener listener) {
         auto stopped = std::remove_if(m_Listeners.begin(), m_Listeners.end(), [](const Listener& kept) { return !kept.IsListening(); });
         m_Listeners.erase(stopped, m_Listeners.end());

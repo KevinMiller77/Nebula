@@ -143,10 +143,7 @@ namespace Thane {
 					listener->m_Script = slot.Instance;
 
 				slot.Instance->m_StartOrder = ++m_LastStartOrder;
-				if (slot.Instance->m_HasUpdate)
-					m_ScriptsWithUpdate[slot.Instance->m_StartOrder] = slot.Instance;
-				if (slot.Instance->m_HasFixedUpdate)
-					m_ScriptsWithFixedUpdate[slot.Instance->m_StartOrder] = slot.Instance;
+				ListUpdates(*slot.Instance);
 
 				created.push_back(slot.Instance);
 			}
@@ -188,6 +185,23 @@ namespace Thane {
 		EndScripts();
 	}
 
+	void Scene::ListUpdates(ScriptableEntity& script)
+	{
+		bool updates = script.m_IsUpdating && !script.m_IsRemoved;
+
+		if (updates && script.m_HasUpdate)
+			m_ScriptsWithUpdate[script.m_StartOrder] = &script;
+		else
+			m_ScriptsWithUpdate.erase(script.m_StartOrder);
+
+		if (updates && script.m_HasFixedUpdate)
+			m_ScriptsWithFixedUpdate[script.m_StartOrder] = &script;
+		else
+			m_ScriptsWithFixedUpdate.erase(script.m_StartOrder);
+
+		m_UpdateChanges++;
+	}
+
 	void Scene::EndScripts()
 	{
 		m_ScriptDepth--;
@@ -203,9 +217,7 @@ namespace Thane {
 			m_DestroyedScripts.emplace_back(&script);
 			script.m_IsRemoved = true;
 			script.m_Listeners.clear();
-			m_ScriptsWithUpdate.erase(script.m_StartOrder);
-			m_ScriptsWithFixedUpdate.erase(script.m_StartOrder);
-			m_UpdateChanges++;
+			ListUpdates(script);
 
 			script.OnDestroy();
 		});

@@ -99,6 +99,7 @@ namespace Thane{
         void StartNewScripts();
         void RunScripts(const std::vector<ScriptableEntity*>& scripts, const std::function<void(ScriptableEntity&)>& run);
         void UpdateScripts(const ScriptsByStart& scripts, const std::function<void(ScriptableEntity&)>& update);
+        void ListUpdates(ScriptableEntity& script);
         void EndScripts();
         void DestroyScripts(entt::entity entity);
         void OnScriptsAdded(entt::registry& registry, entt::entity entity);

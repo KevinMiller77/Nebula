@@ -40,6 +40,10 @@ namespace Thane {
 		virtual void OnOverlapBegin(const Contact2D& contact) {}
 		virtual void OnOverlapEnd(const Contact2D& contact) {}
 
+		// Events are still heard. In OnCreate, not even the first update comes
+		void StopUpdates() { SetUpdating(false); }
+		void StartUpdates() { SetUpdating(true); }
+
 		// Stops when the script is removed. Keep the result only to stop earlier
 		template<typename Event, typename Function>
 		Listener Listen(Function function)
@@ -85,6 +89,8 @@ namespace Thane {
 				function();
 		}
 
+		void SetUpdating(bool updating);
+
 		Listener KeepListener(Listener listener);
 		void RunSafely(const std::function<void()>& run);
 
@@ -96,6 +102,7 @@ namespace Thane {
 		uint64_t m_StartOrder = 0;
 		bool m_HasUpdate = true;
 		bool m_HasFixedUpdate = true;
+		bool m_IsUpdating = true;
 
 		friend class LifelongListener;
 		friend class PhysicsWorld2D;

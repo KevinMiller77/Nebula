@@ -37,6 +37,47 @@ namespace {
         void OnFixedUpdate(float) override { s_Called += Name; }
     };
 
+    struct Wake {};
+    struct Rest {};
+
+    class Sleeper : public ScriptableEntity {
+    protected:
+        void OnCreate() override {
+            StopUpdates();
+            Listen<Wake>([this] { s_Called += "wake "; StartUpdates(); });
+            Listen<Rest>([this] { s_Called += "rest "; StopUpdates(); });
+        }
+
+        void OnDestroy() override {
+            StartUpdates();
+            s_Called += "destroyed ";
+        }
+
+        void OnFixedUpdate(float) override { s_Called += "step "; }
+        void OnUpdate(float) override { s_Called += "frame "; }
+    };
+
+    class StopsInStep : public Sleeper {
+    protected:
+        void OnFixedUpdate(float) override {
+            StopUpdates();
+            s_Called += "last ";
+        }
+    };
+
+    class StopsWhenMade : public ScriptableEntity {
+    public:
+        StopsWhenMade() { StopUpdates(); }
+
+    protected:
+        void OnFixedUpdate(float) override { s_Called += "step "; }
+    };
+
+    class SendsRest : public ScriptableEntity {
+    protected:
+        void OnFixedUpdate(float) override { Events::Send(Rest()); }
+    };
+
     Ref<Scene> NewScene() {
         s_Called = "";
         return CreateRef<Scene>(RenderPassSpecification());
@@ -87,6 +128,70 @@ TEST_SUITE("Sleeping scripts") {
         s_Called = "";
         scene->OnFixedUpdateRuntime(Step);
         CHECK(s_Called == "acd");
+    }
+
+    TEST_CASE("A stopped script still hears events, and one can start it again") {
+        Ref<Scene> scene = NewScene();
+        Entity entity = scene->CreateEntity("Sleeper");
+        entity.AddComponent<NativeScriptComponent>().Bind<Sleeper>();
+        scene->OnPlay();
+
+        scene->OnFixedUpdateRuntime(Step);
+        scene->OnFixedUpdateRuntime(Step);
+        CHECK(s_Called == "");
+
+        Events::Send(Wake());
+        scene->OnFixedUpdateRuntime(Step);
+        scene->OnFixedUpdateRuntime(Step);
+        CHECK(s_Called == "wake step step ");
+
+        s_Called = "";
+        Events::Send(Rest());
+        Events::Send(Wake());
+        Events::Send(Rest());
+        scene->OnFixedUpdateRuntime(Step);
+        CHECK(s_Called == "rest wake rest ");
+
+        s_Called = "";
+        scene->RemoveEntity(entity);
+        scene->OnFixedUpdateRuntime(Step);
+        CHECK(s_Called == "destroyed ");
+    }
+
+    TEST_CASE("A script that stops in its step finishes that step") {
+        Ref<Scene> scene = NewScene();
+        scene->CreateEntity("Sleeper").AddComponent<NativeScriptComponent>().Bind<StopsInStep>();
+        scene->OnPlay();
+
+        Events::Send(Wake());
+        scene->OnFixedUpdateRuntime(Step);
+        scene->OnFixedUpdateRuntime(Step);
+        CHECK(s_Called == "wake last ");
+    }
+
+    TEST_CASE("A script can stop its updates in its constructor") {
+        Ref<Scene> scene = NewScene();
+        scene->CreateEntity("Sleeper").AddComponent<NativeScriptComponent>().Bind<StopsWhenMade>();
+        scene->OnPlay();
+
+        scene->OnFixedUpdateRuntime(Step);
+        CHECK(s_Called == "");
+    }
+
+    TEST_CASE("Stopping is for one script, and it keeps its place in the order") {
+        Ref<Scene> scene = NewScene();
+        scene->CreateEntity("Both").AddComponent<NativeScriptComponent>().Bind<SendsRest>().Bind<Sleeper>();
+        scene->OnPlay();
+        AddLetter(scene, 'a');
+
+        Events::Send(Wake());
+        s_Called = "";
+        scene->OnFixedUpdateRuntime(Step);
+        CHECK(s_Called == "rest a");
+
+        s_Called = "";
+        scene->OnFixedUpdateRuntime(Step);
+        CHECK(s_Called == "rest a");
     }
 
     TEST_CASE("A script starts whenever and however it is added") {
