@@ -20,21 +20,11 @@ namespace Player {
     }
 
     void Movement::OnUpdate(float ts) {
-        Vec2f input = { 0.0f, 0.0f };
-        if (Input::IsKeyPressed(KeyCode::A) || Input::IsKeyPressed(KeyCode::Left))  input.X -= 1.0f;
-        if (Input::IsKeyPressed(KeyCode::D) || Input::IsKeyPressed(KeyCode::Right)) input.X += 1.0f;
-        if (Input::IsKeyPressed(KeyCode::S) || Input::IsKeyPressed(KeyCode::Down))  input.Y -= 1.0f;
-        if (Input::IsKeyPressed(KeyCode::W) || Input::IsKeyPressed(KeyCode::Up))    input.Y += 1.0f;
-
-        float length = std::sqrt(input.X * input.X + input.Y * input.Y);
-        if (length > 0.0f)
-            input = { input.X / length, input.Y / length };
-
-        GetComponent<MoverComponent2D>().Velocity = input * m_WalkSpeed;
-
         auto& movement = GetComponent<MovementInfo>();
-        movement.Direction = input;
-        movement.Speed = length;
+        movement.Direction = Actions::GetAxis2D(StrKey::Move);
+        movement.Speed = movement.Direction.Magnitude();
+
+        GetComponent<MoverComponent2D>().Velocity = movement.Direction * m_WalkSpeed;
     }
 
     void Animation::OnUpdate(float ts) {
@@ -52,6 +42,10 @@ namespace Player {
         };
     }
 
+    void Attack::OnEvent(const Triggered<StrKey::Attack>& action) {
+        LOG_INF("[FourWilds] Attack\n");
+    }
+
     EPlayer::EPlayer(Thane::Entity entity) : Entity(entity) {
         AddComponent<SpriteRendererComponent>();
         AddComponent<SpriteAnimatorComponent>(AssetManager::Load<AnimStateMachine>(StateMachineNames::Player));
@@ -63,6 +57,7 @@ namespace Player {
         AddComponent<NativeScriptComponent>()
             .Bind<Movement>()
             .Bind<Animation>()
-            .Bind<Footsteps>();
+            .Bind<Footsteps>()
+            .Bind<Attack>();
     }
 }

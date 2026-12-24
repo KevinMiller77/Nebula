@@ -1,0 +1,27 @@
+Thebble: 1
+Type: ActionSet
+Id: 82ac8cd8-c0e1-4c2d-8a26-cae34ed238e3
+CodeName: World
+TypeVersion: 1
+Data:
+  Blocks: SameInputs
+  Actions:
+    - Name: Move
+      Kind: Axis2D
+      Inputs:
+        - {Up: Key.W, Down: Key.S, Left: Key.A, Right: Key.D}
+        - {Up: Key.Up, Down: Key.Down, Left: Key.Left, Right: Key.Right}
+        - Pad.LeftStick
+    - Name: Attack
+      Inputs:
+        - Key.Space
+        - Mouse.Left
+        - Pad.West
+    - Name: Interact
+      Inputs:
+        - Key.E
+        - Pad.South
+    - Name: Pause
+      Inputs:
+        - Key.Escape
+        - Pad.Start

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <action_names.h>
 #include <fourwilds_common.h>
 
 namespace Player {
@@ -29,6 +30,11 @@ namespace Player {
 
     private:
         uint32_t m_Steps = 0;
+    };
+
+    class Attack : public Thane::ScriptableEntity, public Thane::EventListener<Thane::Triggered<StrKey::Attack>> {
+    protected:
+        void OnEvent(const Thane::Triggered<StrKey::Attack>& action) override;
     };
 
     struct EPlayer : Thane::Entity {
