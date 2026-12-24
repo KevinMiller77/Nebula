@@ -1,5 +1,9 @@
 #include <doctest/doctest.h>
 
+#include <functional>
+#include <map>
+#include <string>
+
 #include <Actions/Actions.h>
 #include <Core/ThaneCommon.h>
 #include <Events/Events.h>
@@ -127,30 +131,151 @@ TEST_SUITE("ActionRules") {
         CHECK(Actions::GetProgress(StrKey::Act) == 0.0f);
     }
 
-    TEST_CASE("Whatever takes the input away cancels a Hold once") {
-        Player player(ActionWhen::Hold(0.5f));
-        player.Press();
-        player.Wait(1);
+    TEST_CASE("Tap counts when let go in time") {
+        Player player(ActionWhen::Tap(0.25f));
+
+        SUBCASE("In time") {
+            player.Hold(1);
+            CHECK(player.Heard() == Moments { Started, Ongoing, Triggered, Stopped });
+        }
+
+        SUBCASE("Within one frame") {
+            player.Press();
+            player.Release();
+            player.Wait(1);
+            CHECK(player.Heard() == Moments { Started, Triggered, Stopped });
+        }
+
+        SUBCASE("Too late, then again in time") {
+            player.Press();
+            player.Wait(5);
+            CHECK(player.Heard() == Moments { Started, Ongoing, Canceled });
+            CHECK(player.Last.HeldTime == 0.25f);
+            CHECK_FALSE(Actions::IsHeld(StrKey::Act));
+
+            player.Release();
+            player.Wait(1);
+            CHECK(player.Heard().empty());
+
+            player.Hold(1);
+            CHECK(player.Heard() == Moments { Started, Ongoing, Triggered, Stopped });
+        }
+    }
+
+    TEST_CASE("DoubleTap counts on a second press in time") {
+        Player player(ActionWhen::DoubleTap(0.5f));
+
+        SUBCASE("In time, and held") {
+            player.Hold(1);
+            CHECK(Actions::IsHeld(StrKey::Act));
+
+            player.Hold(8);
+            CHECK(player.Heard() == Moments { Started, Ongoing, Triggered, Ongoing, Stopped });
+        }
+
+        SUBCASE("Pressed once") {
+            player.Hold(1);
+            player.Wait(5);
+            CHECK(player.Heard() == Moments { Started, Ongoing, Canceled });
+        }
+
+        SUBCASE("Held too long") {
+            player.Hold(6);
+            CHECK(player.Heard() == Moments { Started, Ongoing, Canceled });
+        }
+
+        SUBCASE("The second press too late starts again") {
+            player.Hold(1);
+            player.Wait(5);
+            player.Heard();
+
+            player.Hold(1);
+            player.Hold(1);
+            CHECK(player.Heard() == Moments { Started, Ongoing, Triggered, Ongoing, Stopped });
+        }
+    }
+
+    TEST_CASE("Whatever takes the input away cancels an action once, also when no key is down") {
+        ActionWhen when;
+        SUBCASE("Hold") { when = ActionWhen::Hold(0.5f); }
+        SUBCASE("Tap") { when = ActionWhen::Tap(0.5f); }
+        SUBCASE("DoubleTap") { when = ActionWhen::DoubleTap(0.5f); }
+
+        Ref<ActionSet> menu = CreateRef<ActionSet>();
+        menu->SetBlocks(ActionBlocks::Everything);
+
+        Ref<ActionSet> sameAction = CreateRef<ActionSet>();
+        sameAction->Add({ StrKey::Act, { KeyCode::F } });
+
+        const std::map<std::string, std::function<void(Player&)>> ways = {
+            { "Its set turned off", [](Player& player) { Actions::Pop(player.World); } },
+            { "Focus lost", [](Player&) { WindowLostFocusEvent lostFocus; Actions::OnEvent(lostFocus); } },
+            { "A menu", [&](Player&) { Actions::Push(menu); } },
+            { "The same action in a set above", [&](Player&) { Actions::Push(sameAction); } }
+        };
+
+        bool goesOnWithoutKey = when.Rule == ActionRule::DoubleTap;
+        Moments expected = Moments { Started, Ongoing, Canceled };
+
+        for (const auto& [way, takeAway] : ways) {
+            for (bool isLetGo : { false, true }) {
+                if (isLetGo && !goesOnWithoutKey)
+                    continue;
+
+                CAPTURE(way);
+                CAPTURE(isLetGo);
+
+                Player player(when);
+                player.Press();
+                if (isLetGo)
+                    player.Release();
+                player.Wait(1);
+
+                takeAway(player);
+                player.Wait(1);
+                CHECK(player.Heard() == expected);
+
+                player.Wait(8);
+                CHECK(player.Heard().empty());
+            }
+        }
+    }
+
+    TEST_CASE("A set that takes nothing away leaves an action between two presses alone") {
+        Player player(ActionWhen::DoubleTap(0.5f));
+        player.Hold(1);
 
         Ref<ActionSet> above = CreateRef<ActionSet>();
-        WindowLostFocusEvent lostFocus;
+        above->Add({ "Other", { KeyCode::F } });
+        Actions::Push(above);
 
-        SUBCASE("Its set turned off") { Actions::Pop(player.World); }
-        SUBCASE("Focus") { Actions::OnEvent(lostFocus); }
-        SUBCASE("A menu") {
-            above->SetBlocks(ActionBlocks::Everything);
-            Actions::Push(above);
-        }
-        SUBCASE("The same action in a set above") {
-            above->Add({ StrKey::Act, { KeyCode::F } });
-            Actions::Push(above);
-        }
+        player.Hold(1);
+        CHECK(player.Heard() == Moments { Started, Ongoing, Triggered, Ongoing, Stopped });
+    }
 
-        player.Wait(1);
-        CHECK(player.Heard() == Moments { Started, Ongoing, Canceled });
+    TEST_CASE("Two actions on one key each count by their own rule") {
+        Actions::Reset();
+        Ref<ActionSet> world = CreateRef<ActionSet>();
+        world->Add({ "Jab", { KeyCode::E }, ActionWhen::Tap(0.25f) });
+        world->Add({ "HeavyHit", { KeyCode::E }, ActionWhen::Hold(0.5f) });
+        Actions::Push(world);
 
-        player.Wait(8);
-        CHECK(player.Heard().empty());
+        KeyPressedEvent press((int)KeyCode::E, 0);
+        KeyReleasedEvent release((int)KeyCode::E);
+
+        Actions::OnEvent(press);
+        Actions::OnEvent(release);
+        Actions::Update(s_Frame);
+        CHECK(Actions::WasTriggered("Jab"));
+        CHECK(Actions::WasCanceled("HeavyHit"));
+
+        Actions::OnEvent(press);
+        for (int i = 0; i < 5; i++)
+            Actions::Update(s_Frame);
+        CHECK(Actions::WasTriggered("HeavyHit"));
+        CHECK_FALSE(Actions::IsHeld("Jab"));
+
+        Actions::Reset();
     }
 
     TEST_CASE("A rule that can't work counts as Press") {

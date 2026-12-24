@@ -55,6 +55,7 @@ namespace Thane {
 
         bool IsInputHidden(size_t set, const InputCode& input) const;
         bool IsActionHidden(size_t set, const std::string& name) const;
+        bool CanBePressed(size_t set, const Action& action) const;
 
         void Press(const InputCode& input);
         void ReleaseHiddenButtons();
@@ -64,6 +65,7 @@ namespace Thane {
         void Start(ActiveAction& action);
         void Trigger(ActiveAction& action);
         bool CountByTime(ActiveAction& action);
+        void LetGo(ActiveAction& action, ActionMoment endedAs);
         void End(ActiveAction& action, ActionMoment endedAs);
         void AddMoment(const ActiveAction& action, ActionMoment moment);
 

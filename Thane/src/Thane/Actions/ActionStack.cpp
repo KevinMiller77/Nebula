@@ -188,6 +188,11 @@ namespace Thane {
         });
     }
 
+    bool ActionStack::CanBePressed(size_t set, const Action& action) const {
+        return !IsActionHidden(set, action.Name) &&
+               std::any_of(action.Inputs.begin(), action.Inputs.end(), [&](const ActionInput& input) { return !IsInputHidden(set, input.Codes.front()); });
+    }
+
     void ActionStack::Press(const InputCode& input) {
         for (size_t set = 0; set < m_SetsFromBottom.size(); set++) {
             if (IsInputHidden(set, input))
@@ -214,7 +219,7 @@ namespace Thane {
     }
 
     void ActionStack::RefreshValues(ActionMoment endedAs) {
-        std::vector<ActiveAction*> started;
+        std::vector<ActiveAction*> pressed;
 
         for (size_t set = 0; set < m_SetsFromBottom.size(); set++) {
             for (ActiveAction& action : m_SetsFromBottom[set].Actions) {
@@ -223,14 +228,20 @@ namespace Thane {
                 bool isHeld = action.Value != s_Zero;
 
                 if (wasHeld && !isHeld)
-                    End(action, endedAs);
+                    LetGo(action, endedAs);
                 else if (isHeld && !wasHeld)
-                    started.push_back(&action);
+                    pressed.push_back(&action);
+                else if (action.IsGoingOn && !isHeld && !CanBePressed(set, action.Description))
+                    End(action, ActionMoment::Canceled);
             }
         }
 
-        for (ActiveAction* action : started)
-            Start(*action);
+        for (ActiveAction* action : pressed) {
+            if (action->IsGoingOn)
+                Trigger(*action);
+            else
+                Start(*action);
+        }
     }
 
     void ActionStack::Cancel(ActiveSet& set) {
@@ -258,11 +269,29 @@ namespace Thane {
 
     bool ActionStack::CountByTime(ActiveAction& action) {
         const ActionWhen& when = action.Description.When;
-        if (when.Rule != ActionRule::Hold || !action.IsGoingOn || action.HasTriggered || action.HeldTime < when.Seconds)
+        if (!action.IsGoingOn || action.HasTriggered || action.HeldTime < when.Seconds)
             return false;
 
-        Trigger(action);
+        if (when.Rule == ActionRule::Hold)
+            Trigger(action);
+        else
+            End(action, ActionMoment::Canceled);
+
         return true;
+    }
+
+    void ActionStack::LetGo(ActiveAction& action, ActionMoment endedAs) {
+        ActionRule rule = action.Description.When.Rule;
+        bool isLetGoByPlayer = endedAs == ActionMoment::Stopped;
+
+        bool waitsForSecondPress = rule == ActionRule::DoubleTap && !action.HasTriggered;
+        if (waitsForSecondPress && isLetGoByPlayer)
+            return;
+
+        if (rule == ActionRule::Tap && action.IsGoingOn && isLetGoByPlayer)
+            Trigger(action);
+
+        End(action, endedAs);
     }
 
     void ActionStack::End(ActiveAction& action, ActionMoment endedAs) {
