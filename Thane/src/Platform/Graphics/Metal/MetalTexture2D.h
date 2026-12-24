@@ -12,7 +12,7 @@ namespace Thane{
 	{
 	public:
 		MetalTexture2D(uint32_t width, uint32_t height);
-		MetalTexture2D(const Image& image, const std::string& path);
+		MetalTexture2D(const Image& image, const std::string& path, bool hasMipMaps);
 
 		// Part of another texture, which stays alive as long as this does. Coordinates are 0 to 1
 		MetalTexture2D(const MetalTexture2D& parent, uint32_t width, uint32_t height, const Mat42f& textureCoords);
@@ -39,7 +39,8 @@ namespace Thane{
 			return m_Texture == ((MetalTexture2D&)other).m_Texture;
 		}
 	private:
-		void Allocate();
+		void Allocate(bool hasMipMaps);
+		void SetMipMaps(const Image& image);
 
 		std::string m_Path;
 

@@ -15,17 +15,20 @@ namespace Thane{
 		: m_Width(width), m_Height(height)
 	{
 		THN_PROFILE_FUNCTION();
-		Allocate();
+		Allocate(false);
 	}
 
-	MetalTexture2D::MetalTexture2D(const Image& image, const std::string& path)
+	MetalTexture2D::MetalTexture2D(const Image& image, const std::string& path, bool hasMipMaps)
 		: m_Path(path), m_Width(image.Width), m_Height(image.Height)
 	{
 		THN_PROFILE_FUNCTION();
 		m_Valid = image.Loaded;
 
-		Allocate();
+		Allocate(hasMipMaps);
 		SetData(image.Pixels.data(), (uint32_t)image.Pixels.size());
+
+		if (hasMipMaps && m_Texture)
+			SetMipMaps(image);
 	}
 
 	MetalTexture2D::MetalTexture2D(const MetalTexture2D& parent, uint32_t width, uint32_t height, const Mat42f& textureCoords)
@@ -48,14 +51,14 @@ namespace Thane{
 			m_Texture->release();
 	}
 
-	void MetalTexture2D::Allocate()
+	void MetalTexture2D::Allocate(bool hasMipMaps)
 	{
 		if (MetalRendererAPI::s_Context == nullptr) {
 			LOG_ERR("[Metal][Texture2D] MetalRendererAPI not initialized!\n");
 			return;
 		}
 
-		MTL::TextureDescriptor* desc = MTL::TextureDescriptor::texture2DDescriptor(MTL::PixelFormatRGBA8Unorm, m_Width, m_Height, false);
+		MTL::TextureDescriptor* desc = MTL::TextureDescriptor::texture2DDescriptor(MTL::PixelFormatRGBA8Unorm, m_Width, m_Height, hasMipMaps);
 		desc->setStorageMode(MTL::StorageModeShared);
 		desc->setUsage(MTL::TextureUsageShaderRead | MTL::TextureUsageShaderWrite);
 
@@ -82,10 +85,21 @@ namespace Thane{
 		size_t bytesPerRow = m_Width * bytesPerPixel;
 		m_Texture->replaceRegion(
 			MTL::Region::Make2D(0, 0, m_Width, m_Height), 
-			0, // Level is always 0 for now
-			data, 
+			0,
+			data,
 			bytesPerRow
 		);
+	}
+
+	void MetalTexture2D::SetMipMaps(const Image& image)
+	{
+		Image smaller = image;
+		for (uint32_t level = 1; level < m_Texture->mipmapLevelCount(); level++) {
+			smaller = smaller.ShrinkToHalf();
+
+			size_t bytesPerRow = smaller.Pixels.size() / smaller.Height;
+			m_Texture->replaceRegion(MTL::Region::Make2D(0, 0, smaller.Width, smaller.Height), level, smaller.Pixels.data(), bytesPerRow);
+		}
 	}
 
 	void MetalTexture2D::Bind(uint32_t slot) const { 

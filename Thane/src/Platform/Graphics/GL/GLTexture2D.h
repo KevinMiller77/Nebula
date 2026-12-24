@@ -10,7 +10,7 @@ namespace Thane{
 	{
 	public:
 		GLTexture2D(uint32_t width, uint32_t height);
-		GLTexture2D(const Image& image, const std::string& path);
+		GLTexture2D(const Image& image, const std::string& path, bool hasMipMaps);
 
 		// Part of another texture, which stays alive as long as this does. Coordinates are 0 to 1
 		GLTexture2D(const GLTexture2D& parent, uint32_t width, uint32_t height, const Mat42f& textureCoords);
@@ -37,7 +37,7 @@ namespace Thane{
 			return *ID == *((GLTexture2D&)other).ID;
 		}
 	private:
-		void Allocate(GLenum magnifyFilter);
+		void Allocate(GLenum magnifyFilter, uint32_t levels);
 
 		std::string Path;
 		uint32_t Width, Height;

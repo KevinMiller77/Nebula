@@ -14,5 +14,7 @@ namespace Thane {
 
         static Image Load(const std::string& path);
         static Image Decode(const std::vector<uint8_t>& file);
+
+        Image ShrinkToHalf() const;
     };
 }

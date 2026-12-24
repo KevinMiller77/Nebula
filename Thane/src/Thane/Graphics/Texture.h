@@ -53,6 +53,7 @@ namespace Thane{
 		static Ref<Texture2D> Create(uint32_t width, uint32_t height);
 		static Ref<Texture2D> Create(const std::string& path);
 		static Ref<Texture2D> Create(const Image& image, const std::string& path = std::string());
+		static Ref<Texture2D> CreateWithMipMaps(const Image& image);
 
 		virtual Ref<Texture2D> GetSubTexture(int xPosPixels, int yPosPixels, int xSizePixels, int yTileSize) = 0;
 

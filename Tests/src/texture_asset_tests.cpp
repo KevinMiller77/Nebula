@@ -34,6 +34,25 @@ TEST_SUITE("TextureAsset") {
         CHECK_FALSE(Image::Decode({}).Loaded);
     }
 
+    TEST_CASE("Half the size averages colors, and transparent pixels don't darken them") {
+        std::vector<uint8_t> row = { 100, 0, 0, 255, 200, 0, 0, 255, 250, 0, 0, 255, 0, 0, 0, 0 };
+        Image image { 4, 2, row, true };
+        image.Pixels.insert(image.Pixels.end(), row.begin(), row.end());
+
+        Image half = image.ShrinkToHalf();
+        CHECK(half.Width == 2);
+        CHECK(half.Height == 1);
+        CHECK(half.Pixels == std::vector<uint8_t> { 150, 0, 0, 255, 250, 0, 0, 128 });
+
+        Image quarter = half.ShrinkToHalf();
+        CHECK(quarter.Width == 1);
+        CHECK(quarter.Height == 1);
+        CHECK(quarter.ShrinkToHalf().Pixels == quarter.Pixels);
+
+        Image clearWhite { 2, 2, { 255, 255, 255, 0, 255, 255, 255, 0, 255, 255, 255, 0, 255, 255, 255, 0 }, true };
+        CHECK(clearWhite.ShrinkToHalf().Pixels == std::vector<uint8_t> { 255, 255, 255, 0 });
+    }
+
     TEST_CASE("An imported picture no longer needs its source") {
         TempFolder folder;
         AssetTypes::Register<TextureAsset>();

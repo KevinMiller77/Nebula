@@ -59,22 +59,32 @@ namespace Thane{
 		return Create(Image::Load(path), path);
 	}
 
-	Ref<Texture2D> Texture2D::Create(const Image& image, const std::string& path)
+	static Ref<Texture2D> CreateFromImage(const Image& image, const std::string& path, bool hasMipMaps)
 	{
 		switch (RendererAPI::GetAPI())
 		{
 			case RendererAPI::API::None:    LOG_ERR("[Texture2D] RendererAPI::None is currently not supported!\n"); return nullptr;
 #ifdef THN_GAPI_OPENGL
-			case RendererAPI::API::OpenGL:  return CreateRef<GLTexture2D>(image, path);
+			case RendererAPI::API::OpenGL:  return CreateRef<GLTexture2D>(image, path, hasMipMaps);
 #endif
 #ifdef THN_GAPI_METAL
-			case RendererAPI::API::Metal:   return CreateRef<MetalTexture2D>(image, path);
+			case RendererAPI::API::Metal:   return CreateRef<MetalTexture2D>(image, path, hasMipMaps);
 #endif
 			default: { LOG_ERR("[Texture2D][Create] Platform is currently not supported!\n"); return nullptr; }
 		}
 
 		LOG_ERR("[Texture2D] Unknown RendererAPI!\n");
 		return nullptr;
+	}
+
+	Ref<Texture2D> Texture2D::Create(const Image& image, const std::string& path)
+	{
+		return CreateFromImage(image, path, false);
+	}
+
+	Ref<Texture2D> Texture2D::CreateWithMipMaps(const Image& image)
+	{
+		return CreateFromImage(image, std::string(), true);
 	}
 
     Ref<TextureCube> TextureCube::Create(TextureFormat format, uint32_t width, uint32_t height)
