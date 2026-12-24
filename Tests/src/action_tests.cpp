@@ -171,23 +171,27 @@ TEST_SUITE("Actions") {
         CHECK(player.Update() == Moments { "Move started", "Move triggered", "Move canceled" });
     }
 
-    TEST_CASE("A set turned on by a listener of another set change counts before the first input") {
+    TEST_CASE("Set changes that lead to more set changes all count before the first input") {
         Player player;
-        player.Press(KeyCode::D);
-        Actions::Pop(player.World);
+        player.Press(KeyCode::E);
         player.Update();
 
-        Listener pause = Events::Listen<ActionEvent>([&](const ActionEvent& event) {
-            if (event.Is("Move") && event.Moment == ActionMoment::Started)
+        Ref<ActionSet> boat = CreateRef<ActionSet>();
+        boat->Add({ "Row", ActionKind::Axis, { ActionInput::Axis(KeyCode::Q, KeyCode::E) } });
+
+        Listener sink = Events::Listen<ActionEvent>([&](const ActionEvent& event) {
+            if (event.Is("Row") && event.Moment == ActionMoment::Started)
+                Actions::Pop(boat);
+            else if (event.Is("Row") && event.Moment == ActionMoment::Canceled)
                 Actions::Push(player.Menu);
         });
 
-        Actions::Push(player.World);
+        Actions::Push(boat);
         player.Press(KeyCode::Space);
-        CHECK(player.Update() == Moments { "Move started", "Move triggered", "Move canceled" });
+        CHECK(player.Update() == Moments { "Row started", "Row triggered", "Row canceled" });
     }
 
-    TEST_CASE("Listeners that turn a set on and off in a circle are stopped") {
+    TEST_CASE("Listeners that turn a set on and off in a circle are stopped with one error") {
         Player player;
         Listener flicker = Events::Listen<ActionEvent>([&](const ActionEvent& event) {
             if (event.Moment == ActionMoment::Started)
@@ -196,8 +200,11 @@ TEST_SUITE("Actions") {
                 Actions::Push(player.World);
         });
 
+        ErrorLog log;
         player.Press(KeyCode::D);
-        CHECK(player.Update().size() < 200);
+        player.Update();
+        REQUIRE(log.Errors.size() == 1);
+        CHECK(log.Errors[0].find("circle") != std::string::npos);
     }
 
     TEST_CASE("A set turned on by a listener of the wheel counts for the next input of the same frame") {
