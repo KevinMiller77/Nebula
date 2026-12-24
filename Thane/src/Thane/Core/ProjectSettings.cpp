@@ -11,6 +11,7 @@
 #include <Math/MathYAML.h>
 #include <Utils/FileIO.h>
 #include <Utils/Logging.h>
+#include <Utils/StringOps.h>
 
 namespace Thane {
     Str( Project     );
@@ -25,18 +26,29 @@ namespace Thane {
     Str( StartScene  );
     Str( ActionSets  );
     Str( Collision   );
+    Str( Input       );
 
     Str( Tags        );
     Str( Block       );
     Str( Overlap     );
     Str( Ignore      );
 
+    Str( DeadZones   );
+    Str( RestsUpTo   );
+    Str( MovesFrom   );
+    Str( FullFrom    );
+
+    Str( PressPoints );
+    Str( AxisSide    );
+    Str( PressedFrom );
+    Str( LetGoBelow  );
+
     static constexpr const char* s_ProjectKeys[] = {
         Str::Project,     Str::Name,
         Str::AssetFolder, Str::RawFolder,
         Str::WindowSize,  Str::Icon,
         Str::StartScene,  Str::ActionSets,
-        Str::Collision
+        Str::Collision,   Str::Input
     };
 
     static const std::pair<const char*, CollisionAnswer> s_AnswerKeys[] = {
@@ -48,6 +60,7 @@ namespace Thane {
     static constexpr char s_BrokenID[]     = "this isn't an ID";
     static constexpr char s_BrokenTag[]    = "this collision tag can't be used";
     static constexpr char s_BrokenAnswer[] = "this pair of collision tags already has another answer";
+    static constexpr char s_UnknownWord[]  = " isn't known here. Did you mean ";
 
     static void LogError(const std::filesystem::path& file, const std::string& problem) {
         LOG_ERR("[Project] %s: %s\n", file.u8string().c_str(), problem.c_str());
@@ -114,6 +127,103 @@ namespace Thane {
         return tags;
     }
 
+    static void CheckInputKeys(const YAML::Node& saved, const std::vector<std::string>& known) {
+        for (const auto& entry : saved) {
+            std::string key = entry.first.as<std::string>();
+            if (std::find(known.begin(), known.end(), key) == known.end())
+                throw YAML::RepresentationException(entry.first.Mark(), key + s_UnknownWord + FindClosest(key, known));
+        }
+    }
+
+    static void LoadNumber(const YAML::Node& saved, float& number) {
+        if (saved)
+            number = saved.as<float>();
+    }
+
+    static YAML::Node SaveDeadZone(const DeadZone& zone) {
+        YAML::Node saved;
+        saved.SetStyle(YAML::EmitterStyle::Flow);
+        saved[Str::RestsUpTo] = zone.RestsUpTo;
+        saved[Str::MovesFrom] = zone.MovesFrom;
+        saved[Str::FullFrom] = zone.FullFrom;
+
+        return saved;
+    }
+
+    static DeadZone LoadDeadZone(const YAML::Node& saved) {
+        CheckInputKeys(saved, { Str::RestsUpTo, Str::MovesFrom, Str::FullFrom });
+
+        DeadZone zone;
+        LoadNumber(saved[Str::RestsUpTo], zone.RestsUpTo);
+        LoadNumber(saved[Str::MovesFrom], zone.MovesFrom);
+        LoadNumber(saved[Str::FullFrom], zone.FullFrom);
+
+        return zone;
+    }
+
+    static YAML::Node SavePressPoint(const PressPoint& point) {
+        YAML::Node saved;
+        saved.SetStyle(YAML::EmitterStyle::Flow);
+        saved[Str::PressedFrom] = point.PressedFrom;
+        saved[Str::LetGoBelow] = point.LetGoBelow;
+
+        return saved;
+    }
+
+    static PressPoint LoadPressPoint(const YAML::Node& saved) {
+        CheckInputKeys(saved, { Str::PressedFrom, Str::LetGoBelow });
+
+        PressPoint point;
+        LoadNumber(saved[Str::PressedFrom], point.PressedFrom);
+        LoadNumber(saved[Str::LetGoBelow], point.LetGoBelow);
+
+        return point;
+    }
+
+    static YAML::Node SaveInput(const InputSettings& input) {
+        YAML::Node saved;
+        for (const auto& [code, zone] : input.DeadZones)
+            saved[Str::DeadZones][code.GetName()] = SaveDeadZone(zone);
+
+        for (const auto& [code, point] : input.PressPoints)
+            saved[Str::PressPoints][code.GetName()] = SavePressPoint(point);
+
+        const PressPoint usual;
+        if (input.AxisSide.PressedFrom != usual.PressedFrom || input.AxisSide.LetGoBelow != usual.LetGoBelow)
+            saved[Str::AxisSide] = SavePressPoint(input.AxisSide);
+
+        return saved;
+    }
+
+    static InputCode LoadInputCode(const YAML::Node& saved) {
+        std::string name = saved.as<std::string>();
+        InputCode code = InputCode::FromName(name);
+        if (!code.IsKnown())
+            throw YAML::RepresentationException(saved.Mark(), name + s_UnknownWord + InputCode::FindSimilarName(name));
+
+        return code;
+    }
+
+    static InputSettings LoadInput(const YAML::Node& saved) {
+        CheckInputKeys(saved, { Str::DeadZones, Str::PressPoints, Str::AxisSide });
+
+        InputSettings input;
+        for (const auto& entry : saved[Str::DeadZones])
+            input.DeadZones[LoadInputCode(entry.first)] = LoadDeadZone(entry.second);
+
+        for (const auto& entry : saved[Str::PressPoints])
+            input.PressPoints[LoadInputCode(entry.first)] = LoadPressPoint(entry.second);
+
+        if (saved[Str::AxisSide])
+            input.AxisSide = LoadPressPoint(saved[Str::AxisSide]);
+
+        std::vector<std::string> problems = input.FindProblems();
+        if (!problems.empty())
+            throw YAML::RepresentationException(saved.Mark(), problems.front());
+
+        return input;
+    }
+
     static void WarnAboutUnknownKeys(const std::filesystem::path& file, const YAML::Node& root) {
         for (const auto& entry : root) {
             std::string key = entry.first.as<std::string>();
@@ -143,6 +253,10 @@ namespace Thane {
         YAML::Node collision = SaveCollision(Collision);
         if (!collision.IsNull())
             root[Str::Collision] = collision;
+
+        YAML::Node input = SaveInput(Input);
+        if (!input.IsNull())
+            root[Str::Input] = input;
 
         YAML::Emitter out;
         out << root;
@@ -184,6 +298,9 @@ namespace Thane {
 
             if (root[Str::Collision])
                 project.Collision = LoadCollision(root[Str::Collision]);
+
+            if (root[Str::Input])
+                project.Input = LoadInput(root[Str::Input]);
 
             std::error_code error;
             project.Folder = std::filesystem::absolute(file, error).parent_path();

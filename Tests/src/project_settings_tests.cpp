@@ -3,6 +3,7 @@
 #include <Thane.h>
 #include <Utils/FileIO.h>
 
+#include "error_log.h"
 #include "temp_folder.h"
 
 using namespace Thane;
@@ -15,6 +16,7 @@ namespace {
     constexpr char s_Assets[]          = "content";
     constexpr char s_Raw[]             = "my art";
 
+    const std::string s_InputStart     = "Project: 1\nName: Camp\nAssetFolder: assets\nRawFolder: raw\nInput:\n";
     const std::string s_CollisionStart = "Project: 1\nName: Camp\nAssetFolder: assets\nRawFolder: raw\nCollision:\n";
 
     std::filesystem::path LoadedFolder(const TempFolder& folder, const std::string& text) {
@@ -88,6 +90,74 @@ TEST_SUITE("ProjectSettings") {
         for (uint32_t first = 0; first < loaded.GetNames().size(); first++) {
             for (uint32_t second = 0; second < loaded.GetNames().size(); second++)
                 CHECK(loaded.GetAnswer(first, second) == camp.Collision.GetAnswer(first, second));
+        }
+    }
+
+    TEST_CASE("Dead zones and press points come back from the file") {
+        TempFolder folder;
+
+        ProjectSettings camp;
+        camp.Folder = folder.Path();
+        camp.Input.DeadZones[GamepadCode::LeftStick] = { 0.05f, 0.1f, 0.95f };
+        camp.Input.PressPoints[GamepadCode::RightTrigger] = { 0.2f, 0.1f };
+        camp.Input.AxisSide = { 0.7f, 0.6f };
+        REQUIRE(camp.Save(folder / s_File));
+
+        std::string text;
+        REQUIRE(LoadFile(folder / s_File, text));
+        CHECK(text.find("Pad.LeftStick: {RestsUpTo: 0.05, MovesFrom: 0.1, FullFrom: 0.95}") != std::string::npos);
+        CHECK(text.find("Pad.RightTrigger: {PressedFrom: 0.2, LetGoBelow: 0.1}") != std::string::npos);
+        CHECK(text.find("AxisSide: {PressedFrom: 0.7, LetGoBelow: 0.6}") != std::string::npos);
+
+        InputSettings loaded = ProjectSettings::Load(folder / s_File).Input;
+        CHECK(loaded.GetDeadZone(GamepadCode::LeftStick).RestsUpTo == 0.05f);
+        CHECK(loaded.GetDeadZone(GamepadCode::LeftStick).MovesFrom == 0.1f);
+        CHECK(loaded.GetDeadZone(GamepadCode::LeftStick).FullFrom == 0.95f);
+        CHECK(loaded.GetPressPoint(GamepadCode::RightTrigger).PressedFrom == 0.2f);
+        CHECK(loaded.GetPressPoint(GamepadCode::RightTrigger).LetGoBelow == 0.1f);
+        CHECK(loaded.AxisSide.PressedFrom == 0.7f);
+        CHECK(loaded.AxisSide.LetGoBelow == 0.6f);
+    }
+
+    TEST_CASE("A project that sets nothing for its input doesn't write about it") {
+        TempFolder folder;
+
+        ProjectSettings camp;
+        camp.Folder = folder.Path();
+        REQUIRE(camp.Save(folder / s_File));
+
+        std::string text;
+        REQUIRE(LoadFile(folder / s_File, text));
+        CHECK(text.find("Input") == std::string::npos);
+    }
+
+    TEST_CASE("A number that is left out of a dead zone keeps its usual value") {
+        TempFolder folder;
+        REQUIRE(SaveFile(folder / s_File, s_InputStart + "  DeadZones:\n    Pad.LeftStick: { MovesFrom: 0.3 }\n"));
+
+        DeadZone zone = ProjectSettings::Load(folder / s_File).Input.GetDeadZone(GamepadCode::LeftStick);
+        CHECK(zone.MovesFrom == 0.3f);
+        CHECK(zone.RestsUpTo == DeadZone().RestsUpTo);
+        CHECK(zone.FullFrom == DeadZone().FullFrom);
+    }
+
+    TEST_CASE("Input mistakes in the file are refused, and the error names the word") {
+        const std::pair<const char*, const char*> mistakes[] = {
+            { "  DeadZone:\n    Pad.LeftStick: {}\n", "DeadZones" },
+            { "  DeadZones:\n    Pad.LeftStik: {}\n", "Pad.LeftStick" },
+            { "  DeadZones:\n    Pad.LeftStick: { MoveFrom: 0.2 }\n", "MovesFrom" },
+            { "  DeadZones:\n    Pad.LeftStick: { MovesFrom: big }\n", "bad conversion" },
+            { "  DeadZones:\n    Pad.LeftStick: { MovesFrom: 0.05 }\n", "Pad.LeftStick" },
+            { "  PressPoints:\n    Pad.RightTrigger: { PressFrom: 0.2 }\n", "PressedFrom" },
+            { "  AxisSide: { PressedFrom: 2 }\n", "AxisSide" }
+        };
+
+        for (const auto& [text, named] : mistakes) {
+            TempFolder folder;
+            ErrorLog log;
+            CHECK(LoadedFolder(folder, s_InputStart + text).empty());
+            REQUIRE(log.Errors.size() == 1);
+            CHECK(log.Errors[0].find(named) != std::string::npos);
         }
     }
 
