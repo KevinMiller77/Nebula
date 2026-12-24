@@ -90,7 +90,9 @@ namespace Thane {
 
 		Entity AttachedEntity;
 		std::vector<Listener> m_Listeners;
+		bool m_IsCreated = false;
 
+		friend class LifelongListener;
 		friend class PhysicsWorld2D;
 		friend class Scene;
 	};

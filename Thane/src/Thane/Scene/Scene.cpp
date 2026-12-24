@@ -9,6 +9,7 @@
 #include <Core/Application.h>
 #include <Debugging/Instrumentor.h>
 #include <Debugging/ShapeOutlines.h>
+#include <Events/EventListener.h>
 #include <Graphics/Renderer.h>
 #include <Graphics/Renderer2D.h>
 #include <Physics/PhysicsWorld2D.h>
@@ -149,12 +150,19 @@ namespace Thane {
 
 				slot.Instance = slot.InstantiateScript();
 				slot.Instance->AttachedEntity = Entity{ entity, this };
+				if (auto* listener = dynamic_cast<LifelongListener*>(slot.Instance))
+					listener->m_Script = slot.Instance;
+
 				created.push_back(slot.Instance);
 			}
 		});
 
 		// Every script exists before any OnCreate, so they can find each other there
-		RunScripts(created, [](ScriptableEntity& script) { script.OnCreate(); });
+		RunScripts(created, [](ScriptableEntity& script)
+		{
+			script.OnCreate();
+			script.m_IsCreated = true;
+		});
 	}
 
 	void Scene::RunScripts(const std::vector<ScriptableEntity*>& scripts, const std::function<void(ScriptableEntity&)>& run)

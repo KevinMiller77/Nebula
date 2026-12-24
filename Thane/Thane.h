@@ -29,6 +29,7 @@
 #include <Debugging/ShapeOutlines.h>
 
 #include <Events/Event.h>
+#include <Events/EventListener.h>
 #include <Events/Events.h>
 #include <Events/InputCodes.h>
 #include <Events/KeyEvent.h>

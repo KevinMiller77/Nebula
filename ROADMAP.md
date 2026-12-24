@@ -248,7 +248,7 @@ Thane's own physics and collision engine, with no outside library.
 |---|---|---|
 | 100 | Action sets: say what the player can do, and which keys do it | Planned |
 | 101 | Gamepads | Planned |
-| 102 | Events: send one, and whoever listens hears it | Planned |
+| 102 | Events: send one, and whoever listens hears it | Done |
 | 103 | Scripts sleep when they have nothing to do each frame | Planned |
 | 104 | When an action counts: hold, tap, double tap, repeat, toggle | Planned |
 | 105 | Animation notifies on scripts | Planned |
