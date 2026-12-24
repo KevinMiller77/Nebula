@@ -4,6 +4,7 @@
 
 #include <Asset/AssetFile.h>
 #include <Asset/AssetTypes.h>
+#include <Core/ThaneCommon.h>
 #include <Math/MathYAML.h>
 #include <Utils/FileIO.h>
 
@@ -12,11 +13,9 @@
 using namespace Thane;
 
 namespace {
-    namespace RockKeys {
-        constexpr char Label[]  = "Label";
-        constexpr char Weight[] = "Weight";
-        constexpr char Size[]   = "Size";
-    }
+    StrKey( Label  );
+    StrKey( Weight );
+    StrKey( Size   );
 
     class Rock : public Asset {
     public:
@@ -25,16 +24,16 @@ namespace {
         uint32_t GetTypeVersion() const override { return 2; }
 
         void Serialize(YAML::Node& data) const override {
-            data[RockKeys::Label] = Label;
-            data[RockKeys::Weight] = Weight;
-            data[RockKeys::Size] = Size;
+            data[StrKey::Label] = Label;
+            data[StrKey::Weight] = Weight;
+            data[StrKey::Size] = Size;
         }
 
         bool Deserialize(const YAML::Node& data, uint32_t version) override {
-            Label = data[RockKeys::Label].as<std::string>();
-            Weight = data[RockKeys::Weight].as<float>();
+            Label = data[StrKey::Label].as<std::string>();
+            Weight = data[StrKey::Weight].as<float>();
             if (version >= 2)
-                Size = data[RockKeys::Size].as<Vec2f>();
+                Size = data[StrKey::Size].as<Vec2f>();
 
             return Weight >= 0.0f;
         }
@@ -44,31 +43,29 @@ namespace {
         Vec2f Size { 1.0f, 1.0f };
     };
 
-    namespace PictureKeys {
-        constexpr char Width[]  = "Width";
-        constexpr char Pixels[] = "Pixels";
-    }
+    StrKey( Width  );
+    StrKey( Pixels );
 
     class Picture : public Asset {
     public:
         static constexpr const char* TypeName = "Picture";
         const char* GetTypeName() const override { return TypeName; }
 
-        void Serialize(YAML::Node& data) const override { data[PictureKeys::Width] = Width; }
+        void Serialize(YAML::Node& data) const override { data[StrKey::Width] = Width; }
 
         bool Deserialize(const YAML::Node& data, uint32_t version) override {
-            Width = data[PictureKeys::Width].as<uint32_t>();
+            Width = data[StrKey::Width].as<uint32_t>();
             return true;
         }
 
         void SerializeChunks(std::vector<BinaryAssetChunk>& chunks) const override {
             if (!Pixels.empty())
-                chunks.push_back({ PictureKeys::Pixels, Pixels });
+                chunks.push_back({ StrKey::Pixels, Pixels });
         }
 
         bool DeserializeChunks(std::vector<BinaryAssetChunk> chunks, uint32_t version) override {
             for (BinaryAssetChunk& chunk : chunks) {
-                if (chunk.Name == PictureKeys::Pixels)
+                if (chunk.Name == StrKey::Pixels)
                     Pixels = std::move(chunk.Data);
             }
 

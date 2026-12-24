@@ -4,20 +4,19 @@
 
 #include <yaml-cpp/yaml.h>
 
+#include <Core/ThaneCommon.h>
 #include <Utils/FileIO.h>
 #include <Utils/Logging.h>
 #include <Utils/StringOps.h>
 
 namespace Thane {
-    namespace AssetIndexKeys {
-        constexpr char ID[]             = "Id";
-        constexpr char Path[]           = "Path";
-        constexpr char CodeName[]       = "CodeName";
+    StrKey( Id             );
+    StrKey( Path           );
+    StrKey( CodeName       );
 
-        constexpr char SourceSize[]     = "SourceSize";
-        constexpr char SourceModified[] = "SourceModified";
-        constexpr char SourcePath[]     = "SourcePath";
-    }
+    StrKey( SourceSize     );
+    StrKey( SourceModified );
+    StrKey( SourcePath     );
 
     static std::vector<AssetEntry> ReadHeaders(const std::filesystem::path& folder) {
         std::vector<AssetEntry> entries;
@@ -175,13 +174,13 @@ namespace Thane {
 
         try {
             for (const YAML::Node& asset : YAML::Load(text)) {
-                GUID id = GUID::FromString(asset[AssetIndexKeys::ID].as<std::string>());
+                GUID id = GUID::FromString(asset[StrKey::Id].as<std::string>());
                 LastSeen& lastSeen = m_LastSeen[id];
-                lastSeen.Path = asset[AssetIndexKeys::Path].as<std::string>();
-                lastSeen.CodeName = asset[AssetIndexKeys::CodeName].as<std::string>("");
-                lastSeen.Source.Size = asset[AssetIndexKeys::SourceSize].as<uint64_t>(0);
-                lastSeen.Source.Modified = asset[AssetIndexKeys::SourceModified].as<int64_t>(0);
-                lastSeen.Source.Path = asset[AssetIndexKeys::SourcePath].as<std::string>("");
+                lastSeen.Path = asset[StrKey::Path].as<std::string>();
+                lastSeen.CodeName = asset[StrKey::CodeName].as<std::string>("");
+                lastSeen.Source.Size = asset[StrKey::SourceSize].as<uint64_t>(0);
+                lastSeen.Source.Modified = asset[StrKey::SourceModified].as<int64_t>(0);
+                lastSeen.Source.Path = asset[StrKey::SourcePath].as<std::string>("");
             }
         } catch (const YAML::Exception&) {
             LOG_WRN("[Asset] %s is broken, so it is made again\n", m_IndexFile.u8string().c_str());
@@ -194,14 +193,14 @@ namespace Thane {
         out << YAML::BeginSeq;
         for (const auto& [id, lastSeen] : m_LastSeen) {
             out << YAML::BeginMap;
-            out << YAML::Key << AssetIndexKeys::ID << YAML::Value << id.ToString();
-            out << YAML::Key << AssetIndexKeys::Path << YAML::Value << lastSeen.Path;
+            out << YAML::Key << StrKey::Id << YAML::Value << id.ToString();
+            out << YAML::Key << StrKey::Path << YAML::Value << lastSeen.Path;
             if (!lastSeen.CodeName.empty())
-                out << YAML::Key << AssetIndexKeys::CodeName << YAML::Value << lastSeen.CodeName;
+                out << YAML::Key << StrKey::CodeName << YAML::Value << lastSeen.CodeName;
             if (!(lastSeen.Source == FileStamp())) {
-                out << YAML::Key << AssetIndexKeys::SourceSize << YAML::Value << lastSeen.Source.Size;
-                out << YAML::Key << AssetIndexKeys::SourceModified << YAML::Value << lastSeen.Source.Modified;
-                out << YAML::Key << AssetIndexKeys::SourcePath << YAML::Value << lastSeen.Source.Path;
+                out << YAML::Key << StrKey::SourceSize << YAML::Value << lastSeen.Source.Size;
+                out << YAML::Key << StrKey::SourceModified << YAML::Value << lastSeen.Source.Modified;
+                out << YAML::Key << StrKey::SourcePath << YAML::Value << lastSeen.Source.Path;
             }
             out << YAML::EndMap;
         }

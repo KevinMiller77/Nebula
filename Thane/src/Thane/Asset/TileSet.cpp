@@ -3,20 +3,19 @@
 #include <yaml-cpp/yaml.h>
 
 #include <Asset/AssetRefYAML.h>
+#include <Core/ThaneCommon.h>
 #include <Math/MathYAML.h>
 #include <Utils/Logging.h>
 
 namespace Thane {
-    namespace TileSetKeys {
-        constexpr char Texture[]   = "Texture";
-        constexpr char TileSize[]  = "TileSize";
-        constexpr char Margin[]    = "Margin";
-        constexpr char Spacing[]   = "Spacing";
-        constexpr char Tiles[]     = "Tiles";
-        constexpr char Tile[]      = "Tile";
-        constexpr char Tags[]      = "Tags";
-        constexpr char Colliders[] = "Colliders";
-    }
+    StrKey( Texture   );
+    StrKey( TileSize  );
+    StrKey( Margin    );
+    StrKey( Spacing   );
+    StrKey( Tiles     );
+    StrKey( Tile      );
+    StrKey( Tags      );
+    StrKey( Colliders );
 
     static Ref<TextureAsset> ImportTexture(const std::string& path) {
         Ref<TextureAsset> texture = CreateRef<TextureAsset>();
@@ -131,34 +130,34 @@ namespace Thane {
     }
 
     void TileSet::Serialize(YAML::Node& data) const {
-        data[TileSetKeys::Texture] = m_Texture;
-        data[TileSetKeys::TileSize] = Vec2i((int)m_TileWidth, (int)m_TileHeight);
-        data[TileSetKeys::Margin] = m_Margin;
-        data[TileSetKeys::Spacing] = m_Spacing;
+        data[StrKey::Texture] = m_Texture;
+        data[StrKey::TileSize] = Vec2i((int)m_TileWidth, (int)m_TileHeight);
+        data[StrKey::Margin] = m_Margin;
+        data[StrKey::Spacing] = m_Spacing;
 
         for (const auto& [tile, details] : m_Details) {
             if (details.Tags.empty() && details.Colliders.empty())
                 continue;
 
             YAML::Node node;
-            node[TileSetKeys::Tile] = tile;
+            node[StrKey::Tile] = tile;
 
             for (const std::string& tag : details.Tags)
-                node[TileSetKeys::Tags].push_back(tag);
+                node[StrKey::Tags].push_back(tag);
             if (!details.Tags.empty())
-                node[TileSetKeys::Tags].SetStyle(YAML::EmitterStyle::Flow);
+                node[StrKey::Tags].SetStyle(YAML::EmitterStyle::Flow);
 
             if (!details.Colliders.empty())
-                node[TileSetKeys::Colliders] = details.Colliders;
+                node[StrKey::Colliders] = details.Colliders;
 
-            data[TileSetKeys::Tiles].push_back(node);
+            data[StrKey::Tiles].push_back(node);
         }
     }
 
     bool TileSet::Deserialize(const YAML::Node& data, uint32_t version) {
-        Vec2i tileSize = data[TileSetKeys::TileSize].as<Vec2i>();
-        int margin = data[TileSetKeys::Margin].as<int>(0);
-        int spacing = data[TileSetKeys::Spacing].as<int>(0);
+        Vec2i tileSize = data[StrKey::TileSize].as<Vec2i>();
+        int margin = data[StrKey::Margin].as<int>(0);
+        int spacing = data[StrKey::Spacing].as<int>(0);
         if (tileSize.X <= 0 || tileSize.Y <= 0 || margin < 0 || spacing < 0)
             return false;
 
@@ -167,20 +166,20 @@ namespace Thane {
         m_Margin = (uint32_t)margin;
         m_Spacing = (uint32_t)spacing;
 
-        for (const YAML::Node& node : data[TileSetKeys::Tiles]) {
-            int tile = node[TileSetKeys::Tile].as<int>();
+        for (const YAML::Node& node : data[StrKey::Tiles]) {
+            int tile = node[StrKey::Tile].as<int>();
             if (tile < 0)
                 return false;
 
             TileDetails& details = m_Details[(uint32_t)tile];
-            for (const YAML::Node& tag : node[TileSetKeys::Tags])
+            for (const YAML::Node& tag : node[StrKey::Tags])
                 details.Tags.insert(tag.as<std::string>());
 
-            if (node[TileSetKeys::Colliders])
-                details.Colliders = node[TileSetKeys::Colliders].as<std::vector<Collider2D>>();
+            if (node[StrKey::Colliders])
+                details.Colliders = node[StrKey::Colliders].as<std::vector<Collider2D>>();
         }
 
-        m_Texture = data[TileSetKeys::Texture].as<AssetRef<TextureAsset>>();
+        m_Texture = data[StrKey::Texture].as<AssetRef<TextureAsset>>();
 
         return true;
     }
