@@ -27,6 +27,9 @@ namespace Thane{
         // After the layers. A press that one of them took doesn't count as held
         static void Update(Event& event);
 
+        static const std::set<KeyCode>& GetHeldKeys() { return s_Input->m_HeldKeys; }
+        static const std::set<MouseCode>& GetHeldMouseButtons() { return s_Input->m_HeldMouseButtons; }
+
         inline static Vec2f GetMousePos() { return s_Scripted ? s_ScriptedMousePos : s_Input->GetMousePosInt(); }
         inline static void SetMousePos(Vec2f newPos) { if (!s_Scripted) s_Input->SetMousePosInt(newPos); }
 

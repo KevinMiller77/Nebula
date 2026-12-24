@@ -120,6 +120,8 @@ namespace Thane {
         }
 
         if (name == Notifications::DidResignKey) {
+            s_HeldModifiers = 0;
+
             WindowLostFocusEvent event;
             m_Data.EventCallback(event);
         }

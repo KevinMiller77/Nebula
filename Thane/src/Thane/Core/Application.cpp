@@ -41,6 +41,9 @@ namespace Thane {
         // Before the window, which needs to know whether frames will be read back
         FrameCapture::Init();
 
+        // The window can lose focus while it is made
+        Input::Init();
+
         window = Window::Create(winf);
         window->DisableConsole();
 
@@ -48,8 +51,6 @@ namespace Thane {
         if (LoadFile(EngineAssets::Path(s_DefaultIconPath), icon))
             window->SetIcon(icon);
 
-        Input::Init();
-        
         VFS::Init();
 
         AssetTypes::RegisterEngineTypes();
@@ -180,6 +181,27 @@ namespace Thane {
 
         ProcessEvent(e);
         Input::Update(e);
+
+        if (e.GetEventType() == EventType::WindowLostFocus)
+            ReleaseInput();
+    }
+
+    // Another window gets the real releases
+    void Application::ReleaseInput()
+    {
+        std::set<KeyCode> keys = Input::GetHeldKeys();
+        for (KeyCode key : keys)
+        {
+            KeyReleasedEvent released((int)key);
+            OnEvent(released);
+        }
+
+        std::set<MouseCode> buttons = Input::GetHeldMouseButtons();
+        for (MouseCode button : buttons)
+        {
+            MouseButtonReleasedEvent released(button);
+            OnEvent(released);
+        }
     }
 
     void Application::InjectEvent(Event& e)

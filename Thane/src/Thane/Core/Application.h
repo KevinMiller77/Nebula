@@ -112,6 +112,7 @@ namespace Thane{
         static Application* curEngine;
 
         void ProcessEvent(Event& e);
+        void ReleaseInput();
         friend int ::main();
     };
 }
