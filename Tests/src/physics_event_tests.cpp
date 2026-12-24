@@ -20,7 +20,7 @@ namespace {
     std::vector<Contact2D> s_Contacts;
     std::function<void(Entity own, const Contact2D& contact)> s_OnBegin;
 
-    class Listener : public ScriptableEntity {
+    class ContactListener : public ScriptableEntity {
     protected:
         void OnContactBegin(const Contact2D& contact) override { Hear(ContactBegin, contact); }
         void OnContactEnd(const Contact2D& contact) override { Hear(ContactEnd, contact); }
@@ -52,7 +52,7 @@ namespace {
         Entity entity = scene->CreateEntity(name);
         entity.GetComponent<TransformComponent>().Translation = { x, 0.0f, 0.0f };
         entity.AddComponent<ColliderComponent2D>().Add({ CollisionShape2D::Box({ 0.0f, 0.0f }, { 1.0f, 1.0f }), tag, Feet });
-        entity.AddComponent<NativeScriptComponent>().Bind<Listener>();
+        entity.AddComponent<NativeScriptComponent>().Bind<ContactListener>();
 
         return entity;
     }
