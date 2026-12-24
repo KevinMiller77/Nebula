@@ -7,6 +7,7 @@
 
 #include <Core/Ref.h>
 #include <Math/Math.h>
+#include "ActionEvent.h"
 #include "ActionSet.h"
 
 namespace Thane {
@@ -17,6 +18,7 @@ namespace Thane {
 
             std::set<InputCode> PressedWhileOn;
             Vec2f Value = { 0.0f, 0.0f };
+            float HeldTime = 0.0f;
         };
 
         void Push(const Ref<ActionSet>& set);
@@ -25,6 +27,11 @@ namespace Thane {
 
         void SetInput(const InputCode& input, Vec2f value);
         void ReleaseInputs();
+
+        void AddTime(float ts);
+        void AddOngoing();
+
+        std::vector<ActionEvent> TakeMoments();
 
         const ActiveAction* Find(const std::string& name) const;
 
@@ -44,7 +51,9 @@ namespace Thane {
 
         void Press(const InputCode& input);
         void ReleaseHiddenButtons();
-        void RefreshValues();
+        void RefreshValues(ActionMoment endedAs);
+        void Cancel(ActiveSet& set);
+        void AddMoment(const ActiveAction& action, ActionMoment moment);
 
         Vec2f GetInput(size_t set, const InputCode& input) const;
         Vec2f GetValue(size_t set, const ActiveAction& action) const;
@@ -52,5 +61,7 @@ namespace Thane {
 
         std::vector<ActiveSet> m_SetsFromBottom;
         std::map<InputCode, Vec2f> m_HeldInputs;
+
+        std::vector<ActionEvent> m_Moments;
     };
 }

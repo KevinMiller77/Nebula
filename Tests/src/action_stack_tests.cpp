@@ -194,4 +194,30 @@ TEST_SUITE("ActionStack") {
         stack.SetInput(KeyCode::Space, s_Down);
         CHECK(IsHeld(stack, "Attack"));
     }
+
+    TEST_CASE("Every start has one end, and ends come before starts") {
+        ActionStack stack;
+        Ref<ActionSet> world = MakeWorld();
+        Ref<ActionSet> boat = MakeSet("Boat", { "Move", ActionKind::Axis2D, { TestKeys::WASD } });
+
+        auto takeMoments = [&] {
+            std::vector<ActionMoment> moments;
+            for (const ActionEvent& event : stack.TakeMoments())
+                moments.push_back(event.Moment);
+            return moments;
+        };
+
+        stack.Push(world);
+        stack.SetInput(KeyCode::W, s_Down);
+        CHECK(takeMoments() == std::vector { ActionMoment::Started, ActionMoment::Triggered });
+
+        stack.SetInput(KeyCode::D, s_Down);
+        CHECK(takeMoments().empty());
+
+        stack.Swap(world, boat);
+        CHECK(takeMoments() == std::vector { ActionMoment::Canceled, ActionMoment::Started, ActionMoment::Triggered });
+
+        stack.ReleaseInputs();
+        CHECK(takeMoments() == std::vector { ActionMoment::Canceled });
+    }
 }

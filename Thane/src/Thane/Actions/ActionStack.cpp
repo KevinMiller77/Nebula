@@ -1,6 +1,7 @@
 #include "ActionStack.h"
 
 #include <algorithm>
+#include <utility>
 
 #include <Utils/Logging.h>
 
@@ -18,7 +19,7 @@ namespace Thane {
         }
 
         ReleaseHiddenButtons();
-        RefreshValues();
+        RefreshValues(ActionMoment::Canceled);
     }
 
     void ActionStack::Pop(const Ref<ActionSet>& set) {
@@ -28,8 +29,9 @@ namespace Thane {
             return;
         }
 
+        Cancel(m_SetsFromBottom[index]);
         m_SetsFromBottom.erase(m_SetsFromBottom.begin() + index);
-        RefreshValues();
+        RefreshValues(ActionMoment::Canceled);
     }
 
     void ActionStack::Swap(const Ref<ActionSet>& from, const Ref<ActionSet>& to) {
@@ -39,14 +41,17 @@ namespace Thane {
             return;
         }
 
+        Cancel(m_SetsFromBottom[index]);
         m_SetsFromBottom[index] = Activate(to);
         ReleaseHiddenButtons();
-        RefreshValues();
+        RefreshValues(ActionMoment::Canceled);
     }
 
     void ActionStack::SetInput(const InputCode& input, Vec2f value) {
         if (value == s_Zero) {
-            m_HeldInputs.erase(input);
+            if (m_HeldInputs.erase(input) == 0)
+                return;
+
             for (ActiveSet& set : m_SetsFromBottom) {
                 for (ActiveAction& action : set.Actions)
                     action.PressedWhileOn.erase(input);
@@ -55,7 +60,7 @@ namespace Thane {
             Press(input);
         }
 
-        RefreshValues();
+        RefreshValues(ActionMoment::Stopped);
     }
 
     void ActionStack::ReleaseInputs() {
@@ -65,7 +70,27 @@ namespace Thane {
                 action.PressedWhileOn.clear();
         }
 
-        RefreshValues();
+        RefreshValues(ActionMoment::Canceled);
+    }
+
+    void ActionStack::AddTime(float ts) {
+        for (ActiveSet& set : m_SetsFromBottom) {
+            for (ActiveAction& action : set.Actions)
+                action.HeldTime += ts;
+        }
+    }
+
+    void ActionStack::AddOngoing() {
+        for (const ActiveSet& set : m_SetsFromBottom) {
+            for (const ActiveAction& action : set.Actions) {
+                if (action.Value != s_Zero)
+                    AddMoment(action, ActionMoment::Ongoing);
+            }
+        }
+    }
+
+    std::vector<ActionEvent> ActionStack::TakeMoments() {
+        return std::exchange(m_Moments, {});
     }
 
     const ActionStack::ActiveAction* ActionStack::Find(const std::string& name) const {
@@ -137,11 +162,38 @@ namespace Thane {
         }
     }
 
-    void ActionStack::RefreshValues() {
+    void ActionStack::RefreshValues(ActionMoment endedAs) {
+        std::vector<ActiveAction*> started;
+
         for (size_t set = 0; set < m_SetsFromBottom.size(); set++) {
-            for (ActiveAction& action : m_SetsFromBottom[set].Actions)
+            for (ActiveAction& action : m_SetsFromBottom[set].Actions) {
+                bool wasHeld = action.Value != s_Zero;
                 action.Value = GetValue(set, action);
+                bool isHeld = action.Value != s_Zero;
+
+                if (wasHeld && !isHeld)
+                    AddMoment(action, endedAs);
+                else if (isHeld && !wasHeld)
+                    started.push_back(&action);
+            }
         }
+
+        for (ActiveAction* action : started) {
+            action->HeldTime = 0.0f;
+            AddMoment(*action, ActionMoment::Started);
+            AddMoment(*action, ActionMoment::Triggered);
+        }
+    }
+
+    void ActionStack::Cancel(ActiveSet& set) {
+        for (ActiveAction& action : set.Actions) {
+            if (std::exchange(action.Value, s_Zero) != s_Zero)
+                AddMoment(action, ActionMoment::Canceled);
+        }
+    }
+
+    void ActionStack::AddMoment(const ActiveAction& action, ActionMoment moment) {
+        m_Moments.push_back({ action.Description.Name, moment, action.Value, action.Value.X, action.HeldTime });
     }
 
     Vec2f ActionStack::GetInput(size_t set, const InputCode& input) const {
