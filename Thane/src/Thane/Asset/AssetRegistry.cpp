@@ -8,6 +8,7 @@
 #include <Utils/FileIO.h>
 #include <Utils/Logging.h>
 #include <Utils/StringOps.h>
+#include <Utils/TextYAML.h>
 
 namespace Thane {
     StrKey( Id             );
@@ -177,10 +178,10 @@ namespace Thane {
                 GUID id = GUID::FromString(asset[StrKey::Id].as<std::string>());
                 LastSeen& lastSeen = m_LastSeen[id];
                 lastSeen.Path = asset[StrKey::Path].as<std::string>();
-                lastSeen.CodeName = asset[StrKey::CodeName].as<std::string>("");
+                lastSeen.CodeName = ReadText(asset[StrKey::CodeName]);
                 lastSeen.Source.Size = asset[StrKey::SourceSize].as<uint64_t>(0);
                 lastSeen.Source.Modified = asset[StrKey::SourceModified].as<int64_t>(0);
-                lastSeen.Source.Path = asset[StrKey::SourcePath].as<std::string>("");
+                lastSeen.Source.Path = ReadText(asset[StrKey::SourcePath]);
             }
         } catch (const YAML::Exception&) {
             LOG_WRN("[Asset] %s is broken, so it is made again\n", m_IndexFile.u8string().c_str());

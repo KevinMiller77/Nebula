@@ -10,6 +10,7 @@
 #include <Core/ThaneCommon.h>
 #include <Utils/FileIO.h>
 #include <Utils/Logging.h>
+#include <Utils/TextYAML.h>
 
 namespace Thane {
     StrKey( Thebble     );
@@ -104,7 +105,7 @@ namespace Thane {
         header.Type = root[StrKey::Type].as<std::string>();
         header.TypeVersion = root[StrKey::TypeVersion].as<uint32_t>();
         header.ID = GUID::FromString(root[StrKey::Id].as<std::string>());
-        header.CodeName = root[StrKey::CodeName].as<std::string>("");
+        header.CodeName = ReadText(root[StrKey::CodeName]);
 
         if (!header.ID.IsValid()) {
             LogError(path, "has a broken ID");

@@ -14,6 +14,7 @@
 #include <Scene/Components.h>
 #include <Scene/ComponentTypes.h>
 #include <Utils/Logging.h>
+#include <Utils/TextYAML.h>
 
 namespace Thane {
     StrKey( ClearColor    );
@@ -112,9 +113,9 @@ namespace Thane {
             else
                 entity.GetComponent<RootEntityComponent>().ScreenOverlay = saved[StrKey::ScreenOverlay].as<bool>(false);
 
-            entity.SetName(saved[StrKey::Name].as<std::string>(""));
+            entity.SetName(ReadText(saved[StrKey::Name]));
 
-            GUID id = GUID::FromString(saved[StrKey::Id].as<std::string>(""));
+            GUID id = GUID::FromString(ReadText(saved[StrKey::Id]));
             if (id.IsValid() && ids.insert(id).second)
                 entity.GetComponent<TagComponent>().ID = id;
             else if (id.IsValid())

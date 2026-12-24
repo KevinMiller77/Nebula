@@ -3,6 +3,7 @@
 #include <yaml-cpp/yaml.h>
 
 #include <Core/ThaneCommon.h>
+#include <Utils/TextYAML.h>
 #include <Utils/UniqueName.h>
 
 namespace Thane {
@@ -35,8 +36,8 @@ namespace YAML {
     }
 
     bool convert<Collider2D>::decode(const Node& node, Collider2D& collider) {
-        collider.Name = node[StrKey::Name].as<std::string>("");
-        collider.Tag = node[StrKey::Tag].as<std::string>("");
+        collider.Name = ReadText(node[StrKey::Name]);
+        collider.Tag = ReadText(node[StrKey::Tag]);
         collider.Enabled = node[StrKey::Enabled].as<bool>(true);
 
         return convert<CollisionShape2D>::decode(node, collider.Shape);

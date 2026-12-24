@@ -7,6 +7,7 @@
 #include <Asset/AssetRefYAML.h>
 #include <Core/ThaneCommon.h>
 #include <Math/MathYAML.h>
+#include <Utils/TextYAML.h>
 #include <Utils/UniqueName.h>
 
 namespace Thane {
@@ -113,7 +114,7 @@ namespace Thane {
 
         for (const YAML::Node& saved : data[StrKey::Layers]) {
             TileMapLayer layer;
-            layer.Name = GetUniqueName(saved[StrKey::Name].as<std::string>(""), s_DefaultLayerName, m_Layers);
+            layer.Name = GetUniqueName(ReadText(saved[StrKey::Name]), s_DefaultLayerName, m_Layers);
             layer.Tint = saved[StrKey::Tint].as<Vec4f>(layer.Tint);
             layer.Visible = saved[StrKey::Visible].as<bool>(true);
             layer.SortLayer = saved[StrKey::SortLayer].as<int>(0);

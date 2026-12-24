@@ -19,6 +19,7 @@
 #include <Graphics/GraphicsContext.h>
 #include <Graphics/Image.h>
 #include <Utils/FileIO.h>
+#include <Utils/TextYAML.h>
 
 namespace Thane {
 
@@ -232,7 +233,7 @@ namespace Thane {
 			MeshMaterial& material = m_MaterialSources.emplace_back();
 			material.Name = saved[StrKey::Name].as<std::string>();
 			material.Color = saved[StrKey::Color].as<Vec3f>();
-			material.Picture = saved[StrKey::Picture].as<std::string>("");
+			material.Picture = ReadText(saved[StrKey::Picture]);
 		}
 
 		return true;
