@@ -11,6 +11,7 @@
 #include <Core/VFS.h>
 #include <Utils/FileIO.h>
 #include <Utils/Logging.h>
+#include <Utils/StringOps.h>
 
 namespace Thane {
     static constexpr char s_TargetMark[] = "@Target@";
@@ -65,10 +66,7 @@ namespace Thane {
         std::string target;
         std::copy_if(name.begin(), name.end(), std::back_inserter(target), [](unsigned char c) { return c < 128 && std::isalnum(c); });
 
-        std::string lower = target;
-        std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return (char)std::tolower(c); });
-
-        bool isTaken = std::find(std::begin(s_TakenNames), std::end(s_TakenNames), lower) != std::end(s_TakenNames);
+        bool isTaken = std::find(std::begin(s_TakenNames), std::end(s_TakenNames), ToLowercase(target)) != std::end(s_TakenNames);
 
         return isTaken ? "" : target;
     }

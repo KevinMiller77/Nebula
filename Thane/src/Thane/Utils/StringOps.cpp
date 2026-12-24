@@ -1,10 +1,16 @@
 #include "StringOps.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cstdint>
 #include <numeric>
 
 namespace Thane{
+    std::string ToLowercase(std::string text) {
+        std::transform(text.begin(), text.end(), text.begin(), [](unsigned char c) { return (char)std::tolower(c); });
+        return text;
+    }
+
     bool EndsWith(std::string str1, std::string str2)
     {
         size_t sizeStr1 = str1.size();

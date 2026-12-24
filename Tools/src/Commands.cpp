@@ -1,7 +1,6 @@
 #include "Commands.h"
 
 #include <algorithm>
-#include <cctype>
 #include <cstdio>
 #include <map>
 #include <vector>
@@ -16,6 +15,7 @@
 #include <Core/ProjectSettings.h>
 #include <Graphics/Mesh.h>
 #include <Utils/Logging.h>
+#include <Utils/StringOps.h>
 
 #include "NewGame.h"
 #include "ProjectCheck.h"
@@ -119,9 +119,7 @@ namespace Thane {
         if (std::filesystem::is_directory(source, error))
             return Flipbook::TypeName;
 
-        std::string extension = source.extension().u8string();
-        std::transform(extension.begin(), extension.end(), extension.begin(), [](unsigned char c) { return (char)std::tolower(c); });
-
+        std::string extension = ToLowercase(source.extension().u8string());
         auto type = s_TypeByExtension.find(extension);
         if (type != s_TypeByExtension.end())
             return type->second;

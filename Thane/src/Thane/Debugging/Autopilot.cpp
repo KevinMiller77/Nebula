@@ -1,7 +1,5 @@
 #include "Autopilot.h"
 
-#include <algorithm>
-#include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -23,6 +21,7 @@
 #include <Events/WindowEvent.h>
 #include <Utils/Logging.h>
 #include <Utils/Random.h>
+#include <Utils/StringOps.h>
 
 namespace Thane {
     namespace {
@@ -89,15 +88,10 @@ namespace Thane {
         std::ofstream s_Record;
         uint64_t s_RecordedFrame = 1;
 
-        std::string Lower(std::string text) {
-            std::transform(text.begin(), text.end(), text.begin(), [](unsigned char c) { return (char)std::tolower(c); });
-            return text;
-        }
-
         template<typename T>
         bool ParseCode(const EnumNames<T>& names, const std::string& name, int& code) {
             for (const auto& [value, valueName] : names) {
-                if (Lower(valueName) == Lower(name)) {
+                if (ToLowercase(valueName) == ToLowercase(name)) {
                     code = (int)value;
                     return true;
                 }
@@ -131,7 +125,7 @@ namespace Thane {
         bool ParsePad(std::istringstream& in, std::vector<Command>& out) {
             std::string action, target;
             in >> action >> target;
-            action = Lower(action);
+            action = ToLowercase(action);
 
             int code = 0;
             if (!ParseGamepadInput(target, code))
@@ -167,7 +161,7 @@ namespace Thane {
         bool ParseLine(std::istringstream& in, std::vector<Command>& out) {
             std::string word;
             in >> word;
-            word = Lower(word);
+            word = ToLowercase(word);
 
             if (word == Str::frame) {
                 out.push_back({ Op::Frames, 1 });
@@ -196,7 +190,7 @@ namespace Thane {
             if (word == Str::key || word == Str::mouse) {
                 std::string action, target;
                 in >> action >> target;
-                action = Lower(action);
+                action = ToLowercase(action);
 
                 if (word == Str::mouse && action == Str::move) {
                     float y = 0.0f;
@@ -232,7 +226,7 @@ namespace Thane {
             if (word == Str::focus) {
                 std::string change;
                 in >> change;
-                change = Lower(change);
+                change = ToLowercase(change);
 
                 out.push_back({ Op::Focus, change == Str::back ? 1 : 0 });
                 return change == Str::lost || change == Str::back;
