@@ -209,7 +209,6 @@ namespace Thane {
 
                 MouseButtonPressedEvent event(key);
                 m_Data.EventCallback(event);
-                Input::SetMouseButtonPressed(key);
                 break;
             }
             case (NS::EventTypeLeftMouseUp):
@@ -228,7 +227,6 @@ namespace Thane {
 
                 MouseButtonReleasedEvent event(key);
                 m_Data.EventCallback(event);
-                Input::SetMouseButtonReleased(key);
                 break;
             }
             case (NS::EventTypeLeftMouseDragged):
@@ -277,8 +275,6 @@ namespace Thane {
                     }
                     #endif
 
-                    Input::SetKeyPressed(thaneKeycode);
-
                     s_KeyRepeats = event->kb_ARepeat() ? s_KeyRepeats + 1 : 0;
                     KeyPressedEvent pressed((int)thaneKeycode, s_KeyRepeats);
                     m_Data.EventCallback(pressed);
@@ -291,7 +287,6 @@ namespace Thane {
                 if (MacInput::KeyCodeMapMacToThane.find(appleKeycode) != MacInput::KeyCodeMapMacToThane.end()) {
                     auto thaneKeycode = MacInput::KeyCodeMapMacToThane[appleKeycode];
                     
-                    Input::SetKeyReleased(thaneKeycode);
                     KeyReleasedEvent event((int)thaneKeycode);
                     m_Data.EventCallback(event);
                 }
@@ -309,12 +304,10 @@ namespace Thane {
                     if (held & flag) {
                         KeyPressedEvent pressed((int)key, 0);
                         m_Data.EventCallback(pressed);
-                        Input::SetKeyPressed(key);
                     }
                     else {
                         KeyReleasedEvent released((int)key);
                         m_Data.EventCallback(released);
-                        Input::SetKeyReleased(key);
                     }
                 }
                 break;

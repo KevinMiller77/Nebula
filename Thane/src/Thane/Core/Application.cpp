@@ -179,6 +179,7 @@ namespace Thane {
         }
 
         ProcessEvent(e);
+        Input::Update(e);
     }
 
     void Application::InjectEvent(Event& e)
@@ -206,12 +207,6 @@ namespace Thane {
                 break;
             }
         }
-
-        if (!e.IsHandled())
-        {
-            e.Handle();
-        }
-
     }
 
     void Application::PushLayer(Ref<Layer> layer)

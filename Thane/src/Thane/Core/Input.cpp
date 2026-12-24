@@ -3,6 +3,8 @@
 #include "Input.h"
 
 #include <Core/PlatformInfo.h>
+#include <Events/KeyEvent.h>
+#include <Events/MouseEvent.h>
 #if defined(THN_PLATFORM_MACOS)
 #include <Platform/OS/MacOS/MacInput.h>
 #elif defined(THN_PLATFORM_WINDOWS)
@@ -37,18 +39,49 @@ namespace Thane {
     void Input::SetScripted(bool scripted) {
         s_Scripted = scripted;
 
-        for (auto& [key, pressed] : s_Input->keys)
-            pressed = false;
-        for (auto& [button, pressed] : s_Input->mouseButtons)
-            pressed = false;
+        s_Input->m_HeldKeys.clear();
+        s_Input->m_HeldMouseButtons.clear();
+    }
+
+    void Input::Update(Event& event) {
+        if (s_Scripted)
+            return;
+
+        EventDispatcher dispatcher(event);
+
+        dispatcher.Dispatch<KeyPressedEvent>([](KeyPressedEvent& pressed) {
+            if (!pressed.IsHandled() && pressed.GetRepeatCount() == 0)
+                InjectKey((KeyCode)pressed.GetKeyCode(), true);
+            return false;
+        });
+        dispatcher.Dispatch<KeyReleasedEvent>([](KeyReleasedEvent& released) {
+            InjectKey((KeyCode)released.GetKeyCode(), false);
+            return false;
+        });
+
+        dispatcher.Dispatch<MouseButtonPressedEvent>([](MouseButtonPressedEvent& pressed) {
+            if (!pressed.IsHandled())
+                InjectMouseButton(pressed.getButton(), true);
+            return false;
+        });
+        dispatcher.Dispatch<MouseButtonReleasedEvent>([](MouseButtonReleasedEvent& released) {
+            InjectMouseButton(released.getButton(), false);
+            return false;
+        });
     }
 
     void Input::InjectKey(KeyCode key, bool pressed) {
-        s_Input->keys[key] = pressed;
+        if (pressed)
+            s_Input->m_HeldKeys.insert(key);
+        else
+            s_Input->m_HeldKeys.erase(key);
     }
 
     void Input::InjectMouseButton(MouseCode button, bool pressed) {
-        s_Input->mouseButtons[button] = pressed;
+        if (pressed)
+            s_Input->m_HeldMouseButtons.insert(button);
+        else
+            s_Input->m_HeldMouseButtons.erase(button);
     }
 
     void Input::InjectMousePos(Vec2f pos) {

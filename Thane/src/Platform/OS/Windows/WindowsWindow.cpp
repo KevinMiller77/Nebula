@@ -59,7 +59,6 @@ namespace Thane{
                 s_KeyRepeats = (lParam & WasDown) ? s_KeyRepeats + 1 : 0;
 
                 if (WindowsInput::KeyCodeMapWinToThane.find(wParam) != WindowsInput::KeyCodeMapWinToThane.end()) {
-                    Input::SetKeyPressed(WindowsInput::KeyCodeMapWinToThane[wParam]);
                     KeyPressedEvent event((int)WindowsInput::KeyCodeMapWinToThane[wParam], s_KeyRepeats);
                     winRef->data.EventCallback(event);
                 }
@@ -70,7 +69,6 @@ namespace Thane{
                 if (WindowsInput::KeyCodeMapWinToThane.find(wParam) != WindowsInput::KeyCodeMapWinToThane.end()) {
                     KeyReleasedEvent event((int)WindowsInput::KeyCodeMapWinToThane[wParam]);
                     winRef->data.EventCallback(event);
-                    Input::SetKeyReleased(WindowsInput::KeyCodeMapWinToThane[wParam]);
                 }
                 break;
             }
@@ -78,25 +76,21 @@ namespace Thane{
                 MouseCode xButton = (wParam >> 16) == 0x0001 ? MouseCode::ButtonLast : MouseCode::ButtonNext;
                 MouseButtonPressedEvent event(xButton);
                 winRef->data.EventCallback(event);
-                Input::SetMouseButtonPressed(xButton);
                 break; 
             }
             case WM_LBUTTONDOWN: {
                 MouseButtonPressedEvent event(MouseCode::ButtonLeft);
                 winRef->data.EventCallback(event);
-                Input::SetMouseButtonPressed(MouseCode::ButtonLeft);
                 break;
             }
             case WM_MBUTTONDOWN: {
                 MouseButtonPressedEvent event(MouseCode::ButtonMiddle);
                 winRef->data.EventCallback(event);
-                Input::SetMouseButtonPressed(MouseCode::ButtonMiddle);
                 break;
             }
             case WM_RBUTTONDOWN: {
                 MouseButtonPressedEvent event(MouseCode::ButtonRight);
                 winRef->data.EventCallback(event);
-                Input::SetMouseButtonPressed(MouseCode::ButtonRight);
                 break;
             }
 
@@ -104,25 +98,21 @@ namespace Thane{
                 MouseCode xButton = (wParam >> 16) == 0x0001 ? MouseCode::ButtonLast : MouseCode::ButtonNext;
                 MouseButtonReleasedEvent event(xButton);
                 winRef->data.EventCallback(event);
-                Input::SetMouseButtonReleased(xButton);
                 break;                    
             }
             case WM_LBUTTONUP: {
                 MouseButtonReleasedEvent event(MouseCode::ButtonLeft);
                 winRef->data.EventCallback(event);
-                Input::SetMouseButtonReleased(MouseCode::ButtonLeft);
                 break;
             }
             case WM_RBUTTONUP: {
                 MouseButtonReleasedEvent event(MouseCode::ButtonRight);
                 winRef->data.EventCallback(event);
-                Input::SetMouseButtonReleased(MouseCode::ButtonRight);
                 break;
             }
             case WM_MBUTTONUP: {
                 MouseButtonReleasedEvent event(MouseCode::ButtonMiddle);
                 winRef->data.EventCallback(event);
-                Input::SetMouseButtonReleased(MouseCode::ButtonMiddle);
                 break;
             }
             
