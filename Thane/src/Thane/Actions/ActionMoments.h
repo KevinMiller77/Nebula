@@ -2,6 +2,7 @@
 
 #include <functional>
 
+#include <Events/EventListener.h>
 #include "Actions.h"
 
 namespace Thane {
@@ -19,4 +20,10 @@ namespace Thane {
     template<const char*... Names> using Triggered = ActionMomentEvent<ActionMoment::Triggered, Names...>;
     template<const char*... Names> using Stopped   = ActionMomentEvent<ActionMoment::Stopped, Names...>;
     template<const char*... Names> using Canceled  = ActionMomentEvent<ActionMoment::Canceled, Names...>;
+
+    template<const char*... Names> using StartedListener   = EventListener<Started<Names...>>;
+    template<const char*... Names> using OngoingListener   = EventListener<Ongoing<Names...>>;
+    template<const char*... Names> using TriggeredListener = EventListener<Triggered<Names...>>;
+    template<const char*... Names> using StoppedListener   = EventListener<Stopped<Names...>>;
+    template<const char*... Names> using CanceledListener  = EventListener<Canceled<Names...>>;
 }

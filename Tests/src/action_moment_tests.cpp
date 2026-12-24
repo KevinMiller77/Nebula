@@ -1,5 +1,7 @@
 #include <doctest/doctest.h>
 
+#include <type_traits>
+
 #include <Thane.h>
 
 #include "test_keys.h"
@@ -17,6 +19,26 @@ namespace {
         void OnEvent(const Triggered<StrKey::Attack, StrKey::Move>& action) override { s_Heard.push_back(action.Is(StrKey::Attack) ? "swing" : "walk"); }
         void OnEvent(const Started<StrKey::Shoot>& action) override { s_Heard.push_back("draw"); }
         void OnEvent(const Stopped<StrKey::Shoot>& action) override { s_Heard.push_back("fire"); }
+    };
+
+    static_assert(std::is_same_v<StartedListener<StrKey::Shoot>, EventListener<Started<StrKey::Shoot>>>);
+    static_assert(std::is_same_v<OngoingListener<StrKey::Shoot>, EventListener<Ongoing<StrKey::Shoot>>>);
+    static_assert(std::is_same_v<TriggeredListener<StrKey::Shoot>, EventListener<Triggered<StrKey::Shoot>>>);
+    static_assert(std::is_same_v<StoppedListener<StrKey::Shoot>, EventListener<Stopped<StrKey::Shoot>>>);
+    static_assert(std::is_same_v<CanceledListener<StrKey::Shoot>, EventListener<Canceled<StrKey::Shoot>>>);
+
+    class Archer : public ScriptableEntity,
+                   public StartedListener<StrKey::Shoot>,
+                   public OngoingListener<StrKey::Shoot>,
+                   public TriggeredListener<StrKey::Attack, StrKey::Shoot>,
+                   public StoppedListener<StrKey::Shoot>,
+                   public CanceledListener<StrKey::Shoot> {
+
+        void OnEvent(const Started<StrKey::Shoot>& action) override { s_Heard.push_back("draw"); }
+        void OnEvent(const Ongoing<StrKey::Shoot>& action) override { s_Heard.push_back("aim"); }
+        void OnEvent(const Triggered<StrKey::Attack, StrKey::Shoot>& action) override { s_Heard.push_back(action.Is(StrKey::Attack) ? "swing" : "ready"); }
+        void OnEvent(const Stopped<StrKey::Shoot>& action) override { s_Heard.push_back("fire"); }
+        void OnEvent(const Canceled<StrKey::Shoot>& action) override { s_Heard.push_back("put away"); }
     };
 
     class Sword : public ScriptableEntity {
@@ -85,6 +107,25 @@ TEST_SUITE("ActionMoments") {
 
         game.World->RemoveEntity(fighter);
         CHECK(game.Tap(KeyCode::Space).empty());
+    }
+
+    TEST_CASE("Each moment has a short name to listen with, and a script can have them all") {
+        Game game;
+        Entity archer = game.Add<Archer>();
+
+        CHECK(game.Tap(KeyCode::Q) == Heard { "draw", "ready", "aim", "fire" });
+        CHECK(game.Tap(KeyCode::Space) == Heard { "swing" });
+
+        KeyPressedEvent press((int)KeyCode::Q, 0);
+        WindowLostFocusEvent lostFocus;
+        Actions::OnEvent(press);
+        Actions::OnEvent(lostFocus);
+        Actions::Update(1.0f);
+        CHECK(s_Heard == Heard { "draw", "ready", "put away" });
+
+        s_Heard.clear();
+        game.World->RemoveEntity(archer);
+        CHECK(game.Tap(KeyCode::Q).empty());
     }
 
     TEST_CASE("A script listens by name, or by the type its method takes") {
