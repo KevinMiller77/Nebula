@@ -13,19 +13,30 @@
 #include <Asset/TextureAsset.h>
 #include <Core/ThaneCommon.h>
 #include <Graphics/Material.h>
+#include <Graphics/TextLayout.h>
+#include <Prompts/InputPrompts.h>
+#include <Prompts/PromptSet.h>
 #include <Scene/SceneAsset.h>
 #include <Utils/FileIO.h>
 #include <Utils/Logging.h>
 
 namespace Thane {
-    Str( Id     );
+    Str( Id       );
 
-    Str( Points );
-    Str( Tag    );
+    Str( Points   );
+    Str( Tag      );
 
-    static constexpr char s_ProjectIcon[]  = "The project's icon";
-    static constexpr char s_ProjectScene[] = "The project's start scene";
-    static constexpr char s_ProjectSet[]   = "A set in the project's ActionSets";
+    Str( Text     );
+    Str( RichText );
+
+    Str( Texture  );
+    Str( CellSize );
+    Str( Cells    );
+
+    static constexpr char s_ProjectIcon[]    = "The project's icon";
+    static constexpr char s_ProjectScene[]   = "The project's start scene";
+    static constexpr char s_ProjectSet[]     = "A set in the project's ActionSets";
+    static constexpr char s_ProjectPrompts[] = "A set in the project's Prompts";
 
     static constexpr const char* s_ShaderExtensions[] = { ShaderExtensions::Metal, ShaderExtensions::OpenGL };
 
@@ -96,6 +107,68 @@ namespace Thane {
         }
     }
 
+    static void FindTextPrompts(const YAML::Node& node, std::set<std::string>& names) {
+        if (node.IsMap() && node[Str::Text] && node[Str::Text].IsScalar() && node[Str::RichText] && node[Str::RichText].as<bool>(false)) {
+            for (const std::string& name : FindPromptNames(node[Str::Text].Scalar()))
+                names.insert(name);
+        }
+
+        for (const auto& item : node)
+            FindTextPrompts(node.IsMap() ? item.second : item, names);
+    }
+
+    static void CheckTextPrompts(const std::filesystem::path& folder, const AssetRegistry& registry, const std::vector<std::string>& actions) {
+        for (const AssetEntry& entry : registry.GetAll()) {
+            YAML::Node data;
+            if (entry.Header.Type != SceneAsset::TypeName || !AssetFile::ReadData(folder / std::filesystem::u8path(entry.Path), data))
+                continue;
+
+            std::set<std::string> names;
+            FindTextPrompts(data, names);
+            for (const std::string& name : names) {
+                if (InputCode::FromName(name).IsKnown() || std::find(actions.begin(), actions.end(), name) != actions.end())
+                    continue;
+
+                if (actions.empty())
+                    LOG_WRN("[Check] %s: a text has {%s}, and no action set in the asset folder has it. That is fine if the game makes its actions in code\n", entry.Path.c_str(), name.c_str());
+                else
+                    LOG_ERR("[Check] %s: a text has {%s}, which is no action or input. Did you mean {%s}?\n", entry.Path.c_str(), name.c_str(), InputPrompts::FindSimilarName(name, actions).c_str());
+            }
+        }
+    }
+
+    static Ref<TextureAsset> LoadSheet(const YAML::Node& data, const std::filesystem::path& folder, const AssetRegistry& registry) {
+        if (!data[Str::Texture] || !data[Str::Texture].IsScalar())
+            return nullptr;
+
+        const AssetEntry* entry = registry.Find(GUID::FromString(data[Str::Texture].Scalar()));
+        bool isTexture = entry && entry->Header.Type == TextureAsset::TypeName;
+        return isTexture ? AssetFile::Load<TextureAsset>(folder / std::filesystem::u8path(entry->Path)) : nullptr;
+    }
+
+    static void CheckPromptSet(const AssetEntry& asset, const YAML::Node& data, const std::filesystem::path& folder, const AssetRegistry& registry) {
+        int cellSize = data[Str::CellSize].as<int>(0);
+        Ref<TextureAsset> sheet = LoadSheet(data, folder, registry);
+        if (cellSize <= 0 || !sheet || !data[Str::Cells].IsMap()) {
+            LOG_ERR("[Check] %s needs a Texture, a CellSize above zero, and Cells like Key.E: [4, 0]\n", asset.Path.c_str());
+            return;
+        }
+
+        Ref<PromptSet> set = PromptSet::Create(sheet, cellSize);
+        for (const auto& cell : data[Str::Cells]) {
+            std::string name = cell.first.Scalar();
+            InputCode input = InputCode::FromName(name);
+            if (!input.IsKnown())
+                LOG_ERR("[Check] %s: %s isn't an input. Did you mean %s?\n", asset.Path.c_str(), name.c_str(), InputCode::FindSimilarName(name).c_str());
+
+            bool isPair = cell.second.IsSequence() && cell.second.size() == 2;
+            if (isPair)
+                set->SetCell(input, { cell.second[0].as<int>(-1), cell.second[1].as<int>(-1) });
+            if (!isPair || !set->GetRegion(input))
+                LOG_ERR("[Check] %s: %s needs a column and a row inside the sheet, like [4, 0]\n", asset.Path.c_str(), name.c_str());
+        }
+    }
+
     static void CheckAsset(const AssetEntry& asset, const std::filesystem::path& folder, const AssetRegistry& registry, const CollisionTags& collision) {
         YAML::Node data;
         if (!AssetFile::ReadData(folder / std::filesystem::u8path(asset.Path), data))
@@ -115,6 +188,9 @@ namespace Thane {
 
         if (asset.Header.Type == Material::TypeName)
             CheckMaterial(asset, data, folder, registry);
+
+        if (asset.Header.Type == PromptSet::TypeName)
+            CheckPromptSet(asset, data, folder, registry);
     }
 
     static void CheckProjectLink(const char* what, const GUID& id, const char* type, const AssetRegistry& registry) {
@@ -129,7 +205,7 @@ namespace Thane {
         });
     }
 
-    static void CheckActionSets(const std::filesystem::path& folder, const AssetRegistry& registry) {
+    static std::vector<std::string> CheckActionSets(const std::filesystem::path& folder, const AssetRegistry& registry) {
         std::map<std::string, ActionKind> kinds;
 
         for (const AssetEntry& entry : registry.GetAll()) {
@@ -149,6 +225,12 @@ namespace Thane {
                     LOG_WRN("[Check] No gamepad can reach %s in %s\n", action.Name.c_str(), entry.Path.c_str());
             }
         }
+
+        std::vector<std::string> names;
+        for (const auto& [name, kind] : kinds)
+            names.push_back(name);
+
+        return names;
     }
 
     static void ScanFolder(const std::filesystem::path& folder, AssetRegistry& registry) {
@@ -175,10 +257,15 @@ namespace Thane {
         for (const GUID& set : project.ActionSets)
             CheckProjectLink(s_ProjectSet, set, ActionSet::TypeName, registry);
 
+        CheckProjectLink(s_ProjectPrompts, project.Input.KeyboardPrompts, PromptSet::TypeName, registry);
+        for (const auto& [kind, set] : project.Input.GamepadPrompts)
+            CheckProjectLink(s_ProjectPrompts, set, PromptSet::TypeName, registry);
+
         for (const AssetEntry& asset : registry.GetAll())
             CheckAsset(asset, folder, registry, project.Collision);
 
-        CheckActionSets(folder, registry);
+        std::vector<std::string> actions = CheckActionSets(folder, registry);
+        CheckTextPrompts(folder, registry, actions);
 
         return errors.Get();
     }

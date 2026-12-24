@@ -200,6 +200,27 @@ namespace Thane {
         return chars;
     }
 
+    std::vector<std::string> FindPromptNames(const std::string& richText)
+    {
+        std::vector<std::string> names;
+
+        for (size_t open = richText.find('{'); open != std::string::npos; open = richText.find('{', open)) {
+            if (richText.compare(open, 2, "{{") == 0) {
+                open += 2;
+                continue;
+            }
+
+            size_t close = richText.find('}', open);
+            if (close == std::string::npos)
+                break;
+
+            names.push_back(richText.substr(open + 1, close - open - 1));
+            open = close;
+        }
+
+        return names;
+    }
+
     TextLayout LayoutText(const std::string& text, const Font& font, const TextParams& params)
     {
         std::vector<TextChar> chars;

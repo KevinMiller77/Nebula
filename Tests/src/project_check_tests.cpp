@@ -1,6 +1,8 @@
 #include <doctest/doctest.h>
 
+#include <Asset/AssetFile.h>
 #include <Asset/AssetTypes.h>
+#include <Asset/TextureAsset.h>
 #include <ProjectCheck.h>
 #include <Utils/FileIO.h>
 #include <Utils/Logging.h>
@@ -30,6 +32,15 @@ namespace {
         void AddWind(const std::string& values) {
             Add("Wind.thebble", "Shader", s_ShaderID, "  Source: Wind\n  .metal:\n    CodeHash: a\n    Parameters:\n      Speed: Float\n");
             Add("Sway.thebble", "Material", s_TreeID, std::string("  Shader: ") + s_ShaderID + "\n" + values);
+        }
+
+        void AddKeys(const std::string& cellSize, const std::string& cells) {
+            TextureAsset sheet;
+            REQUIRE(SaveFile(Folder / "keys.ppm", "P6 2 2 255\n" + std::string(2 * 2 * 3, '\x7f')));
+            REQUIRE(sheet.Import(Folder / "keys.ppm"));
+            REQUIRE(AssetFile::Save(sheet, Folder / "assets/Sheet.thebble"));
+
+            Add("Keys.thebble", "PromptSet", s_TreeID, "  Texture: " + sheet.GetID().ToString() + "\n  CellSize: " + cellSize + "\n  Cells: " + cells + "\n");
         }
 
         size_t Check() const { return CountProblems(Settings); }
@@ -128,6 +139,64 @@ TEST_SUITE("ProjectCheck") {
 
         camp.Add("Boat.thebble", "ActionSet", s_ShaderID, "  Actions:\n    - {Name: Anchor, Inputs: [Key.Spcae]}\n    - {Name: Pause, Kind: Axis}\n");
         CHECK(camp.Check() == 2);
+    }
+
+    TEST_CASE("A prompt in a text has to be an action or an input") {
+        Camp camp;
+        camp.Add("World.thebble", "ActionSet", s_TreeID, "  Actions:\n    - {Name: Interact, Inputs: [Key.E, Pad.South]}\n");
+
+        auto countWith = [&](const std::string& text, const std::string& isRich) {
+            camp.Add("Town.thicket", "Scene", s_ShaderID, "  Entities:\n    - Components:\n        Text: {Text: \"" + text + "\", RichText: " + isRich + "}\n");
+            return camp.Check();
+        };
+
+        CHECK(countWith("Press {Interact} or {Pad.South}, {{not this}", "true") == 0);
+        CHECK(countWith("Press {Intract} or {Pad.Sout}", "true") == 2);
+        CHECK(countWith("Press {Intract}", "false") == 0);
+
+        camp.Add("Town.thicket", "Scene", s_ShaderID, "  Entities:\n    - Components:\n        Text: {Text: \"{Intract}\"}\n");
+        CHECK(camp.Check() == 0);
+    }
+
+    TEST_CASE("A prompt is only a warning when the game may make its actions in code") {
+        Camp camp;
+        camp.Add("Town.thicket", "Scene", s_ShaderID, "  Entities:\n    - Components:\n        Text: {Text: \"{Interact}\", RichText: true}\n");
+        CHECK(camp.Check() == 0);
+        CHECK(camp.CountWarnings() == 1);
+    }
+
+    TEST_CASE("The project's prompts have to exist, and name known inputs") {
+        Camp camp;
+        camp.Settings.Input.KeyboardPrompts = Thane::GUID::FromString(s_TreeID);
+        camp.Settings.Input.GamepadPrompts[GamepadKind::Xbox] = Thane::GUID::FromString(s_MissingID);
+        CHECK(camp.Check() == 2);
+
+        camp.AddKeys("1", "{Key.E: [0, 0], Key.Spcae: [1, 0]}");
+        CHECK(camp.Check() == 2);
+
+        camp.Settings.Input.GamepadPrompts.clear();
+        CHECK(camp.Check() == 1);
+
+        camp.Add("Keys.thebble", "Sprite", s_TreeID, "  {}\n");
+        CHECK(camp.Check() == 1);
+    }
+
+    TEST_CASE("A set of prompts the game can't use is a problem") {
+        Camp camp;
+        camp.AddKeys("1", "{Key.E: [1, 1]}");
+        CHECK(camp.Check() == 0);
+
+        for (const char* cells : { "{Key.E: [0]}", "{Key.E: [2, 0]}", "{Key.E: [a, 0]}", "{Key.E: left}", "[Key.E, Key.Q]", "~" }) {
+            CAPTURE(cells);
+            camp.AddKeys("1", cells);
+            CHECK(camp.Check() == 1);
+        }
+
+        camp.AddKeys("0", "{Key.E: [0, 0]}");
+        CHECK(camp.Check() == 1);
+
+        camp.Add("Keys.thebble", "PromptSet", s_TreeID, "  CellSize: 1\n  Cells: {Key.E: [0, 0]}\n");
+        CHECK(camp.Check() == 1);
     }
 
     TEST_CASE("An action no gamepad can reach is a warning and not a problem") {
