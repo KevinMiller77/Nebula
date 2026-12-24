@@ -187,8 +187,11 @@ namespace Thane{
 
 		NativeScriptComponent& operator=(const NativeScriptComponent& other)
 		{
-			if (this != &other)
-				*this = NativeScriptComponent(other);
+			if (this == &other)
+				return *this;
+
+			Scripts = NativeScriptComponent(other).Scripts;
+			TellScene();
 
 			return *this;
 		}
@@ -197,6 +200,7 @@ namespace Thane{
 		NativeScriptComponent& Bind()
 		{
 			Scripts.push_back({ nullptr, &ScriptTypes::Create<T>, ScriptTypes::GetName<T>() });
+			TellScene();
 
 			return *this;
 		}
@@ -205,6 +209,7 @@ namespace Thane{
 		NativeScriptComponent& Bind(const std::string& name)
 		{
 			Scripts.push_back({ nullptr, ScriptTypes::Find(name), name });
+			TellScene();
 
 			return *this;
 		}
@@ -220,6 +225,17 @@ namespace Thane{
 
 			return nullptr;
 		}
+
+	private:
+		void TellScene()
+		{
+			if (m_Scene)
+				m_Scene->m_HasNewScripts = true;
+		}
+
+		Scene* m_Scene = nullptr;
+
+		friend class Scene;
 	};
 
 	template<typename T>

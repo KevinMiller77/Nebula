@@ -91,10 +91,16 @@ namespace Thane {
 		Entity AttachedEntity;
 		std::vector<Listener> m_Listeners;
 		bool m_IsCreated = false;
+		bool m_IsRemoved = false;
+
+		uint64_t m_StartOrder = 0;
+		bool m_HasUpdate = true;
+		bool m_HasFixedUpdate = true;
 
 		friend class LifelongListener;
 		friend class PhysicsWorld2D;
 		friend class Scene;
+		friend class ScriptTypes;
 	};
 
 }

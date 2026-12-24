@@ -1,6 +1,8 @@
 #pragma once
 
+#include <cstdint>
 #include <functional>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -76,6 +78,8 @@ namespace Thane{
         void RemovePostEffect(const Ref<Material>& effect);
 
     private:
+        using ScriptsByStart = std::map<uint64_t, ScriptableEntity*>;
+
         enum class QueuedKind { Sprite, TileLayer, Text };
 
         struct QueuedDraw {
@@ -91,11 +95,13 @@ namespace Thane{
 
         void DestroyEntityTree(Entity entity);
 
-        std::vector<ScriptableEntity*> GetRunningScripts();
         std::vector<ScriptableEntity*> GetRunningScripts(Entity entity);
         void StartNewScripts();
         void RunScripts(const std::vector<ScriptableEntity*>& scripts, const std::function<void(ScriptableEntity&)>& run);
+        void UpdateScripts(const ScriptsByStart& scripts, const std::function<void(ScriptableEntity&)>& update);
+        void EndScripts();
         void DestroyScripts(entt::entity entity);
+        void OnScriptsAdded(entt::registry& registry, entt::entity entity);
         void OnScriptsRemoved(entt::registry& registry, entt::entity entity);
 
         void StartNewSounds();
@@ -123,6 +129,12 @@ namespace Thane{
         std::unique_ptr<PhysicsWorld2D> m_Physics;
 
         bool m_Playing = false;
+        bool m_HasNewScripts = false;
+        uint64_t m_LastStartOrder = 0;
+        ScriptsByStart m_ScriptsWithUpdate;
+        ScriptsByStart m_ScriptsWithFixedUpdate;
+        uint32_t m_UpdateChanges = 0;
+
         uint32_t m_ScriptDepth = 0;
         // Kept until no script is running, because one may have removed itself
         std::vector<std::unique_ptr<ScriptableEntity>> m_DestroyedScripts;
@@ -139,6 +151,7 @@ namespace Thane{
         Ref<RenderPass> m_PostPasses[2];
     
         friend class Entity;
+        friend struct NativeScriptComponent;
         friend class PhysicsWorld2D;
         friend class SceneSerializer;
         friend class ScriptableEntity;

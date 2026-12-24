@@ -32,6 +32,7 @@ namespace Thane {
 		: m_Physics(std::make_unique<PhysicsWorld2D>(*this))
     {
 		m_RenderPass = RenderPass::Create(spec);
+		m_Registry.on_construct<NativeScriptComponent>().connect<&Scene::OnScriptsAdded>(*this);
 		m_Registry.on_destroy<NativeScriptComponent>().connect<&Scene::OnScriptsRemoved>(*this);
     }
 
@@ -81,6 +82,7 @@ namespace Thane {
 	void Scene::OnPlay()
 	{
 		m_Playing = true;
+		m_HasNewScripts = true;
 		m_Physics->Reset();
 
 		StartNewScripts();
@@ -105,21 +107,6 @@ namespace Thane {
 		});
 	}
 
-	std::vector<ScriptableEntity*> Scene::GetRunningScripts()
-	{
-		std::vector<ScriptableEntity*> running;
-		m_Registry.view<NativeScriptComponent>().each([&](auto entity, auto& nsc)
-		{
-			for (NativeScriptComponent::Slot& slot : nsc.Scripts)
-			{
-				if (slot.Instance)
-					running.push_back(slot.Instance);
-			}
-		});
-
-		return running;
-	}
-
 	std::vector<ScriptableEntity*> Scene::GetRunningScripts(Entity entity)
 	{
 		std::vector<ScriptableEntity*> running;
@@ -137,8 +124,10 @@ namespace Thane {
 
 	void Scene::StartNewScripts()
 	{
-		if (!m_Playing)
+		if (!m_Playing || !m_HasNewScripts)
 			return;
+
+		m_HasNewScripts = false;
 
 		std::vector<ScriptableEntity*> created;
 		m_Registry.view<NativeScriptComponent>().each([&](auto entity, auto& nsc)
@@ -152,6 +141,12 @@ namespace Thane {
 				slot.Instance->AttachedEntity = Entity{ entity, this };
 				if (auto* listener = dynamic_cast<LifelongListener*>(slot.Instance))
 					listener->m_Script = slot.Instance;
+
+				slot.Instance->m_StartOrder = ++m_LastStartOrder;
+				if (slot.Instance->m_HasUpdate)
+					m_ScriptsWithUpdate[slot.Instance->m_StartOrder] = slot.Instance;
+				if (slot.Instance->m_HasFixedUpdate)
+					m_ScriptsWithFixedUpdate[slot.Instance->m_StartOrder] = slot.Instance;
 
 				created.push_back(slot.Instance);
 			}
@@ -167,19 +162,35 @@ namespace Thane {
 
 	void Scene::RunScripts(const std::vector<ScriptableEntity*>& scripts, const std::function<void(ScriptableEntity&)>& run)
 	{
-		auto isDestroyed = [this](const ScriptableEntity* script)
-		{
-			return std::any_of(m_DestroyedScripts.begin(), m_DestroyedScripts.end(), [script](const auto& destroyed) { return destroyed.get() == script; });
-		};
-
 		m_ScriptDepth++;
 		for (ScriptableEntity* script : scripts)
 		{
-			if (!isDestroyed(script))
+			if (!script->m_IsRemoved)
 				run(*script);
 		}
-		m_ScriptDepth--;
+		EndScripts();
+	}
 
+	void Scene::UpdateScripts(const ScriptsByStart& scripts, const std::function<void(ScriptableEntity&)>& update)
+	{
+		m_ScriptDepth++;
+
+		auto next = scripts.begin();
+		while (next != scripts.end())
+		{
+			uint64_t order = next->first;
+			uint32_t changes = m_UpdateChanges;
+			update(*next->second);
+
+			// Looking it up is slow, and only needed when this one or the next may be gone
+			next = m_UpdateChanges == changes ? std::next(next) : scripts.upper_bound(order);
+		}
+		EndScripts();
+	}
+
+	void Scene::EndScripts()
+	{
+		m_ScriptDepth--;
 		if (m_ScriptDepth == 0)
 			m_DestroyedScripts.clear();
 	}
@@ -190,7 +201,12 @@ namespace Thane {
 		RunScripts(GetRunningScripts({ entity, this }), [this](ScriptableEntity& script)
 		{
 			m_DestroyedScripts.emplace_back(&script);
+			script.m_IsRemoved = true;
 			script.m_Listeners.clear();
+			m_ScriptsWithUpdate.erase(script.m_StartOrder);
+			m_ScriptsWithFixedUpdate.erase(script.m_StartOrder);
+			m_UpdateChanges++;
+
 			script.OnDestroy();
 		});
 
@@ -199,6 +215,12 @@ namespace Thane {
 
 		for (NativeScriptComponent::Slot& slot : m_Registry.get<NativeScriptComponent>(entity).Scripts)
 			slot.Instance = nullptr;
+	}
+
+	void Scene::OnScriptsAdded(entt::registry& registry, entt::entity entity)
+	{
+		registry.get<NativeScriptComponent>(entity).m_Scene = this;
+		m_HasNewScripts = true;
 	}
 
 	void Scene::OnScriptsRemoved(entt::registry& registry, entt::entity entity)
@@ -550,7 +572,7 @@ namespace Thane {
 		THN_PROFILE_FUNCTION();
 
 		StartNewScripts();
-		RunScripts(GetRunningScripts(), [dt](ScriptableEntity& script) { script.OnFixedUpdate(dt); });
+		UpdateScripts(m_ScriptsWithFixedUpdate, [dt](ScriptableEntity& script) { script.OnFixedUpdate(dt); });
 
 		// Entities made in this step hear their first events
 		StartNewScripts();
@@ -571,7 +593,7 @@ namespace Thane {
 		{
 			THN_PROFILE_SCOPE("Update scripts");
 			StartNewScripts();
-			RunScripts(GetRunningScripts(), [ts](ScriptableEntity& script) { script.OnUpdate(ts); });
+			UpdateScripts(m_ScriptsWithUpdate, [ts](ScriptableEntity& script) { script.OnUpdate(ts); });
 
 			// Entities made in this update are set up before they are first drawn
 			StartNewScripts();
