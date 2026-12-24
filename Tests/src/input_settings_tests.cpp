@@ -40,6 +40,37 @@ TEST_SUITE("InputSettings") {
         CHECK_FALSE(stack.Find("Shoot")->IsGoingOn);
     }
 
+    TEST_CASE("A game chooses the dead zone of each stick, and can have none") {
+        InputSettings settings;
+        settings.DeadZones[GamepadCode::LeftStick] = { 0.0f, 0.0f, 1.0f };
+        settings.DeadZones[GamepadCode::RightStick] = { 0.3f, 0.4f, 0.8f };
+
+        DeadZone none = settings.GetDeadZone(GamepadCode::LeftStick);
+        CHECK(none.RemoveFrom({ 0.01f, 0.0f }, false) == Vec2f(0.01f, 0.0f));
+        CHECK(none.RemoveFrom({ 0.0f, 0.0f }, true) == Vec2f(0.0f, 0.0f));
+
+        DeadZone wide = settings.GetDeadZone(GamepadCode::RightStick);
+        CHECK(wide.RemoveFrom({ 0.39f, 0.0f }, false) == Vec2f(0.0f, 0.0f));
+        CHECK(wide.RemoveFrom({ 0.55f, 0.0f }, false).X == doctest::Approx(0.5f));
+        CHECK(wide.RemoveFrom({ 0.31f, 0.0f }, true).X > 0.0f);
+        CHECK(wide.RemoveFrom({ 0.3f, 0.0f }, true) == Vec2f(0.0f, 0.0f));
+        CHECK(wide.RemoveFrom({ 0.0f, 0.81f }, false).Y == doctest::Approx(1.0f));
+
+        CHECK(settings.GetDeadZone(GamepadCode::RightTrigger).MovesFrom == DeadZone().MovesFrom);
+    }
+
+    TEST_CASE("Dead zones that can't work are errors") {
+        for (const DeadZone& wrong : { DeadZone { -0.1f, 0.2f, 0.9f }, DeadZone { 0.3f, 0.2f, 0.9f }, DeadZone { 0.1f, 0.9f, 0.9f }, DeadZone { 0.1f, 0.2f, 1.1f } }) {
+            InputSettings settings;
+            settings.DeadZones[GamepadCode::LeftStick] = wrong;
+            CHECK_FALSE(InputSettings::Use(settings));
+        }
+
+        InputSettings settings;
+        settings.DeadZones[KeyCode::W] = {};
+        CHECK_FALSE(InputSettings::Use(settings));
+    }
+
     TEST_CASE("A game chooses how far to a side a stick must be to repeat anew") {
         InputSettings settings;
         settings.AxisSide = { 0.9f, 0.8f };

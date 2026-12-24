@@ -5,8 +5,18 @@
 #include <vector>
 
 #include <Events/InputCodes.h>
+#include <Math/Math.h>
 
 namespace Thane {
+    struct DeadZone {
+        float RestsUpTo = 0.1f;
+        float MovesFrom = 0.15f;
+        float FullFrom = 0.925f;
+
+        Vec2f RemoveFrom(Vec2f value, bool wasMoving) const;
+        bool IsValid() const;
+    };
+
     struct PressPoint {
         float PressedFrom = 0.5f;
         float LetGoBelow = 0.4f;
@@ -16,9 +26,11 @@ namespace Thane {
     };
 
     struct InputSettings {
+        std::map<InputCode, DeadZone> DeadZones;
         std::map<InputCode, PressPoint> PressPoints;
         PressPoint AxisSide;
 
+        DeadZone GetDeadZone(const InputCode& input) const;
         PressPoint GetPressPoint(const InputCode& input) const;
 
         std::vector<std::string> FindProblems() const;
