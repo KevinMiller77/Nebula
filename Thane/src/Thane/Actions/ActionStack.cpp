@@ -309,6 +309,11 @@ namespace Thane {
     }
 
     void ActionStack::PressAgain(ActiveAction& action) {
+        if (action.Description.When.Rule == ActionRule::Toggle) {
+            End(action, ActionMoment::Stopped);
+            return;
+        }
+
         action.RepeatsFrom = action.HeldTime;
         action.Repeats = 0.0f;
         Trigger(action);
@@ -319,7 +324,7 @@ namespace Thane {
         bool isLetGoByPlayer = endedAs == ActionMoment::Stopped;
 
         bool waitsForSecondPress = rule == ActionRule::DoubleTap && !action.HasTriggered;
-        if (waitsForSecondPress && isLetGoByPlayer)
+        if ((waitsForSecondPress || rule == ActionRule::Toggle) && isLetGoByPlayer)
             return;
 
         if (rule == ActionRule::Tap && action.IsGoingOn && isLetGoByPlayer)

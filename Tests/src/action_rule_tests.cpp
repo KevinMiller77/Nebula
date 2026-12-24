@@ -277,12 +277,47 @@ TEST_SUITE("ActionRules") {
         Actions::Reset();
     }
 
+    TEST_CASE("Toggle begins with one press and stops with the next") {
+        Player player(ActionWhen::Toggle());
+        player.Hold(2);
+        player.Wait(3);
+        CHECK(player.Heard() == Moments { Started, Triggered, Ongoing });
+        CHECK(Actions::IsHeld(StrKey::Act));
+        CHECK(Actions::GetHeldTime(StrKey::Act) == 5 * s_Frame);
+
+        player.Hold(2);
+        CHECK(player.Heard() == Moments { Stopped });
+        CHECK_FALSE(Actions::IsHeld(StrKey::Act));
+
+        player.Hold(1);
+        CHECK(player.Heard() == Moments { Started, Triggered, Ongoing });
+    }
+
+    TEST_CASE("A Toggle that a menu canceled stays off when the menu closes") {
+        Player player(ActionWhen::Toggle());
+        player.Hold(1);
+
+        Ref<ActionSet> menu = CreateRef<ActionSet>();
+        menu->SetBlocks(ActionBlocks::Everything);
+        Actions::Push(menu);
+        player.Wait(1);
+        CHECK(player.Heard() == Moments { Started, Triggered, Ongoing, Canceled });
+
+        Actions::Pop(menu);
+        player.Wait(1);
+        CHECK(player.Heard().empty());
+
+        player.Hold(1);
+        CHECK(player.Heard() == Moments { Started, Triggered, Ongoing });
+    }
+
     TEST_CASE("Whatever takes the input away cancels an action once, also when no key is down") {
         ActionWhen when;
         SUBCASE("Hold") { when = ActionWhen::Hold(0.5f); }
         SUBCASE("Tap") { when = ActionWhen::Tap(0.5f); }
         SUBCASE("DoubleTap") { when = ActionWhen::DoubleTap(0.5f); }
         SUBCASE("Repeat") { when = ActionWhen::Repeat(2.0f); }
+        SUBCASE("Toggle") { when = ActionWhen::Toggle(); }
 
         Ref<ActionSet> menu = CreateRef<ActionSet>();
         menu->SetBlocks(ActionBlocks::Everything);
@@ -297,7 +332,7 @@ TEST_SUITE("ActionRules") {
             { "The same action in a set above", [&](Player&) { Actions::Push(sameAction); } }
         };
 
-        bool goesOnWithoutKey = when.Rule == ActionRule::DoubleTap;
+        bool goesOnWithoutKey = when.Rule == ActionRule::DoubleTap || when.Rule == ActionRule::Toggle;
         Moments expected = when.CountsAtOnce() ? Moments { Started, Triggered, Ongoing, Canceled } : Moments { Started, Ongoing, Canceled };
 
         for (const auto& [way, takeAway] : ways) {

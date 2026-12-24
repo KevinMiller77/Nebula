@@ -39,7 +39,7 @@ namespace Thane {
 
     static const EnumNames<ActionRule> s_RuleNames = {
         THN_NAME(ActionRule, Press), THN_NAME(ActionRule, Hold), THN_NAME(ActionRule, Tap), THN_NAME(ActionRule, DoubleTap),
-        THN_NAME(ActionRule, Repeat)
+        THN_NAME(ActionRule, Repeat), THN_NAME(ActionRule, Toggle)
     };
 
     static YAML::Node SaveInput(const ActionInput& input) {
@@ -77,6 +77,9 @@ namespace Thane {
     }
 
     static YAML::Node SaveWhen(const ActionWhen& when) {
+        if (!when.NeedsTime())
+            return YAML::Node(s_RuleNames.at(when.Rule));
+
         YAML::Node saved;
         saved.SetStyle(YAML::EmitterStyle::Flow);
         saved[s_RuleNames.at(when.Rule)] = when.Seconds;
