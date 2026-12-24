@@ -1,5 +1,7 @@
 #include "Actions.h"
 
+#include <algorithm>
+#include <cmath>
 #include <functional>
 #include <utility>
 #include <vector>
@@ -17,6 +19,9 @@ namespace Thane {
 
         std::vector<std::function<void()>> SetChanges;
         std::vector<std::function<void()>> InputChanges;
+
+        float Wheel = 0.0f;
+        float WheelNotches = 0.0f;
     };
 
     static ActionState s_State;
@@ -42,6 +47,19 @@ namespace Thane {
 
     static void ChangeInput(const InputCode& input, bool isDown) {
         s_State.InputChanges.push_back([=] { s_State.Stack.SetInput(input, { isDown ? 1.0f : 0.0f, 0.0f }); });
+    }
+
+    static void AddWheel(float amount) {
+        s_State.Wheel += amount;
+
+        float& notches = s_State.WheelNotches;
+        notches = notches * amount < 0.0f ? amount : notches + amount;
+
+        for (; std::abs(notches) >= 1.0f; notches -= std::copysign(1.0f, notches)) {
+            MouseCode direction = notches > 0.0f ? MouseCode::WheelUp : MouseCode::WheelDown;
+            ChangeInput(direction, true);
+            ChangeInput(direction, false);
+        }
     }
 
     void Actions::OnEvent(Event& event) {
@@ -71,6 +89,9 @@ namespace Thane {
             case EventType::MouseButtonPressed:
                 ChangeInput(static_cast<MouseButtonPressedEvent&>(event).getButton(), true);
                 break;
+            case EventType::MouseScrolled:
+                AddWheel(static_cast<MouseScrolledEvent&>(event).GetYOffset());
+                break;
             default:
                 break;
         }
@@ -90,6 +111,11 @@ namespace Thane {
 
     void Actions::Update(float ts) {
         s_State.Stack.AddTime(ts);
+        ApplySetChanges();
+
+        float wheel = std::exchange(s_State.Wheel, 0.0f);
+        s_State.Stack.SetInput(MouseCode::Wheel, { wheel, 0.0f });
+        SendMoments();
         ApplySetChanges();
 
         for (const auto& change : std::exchange(s_State.InputChanges, {})) {

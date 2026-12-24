@@ -104,14 +104,26 @@ namespace Thane {
         return nullptr;
     }
 
+    static std::set<InputCode> GetInputsThatMoveTogether(const InputCode& input) {
+        std::set<InputCode> wheel = { MouseCode::Wheel, MouseCode::WheelUp, MouseCode::WheelDown };
+        if (wheel.count(input) > 0)
+            return wheel;
+
+        return { input };
+    }
+
     ActionStack::ActiveSet ActionStack::Activate(const Ref<ActionSet>& set) {
         ActiveSet active { set };
         for (Action action : set->GetActions()) {
             std::vector<ActionInput>& inputs = action.Inputs;
             inputs.erase(std::remove_if(inputs.begin(), inputs.end(), [&](const ActionInput& input) { return !input.Fits(action.Kind); }), inputs.end());
 
-            for (const ActionInput& input : inputs)
-                active.Uses.insert(input.Codes.begin(), input.Codes.end());
+            for (const ActionInput& input : inputs) {
+                for (const InputCode& code : input.Codes) {
+                    std::set<InputCode> together = GetInputsThatMoveTogether(code);
+                    active.Uses.insert(together.begin(), together.end());
+                }
+            }
 
             active.Actions.push_back({ action });
         }
@@ -229,6 +241,8 @@ namespace Thane {
         keys = { std::clamp(keys.X, -1.0f, 1.0f), std::clamp(keys.Y, -1.0f, 1.0f) };
 
         Vec2f value = stick.Magnitude() > keys.Magnitude() ? stick : keys;
-        return value.Magnitude() > 1.0f ? Vec2f::Normalize(value) : value;
+        bool isTooLong = action.Kind == ActionKind::Axis2D && value.Magnitude() > 1.0f;
+
+        return isTooLong ? Vec2f::Normalize(value) : value;
     }
 }

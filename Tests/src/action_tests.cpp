@@ -23,6 +23,8 @@ namespace {
             World->SetCodeName("World");
             World->Add({ "Move", ActionKind::Axis2D, { TestKeys::WASD } });
             World->Add({ "Attack", { KeyCode::Space, MouseCode::ButtonLeft } });
+            World->Add({ "Next", { MouseCode::WheelUp } });
+            World->Add({ "Zoom", ActionKind::Axis, { MouseCode::Wheel } });
 
             Menu->SetCodeName("Menu");
             Menu->SetBlocks(ActionBlocks::Everything);
@@ -147,5 +149,53 @@ TEST_SUITE("Actions") {
         player.Press(KeyCode::W);
         player.Press(KeyCode::Space);
         CHECK(player.Update() == Moments { "Move started", "Move triggered", "Move canceled" });
+    }
+
+    TEST_CASE("A set turned on by a listener of the wheel counts for the next input of the same frame") {
+        Player player;
+        Listener openMap = Events::Listen<ActionEvent>([&](const ActionEvent& event) {
+            if (event.Is("Zoom") && event.Moment == ActionMoment::Started)
+                Actions::Push(player.Menu);
+        });
+
+        player.Send<MouseScrolledEvent>(0.0f, 0.5f);
+        player.Press(KeyCode::Space);
+        CHECK(player.Update() == Moments { "Zoom started", "Zoom triggered", "Zoom canceled" });
+    }
+
+    TEST_CASE("A set that uses the wheel in any way keeps all of it from the sets below") {
+        Player player;
+        Ref<ActionSet> map = CreateRef<ActionSet>();
+        Moments expected;
+
+        SUBCASE("As an axis") {
+            map->Add({ "Scale", ActionKind::Axis, { MouseCode::Wheel } });
+            expected = { "Scale started", "Scale triggered" };
+        }
+
+        SUBCASE("As a notch") {
+            map->Add({ "Closer", { MouseCode::WheelUp } });
+            expected = { "Closer started", "Closer triggered", "Closer stopped" };
+        }
+
+        Actions::Push(map);
+        player.Send<MouseScrolledEvent>(0.0f, 1.0f);
+        CHECK(player.Update() == expected);
+    }
+
+    TEST_CASE("A notch of the wheel is a press and a release, and small amounts add up to one") {
+        Player player;
+        player.Send<MouseScrolledEvent>(0.0f, 0.5f);
+        CHECK(player.Update() == Moments { "Zoom started", "Zoom triggered" });
+        CHECK(player.Last.Axis == 0.5f);
+        CHECK(player.Update() == Moments { "Zoom stopped" });
+
+        player.Send<MouseScrolledEvent>(0.0f, 0.5f);
+        CHECK(player.Update() == Moments { "Zoom started", "Zoom triggered", "Next started", "Next triggered", "Next stopped" });
+
+        player.Send<MouseScrolledEvent>(0.0f, 1.0f);
+        player.Send<MouseScrolledEvent>(0.0f, 2.0f);
+        player.Update();
+        CHECK(player.Last.Axis == 3.0f);
     }
 }
