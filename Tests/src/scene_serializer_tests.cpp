@@ -268,6 +268,7 @@ TEST_SUITE("SceneSerializer") {
         auto& text = sign.AddComponent<TextComponent>("Two\nlines", 24.0f);
         text.Font = font;
         text.Align = TextAlign::Center;
+        text.PromptSize = 1.5f;
 
         Ref<Scene> loaded = SaveAndLoad(scene);
         const Ref<AnimInstance>& animator = Same(loaded, player).GetComponent<SpriteAnimatorComponent>().Animator;
@@ -283,6 +284,7 @@ TEST_SUITE("SceneSerializer") {
         CHECK(loadedText.Font.GetID() == font->GetID());
         CHECK(loadedText.Align == TextAlign::Center);
         CHECK(loadedText.Size == 24.0f);
+        CHECK(loadedText.PromptSize == 1.5f);
     }
 
     TEST_CASE("Scripts are saved by name, even unknown ones") {

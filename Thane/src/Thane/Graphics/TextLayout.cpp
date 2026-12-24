@@ -3,7 +3,10 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <optional>
 #include <vector>
+
+#include <Prompts/InputPrompts.h>
 
 namespace Thane {
 
@@ -20,6 +23,9 @@ namespace Thane {
             char C;
             Vec4f Color;
             bool Bold;
+
+            std::optional<InputCode> Prompt = std::nullopt;
+            bool IsInPrompt = false;
         };
 
         struct TextLine
@@ -30,14 +36,17 @@ namespace Thane {
         };
     }
 
-    static float Advance(const Font& font, char previous, char c, float size)
+    static float Advance(const Font& font, char previous, const TextChar& next, const TextParams& params)
     {
-        const Glyph* glyph = font.GetGlyph(c);
+        if (next.Prompt)
+            return params.PromptSize * params.Size;
+
+        const Glyph* glyph = font.GetGlyph(next.C);
         if (!glyph)
             return 0.0f;
 
-        float kerning = previous ? font.GetKerning(previous, c) : 0.0f;
-        return (kerning + glyph->Advance) * size;
+        float kerning = previous ? font.GetKerning(previous, next.C) : 0.0f;
+        return (kerning + glyph->Advance) * params.Size;
     }
 
     static std::vector<TextLine> BreakLines(const std::vector<TextChar>& chars, const Font& font, const TextParams& params)
@@ -63,7 +72,7 @@ namespace Thane {
                 continue;
             }
 
-            float advance = Advance(font, previous, c, params.Size);
+            float advance = Advance(font, previous, chars[i], params);
 
             if (params.MaxWidth > 0.0f && x + advance > params.MaxWidth && lastSpace != SIZE_MAX && c != ' ') {
                 lines.push_back({ begin, lastSpace, widthAtSpace });
@@ -75,7 +84,7 @@ namespace Thane {
                 continue;
             }
 
-            if (c == ' ') {
+            if (c == ' ' && !chars[i].IsInPrompt) {
                 lastSpace = i;
                 widthAtSpace = x;
             }
@@ -105,6 +114,39 @@ namespace Thane {
         return true;
     }
 
+    static void AddWords(const std::string& words, TextChar style, std::vector<TextChar>& chars)
+    {
+        for (char c : words) {
+            style.C = c;
+            chars.push_back(style);
+        }
+    }
+
+    // Adds the pictures of an input or action, or their names where there is no picture. False if there is nothing with that name.
+    static bool AddPrompt(const std::string& name, TextChar style, std::vector<TextChar>& chars)
+    {
+        std::optional<std::vector<InputCode>> inputs = InputPrompts::FindInputs(name);
+        if (!inputs)
+            return false;
+
+        style.IsInPrompt = true;
+        if (inputs->empty())
+            AddWords(name, style, chars);
+
+        for (size_t i = 0; i < inputs->size(); i++) {
+            const InputCode& input = (*inputs)[i];
+            if (i > 0)
+                AddWords(" ", style, chars);
+
+            if (InputPrompts::HasPicture(input))
+                chars.push_back({ '\0', style.Color, style.Bold, input, true });
+            else
+                AddWords(InputPrompts::GetText(input), style, chars);
+        }
+
+        return true;
+    }
+
     static std::vector<TextChar> ParseRichText(const std::string& text, const TextParams& params)
     {
         std::vector<TextChar> chars;
@@ -112,13 +154,22 @@ namespace Thane {
         int bold = 0;
 
         for (size_t i = 0; i < text.size(); i++) {
-            if (text[i] == '[') {
-                if (i + 1 < text.size() && text[i + 1] == '[') {
-                    chars.push_back({ '[', colors.back(), bold > 0 });
-                    i++;
+            bool isSpecial = text[i] == '[' || text[i] == '{';
+            if (isSpecial && i + 1 < text.size() && text[i + 1] == text[i]) {
+                chars.push_back({ text[i], colors.back(), bold > 0 });
+                i++;
+                continue;
+            }
+
+            if (text[i] == '{') {
+                size_t close = text.find('}', i);
+                if (close != std::string::npos && AddPrompt(text.substr(i + 1, close - i - 1), { '\0', colors.back(), bold > 0 }, chars)) {
+                    i = close;
                     continue;
                 }
+            }
 
+            if (text[i] == '[') {
                 size_t close = text.find(']', i);
                 if (close != std::string::npos) {
                     std::string tag = text.substr(i + 1, close - i - 1);
@@ -149,7 +200,7 @@ namespace Thane {
         return chars;
     }
 
-    std::vector<PlacedGlyph> LayoutText(const std::string& text, const Font& font, const TextParams& params)
+    TextLayout LayoutText(const std::string& text, const Font& font, const TextParams& params)
     {
         std::vector<TextChar> chars;
         if (params.RichText) {
@@ -160,7 +211,7 @@ namespace Thane {
                 chars.push_back({ c, params.Color, false });
         }
 
-        std::vector<PlacedGlyph> placed;
+        TextLayout layout;
         std::vector<TextLine> lines = BreakLines(chars, font, params);
 
         for (size_t line = 0; line < lines.size(); line++) {
@@ -177,6 +228,16 @@ namespace Thane {
             char previous = 0;
 
             for (size_t i = current.Begin; i < current.End; i++) {
+                if (chars[i].Prompt) {
+                    float size = params.PromptSize * params.Size;
+                    float middleOfLine = y + (font.GetAscent() - 0.5f) * params.Size;
+                    layout.Prompts.push_back({ *chars[i].Prompt, { x + size * 0.5f, middleOfLine }, size, chars[i].Color });
+
+                    x += size;
+                    previous = 0;
+                    continue;
+                }
+
                 const Glyph* glyph = font.GetGlyph(chars[i].C);
                 if (!glyph)
                     continue;
@@ -184,15 +245,14 @@ namespace Thane {
                 if (previous)
                     x += font.GetKerning(previous, chars[i].C) * params.Size;
 
-                if (glyph->Texture)
-                    placed.push_back({ glyph, { x, y }, chars[i].Color, chars[i].Bold });
+                layout.Glyphs.push_back({ glyph, { x, y }, chars[i].Color, chars[i].Bold });
 
                 x += glyph->Advance * params.Size;
                 previous = chars[i].C;
             }
         }
 
-        return placed;
+        return layout;
     }
 
 }

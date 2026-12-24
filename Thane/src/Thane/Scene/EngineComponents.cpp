@@ -75,6 +75,7 @@ namespace Thane {
     Str( Size             );
     Str( MaxWidth         );
     Str( RichText         );
+    Str( PromptSize       );
 
     Str( Active           );
     Str( PlayOnStart      );
@@ -370,6 +371,7 @@ namespace Thane {
 
         data[Str::Color] = text.Color;
         data[Str::RichText] = text.RichText;
+        data[Str::PromptSize] = text.PromptSize;
 
         data[Str::SortLayer] = text.SortLayer;
         data[Str::Hidden] = text.Hidden;
@@ -387,6 +389,7 @@ namespace Thane {
 
         Read(data, Str::Color, text.Color);
         Read(data, Str::RichText, text.RichText);
+        Read(data, Str::PromptSize, text.PromptSize);
 
         Read(data, Str::SortLayer, text.SortLayer);
         Read(data, Str::Hidden, text.Hidden);

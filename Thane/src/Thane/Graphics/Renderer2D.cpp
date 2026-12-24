@@ -4,6 +4,7 @@
 #include <Debugging/Instrumentor.h>
 #include <Graphics/Renderer.h>
 #include <Graphics/RendererConfig.h>
+#include <Prompts/InputPrompts.h>
 namespace Thane{
 	static Renderer2DData s_2DData;
 
@@ -269,9 +270,13 @@ namespace Thane{
 		Quat turn(rotation);
 		float size = params.Size;
 
-		for (const PlacedGlyph& placed : LayoutText(text, *font, params))
+		TextLayout layout = LayoutText(text, *font, params);
+		for (const PlacedGlyph& placed : layout.Glyphs)
 		{
 			const Glyph& glyph = *placed.Glyph;
+			if (!glyph.Texture)
+				continue;
+
 			Vec3f center = position + turn.Rotate({
 				placed.Pen.X + (glyph.Offset.X + glyph.Size.X * 0.5f) * size,
 				placed.Pen.Y + (glyph.Offset.Y + glyph.Size.Y * 0.5f) * size,
@@ -283,6 +288,14 @@ namespace Thane{
 		}
 
 		SetMaterial(nullptr);
+
+		for (const PlacedPrompt& prompt : layout.Prompts)
+		{
+			Ref<Texture2D> picture = InputPrompts::GetPicture(prompt.Input);
+			Vec3f center = position + turn.Rotate({ prompt.Center.X, prompt.Center.Y, 0.0f });
+			if (picture)
+				DrawQuad(center, { prompt.Size, prompt.Size, 1.0f }, rotation, picture, 1.0f, prompt.Color, false, false, entityID);
+		}
 	}
 
 	Ref<Pipeline> Renderer2D::GetMaterialPipeline(const Ref<Shader>& shader)

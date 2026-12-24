@@ -1,5 +1,6 @@
 #pragma once
 
+#include <Events/InputCodes.h>
 #include <Graphics/Font.h>
 #include <Math/Math.h>
 
@@ -19,6 +20,7 @@ namespace Thane {
 
         Vec4f Color = { 1.0f, 1.0f, 1.0f, 1.0f };
         bool RichText = false;
+        float PromptSize = 1.0f;
     };
 
     struct PlacedGlyph
@@ -31,6 +33,22 @@ namespace Thane {
         bool Bold;
     };
 
-    std::vector<PlacedGlyph> LayoutText(const std::string& text, const Font& font, const TextParams& params);
+    struct PlacedPrompt
+    {
+        InputCode Input;
+
+        Vec2f Center;
+        float Size;
+
+        Vec4f Color;
+    };
+
+    struct TextLayout
+    {
+        std::vector<PlacedGlyph> Glyphs;
+        std::vector<PlacedPrompt> Prompts;
+    };
+
+    TextLayout LayoutText(const std::string& text, const Font& font, const TextParams& params);
 
 }

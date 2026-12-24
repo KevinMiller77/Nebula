@@ -114,6 +114,7 @@ namespace Thane{
 
 		Vec4f Color { 1.0f, 1.0f, 1.0f, 1.0f };
 		bool RichText = false;
+		float PromptSize = 1.0f;
 
 		int SortLayer = 0;
 		bool Hidden = false;
