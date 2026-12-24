@@ -75,6 +75,15 @@ TEST_SUITE("AnimSequence") {
         CHECK(first == second);
     }
 
+    TEST_CASE("A notify without a name in the file gets one") {
+        AnimSequence sequence;
+        REQUIRE(sequence.Deserialize(YAML::Load("{ FramesPerSecond: 12, Notifies: [{ Frame: 1, Name: }, { Frame: 2 }, { Frame: 3, Name: Step }] }"), 1));
+        REQUIRE(sequence.GetNotifies().size() == 3);
+        CHECK(sequence.GetNotifies()[0].Name == "Notify");
+        CHECK(sequence.GetNotifies()[1].Name == "Notify");
+        CHECK(sequence.GetNotifies()[2].Name == "Step");
+    }
+
     TEST_CASE("A speed or direction count that makes no sense is refused") {
         AnimSequence sequence;
         CHECK(sequence.Deserialize(YAML::Load("{ FramesPerSecond: 12 }"), 1));

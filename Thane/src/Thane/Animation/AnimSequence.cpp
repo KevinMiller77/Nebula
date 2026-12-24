@@ -7,6 +7,7 @@
 
 #include <Asset/AssetRefYAML.h>
 #include <Core/ThaneCommon.h>
+#include <Utils/TextYAML.h>
 
 namespace Thane {
     static constexpr int s_MaxDirections = 360;
@@ -129,7 +130,7 @@ namespace Thane {
         }
 
         for (const YAML::Node& saved : data[StrKey::Notifies])
-            m_Notifies.push_back({ saved[StrKey::Frame].as<uint32_t>(), saved[StrKey::Name].as<std::string>() });
+            AddNotify(saved[StrKey::Frame].as<uint32_t>(), ReadText(saved[StrKey::Name]));
 
         return true;
     }
