@@ -3,143 +3,116 @@
 #include <yaml-cpp/yaml.h>
 
 #include <Asset/AssetRefYAML.h>
+#include <Core/ThaneCommon.h>
 #include <Math/MathYAML.h>
 #include <Scene/Components.h>
 #include <Utils/EnumNames.h>
 #include <Utils/Logging.h>
 
 namespace Thane {
-    namespace ComponentNames {
-        constexpr char Transform[]       = "Transform";
-        constexpr char Camera[]          = "Camera";
+    StrKey( Transform        );
+    StrKey( Camera           );
 
-        constexpr char SpriteRenderer[]  = "SpriteRenderer";
-        constexpr char SpriteAnimator[]  = "SpriteAnimator";
-        constexpr char TileMap[]         = "TileMap";
-        constexpr char Text[]            = "Text";
-        constexpr char Mesh[]            = "Mesh";
+    StrKey( SpriteRenderer   );
+    StrKey( SpriteAnimator   );
+    StrKey( TileMap          );
+    StrKey( Text             );
+    StrKey( Mesh             );
 
-        constexpr char Collider[]        = "Collider2D";
-        constexpr char SpriteCollider[]  = "SpriteCollider";
-        constexpr char TileMapCollider[] = "TileMapCollider";
-        constexpr char Mover[]           = "Mover2D";
+    StrKey( Collider2D       );
+    StrKey( SpriteCollider   );
+    StrKey( TileMapCollider  );
+    StrKey( Mover2D          );
 
-        constexpr char AudioSource[]     = "AudioSource";
-        constexpr char AudioListener[]   = "AudioListener";
+    StrKey( AudioSource      );
+    StrKey( AudioListener    );
 
-        constexpr char Scripts[]         = "Scripts";
-    }
+    StrKey( Scripts          );
 
-    namespace TransformKeys {
-        constexpr char Translation[]  = "Translation";
-        constexpr char Rotation[]     = "Rotation";
-        constexpr char Scale[]        = "Scale";
-        constexpr char InheritScale[] = "InheritScale";
+    StrKey( Translation      );
+    StrKey( Rotation         );
+    StrKey( Scale            );
+    StrKey( InheritScale     );
 
-        constexpr char LineStart[]    = "LineStart";
-        constexpr char LineEnd[]      = "LineEnd";
-    }
+    StrKey( LineStart        );
+    StrKey( LineEnd          );
 
-    namespace CameraKeys {
-        constexpr char Main[]             = "Main";
-        constexpr char Projection[]       = "Projection";
-        constexpr char FixedAspectRatio[] = "FixedAspectRatio";
+    StrKey( Main             );
+    StrKey( Projection       );
+    StrKey( FixedAspectRatio );
 
-        constexpr char PerspectiveFOV[]   = "PerspectiveFOV";
-        constexpr char PerspectiveNear[]  = "PerspectiveNear";
-        constexpr char PerspectiveFar[]   = "PerspectiveFar";
+    StrKey( PerspectiveFOV   );
+    StrKey( PerspectiveNear  );
+    StrKey( PerspectiveFar   );
 
-        constexpr char OrthographicSize[] = "OrthographicSize";
-        constexpr char OrthographicNear[] = "OrthographicNear";
-        constexpr char OrthographicFar[]  = "OrthographicFar";
-    }
+    StrKey( OrthographicSize );
+    StrKey( OrthographicNear );
+    StrKey( OrthographicFar  );
 
-    namespace DrawKeys {
-        constexpr char Type[]         = "Type";
-        constexpr char Hidden[]       = "Hidden";
-        constexpr char Color[]        = "Color";
+    StrKey( Type             );
+    StrKey( Hidden           );
+    StrKey( Color            );
 
-        constexpr char Sprite[]       = "Sprite";
-        constexpr char Material[]     = "Material";
-        constexpr char TilingFactor[] = "TilingFactor";
-        constexpr char FlipX[]        = "FlipX";
-        constexpr char FlipY[]        = "FlipY";
+    StrKey( Sprite           );
+    StrKey( Material         );
+    StrKey( TilingFactor     );
+    StrKey( FlipX            );
+    StrKey( FlipY            );
 
-        constexpr char SortLayer[]    = "SortLayer";
-        constexpr char YSort[]        = "YSort";
-        constexpr char SortOffset[]   = "SortOffset";
+    StrKey( SortLayer        );
+    StrKey( YSort            );
+    StrKey( SortOffset       );
 
-        constexpr char TileMap[]      = "TileMap";
-        constexpr char Mesh[]         = "Mesh";
-    }
+    StrKey( Velocity         );
 
-    namespace MoverKeys {
-        constexpr char Velocity[] = "Velocity";
-    }
+    StrKey( StateMachine     );
+    StrKey( PlayRate         );
+    StrKey( Facing           );
 
-    namespace AnimatorKeys {
-        constexpr char StateMachine[] = "StateMachine";
-        constexpr char PlayRate[]     = "PlayRate";
-        constexpr char Facing[]       = "Facing";
-    }
+    StrKey( Font             );
+    StrKey( Align            );
 
-    namespace TextKeys {
-        constexpr char Text[]     = "Text";
-        constexpr char Font[]     = "Font";
-        constexpr char Align[]    = "Align";
+    StrKey( Size             );
+    StrKey( MaxWidth         );
+    StrKey( RichText         );
 
-        constexpr char Size[]     = "Size";
-        constexpr char MaxWidth[] = "MaxWidth";
-        constexpr char RichText[] = "RichText";
-    }
+    StrKey( Active           );
+    StrKey( PlayOnStart      );
 
-    namespace AudioKeys {
-        constexpr char Active[]      = "Active";
-        constexpr char PlayOnStart[] = "PlayOnStart";
+    StrKey( Sound            );
+    StrKey( Loop             );
+    StrKey( Spatial          );
+    StrKey( Gain             );
+    StrKey( Pitch            );
 
-        constexpr char Sound[]       = "Sound";
-        constexpr char Loop[]        = "Loop";
-        constexpr char Spatial[]     = "Spatial";
-        constexpr char Gain[]        = "Gain";
-        constexpr char Pitch[]       = "Pitch";
-    }
+    StrKey( Enabled          );
 
-    namespace ColliderKeys {
-        constexpr char Enabled[] = "Enabled";
-    }
+    StrKey( Perspective      );
+    StrKey( Orthographic     );
 
-    namespace ProjectionNames {
-        constexpr char Perspective[]  = "Perspective";
-        constexpr char Orthographic[] = "Orthographic";
-    }
+    StrKey( None             );
+    StrKey( Line             );
+    StrKey( Quad             );
 
-    namespace RenderTypeNames {
-        constexpr char None[] = "None";
-        constexpr char Line[] = "Line";
-        constexpr char Quad[] = "Quad";
-    }
-
-    namespace AlignNames {
-        constexpr char Left[]   = "Left";
-        constexpr char Center[] = "Center";
-        constexpr char Right[]  = "Right";
-    }
+    StrKey( Left             );
+    StrKey( Center           );
+    StrKey( Right            );
 
     static const EnumNames<SceneCamera::ProjectionType> s_ProjectionNames = {
-        { SceneCamera::ProjectionType::Perspective,  ProjectionNames::Perspective },
-        { SceneCamera::ProjectionType::Orthographic, ProjectionNames::Orthographic }
+        { SceneCamera::ProjectionType::Perspective,  StrKey::Perspective },
+        { SceneCamera::ProjectionType::Orthographic, StrKey::Orthographic }
     };
 
     static const EnumNames<SpriteRendererComponent::RenderType> s_RenderTypeNames = {
-        { SpriteRendererComponent::RenderType::NONE, RenderTypeNames::None },
-        { SpriteRendererComponent::RenderType::LINE, RenderTypeNames::Line },
-        { SpriteRendererComponent::RenderType::QUAD, RenderTypeNames::Quad }
+        { SpriteRendererComponent::RenderType::NONE, StrKey::None },
+        { SpriteRendererComponent::RenderType::LINE, StrKey::Line },
+        { SpriteRendererComponent::RenderType::QUAD, StrKey::Quad }
     };
 
     static const EnumNames<TextAlign> s_AlignNames = {
-        { TextAlign::Left,   AlignNames::Left },
-        { TextAlign::Center, AlignNames::Center },
-        { TextAlign::Right,  AlignNames::Right }
+        { TextAlign::Left,   StrKey::Left },
+        { TextAlign::Center, StrKey::Center },
+        { TextAlign::Right,  StrKey::Right }
     };
 
     template<typename T>
@@ -167,42 +140,42 @@ namespace Thane {
     static void SaveTransform(Entity entity, YAML::Node& data) {
         const auto& transform = entity.GetComponent<TransformComponent>();
 
-        data[TransformKeys::Translation] = transform.Translation;
-        data[TransformKeys::Rotation] = transform.Rotation;
-        data[TransformKeys::Scale] = transform.Scale;
-        data[TransformKeys::InheritScale] = transform.InheritScale;
+        data[StrKey::Translation] = transform.Translation;
+        data[StrKey::Rotation] = transform.Rotation;
+        data[StrKey::Scale] = transform.Scale;
+        data[StrKey::InheritScale] = transform.InheritScale;
 
-        data[TransformKeys::LineStart] = transform.LineCoords[0];
-        data[TransformKeys::LineEnd] = transform.LineCoords[1];
+        data[StrKey::LineStart] = transform.LineCoords[0];
+        data[StrKey::LineEnd] = transform.LineCoords[1];
     }
 
     static void LoadTransform(Entity entity, const YAML::Node& data) {
         auto& transform = entity.GetComponent<TransformComponent>();
 
-        Read(data, TransformKeys::Translation, transform.Translation);
-        Read(data, TransformKeys::Rotation, transform.Rotation);
-        Read(data, TransformKeys::Scale, transform.Scale);
-        Read(data, TransformKeys::InheritScale, transform.InheritScale);
+        Read(data, StrKey::Translation, transform.Translation);
+        Read(data, StrKey::Rotation, transform.Rotation);
+        Read(data, StrKey::Scale, transform.Scale);
+        Read(data, StrKey::InheritScale, transform.InheritScale);
 
-        Read(data, TransformKeys::LineStart, transform.LineCoords[0]);
-        Read(data, TransformKeys::LineEnd, transform.LineCoords[1]);
+        Read(data, StrKey::LineStart, transform.LineCoords[0]);
+        Read(data, StrKey::LineEnd, transform.LineCoords[1]);
     }
 
     static void SaveCamera(Entity entity, YAML::Node& data) {
         auto& component = entity.GetComponent<CameraComponent>();
         SceneCamera& camera = component.Camera;
 
-        data[CameraKeys::Main] = camera.WantsMainCamera() || entity.GetScene()->IsPrimaryCamera(entity);
-        data[CameraKeys::Projection] = s_ProjectionNames.at(camera.GetProjectionType());
-        data[CameraKeys::FixedAspectRatio] = component.FixedAspectRatio;
+        data[StrKey::Main] = camera.WantsMainCamera() || entity.GetScene()->IsPrimaryCamera(entity);
+        data[StrKey::Projection] = s_ProjectionNames.at(camera.GetProjectionType());
+        data[StrKey::FixedAspectRatio] = component.FixedAspectRatio;
 
-        data[CameraKeys::PerspectiveFOV] = camera.GetPerspectiveVerticalFOV();
-        data[CameraKeys::PerspectiveNear] = camera.GetPerspectiveNearClip();
-        data[CameraKeys::PerspectiveFar] = camera.GetPerspectiveFarClip();
+        data[StrKey::PerspectiveFOV] = camera.GetPerspectiveVerticalFOV();
+        data[StrKey::PerspectiveNear] = camera.GetPerspectiveNearClip();
+        data[StrKey::PerspectiveFar] = camera.GetPerspectiveFarClip();
 
-        data[CameraKeys::OrthographicSize] = camera.GetOrthographicSize();
-        data[CameraKeys::OrthographicNear] = camera.GetOrthographicNearClip();
-        data[CameraKeys::OrthographicFar] = camera.GetOrthographicFarClip();
+        data[StrKey::OrthographicSize] = camera.GetOrthographicSize();
+        data[StrKey::OrthographicNear] = camera.GetOrthographicNearClip();
+        data[StrKey::OrthographicFar] = camera.GetOrthographicFarClip();
     }
 
     static void LoadCamera(Entity entity, const YAML::Node& data) {
@@ -210,77 +183,77 @@ namespace Thane {
         SceneCamera& camera = component.Camera;
 
         bool main = camera.WantsMainCamera();
-        Read(data, CameraKeys::Main, main);
+        Read(data, StrKey::Main, main);
         camera.WantsMainCamera(main);
 
-        Read(data, CameraKeys::FixedAspectRatio, component.FixedAspectRatio);
+        Read(data, StrKey::FixedAspectRatio, component.FixedAspectRatio);
         camera.SetFixedAspectRatio(component.FixedAspectRatio);
 
         float fov = camera.GetPerspectiveVerticalFOV(), perspectiveNear = camera.GetPerspectiveNearClip(), perspectiveFar = camera.GetPerspectiveFarClip();
-        Read(data, CameraKeys::PerspectiveFOV, fov);
-        Read(data, CameraKeys::PerspectiveNear, perspectiveNear);
-        Read(data, CameraKeys::PerspectiveFar, perspectiveFar);
+        Read(data, StrKey::PerspectiveFOV, fov);
+        Read(data, StrKey::PerspectiveNear, perspectiveNear);
+        Read(data, StrKey::PerspectiveFar, perspectiveFar);
         camera.SetPerspective(fov, perspectiveNear, perspectiveFar);
 
         float size = camera.GetOrthographicSize(), orthographicNear = camera.GetOrthographicNearClip(), orthographicFar = camera.GetOrthographicFarClip();
-        Read(data, CameraKeys::OrthographicSize, size);
-        Read(data, CameraKeys::OrthographicNear, orthographicNear);
-        Read(data, CameraKeys::OrthographicFar, orthographicFar);
+        Read(data, StrKey::OrthographicSize, size);
+        Read(data, StrKey::OrthographicNear, orthographicNear);
+        Read(data, StrKey::OrthographicFar, orthographicFar);
         camera.SetOrthographic(size, orthographicNear, orthographicFar);
 
         SceneCamera::ProjectionType projection = SceneCamera::ProjectionType::Orthographic;
-        ReadName(data, CameraKeys::Projection, s_ProjectionNames, projection);
+        ReadName(data, StrKey::Projection, s_ProjectionNames, projection);
         camera.SetProjectionType(projection);
     }
 
     static void SaveSpriteRenderer(Entity entity, YAML::Node& data) {
         const auto& sprite = entity.GetComponent<SpriteRendererComponent>();
 
-        data[DrawKeys::Type] = s_RenderTypeNames.at(sprite.Type);
-        data[DrawKeys::Hidden] = sprite.Hidden;
-        data[DrawKeys::Color] = sprite.Color;
+        data[StrKey::Type] = s_RenderTypeNames.at(sprite.Type);
+        data[StrKey::Hidden] = sprite.Hidden;
+        data[StrKey::Color] = sprite.Color;
 
         bool animatorPicksPicture = entity.HasComponent<SpriteAnimatorComponent>();
         if (!animatorPicksPicture) {
-            WriteLink(data, DrawKeys::Sprite, sprite.Sprite);
+            WriteLink(data, StrKey::Sprite, sprite.Sprite);
             if (sprite.Texture && !sprite.Sprite.GetID().IsValid())
                 LOG_ERR("[Scene] The texture on %s isn't saved. Give it a Sprite instead\n", entity.GetName().c_str());
         }
 
-        WriteLink(data, DrawKeys::Material, sprite.Material);
-        data[DrawKeys::TilingFactor] = sprite.TilingFactor;
-        data[DrawKeys::FlipX] = sprite.FlipX;
-        data[DrawKeys::FlipY] = sprite.FlipY;
+        WriteLink(data, StrKey::Material, sprite.Material);
+        data[StrKey::TilingFactor] = sprite.TilingFactor;
+        data[StrKey::FlipX] = sprite.FlipX;
+        data[StrKey::FlipY] = sprite.FlipY;
 
-        data[DrawKeys::SortLayer] = sprite.SortLayer;
-        data[DrawKeys::YSort] = sprite.YSort;
-        data[DrawKeys::SortOffset] = sprite.SortOffset;
+        data[StrKey::SortLayer] = sprite.SortLayer;
+        data[StrKey::YSort] = sprite.YSort;
+        data[StrKey::SortOffset] = sprite.SortOffset;
     }
 
     static void LoadSpriteRenderer(Entity entity, const YAML::Node& data) {
         auto& sprite = entity.GetComponent<SpriteRendererComponent>();
 
-        ReadName(data, DrawKeys::Type, s_RenderTypeNames, sprite.Type);
-        Read(data, DrawKeys::Hidden, sprite.Hidden);
-        Read(data, DrawKeys::Color, sprite.Color);
+        ReadName(data, StrKey::Type, s_RenderTypeNames, sprite.Type);
+        Read(data, StrKey::Hidden, sprite.Hidden);
+        Read(data, StrKey::Color, sprite.Color);
 
-        Read(data, DrawKeys::Sprite, sprite.Sprite);
-        Read(data, DrawKeys::Material, sprite.Material);
-        Read(data, DrawKeys::TilingFactor, sprite.TilingFactor);
-        Read(data, DrawKeys::FlipX, sprite.FlipX);
-        Read(data, DrawKeys::FlipY, sprite.FlipY);
+        Read(data, StrKey::Sprite, sprite.Sprite);
+        Read(data, StrKey::Material, sprite.Material);
+        Read(data, StrKey::TilingFactor, sprite.TilingFactor);
+        Read(data, StrKey::FlipX, sprite.FlipX);
+        Read(data, StrKey::FlipY, sprite.FlipY);
 
-        Read(data, DrawKeys::SortLayer, sprite.SortLayer);
-        Read(data, DrawKeys::YSort, sprite.YSort);
-        Read(data, DrawKeys::SortOffset, sprite.SortOffset);
+        Read(data, StrKey::SortLayer, sprite.SortLayer);
+        Read(data, StrKey::YSort, sprite.YSort);
+        Read(data, StrKey::SortOffset, sprite.SortOffset);
     }
 
     static void SaveMesh(Entity entity, YAML::Node& data) {
-        WriteLink(data, DrawKeys::Mesh, entity.GetComponent<MeshComponent>().Mesh);
+        WriteLink(data, StrKey::Mesh, entity.GetComponent<MeshComponent>().Mesh);
     }
 
     static void LoadMesh(Entity entity, const YAML::Node& data) {
-        Read(data, DrawKeys::Mesh, entity.GetComponent<MeshComponent>().Mesh);
+        Read(data, StrKey::Mesh, entity.GetComponent<MeshComponent>().Mesh);
     }
 
     static void SaveCollider(Entity entity, YAML::Node& data) {
@@ -293,65 +266,65 @@ namespace Thane {
     }
 
     static void SaveSpriteCollider(Entity entity, YAML::Node& data) {
-        data[ColliderKeys::Enabled] = entity.GetComponent<SpriteColliderComponent>().Enabled;
+        data[StrKey::Enabled] = entity.GetComponent<SpriteColliderComponent>().Enabled;
     }
 
     static void LoadSpriteCollider(Entity entity, const YAML::Node& data) {
-        Read(data, ColliderKeys::Enabled, entity.GetComponent<SpriteColliderComponent>().Enabled);
+        Read(data, StrKey::Enabled, entity.GetComponent<SpriteColliderComponent>().Enabled);
     }
 
     static void SaveTileMapCollider(Entity entity, YAML::Node& data) {
-        data[ColliderKeys::Enabled] = entity.GetComponent<TileMapColliderComponent>().Enabled;
+        data[StrKey::Enabled] = entity.GetComponent<TileMapColliderComponent>().Enabled;
     }
 
     static void LoadTileMapCollider(Entity entity, const YAML::Node& data) {
-        Read(data, ColliderKeys::Enabled, entity.GetComponent<TileMapColliderComponent>().Enabled);
+        Read(data, StrKey::Enabled, entity.GetComponent<TileMapColliderComponent>().Enabled);
     }
 
     static void SaveMover(Entity entity, YAML::Node& data) {
-        data[MoverKeys::Velocity] = entity.GetComponent<MoverComponent2D>().Velocity;
+        data[StrKey::Velocity] = entity.GetComponent<MoverComponent2D>().Velocity;
     }
 
     static void LoadMover(Entity entity, const YAML::Node& data) {
-        Read(data, MoverKeys::Velocity, entity.GetComponent<MoverComponent2D>().Velocity);
+        Read(data, StrKey::Velocity, entity.GetComponent<MoverComponent2D>().Velocity);
     }
 
     static void SaveAudioSource(Entity entity, YAML::Node& data) {
         const auto& component = entity.GetComponent<AudioSourceComponent>();
         const AudioSource& source = *component.Source;
 
-        WriteLink(data, AudioKeys::Sound, source.GetSound());
-        data[AudioKeys::PlayOnStart] = component.PlayOnStart;
+        WriteLink(data, StrKey::Sound, source.GetSound());
+        data[StrKey::PlayOnStart] = component.PlayOnStart;
 
-        data[AudioKeys::Loop] = source.GetLoop();
-        data[AudioKeys::Spatial] = source.GetSpatial();
-        data[AudioKeys::Gain] = source.GetGain();
-        data[AudioKeys::Pitch] = source.GetPitch();
+        data[StrKey::Loop] = source.GetLoop();
+        data[StrKey::Spatial] = source.GetSpatial();
+        data[StrKey::Gain] = source.GetGain();
+        data[StrKey::Pitch] = source.GetPitch();
     }
 
     static void LoadAudioSource(Entity entity, const YAML::Node& data) {
         auto& component = entity.GetComponent<AudioSourceComponent>();
-        Read(data, AudioKeys::PlayOnStart, component.PlayOnStart);
+        Read(data, StrKey::PlayOnStart, component.PlayOnStart);
 
         AssetRef<Sound> sound;
-        Read(data, AudioKeys::Sound, sound);
+        Read(data, StrKey::Sound, sound);
 
         bool loop = false, spatial = false;
         float gain = 1.0f, pitch = 1.0f;
-        Read(data, AudioKeys::Loop, loop);
-        Read(data, AudioKeys::Spatial, spatial);
-        Read(data, AudioKeys::Gain, gain);
-        Read(data, AudioKeys::Pitch, pitch);
+        Read(data, StrKey::Loop, loop);
+        Read(data, StrKey::Spatial, spatial);
+        Read(data, StrKey::Gain, gain);
+        Read(data, StrKey::Pitch, pitch);
 
         component.Source = AudioSource::Create(sound, spatial, loop, gain, pitch);
     }
 
     static void SaveAudioListener(Entity entity, YAML::Node& data) {
-        data[AudioKeys::Active] = entity.GetComponent<AudioListenerComponent>().IsActiveListener;
+        data[StrKey::Active] = entity.GetComponent<AudioListenerComponent>().IsActiveListener;
     }
 
     static void LoadAudioListener(Entity entity, const YAML::Node& data) {
-        Read(data, AudioKeys::Active, entity.GetComponent<AudioListenerComponent>().IsActiveListener);
+        Read(data, StrKey::Active, entity.GetComponent<AudioListenerComponent>().IsActiveListener);
     }
 
     static void SaveSpriteAnimator(Entity entity, YAML::Node& data) {
@@ -359,64 +332,64 @@ namespace Thane {
         if (!animator)
             return;
 
-        WriteLink(data, AnimatorKeys::StateMachine, animator->GetStateMachine());
-        data[AnimatorKeys::PlayRate] = animator->PlayRate;
-        data[AnimatorKeys::Facing] = animator->GetFacingAngle();
+        WriteLink(data, StrKey::StateMachine, animator->GetStateMachine());
+        data[StrKey::PlayRate] = animator->PlayRate;
+        data[StrKey::Facing] = animator->GetFacingAngle();
     }
 
     static void LoadSpriteAnimator(Entity entity, const YAML::Node& data) {
         AssetRef<AnimStateMachine> stateMachine;
-        Read(data, AnimatorKeys::StateMachine, stateMachine);
+        Read(data, StrKey::StateMachine, stateMachine);
         Ref<AnimInstance> animator = CreateRef<AnimInstance>(stateMachine);
 
         float facing = animator->GetFacingAngle();
-        Read(data, AnimatorKeys::Facing, facing);
+        Read(data, StrKey::Facing, facing);
         animator->SetFacingAngle(facing);
-        Read(data, AnimatorKeys::PlayRate, animator->PlayRate);
+        Read(data, StrKey::PlayRate, animator->PlayRate);
 
         entity.GetComponent<SpriteAnimatorComponent>().Animator = animator;
     }
 
     static void SaveTileMap(Entity entity, YAML::Node& data) {
-        WriteLink(data, DrawKeys::TileMap, entity.GetComponent<TileMapComponent>().Map);
+        WriteLink(data, StrKey::TileMap, entity.GetComponent<TileMapComponent>().Map);
     }
 
     static void LoadTileMap(Entity entity, const YAML::Node& data) {
-        Read(data, DrawKeys::TileMap, entity.GetComponent<TileMapComponent>().Map);
+        Read(data, StrKey::TileMap, entity.GetComponent<TileMapComponent>().Map);
     }
 
     static void SaveText(Entity entity, YAML::Node& data) {
         const auto& text = entity.GetComponent<TextComponent>();
 
-        data[TextKeys::Text] = text.Text;
-        WriteLink(data, TextKeys::Font, text.Font);
-        data[TextKeys::Align] = s_AlignNames.at(text.Align);
+        data[StrKey::Text] = text.Text;
+        WriteLink(data, StrKey::Font, text.Font);
+        data[StrKey::Align] = s_AlignNames.at(text.Align);
 
-        data[TextKeys::Size] = text.Size;
-        data[TextKeys::MaxWidth] = text.MaxWidth;
+        data[StrKey::Size] = text.Size;
+        data[StrKey::MaxWidth] = text.MaxWidth;
 
-        data[DrawKeys::Color] = text.Color;
-        data[TextKeys::RichText] = text.RichText;
+        data[StrKey::Color] = text.Color;
+        data[StrKey::RichText] = text.RichText;
 
-        data[DrawKeys::SortLayer] = text.SortLayer;
-        data[DrawKeys::Hidden] = text.Hidden;
+        data[StrKey::SortLayer] = text.SortLayer;
+        data[StrKey::Hidden] = text.Hidden;
     }
 
     static void LoadText(Entity entity, const YAML::Node& data) {
         auto& text = entity.GetComponent<TextComponent>();
 
-        Read(data, TextKeys::Text, text.Text);
-        Read(data, TextKeys::Font, text.Font);
-        ReadName(data, TextKeys::Align, s_AlignNames, text.Align);
+        Read(data, StrKey::Text, text.Text);
+        Read(data, StrKey::Font, text.Font);
+        ReadName(data, StrKey::Align, s_AlignNames, text.Align);
 
-        Read(data, TextKeys::Size, text.Size);
-        Read(data, TextKeys::MaxWidth, text.MaxWidth);
+        Read(data, StrKey::Size, text.Size);
+        Read(data, StrKey::MaxWidth, text.MaxWidth);
 
-        Read(data, DrawKeys::Color, text.Color);
-        Read(data, TextKeys::RichText, text.RichText);
+        Read(data, StrKey::Color, text.Color);
+        Read(data, StrKey::RichText, text.RichText);
 
-        Read(data, DrawKeys::SortLayer, text.SortLayer);
-        Read(data, DrawKeys::Hidden, text.Hidden);
+        Read(data, StrKey::SortLayer, text.SortLayer);
+        Read(data, StrKey::Hidden, text.Hidden);
     }
 
     static void SaveScripts(Entity entity, YAML::Node& data) {
@@ -439,23 +412,23 @@ namespace Thane {
     }
 
     void ComponentTypes::RegisterEngineTypes() {
-        Register<TransformComponent>(ComponentNames::Transform, SaveTransform, LoadTransform);
-        Register<CameraComponent>(ComponentNames::Camera, SaveCamera, LoadCamera);
+        Register<TransformComponent>(StrKey::Transform, SaveTransform, LoadTransform);
+        Register<CameraComponent>(StrKey::Camera, SaveCamera, LoadCamera);
 
-        Register<SpriteRendererComponent>(ComponentNames::SpriteRenderer, SaveSpriteRenderer, LoadSpriteRenderer);
-        Register<SpriteAnimatorComponent>(ComponentNames::SpriteAnimator, SaveSpriteAnimator, LoadSpriteAnimator);
-        Register<TileMapComponent>(ComponentNames::TileMap, SaveTileMap, LoadTileMap);
-        Register<TextComponent>(ComponentNames::Text, SaveText, LoadText);
-        Register<MeshComponent>(ComponentNames::Mesh, SaveMesh, LoadMesh);
+        Register<SpriteRendererComponent>(StrKey::SpriteRenderer, SaveSpriteRenderer, LoadSpriteRenderer);
+        Register<SpriteAnimatorComponent>(StrKey::SpriteAnimator, SaveSpriteAnimator, LoadSpriteAnimator);
+        Register<TileMapComponent>(StrKey::TileMap, SaveTileMap, LoadTileMap);
+        Register<TextComponent>(StrKey::Text, SaveText, LoadText);
+        Register<MeshComponent>(StrKey::Mesh, SaveMesh, LoadMesh);
 
-        Register<ColliderComponent2D>(ComponentNames::Collider, SaveCollider, LoadCollider);
-        Register<SpriteColliderComponent>(ComponentNames::SpriteCollider, SaveSpriteCollider, LoadSpriteCollider);
-        Register<TileMapColliderComponent>(ComponentNames::TileMapCollider, SaveTileMapCollider, LoadTileMapCollider);
-        Register<MoverComponent2D>(ComponentNames::Mover, SaveMover, LoadMover);
+        Register<ColliderComponent2D>(StrKey::Collider2D, SaveCollider, LoadCollider);
+        Register<SpriteColliderComponent>(StrKey::SpriteCollider, SaveSpriteCollider, LoadSpriteCollider);
+        Register<TileMapColliderComponent>(StrKey::TileMapCollider, SaveTileMapCollider, LoadTileMapCollider);
+        Register<MoverComponent2D>(StrKey::Mover2D, SaveMover, LoadMover);
 
-        Register<AudioSourceComponent>(ComponentNames::AudioSource, SaveAudioSource, LoadAudioSource);
-        Register<AudioListenerComponent>(ComponentNames::AudioListener, SaveAudioListener, LoadAudioListener);
+        Register<AudioSourceComponent>(StrKey::AudioSource, SaveAudioSource, LoadAudioSource);
+        Register<AudioListenerComponent>(StrKey::AudioListener, SaveAudioListener, LoadAudioListener);
 
-        Register<NativeScriptComponent>(ComponentNames::Scripts, SaveScripts, LoadScripts);
+        Register<NativeScriptComponent>(StrKey::Scripts, SaveScripts, LoadScripts);
     }
 }
