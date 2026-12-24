@@ -10,11 +10,13 @@
 #include <utility>
 #include <vector>
 
+#include <Actions/Actions.h>
 #include <Core/Application.h>
 #include <Core/Input.h>
 #include <Core/Layer.h>
 #include <Debugging/DebugVariables.h>
 #include <Debugging/FrameCapture.h>
+#include <Events/GamepadEvent.h>
 #include <Events/InputCodes.h>
 #include <Events/KeyEvent.h>
 #include <Events/MouseEvent.h>
@@ -33,6 +35,7 @@ namespace Thane {
         Str( key        );
         Str( mouse      );
         Str( scroll     );
+        Str( pad        );
 
         Str( resize     );
         Str( fullscreen );
@@ -46,9 +49,13 @@ namespace Thane {
         Str( tap        );
         Str( click      );
 
+        Str( focus      );
+        Str( lost       );
+        Str( back       );
+
         enum class Op {
             Frames, Wait,
-            KeyDown, KeyUp, MouseMove, MouseDown, MouseUp, Scroll,
+            KeyDown, KeyUp, MouseMove, MouseDown, MouseUp, Scroll, Pad, Focus,
             Resize, Fullscreen, Maximize,
             Capture, Quit, Seed
         };
@@ -60,6 +67,8 @@ namespace Thane {
 
             float A = 0.0f;
             float B = 0.0f;
+
+            int Gamepad = 0;
         };
 
         constexpr int GLCaptureLagFrames = 3;
@@ -113,6 +122,46 @@ namespace Thane {
 
         bool ParseButton(const std::string& name, int& code) {
             return ParseCode(InputCode::GetMouseNames(), name, code) && code >= (int)MouseCode::Button0 && code <= (int)MouseCode::Button7;
+        }
+
+        bool ParseGamepadInput(const std::string& name, int& code) {
+            return ParseCode(InputCode::GetGamepadNames(), name, code) && code >= 0 && code <= (int)GamepadCode::RightTrigger;
+        }
+
+        bool ParsePad(std::istringstream& in, std::vector<Command>& out) {
+            std::string action, target;
+            in >> action >> target;
+            action = Lower(action);
+
+            int code = 0;
+            if (!ParseGamepadInput(target, code))
+                return false;
+
+            float x = 0.0f, y = 0.0f;
+            if (action == Str::move && !(in >> x >> y))
+                return false;
+
+            int gamepad = 0;
+            in >> gamepad;
+
+            Command down = { Op::Pad, code, 1.0f, 0.0f, gamepad };
+            Command up = { Op::Pad, code, 0.0f, 0.0f, gamepad };
+
+            if (action == Str::down) {
+                out.push_back(down);
+            } else if (action == Str::up) {
+                out.push_back(up);
+            } else if (action == Str::tap) {
+                out.push_back(down);
+                out.push_back({ Op::Frames, 1 });
+                out.push_back(up);
+            } else if (action == Str::move) {
+                out.push_back({ Op::Pad, code, x, y, gamepad });
+            } else {
+                return false;
+            }
+
+            return true;
         }
 
         bool ParseLine(std::istringstream& in, std::vector<Command>& out) {
@@ -177,6 +226,16 @@ namespace Thane {
                     return false;
                 }
                 return true;
+            }
+            if (word == Str::pad)
+                return ParsePad(in, out);
+            if (word == Str::focus) {
+                std::string change;
+                in >> change;
+                change = Lower(change);
+
+                out.push_back({ Op::Focus, change == Str::back ? 1 : 0 });
+                return change == Str::lost || change == Str::back;
             }
             if (word == Str::scroll || word == Str::resize) {
                 float a = 0.0f, b = 0.0f;
@@ -264,6 +323,12 @@ namespace Thane {
                     app->InjectEvent(event);
                     break;
                 }
+                case Op::Pad: {
+                    GamepadInputEvent event(command.Gamepad, (GamepadCode)command.Code, Vec2f(command.A, command.B));
+                    app->InjectEvent(event);
+                    break;
+                }
+                case Op::Focus:      Actions::SetFocus(command.Code == 1); break;
                 case Op::Resize:     window->SetWindowSize((uint32)command.A, (uint32)command.B); break;
                 case Op::Fullscreen: window->ToggleFullscreen(); break;
                 case Op::Maximize:   window->MaximizeWindow(); break;
@@ -390,6 +455,20 @@ namespace Thane {
                     case EventType::MouseScrolled: {
                         MouseScrolledEvent& scroll = (MouseScrolledEvent&)event;
                         std::snprintf(line, sizeof(line), "%s %.9g %.9g\n", Str::scroll, scroll.GetXOffset(), scroll.GetYOffset());
+                        break;
+                    }
+                    case EventType::GamepadInput: {
+                        GamepadInputEvent& input = (GamepadInputEvent&)event;
+                        const std::string& name = InputCode::GetGamepadNames().at(input.GetInput());
+                        std::snprintf(line, sizeof(line), "%s %s %s %.9g %.9g %d\n", Str::pad, Str::move, name.c_str(), input.GetValue().X, input.GetValue().Y, input.GetGamepad());
+                        break;
+                    }
+                    case EventType::WindowLostFocus:
+                    case EventType::WindowFocus: {
+                        if (Input::IsScripted())
+                            return;
+                        bool hasFocus = event.GetEventType() == EventType::WindowFocus;
+                        std::snprintf(line, sizeof(line), "%s %s\n", Str::focus, hasFocus ? Str::back : Str::lost);
                         break;
                     }
                     case EventType::WindowResize: {

@@ -208,6 +208,7 @@ namespace Thane{
 
 		static const EnumNames<KeyCode>& GetKeyNames();
 		static const EnumNames<MouseCode>& GetMouseNames();
+		static const EnumNames<GamepadCode>& GetGamepadNames();
 
 		bool IsKnown() const { return Device != DeviceKind::Unknown; }
 

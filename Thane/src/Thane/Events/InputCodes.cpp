@@ -122,6 +122,10 @@ namespace Thane {
         return s_MouseNames;
     }
 
+    const EnumNames<GamepadCode>& InputCode::GetGamepadNames() {
+        return s_GamepadNames;
+    }
+
     bool InputCode::operator==(const InputCode& other) const {
         return std::tie(Device, Code, UnknownName) == std::tie(other.Device, other.Code, other.UnknownName);
     }
