@@ -61,6 +61,8 @@ namespace Thane{
 		DPadRight
 	};
 
+	enum class GamepadKind { Xbox, PlayStation, Switch };
+
 	enum class KeyCode
 	{
 		// From glfw3.h

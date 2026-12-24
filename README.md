@@ -151,7 +151,7 @@ Run premake again and build. The engine provides `main()` and calls your
 |---|---|
 | `Thane/src/Thane` | The engine: scenes, graphics, animation, audio, math |
 | `Thane/src/Platform` | The Metal and OpenGL backends, and window code for each OS |
-| `Thane/assets` | Built-in shaders, font and icons |
+| `Thane/assets` | Built-in shaders, font, icons, and pictures of keys and buttons |
 | `Thane/ext` | Third-party libraries, as submodules |
 | `FourWilds` | The demo |
 | `Tools` | The `thane` command |
@@ -172,6 +172,11 @@ The demo's art in `FourWilds/raw/textures` is not included:
 [all rights reserved](FourWilds/raw/textures/LICENSE). Third-party libraries and
 the built-in font keep their own licenses.
 
+The pictures of keys and buttons are from [Input Prompts] by Kenney, who gives them away
+under [CC0](Thane/assets/prompts/LICENSE). Your game can ship them too. Xbox, PlayStation and
+Nintendo Switch are trademarks of their owners, who have nothing to do with Thane.
+
+[Input Prompts]: https://kenney.nl/assets/input-prompts
 [EnTT]: https://github.com/skypjack/entt
 [Dear ImGui]: https://github.com/ocornut/imgui
 [ImGuizmo]: https://github.com/CedricGuillemet/ImGuizmo
