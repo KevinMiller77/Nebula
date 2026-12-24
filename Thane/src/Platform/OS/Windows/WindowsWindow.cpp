@@ -51,9 +51,37 @@ namespace Thane{
         return key != WindowsInput::KeyCodeByScanCode.end() ? std::optional(key->second) : std::nullopt;
     }
 
+    // While a button is held, Windows also tells us about the mouse outside the window
+    static void CaptureMouse(HWND hWnd, UINT msg, WPARAM wParam) {
+        constexpr WPARAM AnyButton = MK_LBUTTON | MK_RBUTTON | MK_MBUTTON | MK_XBUTTON1 | MK_XBUTTON2;
+
+        switch (msg) {
+            case WM_LBUTTONDOWN:
+            case WM_RBUTTONDOWN:
+            case WM_MBUTTONDOWN:
+            case WM_XBUTTONDOWN:
+                SetCapture(hWnd);
+                break;
+
+            case WM_LBUTTONUP:
+            case WM_RBUTTONUP:
+            case WM_MBUTTONUP:
+            case WM_XBUTTONUP:
+                if (!(wParam & AnyButton))
+                    ReleaseCapture();
+                break;
+
+            default:
+                break;
+        }
+    }
+
     LRESULT WINAPI WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         if (ImGui_ImplWin32_WndProcHandler(hWnd, msg, wParam, lParam))
             return true;
+
+        CaptureMouse(hWnd, msg, wParam);
+
         switch (msg) {
             case WM_CLOSE: {
                 WindowCloseEvent event = WindowCloseEvent();
