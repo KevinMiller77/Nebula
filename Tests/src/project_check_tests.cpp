@@ -183,10 +183,10 @@ TEST_SUITE("ProjectCheck") {
 
     TEST_CASE("A set of prompts the game can't use is a problem") {
         Camp camp;
-        camp.AddKeys("1", "{Key.E: [1, 1]}");
+        camp.AddKeys("1", "{Key.E: [1, 1], Key.Space: [0, 0, 2]}");
         CHECK(camp.Check() == 0);
 
-        for (const char* cells : { "{Key.E: [0]}", "{Key.E: [2, 0]}", "{Key.E: [a, 0]}", "{Key.E: left}", "[Key.E, Key.Q]", "~" }) {
+        for (const char* cells : { "{Key.E: [0]}", "{Key.E: [2, 0]}", "{Key.E: [1, 0, 2]}", "{Key.E: [0, 0, 0]}", "{Key.E: [a, 0]}", "{Key.E: left}", "[Key.E, Key.Q]", "~" }) {
             CAPTURE(cells);
             camp.AddKeys("1", cells);
             CHECK(camp.Check() == 1);

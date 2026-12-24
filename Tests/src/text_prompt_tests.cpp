@@ -63,12 +63,12 @@ TEST_SUITE("Prompts in text") {
         Sign sign;
         sign.Params.Size = 20.0f;
         PlacedPrompt prompt = sign.Place("{Key.E}").at(0);
-        CHECK(prompt.Size == 20.0f);
+        CHECK(prompt.Size == Vec2f(20.0f, 20.0f));
         CHECK(prompt.Center == Vec2f(10.0f, 10.0f));
 
         sign.Params.PromptSize = 1.5f;
         prompt = sign.Place("{Key.E}").at(0);
-        CHECK(prompt.Size == 30.0f);
+        CHECK(prompt.Size == Vec2f(30.0f, 30.0f));
         CHECK(prompt.Center == Vec2f(15.0f, 10.0f));
     }
 

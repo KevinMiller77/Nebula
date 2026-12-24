@@ -105,9 +105,13 @@ namespace Thane {
         return sets;
     }
 
-    bool InputPrompts::HasPicture(const InputCode& input) {
-        std::vector<Ref<PromptSet>> sets = GetPromptSets(input.Device);
-        return std::any_of(sets.begin(), sets.end(), [&](const Ref<PromptSet>& set) { return set->GetRegion(input).has_value(); });
+    std::optional<Vec2i> InputPrompts::GetPictureSize(const InputCode& input) {
+        for (const Ref<PromptSet>& set : GetPromptSets(input.Device)) {
+            if (std::optional<Recti> region = set->GetRegion(input))
+                return Vec2i(region->Width, region->Height);
+        }
+
+        return std::nullopt;
     }
 
     Ref<Texture2D> InputPrompts::GetPicture(const InputCode& input) {

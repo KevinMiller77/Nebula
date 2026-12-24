@@ -14,6 +14,14 @@
 #include <Math/Rect.h>
 
 namespace Thane {
+    struct PromptCell {
+        int Column = 0;
+        int Row = 0;
+        int ColumnCount = 1;
+
+        bool operator==(const PromptCell& other) const { return Column == other.Column && Row == other.Row && ColumnCount == other.ColumnCount; }
+    };
+
     class PromptSet : public Asset {
     public:
         static constexpr const char* TypeName = "PromptSet";
@@ -21,8 +29,9 @@ namespace Thane {
 
         static Ref<PromptSet> Create(const Ref<TextureAsset>& texture, int cellSize);
 
-        void SetCell(const InputCode& input, const Vec2i& columnAndRow);
-        const std::map<InputCode, Vec2i>& GetCells() const { return m_Cells; }
+        void SetCell(const InputCode& input, const PromptCell& cell);
+        const std::map<InputCode, PromptCell>& GetCells() const { return m_Cells; }
+        static std::optional<PromptCell> ReadCell(const YAML::Node& saved);
 
         std::optional<Recti> GetRegion(const InputCode& input) const;
         Ref<Texture2D> GetPicture(const InputCode& input) const;
@@ -38,7 +47,7 @@ namespace Thane {
         AssetRef<TextureAsset> m_Texture;
 
         int m_CellSize = 0;
-        std::map<InputCode, Vec2i> m_Cells;
+        std::map<InputCode, PromptCell> m_Cells;
 
         mutable std::optional<Image> m_Sheet;
         mutable Ref<Texture2D> m_SheetTexture;

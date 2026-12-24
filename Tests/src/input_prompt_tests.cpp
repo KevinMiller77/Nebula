@@ -5,6 +5,7 @@
 #include <Asset/AssetManager.h>
 #include <Asset/AssetTypes.h>
 #include <Core/InputSettings.h>
+#include <Graphics/TextLayout.h>
 #include <Prompts/InputPrompts.h>
 #include <Utils/FileIO.h>
 
@@ -20,17 +21,17 @@ namespace {
 
     struct OwnPictures {
         TempFolder Folder;
+        Ref<TextureAsset> Sheet = CreateRef<TextureAsset>();
         Ref<PromptSet> Own;
 
         OwnPictures() {
             AssetTypes::RegisterEngineTypes();
-            Ref<TextureAsset> sheet = CreateRef<TextureAsset>();
             REQUIRE(SaveFile(Folder / "keys.ppm", "P6 2 2 255\n" + std::string(2 * 2 * 3, '\x7f')));
-            REQUIRE(sheet->Import(Folder / "keys.ppm"));
+            REQUIRE(Sheet->Import(Folder / "keys.ppm"));
 
             Reopen();
-            REQUIRE(AssetManager::Save(sheet, "Sheet.thebble"));
-            Own = PromptSet::Create(sheet, 2);
+            REQUIRE(AssetManager::Save(Sheet, "Sheet.thebble"));
+            Own = PromptSet::Create(Sheet, 2);
             Own->SetCell(KeyCode::F13, { 0, 0 });
             REQUIRE(AssetManager::Save(Own, "Own.thebble"));
         }
@@ -124,7 +125,7 @@ TEST_SUITE("InputPrompts") {
         REQUIRE(sets.size() == 2);
         CHECK(sets[0]->GetID() == game.Own->GetID());
         CHECK(sets[1] == engine.at(0));
-        CHECK(InputPrompts::HasPicture(GamepadCode::South));
+        CHECK(InputPrompts::GetPictureSize(GamepadCode::South));
         CHECK(InputPrompts::GetPromptSets(InputCode::DeviceKind::Keyboard).size() == 1);
 
         InputPrompts::SetGamepadKind(GamepadKind::Switch);
@@ -137,11 +138,34 @@ TEST_SUITE("InputPrompts") {
 
     TEST_CASE("A game can add a picture the engine doesn't have, for keys and for the mouse") {
         OwnPictures game;
-        CHECK_FALSE(InputPrompts::HasPicture(KeyCode::F13));
+        CHECK_FALSE(InputPrompts::GetPictureSize(KeyCode::F13));
 
         game.UseForKeyboard();
-        CHECK(InputPrompts::HasPicture(KeyCode::F13));
+        CHECK(InputPrompts::GetPictureSize(KeyCode::F13));
         CHECK(InputPrompts::GetPromptSets(InputCode::DeviceKind::Mouse).size() == 2);
+    }
+
+    TEST_CASE("A text leaves room for a wide key, also when it wraps or is centered") {
+        OwnPictures game;
+        game.Own = PromptSet::Create(game.Sheet, 1);
+        game.Own->SetCell(KeyCode::F13, { 0, 0, 2 });
+        game.Own->SetCell(KeyCode::F14, { 0, 1 });
+        REQUIRE(AssetFile::Save(*game.Own, game.File()));
+        game.Reopen();
+        game.UseForKeyboard();
+
+        TextParams params;
+        params.RichText = true;
+        params.Align = TextAlign::Center;
+        params.MaxWidth = 3.5f;
+
+        std::vector<PlacedPrompt> prompts = LayoutText("{Key.F13}{Key.F14} {Key.F13}", Font(), params).Prompts;
+        REQUIRE(prompts.size() == 3);
+        CHECK(prompts[0].Size == Vec2f(2.0f, 1.0f));
+        CHECK(prompts[0].Center.X == doctest::Approx(1.25f));
+        CHECK(prompts[1].Center.X == doctest::Approx(2.75f));
+        CHECK(prompts[2].Center.X == doctest::Approx(1.75f));
+        CHECK(prompts[2].Center.Y < prompts[0].Center.Y);
     }
 
     TEST_CASE("Pictures are found once they are saved, and read again when the project is opened again") {
@@ -149,17 +173,17 @@ TEST_SUITE("InputPrompts") {
         std::filesystem::rename(game.File(), game.Folder / "away.thebble");
         game.Reopen();
         game.UseForKeyboard();
-        CHECK_FALSE(InputPrompts::HasPicture(KeyCode::F13));
+        CHECK_FALSE(InputPrompts::GetPictureSize(KeyCode::F13));
 
         std::filesystem::rename(game.Folder / "away.thebble", game.File());
         game.Reopen();
-        CHECK(InputPrompts::HasPicture(KeyCode::F13));
-        CHECK_FALSE(InputPrompts::HasPicture(KeyCode::F14));
+        CHECK(InputPrompts::GetPictureSize(KeyCode::F13));
+        CHECK_FALSE(InputPrompts::GetPictureSize(KeyCode::F14));
 
         game.Own->SetCell(KeyCode::F14, { 0, 0 });
         REQUIRE(AssetFile::Save(*game.Own, game.File()));
         game.Reopen();
-        CHECK(InputPrompts::HasPicture(KeyCode::F14));
+        CHECK(InputPrompts::GetPictureSize(KeyCode::F14));
     }
 
     TEST_CASE("Pictures that can't be read are reported once, and the engine's are used") {
@@ -169,9 +193,9 @@ TEST_SUITE("InputPrompts") {
         game.Reopen();
         game.UseForKeyboard();
 
-        CHECK(InputPrompts::HasPicture(KeyCode::E));
+        CHECK(InputPrompts::GetPictureSize(KeyCode::E));
         ErrorLog log;
-        CHECK(InputPrompts::HasPicture(KeyCode::E));
+        CHECK(InputPrompts::GetPictureSize(KeyCode::E));
         CHECK(log.Errors.empty());
     }
 
@@ -182,8 +206,8 @@ TEST_SUITE("InputPrompts") {
         InputSettings::Use(settings);
 
         ErrorLog log;
-        CHECK(InputPrompts::HasPicture(KeyCode::E));
-        CHECK(InputPrompts::HasPicture(KeyCode::E));
+        CHECK(InputPrompts::GetPictureSize(KeyCode::E));
+        CHECK(InputPrompts::GetPictureSize(KeyCode::E));
         CHECK(log.Errors.size() == 1);
         InputSettings::Use({});
     }

@@ -12,7 +12,7 @@
 namespace Thane {
     class InputPrompts {
     public:
-        static bool HasPicture(const InputCode& input);
+        static std::optional<Vec2i> GetPictureSize(const InputCode& input);
         static Ref<Texture2D> GetPicture(const InputCode& input);
         static std::string GetText(const InputCode& input);
 

@@ -5,7 +5,6 @@
 #include <Asset/AssetRefYAML.h>
 #include <Core/EngineAssets.h>
 #include <Core/ThaneCommon.h>
-#include <Math/MathYAML.h>
 #include <Utils/Logging.h>
 
 namespace Thane {
@@ -23,8 +22,8 @@ namespace Thane {
         return set;
     }
 
-    void PromptSet::SetCell(const InputCode& input, const Vec2i& columnAndRow) {
-        m_Cells.insert_or_assign(input, columnAndRow);
+    void PromptSet::SetCell(const InputCode& input, const PromptCell& cell) {
+        m_Cells.insert_or_assign(input, cell);
         m_Pictures.erase(input);
         MarkDirty();
     }
@@ -54,10 +53,10 @@ namespace Thane {
             return std::nullopt;
 
         const Image& sheet = GetSheet();
-        const Vec2i& cell = found->second;
-        Recti region { cell.X * m_CellSize, (int)sheet.Height - (cell.Y + 1) * m_CellSize, m_CellSize, m_CellSize };
+        const PromptCell& cell = found->second;
+        Recti region { cell.Column * m_CellSize, (int)sheet.Height - (cell.Row + 1) * m_CellSize, cell.ColumnCount * m_CellSize, m_CellSize };
 
-        bool isInSheet = cell.X >= 0 && cell.Y >= 0 && region.Left + region.Width <= (int)sheet.Width && region.Bottom >= 0;
+        bool isInSheet = m_CellSize > 0 && cell.Column >= 0 && cell.Row >= 0 && cell.ColumnCount > 0 && region.Left + region.Width <= (int)sheet.Width && region.Bottom >= 0;
         return sheet.Loaded && isInSheet ? std::optional<Recti>(region) : std::nullopt;
     }
 
@@ -84,6 +83,18 @@ namespace Thane {
         return picture;
     }
 
+    static YAML::Node WriteCell(const PromptCell& cell) {
+        YAML::Node saved;
+        saved.SetStyle(YAML::EmitterStyle::Flow);
+
+        saved.push_back(cell.Column);
+        saved.push_back(cell.Row);
+        if (cell.ColumnCount != 1)
+            saved.push_back(cell.ColumnCount);
+
+        return saved;
+    }
+
     void PromptSet::Serialize(YAML::Node& data) const {
         if (m_EngineSource.empty())
             data[Str::Texture] = m_Texture;
@@ -92,12 +103,20 @@ namespace Thane {
 
         data[Str::CellSize] = m_CellSize;
         for (const auto& [input, cell] : m_Cells)
-            data[Str::Cells][input.GetName()] = cell;
+            data[Str::Cells][input.GetName()] = WriteCell(cell);
     }
 
-    static std::optional<Vec2i> ReadCell(const YAML::Node& saved) {
+    // A column and a row, and for a wide key how many columns it covers: [4, 0] or [4, 0, 2].
+    std::optional<PromptCell> PromptSet::ReadCell(const YAML::Node& saved) {
+        if (!saved.IsSequence() || saved.size() < 2 || saved.size() > 3)
+            return std::nullopt;
+
         try {
-            return saved.as<Vec2i>();
+            int columnCount = saved.size() == 3 ? saved[2].as<int>() : 1;
+            if (columnCount < 1)
+                return std::nullopt;
+
+            return PromptCell { saved[0].as<int>(), saved[1].as<int>(), columnCount };
         } catch (const YAML::Exception&) {
             return std::nullopt;
         }
@@ -118,11 +137,11 @@ namespace Thane {
             if (!input.IsKnown())
                 LOG_ERR("[Prompts] %s: %s isn't an input. Did you mean %s?\n", file.c_str(), name.c_str(), InputCode::FindSimilarName(name).c_str());
 
-            std::optional<Vec2i> cell = ReadCell(saved.second);
+            std::optional<PromptCell> cell = ReadCell(saved.second);
             if (cell)
                 m_Cells.insert_or_assign(input, *cell);
             else
-                LOG_ERR("[Prompts] %s: %s needs a column and a row, like [4, 0]\n", file.c_str(), name.c_str());
+                LOG_ERR("[Prompts] %s: %s needs a column and a row, like [4, 0], or [4, 0, 2] for a wide key\n", file.c_str(), name.c_str());
         }
 
         if (data[Str::EngineSource])

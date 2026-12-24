@@ -38,7 +38,7 @@ namespace Thane {
         InputCode Input;
 
         Vec2f Center;
-        float Size;
+        Vec2f Size;
 
         Vec4f Color;
     };

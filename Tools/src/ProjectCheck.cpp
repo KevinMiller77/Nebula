@@ -161,11 +161,11 @@ namespace Thane {
             if (!input.IsKnown())
                 LOG_ERR("[Check] %s: %s isn't an input. Did you mean %s?\n", asset.Path.c_str(), name.c_str(), InputCode::FindSimilarName(name).c_str());
 
-            bool isPair = cell.second.IsSequence() && cell.second.size() == 2;
-            if (isPair)
-                set->SetCell(input, { cell.second[0].as<int>(-1), cell.second[1].as<int>(-1) });
-            if (!isPair || !set->GetRegion(input))
-                LOG_ERR("[Check] %s: %s needs a column and a row inside the sheet, like [4, 0]\n", asset.Path.c_str(), name.c_str());
+            std::optional<PromptCell> place = PromptSet::ReadCell(cell.second);
+            if (place)
+                set->SetCell(input, *place);
+            if (!place || !set->GetRegion(input))
+                LOG_ERR("[Check] %s: %s needs a column and a row inside the sheet, like [4, 0], or [4, 0, 2] for a wide key\n", asset.Path.c_str(), name.c_str());
         }
     }
 

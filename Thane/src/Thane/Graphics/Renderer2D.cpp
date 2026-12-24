@@ -294,7 +294,7 @@ namespace Thane{
 			Ref<Texture2D> picture = InputPrompts::GetPicture(prompt.Input);
 			Vec3f center = position + turn.Rotate({ prompt.Center.X, prompt.Center.Y, 0.0f });
 			if (picture)
-				DrawQuad(center, { prompt.Size, prompt.Size, 1.0f }, rotation, picture, 1.0f, prompt.Color, false, false, entityID);
+				DrawQuad(center, { prompt.Size.X, prompt.Size.Y, 1.0f }, rotation, picture, 1.0f, prompt.Color, false, false, entityID);
 		}
 	}
 

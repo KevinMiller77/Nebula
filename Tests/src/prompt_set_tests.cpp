@@ -53,6 +53,26 @@ TEST_SUITE("PromptSet") {
         CHECK(set->GetRegion(KeyCode::E) == Recti { 2, 2, 2, 2 });
     }
 
+    TEST_CASE("A wide key covers more than one column") {
+        Project project;
+        Ref<PromptSet> set = PromptSet::Create(project.Texture, 2);
+        set->SetCell(KeyCode::Space, { 0, 1, 2 });
+        CHECK(set->GetRegion(KeyCode::Space) == Recti { 0, 2, 4, 2 });
+
+        set->SetCell(KeyCode::Space, { 1, 1, 2 });
+        CHECK_FALSE(set->GetRegion(KeyCode::Space));
+
+        set->SetCell(KeyCode::Space, { 0, 1, 0 });
+        CHECK_FALSE(set->GetRegion(KeyCode::Space));
+    }
+
+    TEST_CASE("Cells without a size have no pictures") {
+        Project project;
+        Ref<PromptSet> set = PromptSet::Create(project.Texture, 0);
+        set->SetCell(KeyCode::E, { 0, 0 });
+        CHECK_FALSE(set->GetRegion(KeyCode::E));
+    }
+
     TEST_CASE("A cell outside the sheet has no picture, and says so once") {
         Project project;
         Ref<PromptSet> set = PromptSet::Create(project.Texture, 2);
@@ -92,7 +112,14 @@ TEST_SUITE("PromptSet") {
 
         YAML::Node data;
         set->Serialize(data);
-        data[Str::Cells][InputCode(KeyCode::Q).GetName()] = "left";
+
+        std::string badCell;
+        SUBCASE("A word") { badCell = "left"; }
+        SUBCASE("Only a column") { badCell = "[1]"; }
+        SUBCASE("No columns wide") { badCell = "[0, 0, 0]"; }
+        SUBCASE("A word for the columns") { badCell = "[0, 0, a]"; }
+        SUBCASE("Too many numbers") { badCell = "[0, 0, 1, 1]"; }
+        data[Str::Cells][InputCode(KeyCode::Q).GetName()] = YAML::Load(badCell);
 
         ErrorLog log;
         PromptSet loaded;
@@ -108,6 +135,7 @@ TEST_SUITE("PromptSet") {
         set->SetCodeName("Keys");
         set->SetCell(KeyCode::E, { 1, 2 });
         set->SetCell(GamepadCode::South, { 0, 1 });
+        set->SetCell(KeyCode::Space, { 0, 0, 2 });
         REQUIRE(AssetManager::Save(set, "KeyPrompts.thebble"));
 
         project.Reopen();

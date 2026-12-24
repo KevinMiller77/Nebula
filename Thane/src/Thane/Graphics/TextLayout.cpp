@@ -26,6 +26,7 @@ namespace Thane {
 
             std::optional<InputCode> Prompt = std::nullopt;
             bool IsInPrompt = false;
+            float WidthPerHeight = 1.0f;
         };
 
         struct TextLine
@@ -39,7 +40,7 @@ namespace Thane {
     static float Advance(const Font& font, char previous, const TextChar& next, const TextParams& params)
     {
         if (next.Prompt)
-            return params.PromptSize * params.Size;
+            return next.WidthPerHeight * params.PromptSize * params.Size;
 
         const Glyph* glyph = font.GetGlyph(next.C);
         if (!glyph)
@@ -138,8 +139,8 @@ namespace Thane {
             if (i > 0)
                 AddWords(" ", style, chars);
 
-            if (InputPrompts::HasPicture(input))
-                chars.push_back({ '\0', style.Color, style.Bold, input, true });
+            if (std::optional<Vec2i> picture = InputPrompts::GetPictureSize(input))
+                chars.push_back({ '\0', style.Color, style.Bold, input, true, (float)picture->X / picture->Y });
             else
                 AddWords(InputPrompts::GetText(input), style, chars);
         }
@@ -250,11 +251,12 @@ namespace Thane {
 
             for (size_t i = current.Begin; i < current.End; i++) {
                 if (chars[i].Prompt) {
-                    float size = params.PromptSize * params.Size;
+                    float height = params.PromptSize * params.Size;
+                    Vec2f size = { chars[i].WidthPerHeight * height, height };
                     float middleOfLine = y + (font.GetAscent() - 0.5f) * params.Size;
-                    layout.Prompts.push_back({ *chars[i].Prompt, { x + size * 0.5f, middleOfLine }, size, chars[i].Color });
+                    layout.Prompts.push_back({ *chars[i].Prompt, { x + size.X * 0.5f, middleOfLine }, size, chars[i].Color });
 
-                    x += size;
+                    x += size.X;
                     previous = 0;
                     continue;
                 }
