@@ -2,6 +2,7 @@
 
 #include <Actions/ActionEvent.h>
 #include <Actions/ActionInput.h>
+#include <Actions/Actions.h>
 #include <Actions/ActionSet.h>
 
 #include <Asset/Asset.h>

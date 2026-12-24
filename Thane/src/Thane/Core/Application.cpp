@@ -2,6 +2,7 @@
 
 #include <deque>
 
+#include <Actions/Actions.h>
 #include <Asset/AssetManager.h>
 #include <Asset/AssetTypes.h>
 #include <Asset/TextureAsset.h>
@@ -92,6 +93,7 @@ namespace Thane {
 		THN_PROFILE_FUNCTION();
         EngLayerStack.Clear();
         imGuiLayer = nullptr;
+        Actions::Reset();
 
         Audio::Shutdown();
         Renderer::Shutdown();
@@ -229,6 +231,8 @@ namespace Thane {
                 break;
             }
         }
+
+        Actions::OnEvent(e);
     }
 
     void Application::PushLayer(Ref<Layer> layer)
@@ -288,6 +292,7 @@ namespace Thane {
 
                 if (!window->IsMinimized())
                 {
+                    Actions::Update(ts);
                     ts = m_Pacer.Next(ts, window->GetRefreshInterval(), window->IsVSync());
 
                     {
