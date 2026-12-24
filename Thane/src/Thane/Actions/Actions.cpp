@@ -18,6 +18,8 @@
 #include "ActionStack.h"
 
 namespace Thane {
+    static constexpr int s_MaxSetChangeRounds = 32;
+
     struct ActionState {
         ActionStack Stack;
 
@@ -240,10 +242,18 @@ namespace Thane {
     }
 
     static void ApplySetChanges() {
-        for (const auto& change : std::exchange(s_State.SetChanges, {}))
-            change();
+        for (int round = 0; !s_State.SetChanges.empty(); round++) {
+            if (round == s_MaxSetChangeRounds) {
+                LOG_ERR("[Actions] Listeners keep turning sets on and off in a circle\n");
+                s_State.SetChanges.clear();
+                return;
+            }
 
-        SendMoments();
+            for (const auto& change : std::exchange(s_State.SetChanges, {}))
+                change();
+
+            SendMoments();
+        }
     }
 
     void Actions::Update(float ts) {

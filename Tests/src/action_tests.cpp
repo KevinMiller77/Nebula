@@ -171,6 +171,35 @@ TEST_SUITE("Actions") {
         CHECK(player.Update() == Moments { "Move started", "Move triggered", "Move canceled" });
     }
 
+    TEST_CASE("A set turned on by a listener of another set change counts before the first input") {
+        Player player;
+        player.Press(KeyCode::D);
+        Actions::Pop(player.World);
+        player.Update();
+
+        Listener pause = Events::Listen<ActionEvent>([&](const ActionEvent& event) {
+            if (event.Is("Move") && event.Moment == ActionMoment::Started)
+                Actions::Push(player.Menu);
+        });
+
+        Actions::Push(player.World);
+        player.Press(KeyCode::Space);
+        CHECK(player.Update() == Moments { "Move started", "Move triggered", "Move canceled" });
+    }
+
+    TEST_CASE("Listeners that turn a set on and off in a circle are stopped") {
+        Player player;
+        Listener flicker = Events::Listen<ActionEvent>([&](const ActionEvent& event) {
+            if (event.Moment == ActionMoment::Started)
+                Actions::Pop(player.World);
+            else if (event.Moment == ActionMoment::Canceled)
+                Actions::Push(player.World);
+        });
+
+        player.Press(KeyCode::D);
+        CHECK(player.Update().size() < 200);
+    }
+
     TEST_CASE("A set turned on by a listener of the wheel counts for the next input of the same frame") {
         Player player;
         Listener openMap = Events::Listen<ActionEvent>([&](const ActionEvent& event) {
