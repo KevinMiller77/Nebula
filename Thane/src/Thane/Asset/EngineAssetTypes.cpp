@@ -1,5 +1,6 @@
 #include "AssetTypes.h"
 
+#include <Actions/ActionSet.h>
 #include <Animation/AnimStateMachine.h>
 #include <Asset/FontAsset.h>
 #include <Asset/ShaderAsset.h>
@@ -33,5 +34,7 @@ namespace Thane {
 
         Register<Sound>();
         Register<SceneAsset>();
+
+        Register<ActionSet>();
     }
 }

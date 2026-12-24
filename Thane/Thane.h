@@ -1,5 +1,8 @@
 #pragma once
 
+#include <Actions/ActionInput.h>
+#include <Actions/ActionSet.h>
+
 #include <Asset/Asset.h>
 #include <Asset/AssetFile.h>
 #include <Asset/AssetHandle.h>

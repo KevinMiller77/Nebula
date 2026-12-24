@@ -1,0 +1,85 @@
+#include <doctest/doctest.h>
+
+#include <Actions/ActionSet.h>
+#include <Asset/AssetFile.h>
+#include <Asset/AssetTypes.h>
+#include <Utils/FileIO.h>
+
+#include "temp_folder.h"
+
+using namespace Thane;
+
+namespace {
+    Ref<ActionSet> LoadSet(const TempFolder& folder, const std::string& data) {
+        AssetTypes::RegisterEngineTypes();
+        REQUIRE(SaveFile(folder / "World.thebble", "Thebble: 1\nType: ActionSet\nTypeVersion: 1\nId: 11111111-1111-4111-8111-111111111111\nCodeName: World\nData:\n" + data));
+
+        return AssetFile::Load<ActionSet>(folder / "World.thebble");
+    }
+}
+
+TEST_SUITE("ActionSet") {
+    TEST_CASE("A set comes back from its file as it was") {
+        AssetTypes::RegisterEngineTypes();
+        TempFolder folder;
+
+        ActionSet world;
+        world.SetBlocks(ActionBlocks::Everything);
+        world.Add({ "Move", ActionKind::Axis2D, { ActionInput::Axis2D(KeyCode::W, KeyCode::S, KeyCode::A, KeyCode::D), GamepadCode::LeftStick } });
+        world.Add({ "Attack", { KeyCode::Space, MouseCode::ButtonLeft } });
+        world.Add({ "Zoom", ActionKind::Axis, { ActionInput::Axis(KeyCode::Q, KeyCode::E), MouseCode::Wheel } });
+        world.Add({ "Later" });
+        CHECK(world.FindInputProblems().empty());
+        REQUIRE(AssetFile::Save(world, folder / "World.thebble"));
+
+        Ref<ActionSet> loaded = AssetFile::Load<ActionSet>(folder / "World.thebble");
+        REQUIRE(loaded);
+        CHECK(loaded->GetBlocks() == ActionBlocks::Everything);
+
+        const std::vector<Action>& actions = loaded->GetActions();
+        REQUIRE(actions.size() == 4);
+
+        for (size_t i = 0; i < actions.size(); i++) {
+            const Action& saved = world.GetActions()[i];
+            CHECK(actions[i].Name == saved.Name);
+            CHECK(actions[i].Kind == saved.Kind);
+            REQUIRE(actions[i].Inputs.size() == saved.Inputs.size());
+
+            for (size_t input = 0; input < saved.Inputs.size(); input++)
+                CHECK(actions[i].Inputs[input].Codes == saved.Inputs[input].Codes);
+        }
+    }
+
+    TEST_CASE("Two actions with one name get a number, and one without gets a name") {
+        ActionSet set;
+        set.Add({ "Jump" });
+        set.Add({ "Jump" });
+        set.Add({ "" });
+
+        CHECK(set.GetActions()[1].Name == "Jump1");
+        CHECK(set.GetActions()[2].Name == "Action");
+    }
+
+    TEST_CASE("Inputs that are unknown or don't fit are problems, and are kept") {
+        TempFolder folder;
+        Ref<ActionSet> set = LoadSet(folder, "  Actions:\n"
+                                             "    - Name: Attack\n      Inputs: [Key.Spcae, Key.E, Pad.LeftStick]\n"
+                                             "    - Name: Move\n      Kind: Axis2D\n      Inputs: [Key.W]\n");
+        REQUIRE(set);
+
+        std::vector<std::string> problems = set->FindInputProblems();
+        REQUIRE(problems.size() == 3);
+        CHECK(problems[0] == "Attack: Key.Spcae isn't an input. Did you mean Key.Space?");
+
+        REQUIRE(AssetFile::Save(*set, folder / "World.thebble"));
+        std::string text;
+        REQUIRE(LoadFile(folder / "World.thebble", text));
+        CHECK(text.find("Key.Spcae") != std::string::npos);
+    }
+
+    TEST_CASE("A file with a broken kind or half an axis isn't a set") {
+        TempFolder folder;
+        CHECK_FALSE(LoadSet(folder, "  Actions:\n    - Name: Attack\n      Kind: Buton\n"));
+        CHECK_FALSE(LoadSet(folder, "  Actions:\n    - Name: Move\n      Kind: Axis2D\n      Inputs:\n        - { Up: Key.W }\n"));
+    }
+}
