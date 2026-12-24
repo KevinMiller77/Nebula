@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -11,12 +12,16 @@
 namespace Thane {
     class InputPrompts {
     public:
+        static bool HasPicture(const InputCode& input);
         static Ref<Texture2D> GetPicture(const InputCode& input);
         static std::string GetText(const InputCode& input);
 
         static std::vector<InputCode> GetInputs(const std::string& action);
         static Ref<Texture2D> GetPicture(const std::string& action);
         static std::string GetText(const std::string& action);
+
+        static std::optional<std::vector<InputCode>> FindInputs(const std::string& inputOrAction);
+        static std::string FindSimilarName(const std::string& inputOrAction, const std::vector<std::string>& actions);
 
         static Ref<PromptSet> GetPromptSet(InputCode::DeviceKind device);
 

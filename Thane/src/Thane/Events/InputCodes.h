@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 #include <Utils/EnumNames.h>
 
@@ -206,6 +207,7 @@ namespace Thane{
 		static InputCode FromName(const std::string& name);
 		std::string GetName() const;
 
+		static std::vector<std::string> GetAllNames();
 		static std::string FindSimilarName(const std::string& name);
 
 		static const EnumNames<KeyCode>& GetKeyNames();

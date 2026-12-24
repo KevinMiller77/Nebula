@@ -4,6 +4,7 @@
 #include <cctype>
 #include <iterator>
 #include <map>
+#include <set>
 #include <utility>
 
 #include <Actions/Actions.h>
@@ -12,6 +13,8 @@
 #include <Core/PlatformInfo.h>
 #include <Core/ThaneCommon.h>
 #include <Utils/EnumNames.h>
+#include <Utils/Logging.h>
+#include <Utils/StringOps.h>
 
 namespace Thane {
     Str( Keyboard );
@@ -68,6 +71,11 @@ namespace Thane {
             known = s_Sets.insert({ name, AssetFile::Load<PromptSet>(EngineAssets::Path(s_SetFolder + name + AssetExtensions::Thebble)) }).first;
 
         return known->second;
+    }
+
+    bool InputPrompts::HasPicture(const InputCode& input) {
+        Ref<PromptSet> set = GetPromptSet(input.Device);
+        return set && set->GetRegion(input);
     }
 
     Ref<Texture2D> InputPrompts::GetPicture(const InputCode& input) {
@@ -149,6 +157,32 @@ namespace Thane {
             text += (text.empty() ? "" : " ") + GetText(input);
 
         return text.empty() ? action : text;
+    }
+
+    std::string InputPrompts::FindSimilarName(const std::string& inputOrAction, const std::vector<std::string>& actions) {
+        std::vector<std::string> names = InputCode::GetAllNames();
+        names.insert(names.begin(), actions.begin(), actions.end());
+
+        return FindClosest(inputOrAction, names);
+    }
+
+    static void ReportUnknownName(const std::string& name) {
+        static std::set<std::string> s_Reported;
+        if (s_Reported.insert(name).second)
+            LOG_ERR("[Prompts] A text has {%s}, which is no action or input. Did you mean {%s}?\n", name.c_str(), InputPrompts::FindSimilarName(name, Actions::GetKnownNames()).c_str());
+    }
+
+    // For a name in a text: Key.E, or an action. Nothing if there is neither, and an empty list for an action without inputs.
+    std::optional<std::vector<InputCode>> InputPrompts::FindInputs(const std::string& inputOrAction) {
+        InputCode input = InputCode::FromName(inputOrAction);
+        if (input.IsKnown())
+            return std::vector<InputCode> { input };
+
+        if (Actions::IsKnown(inputOrAction))
+            return GetInputs(inputOrAction);
+
+        ReportUnknownName(inputOrAction);
+        return std::nullopt;
     }
 
     void InputPrompts::SetGamepadKind(GamepadKind kind) {

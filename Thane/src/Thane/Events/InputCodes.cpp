@@ -106,12 +106,16 @@ namespace Thane {
         return UnknownName;
     }
 
-    std::string InputCode::FindSimilarName(const std::string& name) {
+    std::vector<std::string> InputCode::GetAllNames() {
         std::vector<std::string> names;
-        for (const auto& [known, input] : GetAllByName())
-            names.push_back(known);
+        for (const auto& [name, input] : GetAllByName())
+            names.push_back(name);
 
-        return FindClosest(name, names);
+        return names;
+    }
+
+    std::string InputCode::FindSimilarName(const std::string& name) {
+        return FindClosest(name, GetAllNames());
     }
 
     const EnumNames<KeyCode>& InputCode::GetKeyNames() {

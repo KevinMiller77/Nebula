@@ -23,6 +23,8 @@ namespace Thane {
         static void Use(const std::vector<GUID>& sets);
 
         static void AddKnownNames(const Ref<ActionSet>& set);
+        static std::vector<std::string> GetKnownNames();
+        static bool IsKnown(const std::string& name);
 
         static bool WasStarted(const std::string& name);
         static bool WasTriggered(const std::string& name);

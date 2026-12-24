@@ -91,6 +91,18 @@ namespace Thane {
         }
     }
 
+    std::vector<std::string> Actions::GetKnownNames() {
+        std::vector<std::string> names;
+        for (const auto& [name, action] : s_State.KnownActions)
+            names.push_back(name);
+
+        return names;
+    }
+
+    bool Actions::IsKnown(const std::string& name) {
+        return s_State.KnownActions.count(name) > 0;
+    }
+
     void Actions::Use(const std::vector<GUID>& sets) {
         std::vector<Ref<ActionSet>> allSets;
         for (const AssetEntry& entry : AssetManager::GetAll()) {
@@ -119,10 +131,7 @@ namespace Thane {
         if (s_State.KnownActions.empty())
             return;
 
-        std::vector<std::string> known;
-        for (const auto& [name, action] : s_State.KnownActions)
-            known.push_back(name);
-
+        std::vector<std::string> known = Actions::GetKnownNames();
         for (const std::string& name : std::exchange(s_State.UncheckedNames, {})) {
             if (s_State.KnownActions.count(name) == 0 && s_State.WrongNames.insert(name).second)
                 LOG_ERR("[Actions] %s isn't an action. Did you mean %s?\n", name.c_str(), FindClosest(name, known).c_str());

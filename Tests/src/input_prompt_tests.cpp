@@ -115,6 +115,22 @@ TEST_SUITE("InputPrompts") {
         CHECK(InputPrompts::GetText("Steer") == "Z X");
     }
 
+    TEST_CASE("A name is an input, an action, or a mistake that is reported once") {
+        ActiveSets sets;
+        ErrorLog log;
+        CHECK(InputPrompts::FindInputs("Pad.South") == Inputs { GamepadCode::South });
+        CHECK(InputPrompts::FindInputs("Attack") == Inputs { MouseCode::ButtonLeft });
+        CHECK(InputPrompts::FindInputs("Dance") == Inputs {});
+        CHECK(log.Errors.empty());
+
+        CHECK_FALSE(InputPrompts::FindInputs("Attak"));
+        CHECK_FALSE(InputPrompts::FindInputs("Attak"));
+        CHECK_FALSE(InputPrompts::FindInputs("Kye.Q"));
+        REQUIRE(log.Errors.size() == 2);
+        CHECK(log.Errors[0].find("{Attack}") != std::string::npos);
+        CHECK(log.Errors[1].find("{Key.Q}") != std::string::npos);
+    }
+
     TEST_CASE("Without an input, the action's name is the text, and a wrong name is reported") {
         ActiveSets sets;
         ErrorLog log;
