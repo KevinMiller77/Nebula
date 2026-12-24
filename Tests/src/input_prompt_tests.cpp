@@ -1,9 +1,38 @@
 #include <doctest/doctest.h>
 
+#include <Actions/Actions.h>
 #include <Asset/AssetTypes.h>
 #include <Prompts/InputPrompts.h>
 
+#include "error_log.h"
+#include "test_keys.h"
+
 using namespace Thane;
+
+namespace {
+    using Inputs = std::vector<InputCode>;
+
+    struct ActiveSets {
+        Ref<ActionSet> World = CreateRef<ActionSet>();
+        Ref<ActionSet> Boat = CreateRef<ActionSet>();
+
+        ActiveSets() {
+            Actions::Reset();
+
+            World->Add({ "Move", ActionKind::Axis2D, { GamepadCode::LeftStick, TestKeys::WASD } });
+            World->Add({ "Attack", { GamepadCode::West, MouseCode::ButtonLeft, KeyCode::Space } });
+            World->Add({ "Honk", { GamepadCode::East } });
+            World->Add({ "Dance" });
+            Boat->Add({ "Attack", { KeyCode::F } });
+            Boat->Add({ "Steer", ActionKind::Axis, { ActionInput::Axis(KeyCode::Q, KeyCode::E) } });
+
+            Actions::Push(World);
+            Actions::Update(0.0f);
+        }
+
+        ~ActiveSets() { Actions::Reset(); }
+    };
+}
 
 TEST_SUITE("InputPrompts") {
     TEST_CASE("The text of an input is what a player calls it") {
@@ -41,5 +70,63 @@ TEST_SUITE("InputPrompts") {
         InputPrompts::SetGamepadKind(GamepadKind::PlayStation);
         CHECK(InputPrompts::GetText(GamepadCode::South) == "Cross");
         InputPrompts::SetGamepadKind(GamepadKind::Xbox);
+    }
+
+    TEST_CASE("An action shows its first key or mouse input, or else its first one") {
+        ActiveSets sets;
+        CHECK(InputPrompts::GetInputs("Attack") == Inputs { MouseCode::ButtonLeft });
+        CHECK(InputPrompts::GetInputs("Move") == Inputs { KeyCode::W, KeyCode::A, KeyCode::S, KeyCode::D });
+        CHECK(InputPrompts::GetInputs("Honk") == Inputs { GamepadCode::East });
+
+        CHECK(InputPrompts::GetText("Move") == "W A S D");
+        CHECK(InputPrompts::GetText("Honk") == "B");
+    }
+
+    TEST_CASE("An input that can't work isn't shown") {
+        ActiveSets sets;
+        sets.Boat->Add({ "Jump", { InputCode::FromName("Key.Spcae"), KeyCode::Space } });
+        sets.Boat->Add({ "Aim", ActionKind::Axis2D, { KeyCode::T, TestKeys::WASD } });
+
+        Actions::AddKnownNames(sets.Boat);
+        CHECK(InputPrompts::GetText("Jump") == "Space");
+        CHECK(InputPrompts::GetText("Aim") == "W A S D");
+
+        Actions::Push(sets.Boat);
+        Actions::Update(0.0f);
+        CHECK(InputPrompts::GetText("Jump") == "Space");
+        CHECK(InputPrompts::GetText("Aim") == "W A S D");
+    }
+
+    TEST_CASE("The highest set that is on decides, and one that is off still answers") {
+        ActiveSets sets;
+        Actions::AddKnownNames(sets.Boat);
+        CHECK(InputPrompts::GetText("Attack") == "Mouse Left");
+        CHECK(InputPrompts::GetText("Steer") == "Q E");
+
+        Actions::Push(sets.Boat);
+        Actions::Update(0.0f);
+        CHECK(InputPrompts::GetText("Attack") == "F");
+
+        Ref<ActionSet> changed = CreateRef<ActionSet>();
+        changed->Add({ "Steer", ActionKind::Axis, { ActionInput::Axis(KeyCode::Z, KeyCode::X) } });
+        Actions::AddKnownNames(changed);
+        Actions::Pop(sets.Boat);
+        Actions::Update(0.0f);
+        CHECK(InputPrompts::GetText("Steer") == "Z X");
+    }
+
+    TEST_CASE("Without an input, the action's name is the text, and a wrong name is reported") {
+        ActiveSets sets;
+        ErrorLog log;
+
+        CHECK(InputPrompts::GetPicture("Dance") == nullptr);
+        CHECK(InputPrompts::GetText("Dance") == "Dance");
+        Actions::Update(0.0f);
+        CHECK(log.Errors.empty());
+
+        CHECK(InputPrompts::GetText("Atack") == "Atack");
+        Actions::Update(0.0f);
+        REQUIRE(log.Errors.size() == 1);
+        CHECK(log.Errors[0].find("Attack") != std::string::npos);
     }
 }

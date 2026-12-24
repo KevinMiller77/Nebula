@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <functional>
+#include <iterator>
 #include <map>
 #include <optional>
 #include <set>
@@ -35,7 +36,7 @@ namespace Thane {
         std::set<std::pair<std::string, ActionMoment>> StepMoments;
         bool IsInStep = false;
 
-        std::map<std::string, ActionKind> KnownNames;
+        std::map<std::string, Action> KnownActions;
         std::set<std::string> UncheckedNames;
 
         std::set<std::string> WrongNames;
@@ -81,10 +82,12 @@ namespace Thane {
             return;
 
         for (const Action& action : set->GetActions()) {
-            ActionKind known = s_State.KnownNames.insert({ action.Name, action.Kind }).first->second;
-            if (known != action.Kind && s_State.MixedKinds.insert(action.Name).second)
+            Action& known = s_State.KnownActions.insert({ action.Name, action }).first->second;
+            if (known.Kind != action.Kind && s_State.MixedKinds.insert(action.Name).second)
                 LOG_ERR("[Actions] The kind of %s is %s in the set %s, but %s in another one\n", action.Name.c_str(), ActionKindNames.at(action.Kind).c_str(),
-                        set->GetCodeName().c_str(), ActionKindNames.at(known).c_str());
+                        set->GetCodeName().c_str(), ActionKindNames.at(known.Kind).c_str());
+
+            known = action;
         }
     }
 
@@ -108,20 +111,20 @@ namespace Thane {
     }
 
     static void CheckAtEndOfFrame(const std::string& name) {
-        if (s_State.KnownNames.count(name) == 0)
+        if (s_State.KnownActions.count(name) == 0)
             s_State.UncheckedNames.insert(name);
     }
 
     static void CheckNames() {
-        if (s_State.KnownNames.empty())
+        if (s_State.KnownActions.empty())
             return;
 
         std::vector<std::string> known;
-        for (const auto& [name, kind] : s_State.KnownNames)
+        for (const auto& [name, action] : s_State.KnownActions)
             known.push_back(name);
 
         for (const std::string& name : std::exchange(s_State.UncheckedNames, {})) {
-            if (s_State.KnownNames.count(name) == 0 && s_State.WrongNames.insert(name).second)
+            if (s_State.KnownActions.count(name) == 0 && s_State.WrongNames.insert(name).second)
                 LOG_ERR("[Actions] %s isn't an action. Did you mean %s?\n", name.c_str(), FindClosest(name, known).c_str());
         }
     }
@@ -193,6 +196,23 @@ namespace Thane {
 
     float Actions::GetAxis(const std::string& name) {
         return GetValue(name, ActionKind::Axis).X;
+    }
+
+    // From the highest set that is on, or else from the last one that was. Inputs that can't work are left out.
+    std::vector<ActionInput> Actions::GetInputs(const std::string& name) {
+        const ActionStack::ActiveAction* active = FindAction(name);
+        auto known = s_State.KnownActions.find(name);
+        if (!active && known == s_State.KnownActions.end())
+            return {};
+
+        const Action& action = active ? active->Description : known->second;
+
+        std::vector<ActionInput> working;
+        std::copy_if(action.Inputs.begin(), action.Inputs.end(), std::back_inserter(working), [&](const ActionInput& input) {
+            return input.Fits(action.Kind) && std::all_of(input.Codes.begin(), input.Codes.end(), [](const InputCode& code) { return code.IsKnown(); });
+        });
+
+        return working;
     }
 
     static void ChangeInput(const InputCode& input, bool isDown) {

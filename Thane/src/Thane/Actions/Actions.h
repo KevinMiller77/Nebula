@@ -36,6 +36,8 @@ namespace Thane {
         static Vec2f GetAxis2D(const std::string& name);
         static float GetAxis(const std::string& name);
 
+        static std::vector<ActionInput> GetInputs(const std::string& name);
+
         static void SetFocus(bool hasFocus);
         static void OnEvent(Event& event);
         static void Update(float ts);

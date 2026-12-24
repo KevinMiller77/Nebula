@@ -1,9 +1,12 @@
 #include "InputPrompts.h"
 
+#include <algorithm>
 #include <cctype>
 #include <iterator>
 #include <map>
+#include <utility>
 
+#include <Actions/Actions.h>
 #include <Asset/AssetFile.h>
 #include <Core/EngineAssets.h>
 #include <Core/PlatformInfo.h>
@@ -115,6 +118,37 @@ namespace Thane {
             case InputCode::DeviceKind::Gamepad:  return GetGamepadText((GamepadCode)input.Code, name);
             default:                              return fullName;
         }
+    }
+
+    // What to show for an action: its first input on keyboard or mouse, or else its first one. Four keys come as up, left, down, right.
+    std::vector<InputCode> InputPrompts::GetInputs(const std::string& action) {
+        std::vector<ActionInput> inputs = Actions::GetInputs(action);
+        if (inputs.empty())
+            return {};
+
+        auto shown = std::find_if(inputs.begin(), inputs.end(), [](const ActionInput& input) {
+            return input.Codes.front().Device != InputCode::DeviceKind::Gamepad;
+        });
+        if (shown == inputs.end())
+            shown = inputs.begin();
+
+        if (shown->IsFourWay())
+            std::swap(shown->Codes[1], shown->Codes[2]);
+
+        return shown->Codes;
+    }
+
+    Ref<Texture2D> InputPrompts::GetPicture(const std::string& action) {
+        std::vector<InputCode> inputs = GetInputs(action);
+        return inputs.empty() ? nullptr : GetPicture(inputs.front());
+    }
+
+    std::string InputPrompts::GetText(const std::string& action) {
+        std::string text;
+        for (const InputCode& input : GetInputs(action))
+            text += (text.empty() ? "" : " ") + GetText(input);
+
+        return text.empty() ? action : text;
     }
 
     void InputPrompts::SetGamepadKind(GamepadKind kind) {
