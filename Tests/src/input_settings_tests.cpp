@@ -2,8 +2,10 @@
 
 #include <limits>
 
+#include <Actions/Actions.h>
 #include <Actions/ActionStack.h>
 #include <Core/InputSettings.h>
+#include <Events/GamepadEvent.h>
 
 #include "error_log.h"
 
@@ -57,6 +59,57 @@ TEST_SUITE("InputSettings") {
         CHECK(wide.RemoveFrom({ 0.0f, 0.81f }, false).Y == doctest::Approx(1.0f));
 
         CHECK(settings.GetDeadZone(GamepadCode::RightTrigger).MovesFrom == DeadZone().MovesFrom);
+    }
+
+    TEST_CASE("A stick that a layer took is at rest where the game says so") {
+        Ref<ActionSet> set = CreateRef<ActionSet>();
+        set->Add({ "Look", ActionKind::Axis2D, { GamepadCode::RightStick } });
+        Actions::Reset();
+        Actions::Push(set);
+
+        InputSettings settings;
+        settings.DeadZones[GamepadCode::RightStick] = { 0.4f, 0.5f, 1.0f };
+        UsedSettings used(settings);
+
+        GamepadInputEvent taken(0, GamepadCode::RightStick, Vec2f(1.0f, 0.0f));
+        taken.Handle();
+        Actions::OnEvent(taken);
+
+        GamepadInputEvent push(0, GamepadCode::RightStick, Vec2f(1.0f, 0.0f));
+        Actions::OnEvent(push);
+        Actions::Update(0.1f);
+        CHECK_FALSE(Actions::IsHeld("Look"));
+
+        GamepadInputEvent rest(0, GamepadCode::RightStick, Vec2f(0.35f, 0.0f));
+        Actions::OnEvent(rest);
+        Actions::OnEvent(push);
+        Actions::Update(0.1f);
+        CHECK(Actions::IsHeld("Look"));
+
+        Actions::Reset();
+    }
+
+    TEST_CASE("Actions use the dead zone of the game, from the moment it changes") {
+        Ref<ActionSet> set = CreateRef<ActionSet>();
+        set->Add({ "Look", ActionKind::Axis2D, { GamepadCode::RightStick } });
+        Actions::Reset();
+        Actions::Push(set);
+
+        InputSettings settings;
+        settings.DeadZones[GamepadCode::RightStick] = { 0.4f, 0.5f, 1.0f };
+        UsedSettings used(settings);
+
+        GamepadInputEvent push(0, GamepadCode::RightStick, Vec2f(0.45f, 0.0f));
+        Actions::OnEvent(push);
+        Actions::Update(0.1f);
+        CHECK_FALSE(Actions::IsHeld("Look"));
+
+        InputSettings::Use({});
+        Actions::OnEvent(push);
+        Actions::Update(0.1f);
+        CHECK(Actions::IsHeld("Look"));
+
+        Actions::Reset();
     }
 
     TEST_CASE("Dead zones that can't work are errors") {

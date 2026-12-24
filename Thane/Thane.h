@@ -39,6 +39,7 @@
 #include <Events/EventListener.h>
 #include <Events/Events.h>
 #include <Events/InputCodes.h>
+#include <Events/GamepadEvent.h>
 #include <Events/KeyEvent.h>
 #include <Events/Listener.h>
 #include <Events/MouseEvent.h>

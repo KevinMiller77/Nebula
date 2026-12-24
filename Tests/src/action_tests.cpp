@@ -5,6 +5,7 @@
 #include <Asset/AssetTypes.h>
 #include <Events/WindowEvent.h>
 #include <Events/Events.h>
+#include <Events/GamepadEvent.h>
 #include <Events/KeyEvent.h>
 #include <Events/MouseEvent.h>
 #include <Utils/FileIO.h>
@@ -75,6 +76,17 @@ namespace {
     };
 
     using Moments = std::vector<std::string>;
+
+    Ref<ActionSet> MakeCar() {
+        Ref<ActionSet> car = CreateRef<ActionSet>();
+        car->SetCodeName("Car");
+        car->Add({ "Drive", ActionKind::Axis2D, { GamepadCode::LeftStick } });
+        car->Add({ "Gas", ActionKind::Axis, { GamepadCode::RightTrigger } });
+        car->Add({ "Horn", { GamepadCode::RightTrigger } });
+        car->Add({ "Jump", { GamepadCode::South } });
+
+        return car;
+    }
 }
 
 TEST_SUITE("Actions") {
@@ -352,6 +364,133 @@ TEST_SUITE("Actions") {
         Actions::Pop(player.Menu);
         Actions::Push(player.Menu);
         CHECK(log.Errors.size() == 1);
+    }
+
+    TEST_CASE("A stick that barely moves is at rest, and one pushed far enough is all the way") {
+        Player player;
+        Ref<ActionSet> car = MakeCar();
+        Actions::Push(car);
+
+        player.Send<GamepadInputEvent>(0, GamepadCode::LeftStick, Vec2f(0.0f, 0.14f));
+        CHECK(player.Update().empty());
+
+        player.Send<GamepadInputEvent>(0, GamepadCode::LeftStick, Vec2f(0.0f, -0.16f));
+        CHECK(player.Update() == Moments { "Drive started", "Drive triggered" });
+        CHECK(Actions::GetAxis2D("Drive").Y < 0.0f);
+        CHECK(Actions::GetAxis2D("Drive").Y > -0.1f);
+
+        player.Send<GamepadInputEvent>(0, GamepadCode::LeftStick, Vec2f(0.9f, 0.0f));
+        player.Update();
+        CHECK(Actions::GetAxis2D("Drive").X < 1.0f);
+
+        player.Send<GamepadInputEvent>(0, GamepadCode::LeftStick, Vec2f(0.95f, 0.0f));
+        player.Update();
+        CHECK(Actions::GetAxis2D("Drive") == Vec2f(1.0f, 0.0f));
+
+        player.Send<GamepadInputEvent>(0, GamepadCode::LeftStick, Vec2f(0.05f, 0.05f));
+        CHECK(player.Update() == Moments { "Drive stopped" });
+    }
+
+    TEST_CASE("A trigger gives its amount to an axis, and presses a button about half way") {
+        Player player;
+        Ref<ActionSet> car = MakeCar();
+        Actions::Push(car);
+
+        player.Send<GamepadInputEvent>(0, GamepadCode::RightTrigger, Vec2f(0.4f, 0.0f));
+        CHECK(player.Update() == Moments { "Gas started", "Gas triggered" });
+        CHECK(Actions::GetAxis("Gas") > 0.0f);
+        CHECK(Actions::GetAxis("Gas") < 0.5f);
+
+        player.Send<GamepadInputEvent>(0, GamepadCode::RightTrigger, Vec2f(0.6f, 0.0f));
+        CHECK(player.Update() == Moments { "Horn started", "Horn triggered" });
+
+        player.Send<GamepadInputEvent>(0, GamepadCode::RightTrigger, Vec2f(0.0f, 0.0f));
+        CHECK(player.Update() == Moments { "Gas stopped", "Horn stopped" });
+    }
+
+    TEST_CASE("Two gamepads drive the same actions") {
+        Player player;
+        Ref<ActionSet> car = MakeCar();
+        Actions::Push(car);
+
+        player.Send<GamepadInputEvent>(0, GamepadCode::South, Vec2f(1.0f, 0.0f));
+        CHECK(player.Update() == Moments { "Jump started", "Jump triggered" });
+
+        player.Send<GamepadInputEvent>(1, GamepadCode::South, Vec2f(1.0f, 0.0f));
+        player.Send<GamepadInputEvent>(0, GamepadCode::South, Vec2f(0.0f, 0.0f));
+        CHECK(player.Update().empty());
+
+        player.Send<GamepadInputEvent>(1, GamepadCode::South, Vec2f(0.0f, 0.0f));
+        CHECK(player.Update() == Moments { "Jump stopped" });
+    }
+
+    TEST_CASE("The gamepad pushed furthest wins") {
+        for (int stronger : { 0, 1 }) {
+            Player player;
+            Ref<ActionSet> car = MakeCar();
+            Actions::Push(car);
+
+            player.Send<GamepadInputEvent>(stronger, GamepadCode::LeftStick, Vec2f(0.0f, 1.0f));
+            player.Send<GamepadInputEvent>(1 - stronger, GamepadCode::LeftStick, Vec2f(0.5f, 0.0f));
+            player.Update();
+            CHECK(Actions::GetAxis2D("Drive") == Vec2f(0.0f, 1.0f));
+        }
+    }
+
+    TEST_CASE("A stick that shakes at the edge of its dead zone moves once") {
+        Player player;
+        Ref<ActionSet> car = MakeCar();
+        Actions::Push(car);
+
+        player.Send<GamepadInputEvent>(0, GamepadCode::LeftStick, Vec2f(0.151f, 0.0f));
+        CHECK(player.Update() == Moments { "Drive started", "Drive triggered" });
+
+        for (float push : { 0.149f, 0.151f, 0.11f, 0.16f })
+            player.Send<GamepadInputEvent>(0, GamepadCode::LeftStick, Vec2f(push, 0.0f));
+        CHECK(player.Update().empty());
+
+        player.Send<GamepadInputEvent>(0, GamepadCode::LeftStick, Vec2f(0.09f, 0.0f));
+        CHECK(player.Update() == Moments { "Drive stopped" });
+    }
+
+    TEST_CASE("A layer that takes a gamepad input lets it go for the actions, until it has been at rest") {
+        Player player;
+        Ref<ActionSet> car = MakeCar();
+        Actions::Push(car);
+
+        player.Send<GamepadInputEvent>(0, GamepadCode::LeftStick, Vec2f(1.0f, 0.0f));
+        player.Update();
+
+        GamepadInputEvent taken(0, GamepadCode::LeftStick, Vec2f(0.0f, 1.0f));
+        taken.Handle();
+        Actions::OnEvent(taken);
+        CHECK(player.Update() == Moments { "Drive stopped" });
+
+        player.Send<GamepadInputEvent>(0, GamepadCode::LeftStick, Vec2f(0.0f, 0.9f));
+        CHECK(player.Update().empty());
+
+        player.Send<GamepadInputEvent>(0, GamepadCode::LeftStick, Vec2f(0.0f, 0.0f));
+        player.Send<GamepadInputEvent>(0, GamepadCode::LeftStick, Vec2f(0.0f, 0.9f));
+        CHECK(player.Update() == Moments { "Drive started", "Drive triggered" });
+    }
+
+    TEST_CASE("Losing the focus lets go of every gamepad, and what is still held does nothing") {
+        Player player;
+        Ref<ActionSet> car = MakeCar();
+        Actions::Push(car);
+
+        player.Send<GamepadInputEvent>(0, GamepadCode::South, Vec2f(1.0f, 0.0f));
+        player.Update();
+        player.Send<WindowLostFocusEvent>();
+        CHECK(player.Update() == Moments { "Jump canceled" });
+
+        player.Send<GamepadInputEvent>(1, GamepadCode::South, Vec2f(0.0f, 0.0f));
+        player.Send<GamepadInputEvent>(0, GamepadCode::South, Vec2f(0.9f, 0.0f));
+        CHECK(player.Update().empty());
+
+        player.Send<GamepadInputEvent>(0, GamepadCode::South, Vec2f(0.0f, 0.0f));
+        player.Send<GamepadInputEvent>(0, GamepadCode::South, Vec2f(1.0f, 0.0f));
+        CHECK(player.Update() == Moments { "Jump started", "Jump triggered" });
     }
 
     TEST_CASE("The project's sets are on, and names in the others are known") {

@@ -18,7 +18,8 @@ namespace Thane{
         None = 0,
         WindowClose, WindowResize, WindowFocus, WindowLostFocus, WindowMoved,
         KeyPressed, KeyReleased, KeyHeld, KeyTyped,
-        MouseButtonPressed, MouseButtonReleased, MouseMoved, MouseScrolled
+        MouseButtonPressed, MouseButtonReleased, MouseMoved, MouseScrolled,
+        GamepadInput
     };
 
     enum EventCategory
@@ -28,7 +29,8 @@ namespace Thane{
         EventCategoryInput          = BIT(1),
         EventCategoryKeyboard       = BIT(2),
         EventCategoryMouse          = BIT(3),
-        EventCategoryMouseButton    = BIT(4)
+        EventCategoryMouseButton    = BIT(4),
+        EventCategoryGamepad        = BIT(5)
     };
 
 

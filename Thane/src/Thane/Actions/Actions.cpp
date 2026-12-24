@@ -10,7 +10,9 @@
 
 #include <Asset/AssetManager.h>
 #include <Core/Input.h>
+#include <Core/InputSettings.h>
 #include <Events/Events.h>
+#include <Events/GamepadEvent.h>
 #include <Events/KeyEvent.h>
 #include <Events/MouseEvent.h>
 #include <Utils/Logging.h>
@@ -19,6 +21,8 @@
 
 namespace Thane {
     static constexpr int s_MaxSetChangeRounds = 32;
+
+    static const Vec2f s_Rest = { 0.0f, 0.0f };
 
     struct ActionState {
         ActionStack Stack;
@@ -36,6 +40,9 @@ namespace Thane {
         std::set<std::string> WrongNames;
         std::set<std::string> WrongKinds;
         std::set<std::string> MixedKinds;
+
+        std::map<GamepadCode, std::map<int, Vec2f>> GamepadInputs;
+        std::set<std::pair<int, GamepadCode>> WaitingForRest;
 
         float Wheel = 0.0f;
         float WheelNotches = 0.0f;
@@ -183,8 +190,52 @@ namespace Thane {
         return GetValue(name, ActionKind::Axis).X;
     }
 
+    static void ChangeInput(const InputCode& input, Vec2f value) {
+        s_State.InputChanges.push_back([=] { s_State.Stack.SetInput(input, value); });
+    }
+
     static void ChangeInput(const InputCode& input, bool isDown) {
-        s_State.InputChanges.push_back([=] { s_State.Stack.SetInput(input, { isDown ? 1.0f : 0.0f, 0.0f }); });
+        ChangeInput(input, Vec2f(isDown ? 1.0f : 0.0f, 0.0f));
+    }
+
+    static Vec2f FindStrongest(const std::map<int, Vec2f>& byGamepad) {
+        Vec2f strongest = s_Rest;
+        for (auto [gamepad, value] : byGamepad) {
+            if (value.Magnitude() > strongest.Magnitude())
+                strongest = value;
+        }
+
+        return strongest;
+    }
+
+    static void ChangeGamepadInput(int gamepad, GamepadCode input, Vec2f value) {
+        Vec2f& current = s_State.GamepadInputs[input][gamepad];
+        current = InputSettings::GetCurrent().GetDeadZone(input).RemoveFrom(value, current != s_Rest);
+
+        ChangeInput(input, FindStrongest(s_State.GamepadInputs[input]));
+    }
+
+    static void MoveGamepad(const GamepadInputEvent& event) {
+        std::pair<int, GamepadCode> source = { event.GetGamepad(), event.GetInput() };
+        std::set<std::pair<int, GamepadCode>>& waiting = s_State.WaitingForRest;
+
+        if (event.GetValue().Magnitude() <= InputSettings::GetCurrent().GetDeadZone(event.GetInput()).RestsUpTo)
+            waiting.erase(source);
+        else if (event.IsHandled())
+            waiting.insert(source);
+
+        ChangeGamepadInput(event.GetGamepad(), event.GetInput(), waiting.count(source) > 0 ? s_Rest : event.GetValue());
+    }
+
+    static void LetGoOfEverything() {
+        for (const auto& [input, byGamepad] : std::exchange(s_State.GamepadInputs, {})) {
+            for (const auto& [gamepad, value] : byGamepad) {
+                if (value != s_Rest)
+                    s_State.WaitingForRest.insert({ gamepad, input });
+            }
+        }
+
+        s_State.InputChanges.push_back([] { s_State.Stack.ReleaseInputs(); });
     }
 
     static void AddWheel(float amount) {
@@ -210,7 +261,10 @@ namespace Thane {
                 return;
             case EventType::WindowLostFocus:
                 if (!Input::IsScripted())
-                    s_State.InputChanges.push_back([] { s_State.Stack.ReleaseInputs(); });
+                    LetGoOfEverything();
+                return;
+            case EventType::GamepadInput:
+                MoveGamepad(static_cast<GamepadInputEvent&>(event));
                 return;
             default:
                 break;
