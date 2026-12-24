@@ -89,6 +89,13 @@ namespace Thane {
         RefreshValues(ActionMoment::Stopped);
     }
 
+    void ActionStack::ReplaceLastAmount(const InputCode& input, Vec2f amount) {
+        if (amount == s_Zero)
+            SetInput(input, amount);
+        else
+            m_HeldInputs[input] = amount;
+    }
+
     void ActionStack::ReleaseInputs() {
         m_LastChange = s_ReleaseAll;
 

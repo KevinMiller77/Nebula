@@ -34,6 +34,7 @@ namespace Thane {
         void Swap(const Ref<ActionSet>& from, const Ref<ActionSet>& to);
 
         void SetInput(const InputCode& input, Vec2f value);
+        void ReplaceLastAmount(const InputCode& input, Vec2f amount);
         void ReleaseInputs();
 
         void AddTime(float ts);

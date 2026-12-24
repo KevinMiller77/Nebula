@@ -264,6 +264,10 @@ namespace Thane {
     void Actions::Update(float ts) {
         s_State.FrameMoments.clear();
         s_State.Stack.AddTime(ts);
+
+        float wheel = std::exchange(s_State.Wheel, 0.0f);
+        s_State.Stack.ReplaceLastAmount(MouseCode::Wheel, { wheel, 0.0f });
+        SendMoments();
         ApplySetChanges();
 
         while (s_State.Stack.CountNextByTime()) {
@@ -271,7 +275,6 @@ namespace Thane {
             ApplySetChanges();
         }
 
-        float wheel = std::exchange(s_State.Wheel, 0.0f);
         s_State.Stack.SetInput(MouseCode::Wheel, { wheel, 0.0f });
         SendMoments();
         ApplySetChanges();

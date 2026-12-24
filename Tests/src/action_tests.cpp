@@ -205,6 +205,41 @@ TEST_SUITE("Actions") {
         CHECK(player.Update() == Moments { "Zoom started", "Zoom triggered", "Zoom canceled" });
     }
 
+    TEST_CASE("A menu that closes doesn't hand the last turn of the wheel to the set below") {
+        Player player;
+        Actions::Push(player.Menu);
+        player.Update();
+
+        player.Send<MouseScrolledEvent>(0.0f, 3.0f);
+        player.Update();
+        Actions::Pop(player.Menu);
+        CHECK(player.Update().empty());
+
+        Actions::Push(player.Menu);
+        player.Update();
+        player.Send<MouseScrolledEvent>(0.0f, 3.0f);
+        player.Update();
+
+        Actions::Pop(player.Menu);
+        player.Send<MouseScrolledEvent>(0.0f, 0.5f);
+        CHECK(player.Update() == Moments { "Zoom started", "Zoom triggered" });
+        CHECK(Actions::GetAxis("Zoom") == 0.5f);
+    }
+
+    TEST_CASE("The wheel that goes on turning while sets change is one story") {
+        Player player;
+        player.Send<MouseScrolledEvent>(0.0f, 0.2f);
+        player.Update();
+
+        Ref<ActionSet> map = CreateRef<ActionSet>();
+        Actions::Push(map);
+        player.Send<MouseScrolledEvent>(0.0f, 0.3f);
+        CHECK(player.Update().empty());
+
+        Actions::Pop(map);
+        CHECK(player.Update() == Moments { "Zoom stopped" });
+    }
+
     TEST_CASE("A set that uses the wheel in any way keeps all of it from the sets below") {
         Player player;
         Ref<ActionSet> map = CreateRef<ActionSet>();
