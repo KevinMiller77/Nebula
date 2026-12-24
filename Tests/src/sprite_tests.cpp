@@ -6,6 +6,7 @@
 #include <Asset/AssetManager.h>
 #include <Asset/AssetTypes.h>
 #include <Asset/Sprite.h>
+#include <Core/ThaneCommon.h>
 #include <Utils/FileIO.h>
 
 #include "temp_folder.h"
@@ -15,8 +16,9 @@ using namespace Thane;
 namespace fs = std::filesystem;
 
 namespace {
-    constexpr char s_TextureKey[] = "Texture";
-    constexpr char s_BrokenID[]   = "12345";
+    StrKey( Texture );
+
+    constexpr char s_BrokenID[] = "12345";
 
     const std::string s_Picture   = "P6 1 2 255\n" + std::string("\xff\0\0\0\0\xff", 6);
 
@@ -122,11 +124,11 @@ TEST_SUITE("Sprite") {
 
         SUBCASE("No texture") {
             sprite.Serialize(data);
-            CHECK(data[s_TextureKey].IsNull());
+            CHECK(data[StrKey::Texture].IsNull());
         }
         SUBCASE("Broken ID") {
             sprite.Serialize(data);
-            data[s_TextureKey] = s_BrokenID;
+            data[StrKey::Texture] = s_BrokenID;
         }
 
         Sprite loaded;
@@ -134,7 +136,7 @@ TEST_SUITE("Sprite") {
 
         YAML::Node savedAgain;
         loaded.Serialize(savedAgain);
-        CHECK(savedAgain[s_TextureKey].IsNull());
+        CHECK(savedAgain[StrKey::Texture].IsNull());
     }
 
     TEST_CASE("Broken sprites aren't loaded") {

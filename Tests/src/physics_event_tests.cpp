@@ -7,7 +7,7 @@
 using namespace Thane;
 
 namespace {
-    constexpr char Feet[] = "Feet";
+    StrKey( Feet );
 
     constexpr float Step = 1.0f / 60.0f;
 
@@ -51,7 +51,7 @@ namespace {
     Entity AddBox(const Ref<Scene>& scene, const std::string& name, float x, const char* tag) {
         Entity entity = scene->CreateEntity(name);
         entity.GetComponent<TransformComponent>().Translation = { x, 0.0f, 0.0f };
-        entity.AddComponent<ColliderComponent2D>().Add({ CollisionShape2D::Box({ 0.0f, 0.0f }, { 1.0f, 1.0f }), tag, Feet });
+        entity.AddComponent<ColliderComponent2D>().Add({ CollisionShape2D::Box({ 0.0f, 0.0f }, { 1.0f, 1.0f }), tag, StrKey::Feet });
         entity.AddComponent<NativeScriptComponent>().Bind<ContactListener>();
 
         return entity;
@@ -131,16 +131,16 @@ TEST_SUITE("Collision events") {
         }
 
         SUBCASE("Switching off and on") {
-            area.GetComponent<ColliderComponent2D>().SetEnabled(Feet, false);
+            area.GetComponent<ColliderComponent2D>().SetEnabled(StrKey::Feet, false);
             CHECK(StepAndHear(field.Area) == Heard { "overlap end hero", "overlap end area" });
 
-            area.GetComponent<ColliderComponent2D>().SetEnabled(Feet, true);
+            area.GetComponent<ColliderComponent2D>().SetEnabled(StrKey::Feet, true);
             CHECK(StepAndHear(field.Area).size() == 2);
             CHECK(s_Contacts[0].AlreadyInside);
         }
 
         SUBCASE("A new tag that blocks") {
-            area.GetComponent<ColliderComponent2D>().SetTag(Feet, CollisionTags::Solid);
+            area.GetComponent<ColliderComponent2D>().SetTag(StrKey::Feet, CollisionTags::Solid);
             CHECK(StepAndHear(field.Area) == Heard { "overlap end hero", "overlap end area", "contact begin hero", "contact begin area" });
         }
     }
@@ -173,7 +173,7 @@ TEST_SUITE("Collision events") {
         SUBCASE("Past a wall it only brushes") {
             Entity wall = AddBox(field.Area, "wall", 2.0f, CollisionTags::Solid);
             wall.GetComponent<TransformComponent>().Translation.Y = 0.5f;
-            field.Hero.GetComponent<ColliderComponent2D>().SetShape(Feet, CollisionShape2D::Circle({ 0.5f, 0.0f }, 0.6f));
+            field.Hero.GetComponent<ColliderComponent2D>().SetShape(StrKey::Feet, CollisionShape2D::Circle({ 0.5f, 0.0f }, 0.6f));
             StepAndHear(field.Area);
 
             field.SetVelocity(20.0f);

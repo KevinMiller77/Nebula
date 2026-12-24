@@ -5,8 +5,8 @@
 using namespace Thane;
 
 namespace {
-    constexpr char Feet[] = "Feet";
-    constexpr char Head[] = "Head";
+    StrKey( Feet );
+    StrKey( Head );
 
     const AABB2D Everywhere = { { -1000.0f, -1000.0f }, { 1000.0f, 1000.0f } };
 
@@ -17,7 +17,7 @@ namespace {
     Entity AddBox(const Ref<Scene>& scene, const Vec3f& position) {
         Entity entity = scene->CreateEntity("Box");
         entity.GetComponent<TransformComponent>().Translation = position;
-        entity.AddComponent<ColliderComponent2D>().Add(UnitBox(Feet));
+        entity.AddComponent<ColliderComponent2D>().Add(UnitBox(StrKey::Feet));
 
         return entity;
     }
@@ -53,7 +53,7 @@ TEST_SUITE("PhysicsWorld2D") {
         Ref<Scene> scene = CreateRef<Scene>(RenderPassSpecification());
         Entity ball = scene->CreateEntity("Ball");
         ball.GetComponent<TransformComponent>().Scale = { 1.0f, -3.0f, 1.0f };
-        ball.AddComponent<ColliderComponent2D>().Add({ CollisionShape2D::Circle({ 0.0f, 0.0f }, 0.5f), CollisionTags::Body, Feet });
+        ball.AddComponent<ColliderComponent2D>().Add({ CollisionShape2D::Circle({ 0.0f, 0.0f }, 0.5f), CollisionTags::Body, StrKey::Feet });
 
         CheckBounds(scene, { { -1.5f, -1.5f }, { 1.5f, 1.5f } });
     }
@@ -83,20 +83,20 @@ TEST_SUITE("PhysicsWorld2D") {
         auto& collider = AddBox(scene, { 0.0f, 0.0f, 0.0f }).GetComponent<ColliderComponent2D>();
         uint32_t feet = physics.GetShapesNear(Everywhere)[0]->ID;
 
-        collider.Add(UnitBox(Head, CollisionTags::Body));
+        collider.Add(UnitBox(StrKey::Head, CollisionTags::Body));
         auto shapes = physics.GetShapesNear(Everywhere);
         REQUIRE(shapes.size() == 2);
         CHECK(shapes[0]->ID == feet);
-        CHECK(shapes[1]->Name == Head);
+        CHECK(shapes[1]->Name == StrKey::Head);
         CHECK(shapes[1]->Tag != shapes[0]->Tag);
 
-        collider.SetEnabled(Feet, false);
+        collider.SetEnabled(StrKey::Feet, false);
         CHECK(physics.GetShapesNear(Everywhere).size() == 1);
 
-        collider.SetEnabled(Feet, true);
+        collider.SetEnabled(StrKey::Feet, true);
         shapes = physics.GetShapesNear(Everywhere);
         REQUIRE(shapes.size() == 2);
-        CHECK(shapes[1]->Name == Feet);
+        CHECK(shapes[1]->Name == StrKey::Feet);
         CHECK(shapes[1]->ID != feet);
     }
 
@@ -113,7 +113,7 @@ TEST_SUITE("PhysicsWorld2D") {
 
     TEST_CASE("A shape with a tag nobody made meets nothing") {
         Ref<Scene> scene = CreateRef<Scene>(RenderPassSpecification());
-        AddBox(scene, { 0.0f, 0.0f, 0.0f }).GetComponent<ColliderComponent2D>().Add(UnitBox(Head, "Sollid"));
+        AddBox(scene, { 0.0f, 0.0f, 0.0f }).GetComponent<ColliderComponent2D>().Add(UnitBox(StrKey::Head, "Sollid"));
 
         CHECK(scene->GetPhysics().GetShapesNear(Everywhere).size() == 1);
     }
@@ -152,7 +152,7 @@ TEST_SUITE("PhysicsWorld2D") {
         }
 
         SUBCASE("The entity can have shapes of its own too") {
-            entity.AddComponent<ColliderComponent2D>().Add(UnitBox(Feet));
+            entity.AddComponent<ColliderComponent2D>().Add(UnitBox(StrKey::Feet));
             CHECK(scene->GetPhysics().GetShapesNear(Everywhere).size() == 2);
 
             entity.RemoveComponent<SpriteColliderComponent>();

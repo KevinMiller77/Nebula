@@ -7,9 +7,10 @@
 using namespace Thane;
 
 namespace {
-    constexpr char s_Meadow[]     = "Meadow";
+    StrKey( Meadow );
+    StrKey( Tree   );
+
     constexpr char s_MeadowFile[] = "scenes/Meadow.thicket";
-    constexpr char s_Tree[]       = "Tree";
 
     struct Project {
         Project() {
@@ -39,25 +40,25 @@ TEST_SUITE("SceneAsset") {
         REQUIRE(AssetManager::Save(tree, "Tree.thebble"));
 
         Ref<Scene> scene = CreateRef<Scene>(RenderPassSpecification());
-        scene->CreateEntity(s_Tree).AddComponent<SpriteRendererComponent>().Sprite = tree;
+        scene->CreateEntity(StrKey::Tree).AddComponent<SpriteRendererComponent>().Sprite = tree;
 
         Ref<SceneAsset> meadow = CreateRef<SceneAsset>();
-        meadow->SetCodeName(s_Meadow);
+        meadow->SetCodeName(StrKey::Meadow);
         meadow->CopyFrom(*scene);
         REQUIRE(AssetManager::Save(meadow, s_MeadowFile));
         CHECK_FALSE(meadow->IsDirty());
         meadow = nullptr;
 
         REQUIRE(AssetManager::Open(project.Folder.Path(), "raw"));
-        Ref<Scene> loaded = AssetManager::Load<SceneAsset>(s_Meadow)->CreateScene();
-        CHECK(FirstEntity(loaded).GetName() == s_Tree);
+        Ref<Scene> loaded = AssetManager::Load<SceneAsset>(StrKey::Meadow)->CreateScene();
+        CHECK(FirstEntity(loaded).GetName() == StrKey::Tree);
         CHECK(FirstEntity(loaded).GetComponent<SpriteRendererComponent>().Sprite.GetID() == tree->GetID());
     }
 
     TEST_CASE("Every scene made from one asset is its own") {
         Project project;
         Ref<Scene> scene = CreateRef<Scene>(RenderPassSpecification());
-        scene->CreateEntity(s_Tree);
+        scene->CreateEntity(StrKey::Tree);
 
         SceneAsset asset;
         asset.CopyFrom(*scene);
@@ -78,7 +79,7 @@ TEST_SUITE("SceneAsset") {
 
     TEST_CASE("A missing scene gives an empty one") {
         Project project;
-        Ref<Scene> scene = AssetManager::Load<SceneAsset>(s_Meadow)->CreateScene();
+        Ref<Scene> scene = AssetManager::Load<SceneAsset>(StrKey::Meadow)->CreateScene();
         CHECK(scene->GetView<TransformComponent>().empty());
     }
 }

@@ -2,23 +2,12 @@
 
 using namespace Thane;
 
+StrKey( Player );
+StrKey( Feet   );
+StrKey( Speed  );
+StrKey( Step   );
+
 namespace Player {
-    namespace StateMachineNames {
-        constexpr char Player[] = "Player";
-    }
-
-    namespace Shapes {
-        constexpr char Feet[] = "Feet";
-    }
-
-    namespace Parameters {
-        constexpr char Speed[] = "Speed";
-    }
-
-    namespace Notifies {
-        constexpr char Step[] = "Step";
-    }
-
     void Movement::OnUpdate(float ts) {
         auto& movement = GetComponent<MovementInfo>();
         movement.Direction = Actions::GetAxis2D(StrKey::Move);
@@ -30,14 +19,14 @@ namespace Player {
     void Animation::OnUpdate(float ts) {
         auto& movement = GetComponent<MovementInfo>();
         auto& animator = GetComponent<SpriteAnimatorComponent>();
-        animator.Animator->SetFloat(Parameters::Speed, movement.Speed);
+        animator.Animator->SetFloat(StrKey::Speed, movement.Speed);
         animator.Animator->SetFacing(movement.Direction);
     }
 
     void Footsteps::OnCreate() {
         auto& animator = GetComponent<SpriteAnimatorComponent>();
         animator.Animator->OnNotify = [this](const std::string& name) {
-            if (name == Notifies::Step)
+            if (name == StrKey::Step)
                 LOG_INF("[FourWilds] Step %u\n", ++m_Steps);
         };
     }
@@ -48,10 +37,10 @@ namespace Player {
 
     EPlayer::EPlayer(Thane::Entity entity) : Entity(entity) {
         AddComponent<SpriteRendererComponent>();
-        AddComponent<SpriteAnimatorComponent>(AssetManager::Load<AnimStateMachine>(StateMachineNames::Player));
+        AddComponent<SpriteAnimatorComponent>(AssetManager::Load<AnimStateMachine>(StrKey::Player));
         AddComponent<MovementInfo>();
 
-        AddComponent<ColliderComponent2D>().Add({ CollisionShape2D::Capsule({ -0.095f, 0.1f }, { 0.095f, 0.1f }, 0.125f), CollisionTags::Body, Shapes::Feet });
+        AddComponent<ColliderComponent2D>().Add({ CollisionShape2D::Capsule({ -0.095f, 0.1f }, { 0.095f, 0.1f }, 0.125f), CollisionTags::Body, StrKey::Feet });
         AddComponent<MoverComponent2D>();
 
         AddComponent<NativeScriptComponent>()

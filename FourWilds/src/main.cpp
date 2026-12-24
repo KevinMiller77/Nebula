@@ -6,29 +6,16 @@
 
 using namespace Thane;
 
-namespace {
-    namespace ScriptNames {
-        constexpr char TitleFade[] = "Title.Fade";
-    }
+static constexpr char s_TitleFade[] = "Title.Fade";
 
-    namespace EntityNames {
-        constexpr char Player[] = "Player";
-        constexpr char Camera[] = "Camera";
-    }
+StrKey( Player );
+StrKey( Camera );
 
-    namespace MaterialNames {
-        constexpr char Sway[] = "Sway";
-        constexpr char Fade[] = "Fade";
-    }
+StrKey( Sway   );
+StrKey( Time   );
 
-    namespace SwayParameters {
-        constexpr char Time[] = "Time";
-    }
-
-    namespace FadeParameters {
-        constexpr char Amount[] = "Amount";
-    }
-}
+StrKey( Fade   );
+StrKey( Amount );
 
 class GameLayer : public Layer {
 public:
@@ -36,11 +23,11 @@ public:
 
     void OnAttach() override {
         m_Scene = AssetManager::Load<SceneAsset>(Application::Get()->GetProject().StartScene)->CreateScene();
-        m_Sway = AssetManager::Load<Material>(MaterialNames::Sway);
-        m_Fade = AssetManager::Load<Material>(MaterialNames::Fade);
+        m_Sway = AssetManager::Load<Material>(StrKey::Sway);
+        m_Fade = AssetManager::Load<Material>(StrKey::Fade);
 
-        Player::EPlayer player = m_Scene->CreateEntity<Player::EPlayer>(EntityNames::Player);
-        m_Scene->CreateEntity<FollowCamera::ECamera>(EntityNames::Camera, player);
+        Player::EPlayer player = m_Scene->CreateEntity<Player::EPlayer>(StrKey::Player);
+        m_Scene->CreateEntity<FollowCamera::ECamera>(StrKey::Camera, player);
 
         m_Scene->OnPlay();
     }
@@ -55,10 +42,10 @@ public:
 
     void OnUpdate(float ts) override {
         m_Time += ts;
-        m_Sway->Set(SwayParameters::Time, m_Time);
+        m_Sway->Set(StrKey::Time, m_Time);
 
         if (m_Fade) {
-            m_Fade->Set(FadeParameters::Amount, 1.0f - m_Time / FourWilds::FadeInSeconds);
+            m_Fade->Set(StrKey::Amount, 1.0f - m_Time / FourWilds::FadeInSeconds);
             if (m_Time >= FourWilds::FadeInSeconds) {
                 m_Scene->RemovePostEffect(m_Fade);
                 m_Fade = nullptr;
@@ -95,7 +82,7 @@ static ApplicationSpecification GameSpec() {
 class FourWildsApp : public Application {
 public:
     FourWildsApp() : Application(this, ProjectSettings::Load(FourWilds::ProjectFile), GameSpec()) {
-        ScriptTypes::Register<Title::Fade>(ScriptNames::TitleFade);
+        ScriptTypes::Register<Title::Fade>(s_TitleFade);
 
         PushLayer(CreateRef<GameLayer>());
     }

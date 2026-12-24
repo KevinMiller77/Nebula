@@ -5,14 +5,14 @@
 using namespace Thane;
 
 namespace {
-    constexpr char Feet[] = "Feet";
+    StrKey( Feet );
 
     constexpr float Step = 1.0f / 60.0f;
 
     Entity AddBox(const Ref<Scene>& scene, const std::string& name, float x, const char* tag) {
         Entity entity = scene->CreateEntity(name);
         entity.GetComponent<TransformComponent>().Translation = { x, 0.0f, 0.0f };
-        entity.AddComponent<ColliderComponent2D>().Add({ CollisionShape2D::Box({ 0.0f, 0.0f }, { 1.0f, 1.0f }), tag, Feet });
+        entity.AddComponent<ColliderComponent2D>().Add({ CollisionShape2D::Box({ 0.0f, 0.0f }, { 1.0f, 1.0f }), tag, StrKey::Feet });
 
         return entity;
     }
@@ -58,7 +58,7 @@ TEST_SUITE("Touching") {
         CHECK(touching[0].Other.Is<Tree>());
         CHECK(touching[0].Other.GetName() == "Pine1");
         CHECK(touching[0].OtherCollider == "Trunk");
-        CHECK(touching[0].OwnCollider == Feet);
+        CHECK(touching[0].OwnCollider == StrKey::Feet);
     }
 
     TEST_CASE("A mover goes at its velocity while playing") {
