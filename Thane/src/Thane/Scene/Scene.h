@@ -127,7 +127,7 @@ namespace Thane{
         std::vector<QueuedDraw> m_DrawQueue;
 
         entt::registry m_Registry;
-        std::unique_ptr<PhysicsWorld2D> m_Physics;
+        Scope<PhysicsWorld2D> m_Physics;
 
         bool m_Playing = false;
         bool m_HasNewScripts = false;
@@ -138,7 +138,7 @@ namespace Thane{
 
         uint32_t m_ScriptDepth = 0;
         // Kept until no script is running, because one may have removed itself
-        std::vector<std::unique_ptr<ScriptableEntity>> m_DestroyedScripts;
+        std::vector<Scope<ScriptableEntity>> m_DestroyedScripts;
 
         uint32_t m_ViewportWidth = 0;
         uint32_t m_ViewportHeight = 0;

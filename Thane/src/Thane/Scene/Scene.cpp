@@ -29,7 +29,7 @@ namespace Thane {
 	}
 
     Scene::Scene(RenderPassSpecification spec)
-		: m_Physics(std::make_unique<PhysicsWorld2D>(*this))
+		: m_Physics(CreateScope<PhysicsWorld2D>(*this))
     {
 		m_RenderPass = RenderPass::Create(spec);
 		m_Registry.on_construct<NativeScriptComponent>().connect<&Scene::OnScriptsAdded>(*this);
