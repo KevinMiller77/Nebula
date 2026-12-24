@@ -92,6 +92,16 @@ namespace Thane {
         }
     }
 
+    Listener Actions::Listen(const std::vector<std::string>& names, ActionMoment moment, const std::function<void(const ActionEvent&)>& onMoment) {
+        for (const std::string& name : names)
+            CheckAtEndOfFrame(name);
+
+        return Events::Listen<ActionEvent>([=](const ActionEvent& event) {
+            if (event.Moment == moment && std::find(names.begin(), names.end(), event.Name) != names.end())
+                onMoment(event);
+        });
+    }
+
     static bool Was(const std::string& name, ActionMoment moment) {
         CheckAtEndOfFrame(name);
 

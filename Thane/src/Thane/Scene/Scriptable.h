@@ -3,6 +3,7 @@
 #include <functional>
 #include <vector>
 
+#include <Actions/Actions.h>
 #include <Events/Events.h>
 #include <Physics/Contact2D.h>
 #include <Utils/MethodTraits.h>
@@ -61,6 +62,15 @@ namespace Thane {
 			static_assert(!std::is_void_v<Event>, "Say which event it hears: Listen<MonsterKilled>(...)");
 
 			return Listen<Event>(function);
+		}
+
+		template<typename Function>
+		Listener Listen(const std::string& action, ActionMoment moment, Function function)
+		{
+			return KeepListener(Actions::Listen({ action }, moment, [this, function](const ActionEvent& event) mutable
+			{
+				RunSafely([&] { Call(function, event); });
+			}));
 		}
 	private:
 		template<typename Function>

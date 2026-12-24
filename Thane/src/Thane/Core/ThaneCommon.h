@@ -17,5 +17,4 @@ typedef long double         float96;
 
 typedef unsigned char byte;
 
-// The name is also the text in saved files, so renaming a key breaks them
-#define StrKey(name) namespace StrKey { constexpr const char* name = #name; }
+#define StrKey(name) namespace StrKey { inline constexpr char name[] = #name; }

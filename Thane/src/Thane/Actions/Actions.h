@@ -1,9 +1,12 @@
 #pragma once
 
+#include <functional>
 #include <string>
+#include <vector>
 
 #include <Core/Ref.h>
 #include <Events/Event.h>
+#include <Events/Listener.h>
 #include "ActionEvent.h"
 #include "ActionSet.h"
 
@@ -13,6 +16,8 @@ namespace Thane {
         static void Push(const Ref<ActionSet>& set);
         static void Pop(const Ref<ActionSet>& set);
         static void Swap(const Ref<ActionSet>& from, const Ref<ActionSet>& to);
+
+        [[nodiscard]] static Listener Listen(const std::vector<std::string>& names, ActionMoment moment, const std::function<void(const ActionEvent&)>& onMoment);
 
         static void AddKnownNames(const Ref<ActionSet>& set);
 
