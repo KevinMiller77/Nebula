@@ -75,6 +75,8 @@
 #include <Physics/SpriteColliderComponent.h>
 #include <Physics/TileMapColliderComponent.h>
 
+#include <Prompts/PromptSet.h>
+
 #include <Animation/Flipbook.h>
 #include <Animation/AnimSequence.h>
 #include <Animation/AnimSource.h>

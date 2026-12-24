@@ -12,6 +12,7 @@
 #include <Audio/Sound.h>
 #include <Graphics/Material.h>
 #include <Graphics/Mesh.h>
+#include <Prompts/PromptSet.h>
 #include <Scene/SceneAsset.h>
 
 namespace Thane {
@@ -36,5 +37,6 @@ namespace Thane {
         Register<SceneAsset>();
 
         Register<ActionSet>();
+        Register<PromptSet>();
     }
 }
