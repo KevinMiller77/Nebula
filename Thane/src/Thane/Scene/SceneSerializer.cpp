@@ -8,6 +8,7 @@
 #include <yaml-cpp/yaml.h>
 
 #include <Asset/AssetRefYAML.h>
+#include <Core/ThaneCommon.h>
 #include <Graphics/Material.h>
 #include <Math/MathYAML.h>
 #include <Scene/Components.h>
@@ -15,20 +16,16 @@
 #include <Utils/Logging.h>
 
 namespace Thane {
-    namespace SceneKeys {
-        constexpr char ClearColor[]  = "ClearColor";
-        constexpr char PostEffects[] = "PostEffects";
-        constexpr char Entities[]    = "Entities";
-    }
+    StrKey( ClearColor    );
+    StrKey( PostEffects   );
+    StrKey( Entities      );
 
-    namespace EntityKeys {
-        constexpr char Name[]          = "Name";
-        constexpr char ID[]            = "Id";
-        constexpr char ScreenOverlay[] = "ScreenOverlay";
+    StrKey( Name          );
+    StrKey( Id            );
+    StrKey( ScreenOverlay );
 
-        constexpr char Components[]    = "Components";
-        constexpr char Children[]      = "Children";
-    }
+    StrKey( Components    );
+    StrKey( Children      );
 
     // Saved again as they were, so a scene can be edited without the game's code
     struct UnknownComponents {
@@ -60,10 +57,10 @@ namespace Thane {
 
     YAML::Node SceneSerializer::SaveEntity(Entity entity) {
         YAML::Node saved;
-        saved[EntityKeys::Name] = entity.GetName();
-        saved[EntityKeys::ID] = entity.GetComponent<TagComponent>().ID.ToString();
+        saved[StrKey::Name] = entity.GetName();
+        saved[StrKey::Id] = entity.GetComponent<TagComponent>().ID.ToString();
         if (entity.HasComponent<RootEntityComponent>() && entity.GetComponent<RootEntityComponent>().ScreenOverlay)
-            saved[EntityKeys::ScreenOverlay] = true;
+            saved[StrKey::ScreenOverlay] = true;
 
         YAML::Node components;
         for (const ComponentType& type : ComponentTypes::GetAll()) {
@@ -80,14 +77,14 @@ namespace Thane {
             for (const auto& [name, data] : entity.GetComponent<UnknownComponents>().DataByName)
                 components[name] = data;
         }
-        saved[EntityKeys::Components] = components;
+        saved[StrKey::Components] = components;
 
         WarnAboutUnregistered(entity);
 
         if (entity.HasComponent<ParentEntityComponent>()) {
             for (Entity child : entity.GetComponent<ParentEntityComponent>().Children) {
                 if (child.IsValid())
-                    saved[EntityKeys::Children].push_back(SaveEntity(child));
+                    saved[StrKey::Children].push_back(SaveEntity(child));
             }
         }
 
@@ -95,15 +92,15 @@ namespace Thane {
     }
 
     void SceneSerializer::Serialize(Scene& scene, YAML::Node& data) {
-        data[SceneKeys::ClearColor] = scene.m_RenderPass->GetSpecification().ClearColor;
+        data[StrKey::ClearColor] = scene.m_RenderPass->GetSpecification().ClearColor;
         for (const AssetRef<Material>& effect : scene.m_PostEffects)
-            data[SceneKeys::PostEffects].push_back(effect);
+            data[StrKey::PostEffects].push_back(effect);
 
         // The view lists newest first, and entities draw in creation order
         auto roots = scene.m_Registry.view<RootEntityComponent>();
         for (auto root = roots.rbegin(); root != roots.rend(); ++root) {
             if (roots.get<RootEntityComponent>(*root).VisibleOutsideRenderer)
-                data[SceneKeys::Entities].push_back(SaveEntity({ *root, &scene }));
+                data[StrKey::Entities].push_back(SaveEntity({ *root, &scene }));
         }
     }
 
@@ -113,18 +110,18 @@ namespace Thane {
             if (parent)
                 entity.SetParent(parent);
             else
-                entity.GetComponent<RootEntityComponent>().ScreenOverlay = saved[EntityKeys::ScreenOverlay].as<bool>(false);
+                entity.GetComponent<RootEntityComponent>().ScreenOverlay = saved[StrKey::ScreenOverlay].as<bool>(false);
 
-            entity.SetName(saved[EntityKeys::Name].as<std::string>(""));
+            entity.SetName(saved[StrKey::Name].as<std::string>(""));
 
-            GUID id = GUID::FromString(saved[EntityKeys::ID].as<std::string>(""));
+            GUID id = GUID::FromString(saved[StrKey::Id].as<std::string>(""));
             if (id.IsValid() && ids.insert(id).second)
                 entity.GetComponent<TagComponent>().ID = id;
             else if (id.IsValid())
                 LOG_ERR("[Scene] %s has the same ID as another entity, so it gets a new one\n", entity.GetName().c_str());
 
             created.push_back({ entity, saved });
-            CreateEntities(scene, saved[EntityKeys::Children], entity, created, ids);
+            CreateEntities(scene, saved[StrKey::Children], entity, created, ids);
         }
     }
 
@@ -152,19 +149,19 @@ namespace Thane {
     Ref<Scene> SceneSerializer::Deserialize(const YAML::Node& data, const Ref<Framebuffer>& target) {
         RenderPassSpecification spec;
         spec.TargetFramebuffer = target;
-        spec.ClearColor = data[SceneKeys::ClearColor].as<Vec4f>(spec.ClearColor);
+        spec.ClearColor = data[StrKey::ClearColor].as<Vec4f>(spec.ClearColor);
         Ref<Scene> scene = CreateRef<Scene>(spec);
 
-        for (const YAML::Node& effect : data[SceneKeys::PostEffects])
+        for (const YAML::Node& effect : data[StrKey::PostEffects])
             scene->AddPostEffect(effect.as<AssetRef<Material>>());
 
         // Every entity exists before any component loads, so components can refer to other entities
         std::vector<SavedEntity> created;
         std::unordered_set<GUID> ids;
-        CreateEntities(*scene, data[SceneKeys::Entities], {}, created, ids);
+        CreateEntities(*scene, data[StrKey::Entities], {}, created, ids);
 
         for (const auto& [entity, saved] : created) {
-            for (const auto& component : saved[EntityKeys::Components])
+            for (const auto& component : saved[StrKey::Components])
                 LoadComponent(entity, component.first.as<std::string>(), component.second);
         }
 

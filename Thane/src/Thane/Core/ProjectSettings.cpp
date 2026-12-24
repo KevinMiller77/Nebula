@@ -7,38 +7,40 @@
 
 #include <yaml-cpp/yaml.h>
 
+#include <Core/ThaneCommon.h>
 #include <Math/MathYAML.h>
 #include <Utils/FileIO.h>
 #include <Utils/Logging.h>
 
 namespace Thane {
-    namespace ProjectKeys {
-        constexpr char Project[]     = "Project";
-        constexpr char Name[]        = "Name";
+    StrKey( Project     );
+    StrKey( Name        );
 
-        constexpr char AssetFolder[] = "AssetFolder";
-        constexpr char RawFolder[]   = "RawFolder";
+    StrKey( AssetFolder );
+    StrKey( RawFolder   );
 
-        constexpr char WindowSize[]  = "WindowSize";
-        constexpr char Icon[]        = "Icon";
+    StrKey( WindowSize  );
+    StrKey( Icon        );
 
-        constexpr char StartScene[]  = "StartScene";
-        constexpr char Collision[]   = "Collision";
+    StrKey( StartScene  );
+    StrKey( Collision   );
 
-        constexpr const char* All[] = { Project, Name, AssetFolder, RawFolder, WindowSize, Icon, StartScene, Collision };
-    }
+    StrKey( Tags        );
+    StrKey( Block       );
+    StrKey( Overlap     );
+    StrKey( Ignore      );
 
-    namespace CollisionKeys {
-        constexpr char Tags[]    = "Tags";
-        constexpr char Block[]   = "Block";
-        constexpr char Overlap[] = "Overlap";
-        constexpr char Ignore[]  = "Ignore";
-    }
+    static constexpr const char* s_ProjectKeys[] = {
+        StrKey::Project,     StrKey::Name,
+        StrKey::AssetFolder, StrKey::RawFolder,
+        StrKey::WindowSize,  StrKey::Icon,
+        StrKey::StartScene,  StrKey::Collision
+    };
 
     static const std::pair<const char*, CollisionAnswer> s_AnswerKeys[] = {
-        { CollisionKeys::Block,   CollisionAnswer::Block },
-        { CollisionKeys::Overlap, CollisionAnswer::Overlap },
-        { CollisionKeys::Ignore,  CollisionAnswer::Ignore }
+        { StrKey::Block,   CollisionAnswer::Block },
+        { StrKey::Overlap, CollisionAnswer::Overlap },
+        { StrKey::Ignore,  CollisionAnswer::Ignore }
     };
 
     static constexpr char s_BrokenID[]     = "this isn't an ID";
@@ -66,7 +68,7 @@ namespace Thane {
 
         YAML::Node saved;
         for (size_t i = builtIn.GetNames().size(); i < names.size(); i++)
-            saved[CollisionKeys::Tags].push_back(names[i]);
+            saved[StrKey::Tags].push_back(names[i]);
 
         for (uint32_t first = 0; first < names.size(); first++) {
             for (uint32_t second = first; second < names.size(); second++) {
@@ -90,7 +92,7 @@ namespace Thane {
 
     static CollisionTags LoadCollision(const YAML::Node& saved) {
         CollisionTags tags;
-        for (const YAML::Node& name : saved[CollisionKeys::Tags]) {
+        for (const YAML::Node& name : saved[StrKey::Tags]) {
             if (!tags.AddTag(name.as<std::string>()))
                 throw YAML::RepresentationException(name.Mark(), s_BrokenTag);
         }
@@ -113,29 +115,29 @@ namespace Thane {
     static void WarnAboutUnknownKeys(const std::filesystem::path& file, const YAML::Node& root) {
         for (const auto& entry : root) {
             std::string key = entry.first.as<std::string>();
-            if (std::find(std::begin(ProjectKeys::All), std::end(ProjectKeys::All), key) == std::end(ProjectKeys::All))
+            if (std::find(std::begin(s_ProjectKeys), std::end(s_ProjectKeys), key) == std::end(s_ProjectKeys))
                 LOG_WRN("[Project] %s: %s isn't a setting, so it is ignored\n", file.u8string().c_str(), key.c_str());
         }
     }
 
     bool ProjectSettings::Save(const std::filesystem::path& file) const {
         YAML::Node root;
-        root[ProjectKeys::Project] = FormatVersion;
-        root[ProjectKeys::Name] = Name;
+        root[StrKey::Project] = FormatVersion;
+        root[StrKey::Name] = Name;
 
-        root[ProjectKeys::AssetFolder] = AssetFolder.generic_u8string();
-        root[ProjectKeys::RawFolder] = RawFolder.generic_u8string();
+        root[StrKey::AssetFolder] = AssetFolder.generic_u8string();
+        root[StrKey::RawFolder] = RawFolder.generic_u8string();
 
-        root[ProjectKeys::WindowSize] = WindowSize;
+        root[StrKey::WindowSize] = WindowSize;
         if (Icon.IsValid())
-            root[ProjectKeys::Icon] = Icon.ToString();
+            root[StrKey::Icon] = Icon.ToString();
 
         if (StartScene.IsValid())
-            root[ProjectKeys::StartScene] = StartScene.ToString();
+            root[StrKey::StartScene] = StartScene.ToString();
 
         YAML::Node collision = SaveCollision(Collision);
         if (!collision.IsNull())
-            root[ProjectKeys::Collision] = collision;
+            root[StrKey::Collision] = collision;
 
         YAML::Emitter out;
         out << root;
@@ -150,12 +152,12 @@ namespace Thane {
 
         try {
             const YAML::Node root = YAML::Load(text);
-            if (!root.IsMap() || !root[ProjectKeys::Project]) {
+            if (!root.IsMap() || !root[StrKey::Project]) {
                 LogError(file, "isn't a project file");
                 return {};
             }
 
-            if (root[ProjectKeys::Project].as<uint32_t>() > FormatVersion) {
+            if (root[StrKey::Project].as<uint32_t>() > FormatVersion) {
                 LogError(file, "was saved by a newer version of Thane");
                 return {};
             }
@@ -163,17 +165,17 @@ namespace Thane {
             WarnAboutUnknownKeys(file, root);
 
             ProjectSettings project;
-            project.Name = root[ProjectKeys::Name].as<std::string>();
+            project.Name = root[StrKey::Name].as<std::string>();
 
-            project.AssetFolder = std::filesystem::u8path(root[ProjectKeys::AssetFolder].as<std::string>());
-            project.RawFolder = std::filesystem::u8path(root[ProjectKeys::RawFolder].as<std::string>());
+            project.AssetFolder = std::filesystem::u8path(root[StrKey::AssetFolder].as<std::string>());
+            project.RawFolder = std::filesystem::u8path(root[StrKey::RawFolder].as<std::string>());
 
-            project.WindowSize = root[ProjectKeys::WindowSize].as<Vec2i>(project.WindowSize);
-            project.Icon = ReadID(root[ProjectKeys::Icon]);
+            project.WindowSize = root[StrKey::WindowSize].as<Vec2i>(project.WindowSize);
+            project.Icon = ReadID(root[StrKey::Icon]);
 
-            project.StartScene = ReadID(root[ProjectKeys::StartScene]);
-            if (root[ProjectKeys::Collision])
-                project.Collision = LoadCollision(root[ProjectKeys::Collision]);
+            project.StartScene = ReadID(root[StrKey::StartScene]);
+            if (root[StrKey::Collision])
+                project.Collision = LoadCollision(root[StrKey::Collision]);
 
             std::error_code error;
             project.Folder = std::filesystem::absolute(file, error).parent_path();

@@ -2,14 +2,13 @@
 
 #include <yaml-cpp/yaml.h>
 
+#include <Core/ThaneCommon.h>
 #include <Utils/UniqueName.h>
 
 namespace Thane {
-    namespace ColliderKeys {
-        constexpr char Name[]    = "Name";
-        constexpr char Tag[]     = "Tag";
-        constexpr char Enabled[] = "Enabled";
-    }
+    StrKey( Name    );
+    StrKey( Tag     );
+    StrKey( Enabled );
 
     std::string Collider2D::AddTo(std::vector<Collider2D>& colliders, Collider2D collider) {
         collider.Name = GetUniqueName(collider.Name, DefaultName, colliders);
@@ -24,10 +23,10 @@ namespace YAML {
 
     Node convert<Collider2D>::encode(const Collider2D& collider) {
         Node node;
-        node[ColliderKeys::Name] = collider.Name;
-        node[ColliderKeys::Tag] = collider.Tag;
+        node[StrKey::Name] = collider.Name;
+        node[StrKey::Tag] = collider.Tag;
         if (!collider.Enabled)
-            node[ColliderKeys::Enabled] = false;
+            node[StrKey::Enabled] = false;
 
         for (const auto& part : Node(collider.Shape))
             node[part.first] = part.second;
@@ -36,9 +35,9 @@ namespace YAML {
     }
 
     bool convert<Collider2D>::decode(const Node& node, Collider2D& collider) {
-        collider.Name = node[ColliderKeys::Name].as<std::string>("");
-        collider.Tag = node[ColliderKeys::Tag].as<std::string>("");
-        collider.Enabled = node[ColliderKeys::Enabled].as<bool>(true);
+        collider.Name = node[StrKey::Name].as<std::string>("");
+        collider.Tag = node[StrKey::Tag].as<std::string>("");
+        collider.Enabled = node[StrKey::Enabled].as<bool>(true);
 
         return convert<CollisionShape2D>::decode(node, collider.Shape);
     }

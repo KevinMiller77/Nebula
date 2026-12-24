@@ -5,6 +5,7 @@
 
 #include <yaml-cpp/yaml.h>
 
+#include <Core/ThaneCommon.h>
 #include <Math/Math.h>
 #include <Math/MathYAML.h>
 
@@ -31,25 +32,21 @@ namespace Thane {
 		constexpr char BoneWeights[] = "a_BoneWeights";
 	}
 
-	namespace MeshKeys {
-		constexpr char Submeshes[]  = "Submeshes";
-		constexpr char Name[]       = "Name";
-		constexpr char BaseVertex[] = "BaseVertex";
-		constexpr char BaseIndex[]  = "BaseIndex";
-		constexpr char IndexCount[] = "IndexCount";
-		constexpr char Material[]   = "Material";
-		constexpr char Min[]        = "Min";
-		constexpr char Max[]        = "Max";
+	StrKey( Submeshes  );
+	StrKey( Name       );
+	StrKey( BaseVertex );
+	StrKey( BaseIndex  );
+	StrKey( IndexCount );
+	StrKey( Material   );
+	StrKey( Min        );
+	StrKey( Max        );
 
-		constexpr char Materials[]  = "Materials";
-		constexpr char Color[]      = "Color";
-		constexpr char Picture[]    = "Picture";
-	}
+	StrKey( Materials  );
+	StrKey( Color      );
+	StrKey( Picture    );
 
-	namespace MeshChunks {
-		constexpr char Vertices[] = "Vertices";
-		constexpr char Indices[]  = "Indices";
-	}
+	StrKey( Vertices   );
+	StrKey( Indices    );
 
 	template<typename T>
 	static std::vector<uint8_t> ToBytes(const std::vector<T>& values)
@@ -193,49 +190,49 @@ namespace Thane {
 		for (const Submesh& submesh : m_Submeshes)
 		{
 			YAML::Node saved;
-			saved[MeshKeys::Name] = submesh.MeshName;
-			saved[MeshKeys::BaseVertex] = submesh.BaseVertex;
-			saved[MeshKeys::BaseIndex] = submesh.BaseIndex;
-			saved[MeshKeys::IndexCount] = submesh.IndexCount;
-			saved[MeshKeys::Material] = submesh.MaterialIndex;
-			saved[MeshKeys::Min] = submesh.BoundingBox.Min;
-			saved[MeshKeys::Max] = submesh.BoundingBox.Max;
+			saved[StrKey::Name] = submesh.MeshName;
+			saved[StrKey::BaseVertex] = submesh.BaseVertex;
+			saved[StrKey::BaseIndex] = submesh.BaseIndex;
+			saved[StrKey::IndexCount] = submesh.IndexCount;
+			saved[StrKey::Material] = submesh.MaterialIndex;
+			saved[StrKey::Min] = submesh.BoundingBox.Min;
+			saved[StrKey::Max] = submesh.BoundingBox.Max;
 
-			data[MeshKeys::Submeshes].push_back(saved);
+			data[StrKey::Submeshes].push_back(saved);
 		}
 
 		for (const MeshMaterial& material : m_MaterialSources)
 		{
 			YAML::Node saved;
-			saved[MeshKeys::Name] = material.Name;
-			saved[MeshKeys::Color] = material.Color;
+			saved[StrKey::Name] = material.Name;
+			saved[StrKey::Color] = material.Color;
 			if (!material.Picture.empty())
-				saved[MeshKeys::Picture] = material.Picture;
+				saved[StrKey::Picture] = material.Picture;
 
-			data[MeshKeys::Materials].push_back(saved);
+			data[StrKey::Materials].push_back(saved);
 		}
 	}
 
 	bool Mesh::Deserialize(const YAML::Node& data, uint32_t version)
 	{
-		for (const YAML::Node& saved : data[MeshKeys::Submeshes])
+		for (const YAML::Node& saved : data[StrKey::Submeshes])
 		{
 			Submesh& submesh = m_Submeshes.emplace_back();
-			submesh.NodeName = submesh.MeshName = saved[MeshKeys::Name].as<std::string>();
-			submesh.BaseVertex = saved[MeshKeys::BaseVertex].as<uint32_t>();
-			submesh.BaseIndex = saved[MeshKeys::BaseIndex].as<uint32_t>();
-			submesh.IndexCount = saved[MeshKeys::IndexCount].as<uint32_t>();
-			submesh.MaterialIndex = saved[MeshKeys::Material].as<uint32_t>();
-			submesh.BoundingBox.Min = saved[MeshKeys::Min].as<Vec3f>();
-			submesh.BoundingBox.Max = saved[MeshKeys::Max].as<Vec3f>();
+			submesh.NodeName = submesh.MeshName = saved[StrKey::Name].as<std::string>();
+			submesh.BaseVertex = saved[StrKey::BaseVertex].as<uint32_t>();
+			submesh.BaseIndex = saved[StrKey::BaseIndex].as<uint32_t>();
+			submesh.IndexCount = saved[StrKey::IndexCount].as<uint32_t>();
+			submesh.MaterialIndex = saved[StrKey::Material].as<uint32_t>();
+			submesh.BoundingBox.Min = saved[StrKey::Min].as<Vec3f>();
+			submesh.BoundingBox.Max = saved[StrKey::Max].as<Vec3f>();
 		}
 
-		for (const YAML::Node& saved : data[MeshKeys::Materials])
+		for (const YAML::Node& saved : data[StrKey::Materials])
 		{
 			MeshMaterial& material = m_MaterialSources.emplace_back();
-			material.Name = saved[MeshKeys::Name].as<std::string>();
-			material.Color = saved[MeshKeys::Color].as<Vec3f>();
-			material.Picture = saved[MeshKeys::Picture].as<std::string>("");
+			material.Name = saved[StrKey::Name].as<std::string>();
+			material.Color = saved[StrKey::Color].as<Vec3f>();
+			material.Picture = saved[StrKey::Picture].as<std::string>("");
 		}
 
 		return true;
@@ -243,8 +240,8 @@ namespace Thane {
 
 	void Mesh::SerializeChunks(std::vector<BinaryAssetChunk>& chunks) const
 	{
-		chunks.push_back({ MeshChunks::Vertices, ToBytes(m_StaticVertices) });
-		chunks.push_back({ MeshChunks::Indices, ToBytes(m_Indices) });
+		chunks.push_back({ StrKey::Vertices, ToBytes(m_StaticVertices) });
+		chunks.push_back({ StrKey::Indices, ToBytes(m_Indices) });
 
 		for (const auto& [name, picture] : m_Pictures)
 			chunks.push_back({ name, picture });
@@ -254,9 +251,9 @@ namespace Thane {
 	{
 		for (BinaryAssetChunk& chunk : chunks)
 		{
-			if (chunk.Name == MeshChunks::Vertices)
+			if (chunk.Name == StrKey::Vertices)
 				m_StaticVertices = FromBytes<Vertex>(chunk.Data);
-			else if (chunk.Name == MeshChunks::Indices)
+			else if (chunk.Name == StrKey::Indices)
 				m_Indices = FromBytes<Index>(chunk.Data);
 			else
 				m_Pictures[chunk.Name] = std::move(chunk.Data);

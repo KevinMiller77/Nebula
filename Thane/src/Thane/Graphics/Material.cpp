@@ -5,15 +5,14 @@
 #include <yaml-cpp/yaml.h>
 
 #include <Asset/AssetRefYAML.h>
+#include <Core/ThaneCommon.h>
 #include <Graphics/ShaderParameters.h>
 #include <Math/MathYAML.h>
 
 namespace Thane {
-	namespace MaterialKeys {
-		constexpr char Shader[]   = "Shader";
-		constexpr char Values[]   = "Values";
-		constexpr char Textures[] = "Textures";
-	}
+	StrKey( Shader   );
+	StrKey( Values   );
+	StrKey( Textures );
 
 	namespace MaterialProblems {
 		constexpr char NoValue[]   = "the shader has no value ";
@@ -250,26 +249,26 @@ namespace Thane {
 		if (!m_ShaderAsset.Get())
 			LOG_ERR("[Material] %s was made from a plain shader, so its file can't be loaded. Make it from a ShaderAsset\n", GetCodeName().c_str());
 
-		data[MaterialKeys::Shader] = m_ShaderAsset;
+		data[StrKey::Shader] = m_ShaderAsset;
 
 		YAML::Node values(YAML::NodeType::Map);
 		SerializeValues(values);
 		if (values.size() > 0)
-			data[MaterialKeys::Values] = values;
+			data[StrKey::Values] = values;
 
 		for (const auto& [name, texture] : m_TextureAssets)
-			data[MaterialKeys::Textures][name] = texture;
+			data[StrKey::Textures][name] = texture;
 	}
 
 	bool Material::Deserialize(const YAML::Node& data, uint32_t version)
 	{
-		SetShader(data[MaterialKeys::Shader].as<AssetRef<ShaderAsset>>());
+		SetShader(data[StrKey::Shader].as<AssetRef<ShaderAsset>>());
 		if (!m_Shader)
 			return false;
 
-		DeserializeValues(data[MaterialKeys::Values] ? data[MaterialKeys::Values] : YAML::Node(YAML::NodeType::Map));
+		DeserializeValues(data[StrKey::Values] ? data[StrKey::Values] : YAML::Node(YAML::NodeType::Map));
 
-		for (const auto& texture : data[MaterialKeys::Textures])
+		for (const auto& texture : data[StrKey::Textures])
 			SetTexture(texture.first.as<std::string>(), texture.second.as<AssetRef<TextureAsset>>());
 
 		return true;
@@ -303,7 +302,7 @@ namespace Thane {
 		std::vector<std::string> problems;
 
 		std::set<std::string> saved;
-		for (const auto& value : data[MaterialKeys::Values])
+		for (const auto& value : data[StrKey::Values])
 		{
 			std::string name = value.first.as<std::string>();
 			saved.insert(name);
@@ -321,7 +320,7 @@ namespace Thane {
 				problems.push_back(name + MaterialProblems::NotSaved);
 		}
 
-		for (const auto& texture : data[MaterialKeys::Textures])
+		for (const auto& texture : data[StrKey::Textures])
 		{
 			std::string name = texture.first.as<std::string>();
 			if (!parameters.Textures.count(name))
