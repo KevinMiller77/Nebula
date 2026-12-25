@@ -61,6 +61,7 @@ namespace Thane {
         RunningTransition Running;
         bool IsSwitching = false;
         bool IsPaused = false;
+        bool PlacesArrivals = true;
     };
 
     static ScenesState s_Scenes;
@@ -134,6 +135,19 @@ namespace Thane {
             s_Scenes.Current->SetPaused(s_Scenes.IsPaused || isStopped);
     }
 
+    // A save already has their places
+    static void PlaceArrivals(const std::vector<Entity>& arrived) {
+        if (arrived.empty() || !s_Scenes.PlacesArrivals || s_Scenes.Entry.Reason == EntryReason::Load)
+            return;
+
+        Entity entryPoint = Scenes::GetEntryPoint();
+        if (!entryPoint)
+            return;
+
+        for (Entity entity : arrived)
+            entity.GetComponent<TransformComponent>().Translation = entryPoint.GetWorldTransform().Translation;
+    }
+
     // The old scene is deleted last, so assets that both use stay loaded
     void Scenes::EnterScene(const SceneSource& source, const SceneEntry& entry) {
         s_Scenes.IsSwitching = true;
@@ -152,6 +166,7 @@ namespace Thane {
         if (source.Build)
             source.Build(*s_Scenes.Current);
         std::vector<Entity> arrived = s_Scenes.Current->RememberEntities(source.Name);
+        PlaceArrivals(arrived);
 
         s_Scenes.IsSwitching = false;
 
@@ -225,6 +240,10 @@ namespace Thane {
         entry.Reason = EntryReason::Reload;
 
         return RequestSwitch(s_Scenes.CurrentName, entry, transition);
+    }
+
+    void Scenes::SetPlacesArrivals(bool placesArrivals) {
+        s_Scenes.PlacesArrivals = placesArrivals;
     }
 
     Scene* Scenes::GetCurrent() {

@@ -29,6 +29,7 @@ namespace Thane {
 
         static const SceneEntry& GetEntry();
         static Entity GetEntryPoint();
+        static void SetPlacesArrivals(bool placesArrivals);
 
         static void Start();
         static void OnFixedUpdate(float dt);

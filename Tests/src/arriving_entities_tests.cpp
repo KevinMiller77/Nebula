@@ -17,19 +17,22 @@
 using namespace Thane;
 
 namespace {
-    Str( Town    );
-    Str( Forest  );
-    Str( Den     );
+    Str( Town     );
+    Str( Forest   );
+    Str( Clearing );
+    Str( Gate     );
+    Str( Cave     );
+    Str( Den      );
 
-    Str( Hero    );
-    Str( Wolf    );
-    Str( Owl     );
-    Str( Hat     );
-    Str( Chest   );
+    Str( Hero     );
+    Str( Wolf     );
+    Str( Owl      );
+    Str( Hat      );
+    Str( Chest    );
 
-    Str( Health  );
-    Str( Follows );
-    Str( Target  );
+    Str( Health   );
+    Str( Follows  );
+    Str( Target   );
 
     struct Health { int Now = 100; };
     struct Follows { Entity Target; };
@@ -65,6 +68,17 @@ namespace {
         }
     }
 
+    void AddEntryPoint(Scene& scene, const std::string& name, float x, bool isDefault) {
+        Entity point = scene.CreateEntity(name);
+        point.AddComponent<EntryPointComponent>(isDefault);
+        point.GetComponent<TransformComponent>().Translation.X = x;
+    }
+
+    void BuildClearing(Scene& scene) {
+        AddEntryPoint(scene, Str::Gate, 5.0f, true);
+        AddEntryPoint(scene, Str::Cave, 9.0f, false);
+    }
+
     void BuildDen(Scene& scene) {
         for (const char* name : { Str::Wolf, Str::Owl }) {
             Entity pet = scene.CreateEntity(name);
@@ -84,7 +98,7 @@ namespace {
             ComponentTypes::Register<Follows>(Str::Follows, SaveFollows, LoadFollows);
             RegisterType<EWolf>(Str::Wolf);
 
-            Scenes::Use({ { Str::Town, AddFamily }, { Str::Forest, [](Scene&) {} }, { Str::Den, BuildDen } }, Scenes::GetID(Str::Town));
+            Scenes::Use({ { Str::Town, AddFamily }, { Str::Forest, [](Scene&) {} }, { Str::Clearing, BuildClearing }, { Str::Den, BuildDen } }, Scenes::GetID(Str::Town));
             Scenes::Start();
         }
 
@@ -95,20 +109,23 @@ namespace {
 
         void OnEvent(const SceneEntered& entered) override {
             Arrived.clear();
+            HeroX = Find(Str::Hero).GetComponent<TransformComponent>().Translation.X;
             for (Entity entity : entered.Arrived)
                 Arrived.push_back(entity.GetName());
         }
 
-        void GoTo(const std::string& scene) {
-            REQUIRE(Scenes::Switch(scene));
+        void GoTo(const std::string& scene, const std::string& entryPoint = "") {
+            REQUIRE(Scenes::Switch(scene, entryPoint));
             Scenes::ApplySwitch();
         }
 
         static Entity Find(const std::string& name) { return Scenes::GetCurrent()->FindPersistent(name); }
+        static float GetX(const std::string& name) { return Find(name).GetComponent<TransformComponent>().Translation.X; }
         static int GetHealth(const std::string& name) { return Find(name).GetComponent<Health>().Now; }
         static size_t CountEntities() { return Scenes::GetCurrent()->GetView<TransformComponent>().size(); }
 
         std::vector<std::string> Arrived;
+        float HeroX = 0.0f;
     };
 
     using Names = std::vector<std::string>;
@@ -262,6 +279,29 @@ TEST_SUITE("Arriving entities") {
         game.GoTo(Str::Forest);
         CHECK_FALSE(Game::Find(Str::Wolf).GetParent());
         CHECK(Game::Find(Str::Wolf).GetComponent<TransformComponent>().Translation.X == 12.0f);
+    }
+
+    TEST_CASE("Those that arrive stand at the entry point before the game hears of it") {
+        Game game;
+        Game::Find(Str::Wolf).GetComponent<TransformComponent>().Translation.X = 2.0f;
+
+        game.GoTo(Str::Clearing, Str::Cave);
+        CHECK(game.HeroX == 9.0f);
+        CHECK(Game::GetX(Str::Wolf) == 9.0f);
+
+        game.GoTo(Str::Clearing);
+        CHECK(game.HeroX == 5.0f);
+
+        game.GoTo(Str::Forest);
+        CHECK(game.HeroX == 5.0f);
+    }
+
+    TEST_CASE("A game can place those that arrive itself") {
+        Game game;
+        Scenes::SetPlacesArrivals(false);
+
+        game.GoTo(Str::Clearing, Str::Cave);
+        CHECK(game.HeroX == 0.0f);
     }
 
     TEST_CASE("What a pet carries comes with it, whatever it says itself") {
