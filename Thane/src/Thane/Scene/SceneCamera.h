@@ -25,6 +25,7 @@ namespace Thane {
         virtual const Mat4f GetViewProjection() const override { return ViewMatrix * m_Projection; }
 
 		Vec2f GetViewSize() const;
+		Vec2f RoundToPixels(const Vec2f& position) const;
 
 		float GetPerspectiveVerticalFOV() const { return PerspectiveFOV; }
 		void SetPerspectiveVerticalFOV(float verticalFov) { PerspectiveFOV = verticalFov; RecalculateProjection(); }
@@ -65,6 +66,7 @@ namespace Thane {
 		float OrthographicNear = -1.0f, OrthographicFar = 1.0f;
 
 		float AspectRatio = 0.0f;
+		Vec2f m_ViewportSize;
 
 		bool HasFixedAspectRatio = false;
 		float FixedAspectRatio = 16.0f / 9.0f;

@@ -730,9 +730,17 @@ namespace Thane {
 		if (!m_Registry.valid(m_MainCamera) || !m_Registry.has<CameraComponent>(m_MainCamera))
 			return;
 
-		Vec2f shake = m_Registry.get<CameraComponent>(m_MainCamera).Shake.GetOffset();
+		const CameraComponent& camera = m_Registry.get<CameraComponent>(m_MainCamera);
 		TransformComponent drawn = Entity{ m_MainCamera, this }.GetDrawnTransform();
+
+		Vec2f shake = camera.Shake.GetOffset();
 		drawn.Translation += Quat(drawn.Rotation).Rotate({ shake.X, shake.Y, 0.0f });
+
+		if (camera.RoundsToPixels && drawn.Rotation == Vec3f())
+		{
+			Vec2f rounded = camera.Camera.RoundToPixels({ drawn.Translation.X, drawn.Translation.Y });
+			drawn.Translation = { rounded.X, rounded.Y, drawn.Translation.Z };
+		}
 
 		m_MainCameraTransform = drawn.GetTransformation();
 	}

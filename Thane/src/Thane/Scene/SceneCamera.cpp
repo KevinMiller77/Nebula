@@ -1,6 +1,8 @@
 
 #include "SceneCamera.h"
 
+#include <cmath>
+
 namespace Thane {
 
 	SceneCamera::SceneCamera()
@@ -31,7 +33,8 @@ namespace Thane {
 		if (width == 0 || height == 0)
 			return;
 
-		AspectRatio = (float)width / (float)height;
+		m_ViewportSize = { (float)width, (float)height };
+		AspectRatio = m_ViewportSize.X / m_ViewportSize.Y;
 		RecalculateProjection();
 	}
 
@@ -42,6 +45,19 @@ namespace Thane {
 			return {};
 
 		return { OrthographicSize * (HasFixedAspectRatio ? FixedAspectRatio : AspectRatio), OrthographicSize };
+	}
+
+	// Puts the corner of the view on a whole pixel, so pictures don't shimmer while the camera moves.
+	Vec2f SceneCamera::RoundToPixels(const Vec2f& position) const
+	{
+		Vec2f view = GetViewSize();
+		if (view == Vec2f() || m_ViewportSize == Vec2f())
+			return position;
+
+		Vec2f corner = position - view * 0.5f;
+		Vec2f pixel(view.X / m_ViewportSize.X, view.Y / m_ViewportSize.Y);
+
+		return Vec2f(std::round(corner.X / pixel.X) * pixel.X, std::round(corner.Y / pixel.Y) * pixel.Y) + view * 0.5f;
 	}
 
 	void SceneCamera::RecalculateProjection()

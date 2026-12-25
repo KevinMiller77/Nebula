@@ -199,6 +199,7 @@ TEST_SUITE("SceneSerializer") {
         wide.AddComponent<CameraComponent>().Camera.SetPerspective(60.0f, 0.5f, 50.0f);
         close.AddComponent<CameraComponent>().Camera.WantsMainCamera(false);
         wide.GetComponent<CameraComponent>().Camera.WantsMainCamera(false);
+        wide.GetComponent<CameraComponent>().RoundsToPixels = false;
         scene->SetPrimaryCamera(wide);
 
         Ref<Scene> loaded = SaveAndLoad(scene);
@@ -206,6 +207,7 @@ TEST_SUITE("SceneSerializer") {
         CHECK(camera.WantsMainCamera());
         CHECK(camera.GetProjectionType() == SceneCamera::ProjectionType::Perspective);
         CHECK(camera.GetPerspectiveVerticalFOV() == 60.0f);
+        CHECK_FALSE(Same(loaded, wide).GetComponent<CameraComponent>().RoundsToPixels);
         CHECK_FALSE(Same(loaded, close).GetComponent<CameraComponent>().Camera.WantsMainCamera());
     }
 

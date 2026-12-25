@@ -160,6 +160,7 @@ namespace Thane{
 
 		SceneCamera Camera;
 		bool FixedAspectRatio = false;
+		bool RoundsToPixels = true;
 
 		CameraShake Shake;
 

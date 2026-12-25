@@ -41,6 +41,7 @@ namespace Thane {
     Str( Main             );
     Str( Projection       );
     Str( FixedAspectRatio );
+    Str( RoundsToPixels   );
 
     Str( CameraFollow2D   );
     Str( Target           );
@@ -179,6 +180,7 @@ namespace Thane {
         data[Str::Main] = camera.WantsMainCamera() || entity.GetScene()->IsPrimaryCamera(entity);
         data[Str::Projection] = s_ProjectionNames.at(camera.GetProjectionType());
         data[Str::FixedAspectRatio] = component.FixedAspectRatio;
+        data[Str::RoundsToPixels] = component.RoundsToPixels;
 
         data[Str::PerspectiveFOV] = camera.GetPerspectiveVerticalFOV();
         data[Str::PerspectiveNear] = camera.GetPerspectiveNearClip();
@@ -199,6 +201,7 @@ namespace Thane {
 
         Read(data, Str::FixedAspectRatio, component.FixedAspectRatio);
         camera.SetFixedAspectRatio(component.FixedAspectRatio);
+        Read(data, Str::RoundsToPixels, component.RoundsToPixels);
 
         float fov = camera.GetPerspectiveVerticalFOV(), perspectiveNear = camera.GetPerspectiveNearClip(), perspectiveFar = camera.GetPerspectiveFarClip();
         Read(data, Str::PerspectiveFOV, fov);
