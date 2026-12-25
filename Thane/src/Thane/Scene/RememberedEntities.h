@@ -35,6 +35,9 @@ namespace Thane {
 
             ComponentData Built;
             YAML::Node BuiltValues;
+
+            ComponentData Unknown;
+            std::vector<std::string> UnknownRemoved;
         };
 
         void OnAdded(entt::registry& registry, entt::entity entity) { m_HasNew = true; }
@@ -58,6 +61,7 @@ namespace Thane {
         std::set<entt::entity> m_Seen;
 
         std::vector<Remembered> m_Entities;
+        std::map<std::string, Entity> m_BuiltByKey;
         std::map<Lifetime, uint32_t> m_ResetCounts;
     };
 }

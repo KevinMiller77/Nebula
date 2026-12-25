@@ -9,6 +9,7 @@
 
 namespace Thane{
 	static constexpr char s_DefaultName[] = "Entity";
+	static constexpr char s_Digits[]      = "0123456789";
 
 	Mat4f TransformComponent::GetChildSpace(const Mat4f& space, const TransformComponent& child) const
 	{
@@ -83,6 +84,13 @@ namespace Thane{
 	{
 		GetSiblingNames().Remove(GetName());
 		TakeFreeName(name);
+	}
+
+	// Also with a number behind it
+	bool Entity::HasDefaultName() const
+	{
+		const std::string& name = GetName();
+		return name.substr(0, name.find_last_not_of(s_Digits) + 1) == s_DefaultName;
 	}
 
 	void Entity::SetParent(Entity parent)

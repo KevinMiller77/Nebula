@@ -38,7 +38,7 @@ namespace Thane {
 
     using SavedEntity = std::pair<Entity, YAML::Node>;
 
-    void SceneSerializer::WarnAboutUnregistered(Entity entity) {
+    void SceneSerializer::WarnAboutUnregistered(Entity entity, const PersistentComponent* forgets) {
         static const entt::id_type savedElsewhere[] = {
             entt::type_info<IdentityComponent>::id(),
             entt::type_info<RootEntityComponent>::id(),
@@ -53,7 +53,7 @@ namespace Thane {
             const std::vector<ComponentType>& types = ComponentTypes::GetAll();
             bool isSaved = std::find(std::begin(savedElsewhere), std::end(savedElsewhere), id) != std::end(savedElsewhere) ||
                            std::any_of(types.begin(), types.end(), [id](const ComponentType& type) { return type.ID == id; });
-            missing += !isSaved;
+            missing += !isSaved && !(forgets && forgets->ForgetsUnregistered(id));
         });
 
         if (missing > 0)

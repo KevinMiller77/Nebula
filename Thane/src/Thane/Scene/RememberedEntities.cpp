@@ -6,6 +6,7 @@
 #include <Scene/Components.h>
 #include <Scene/ComponentTypes.h>
 #include <Scene/Scene.h>
+#include <Scene/SceneSerializer.h>
 #include <Storage/ChangedFields.h>
 #include <Storage/StoredEntities.h>
 #include <Utils/Logging.h>
@@ -39,7 +40,10 @@ namespace Thane {
         if (!name.empty())
             return name;
 
-        return m_HasFixedIDs ? entity.GetComponent<IdentityComponent>().ID.ToString() : "";
+        if (m_HasFixedIDs)
+            return entity.GetComponent<IdentityComponent>().ID.ToString();
+
+        return entity.HasDefaultName() ? "" : entity.GetName();
     }
 
     std::vector<RememberedEntities::Remembered> RememberedEntities::FindNew() {
@@ -52,8 +56,22 @@ namespace Thane {
 
             Entity entity(*handle, &m_Scene);
             std::string key = FindKey(entity);
-            if (!key.empty())
-                added.push_back({ entity, key, entity.GetComponent<PersistentComponent>().Lifetime });
+            if (key.empty()) {
+                LOG_ERR("[Storage] %s in %s needs a name, so it isn't kept\n", entity.GetName().c_str(), m_SceneName.c_str());
+                continue;
+            }
+
+            Entity& same = m_BuiltByKey[key];
+            if (same.IsValid()) {
+                LOG_ERR("[Storage] %s and %s in %s are both kept as %s, so the second one isn't kept\n", same.GetName().c_str(), entity.GetName().c_str(), m_SceneName.c_str(), key.c_str());
+                continue;
+            }
+
+            if (!m_HasFixedIDs)
+                entity.GetComponent<PersistentComponent>().Name = key;
+
+            same = entity;
+            added.push_back({ entity, key, entity.GetComponent<PersistentComponent>().Lifetime });
         }
 
         return added;
@@ -86,6 +104,10 @@ namespace Thane {
         }
 
         for (Remembered& remembered : added) {
+            const auto& persistent = remembered.Entity.GetComponent<PersistentComponent>();
+            if (persistent.KeepsUnlisted())
+                SceneSerializer::WarnAboutUnregistered(remembered.Entity, &persistent);
+
             remembered.Built = SaveComponents(remembered.Entity);
             remembered.BuiltValues = remembered.Entity.GetComponent<PersistentComponent>().GetValues().Save();
         }
@@ -115,7 +137,9 @@ namespace Thane {
 
             for (const YAML::Node& name : changes[Str::RemovedComponents]) {
                 const ComponentType* type = ComponentTypes::Find(ReadText(name));
-                if (type && IsKept(*type, remembered.Entity))
+                if (!type)
+                    remembered.UnknownRemoved.push_back(ReadText(name));
+                else if (IsKept(*type, remembered.Entity))
                     type->Remove(remembered.Entity);
             }
 
@@ -128,8 +152,13 @@ namespace Thane {
 
     void RememberedEntities::GiveBackComponent(Remembered& remembered, const std::string& name, const YAML::Node& changes) {
         const ComponentType* type = ComponentTypes::Find(name);
+        if (!type) {
+            remembered.Unknown[name] = changes;
+            return;
+        }
+
         Entity entity = remembered.Entity;
-        if (!type || !entity.GetComponent<PersistentComponent>().Keeps(name))
+        if (!entity.GetComponent<PersistentComponent>().Keeps(name))
             return;
 
         auto built = remembered.Built.find(name);
@@ -161,6 +190,11 @@ namespace Thane {
             else if (std::optional<YAML::Node> fields = FindChangedFields(built->second, data))
                 changes[Str::Components][name] = *fields;
         }
+
+        for (const auto& [name, data] : remembered.Unknown)
+            changes[Str::Components][name] = data;
+        for (const std::string& name : remembered.UnknownRemoved)
+            changes[Str::RemovedComponents].push_back(name);
 
         for (const auto& [name, data] : remembered.Built) {
             if (!ComponentTypes::Find(name)->Has(remembered.Entity))

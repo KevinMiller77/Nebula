@@ -32,6 +32,7 @@ namespace Thane{
 		// No two entities with the same parent have the same name. A taken one gets a number
 		const std::string& GetName() const;
 		void SetName(const std::string& name);
+		bool HasDefaultName() const;
 
 		// Whether it was made with CreateEntity<T>
 		template<typename T>

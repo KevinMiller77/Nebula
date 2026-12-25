@@ -38,6 +38,7 @@ namespace Thane {
 
         bool Keeps(const std::string& component) const;
         bool ForgetsUnregistered(entt::id_type component) const { return m_ForgottenUnregistered.count(component) > 0; }
+        bool KeepsUnlisted() const { return m_Choice == Choice::Everything || m_Choice == Choice::Forget; }
 
         Variables& GetValues() { return m_Values; }
 
