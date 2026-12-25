@@ -245,12 +245,12 @@ namespace Thane{
 		return GetComponent<NativeScriptComponent>().Get<T>();
 	}
 
-	struct ParentEntityComponent
+	struct ChildrenComponent
 	{
 		std::vector<Entity> Children;
 
-		ParentEntityComponent() = default;
-		ParentEntityComponent(const ParentEntityComponent&) = default;
+		ChildrenComponent() = default;
+		ChildrenComponent(const ChildrenComponent&) = default;
 	};
 
 	struct RootEntityComponent

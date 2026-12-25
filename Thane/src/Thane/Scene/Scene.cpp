@@ -269,9 +269,9 @@ namespace Thane {
 
 	void Scene::DestroyEntityTree(Entity entity)
 	{
-		if (entity.HasComponent<ParentEntityComponent>())
+		if (entity.HasComponent<ChildrenComponent>())
 		{
-			std::vector<Entity> children = entity.GetComponent<ParentEntityComponent>().Children;
+			std::vector<Entity> children = entity.GetComponent<ChildrenComponent>().Children;
 			for (Entity child : children)
 			{
 				if (child.IsValid())
@@ -427,9 +427,9 @@ namespace Thane {
 			}
 		}
 
-		if (entity.HasComponent<ParentEntityComponent>() && !isHidden)
+		if (entity.HasComponent<ChildrenComponent>() && !isHidden)
 		{
-			auto& children = entity.GetComponent<ParentEntityComponent>().Children;
+			auto& children = entity.GetComponent<ChildrenComponent>().Children;
 			for (auto child : children)
 			{
 				Entity toSubmit{ child, this };
@@ -779,10 +779,10 @@ namespace Thane {
 
 	void Scene::EvaluateChildren()
 	{
-		auto parentsView = m_Registry.view<ParentEntityComponent>();
+		auto parentsView = m_Registry.view<ChildrenComponent>();
 		for (auto parentEntity : parentsView)
 		{
-			auto& children = parentsView.get<ParentEntityComponent>(parentEntity).Children;
+			auto& children = parentsView.get<ChildrenComponent>(parentEntity).Children;
 			children.erase(std::remove_if(children.begin(), children.end(), [](Entity child) { return !child.IsValid(); }), children.end());
 		}
 	}

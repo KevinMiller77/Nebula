@@ -39,7 +39,7 @@ namespace Thane {
         static const entt::id_type savedElsewhere[] = {
             entt::type_info<IdentityComponent>::id(),
             entt::type_info<RootEntityComponent>::id(),
-            entt::type_info<ParentEntityComponent>::id(),
+            entt::type_info<ChildrenComponent>::id(),
             entt::type_info<EntityClassComponent>::id(),
             entt::type_info<UnknownComponents>::id()
         };
@@ -82,8 +82,8 @@ namespace Thane {
 
         WarnAboutUnregistered(entity);
 
-        if (entity.HasComponent<ParentEntityComponent>()) {
-            for (Entity child : entity.GetComponent<ParentEntityComponent>().Children) {
+        if (entity.HasComponent<ChildrenComponent>()) {
+            for (Entity child : entity.GetComponent<ChildrenComponent>().Children) {
                 if (child.IsValid())
                     saved[Str::Children].push_back(SaveEntity(child));
             }
