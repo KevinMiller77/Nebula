@@ -11,6 +11,7 @@
 
 #include <Scene/Entity.h>
 #include <Storage/Storage.h>
+#include <Utils/UsedNames.h>
 
 namespace Thane {
     class Scene;
@@ -22,6 +23,9 @@ namespace Thane {
         RememberedEntities(const RememberedEntities&) = delete;
         RememberedEntities& operator=(const RememberedEntities&) = delete;
 
+        void RestoreEntities();
+        void EndBuilding();
+
         void GiveBackToNew();
         void Store();
 
@@ -31,6 +35,8 @@ namespace Thane {
         struct Remembered {
             Thane::Entity Entity;
             std::string Key;
+            bool IsAdded;
+            bool HasFreedName = false;
             Thane::Lifetime Lifetime;
 
             ComponentData Built;
@@ -42,13 +48,21 @@ namespace Thane {
 
         void OnAdded(entt::registry& registry, entt::entity entity) { m_HasNew = true; }
 
-        std::string FindKey(Entity entity) const;
-        std::vector<Remembered> FindNew();
+        bool WasMadeWhilePlaying(Entity entity) const;
+        bool HasParentMadeWhilePlaying(Entity entity) const;
+
+        std::string FindKey(Entity entity, bool isAdded) const;
+        void Remember(Entity entity, const std::string& wantedKey, bool isAdded);
+
+        void FreeUnusedNames();
+        void FindNew();
+        void RemoveGone();
 
         StoredEntities& GetStored(Lifetime lifetime) const;
 
         static ComponentData SaveComponents(Entity entity);
         static YAML::Node FindChanges(const Remembered& remembered);
+        static YAML::Node SaveWhole(Entity entity);
 
         static void GiveBack(Remembered& remembered, const YAML::Node& changes);
         static void GiveBackComponent(Remembered& remembered, const std::string& name, const YAML::Node& changes);
@@ -57,11 +71,19 @@ namespace Thane {
         std::string m_SceneName;
         bool m_HasFixedIDs;
 
+        bool m_IsBuilding = true;
+        std::set<entt::entity> m_BuiltEntities;
+        std::set<entt::entity> m_ReturnedEntities;
+
         bool m_HasNew = true;
         std::set<entt::entity> m_Seen;
 
         std::vector<Remembered> m_Entities;
+        size_t m_FirstNew = 0;
+
+        UsedNames m_UsedKeys;
         std::map<std::string, Entity> m_BuiltByKey;
+
         std::map<Lifetime, uint32_t> m_ResetCounts;
     };
 }

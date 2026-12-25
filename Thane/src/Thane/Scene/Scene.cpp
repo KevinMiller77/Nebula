@@ -86,6 +86,8 @@ namespace Thane {
 		m_Playing = true;
 		m_HasNewScripts = true;
 		m_Physics->Reset();
+		if (m_Remembered)
+			m_Remembered->EndBuilding();
 
 		StartNewScripts();
 		StartNewSounds();
@@ -131,7 +133,7 @@ namespace Thane {
 	void Scene::RememberEntities(const std::string& name, bool hasFixedIDs)
 	{
 		m_Remembered = CreateScope<RememberedEntities>(*this, name, hasFixedIDs);
-		m_Remembered->GiveBackToNew();
+		m_Remembered->RestoreEntities();
 	}
 
 	void Scene::StoreEntities()
