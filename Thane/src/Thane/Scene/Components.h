@@ -258,6 +258,11 @@ namespace Thane{
 		ChildrenComponent(const ChildrenComponent&) = default;
 	};
 
+	struct ParentComponent
+	{
+		Entity Parent;
+	};
+
 	struct RootEntityComponent {};
 	struct ScreenOverlayComponent {};
 

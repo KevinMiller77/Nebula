@@ -283,7 +283,6 @@ namespace Thane {
 			return;
 
 		DestroyEntityTree(entity);
-		EvaluateChildren();
 	}
 
 	void Scene::DestroyEntityTree(Entity entity)
@@ -302,8 +301,11 @@ namespace Thane {
 		if (entity.HasComponent<NativeScriptComponent>())
 			DestroyScripts(entity);
 
-		if (entity.IsValid())
-			m_Registry.destroy(entity);
+		if (!entity.IsValid())
+			return;
+
+		entity.LeaveParent();
+		m_Registry.destroy(entity);
 	}
 
 	void Scene::BeginScene(const Ref<RenderPass>& target, entt::entity mainCamera)
@@ -697,8 +699,6 @@ namespace Thane {
 		}
 
 		UpdateMainCamera();
-
-		EvaluateChildren();
 	}
 
 	// The window and cameras can change while no update runs, such as in a pause
@@ -850,16 +850,6 @@ namespace Thane {
 				RenderScreenOverlay();
 			Renderer2D::EndScene();
 			Renderer::EndRenderPass();
-		}
-	}
-
-	void Scene::EvaluateChildren()
-	{
-		auto parentsView = m_Registry.view<ChildrenComponent>();
-		for (auto parentEntity : parentsView)
-		{
-			auto& children = parentsView.get<ChildrenComponent>(parentEntity).Children;
-			children.erase(std::remove_if(children.begin(), children.end(), [](Entity child) { return !child.IsValid(); }), children.end());
 		}
 	}
 

@@ -95,6 +95,8 @@ namespace Thane{
 	private:
 		void LeaveParent();
 
+		friend class Scene;
+
 		entt::entity EntityHandle{ entt::null };
 		Scene* ParentScene = nullptr;
 	};

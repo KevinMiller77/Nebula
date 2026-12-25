@@ -39,6 +39,7 @@ namespace Thane {
             entt::type_info<IdentityComponent>::id(),
             entt::type_info<RootEntityComponent>::id(),
             entt::type_info<ChildrenComponent>::id(),
+            entt::type_info<ParentComponent>::id(),
             entt::type_info<EntityClassComponent>::id(),
             entt::type_info<UnknownComponents>::id()
         };

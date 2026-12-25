@@ -16,6 +16,13 @@ namespace {
         Thief(Entity entity)
             : Entity(entity) {}
     };
+
+    Entity s_LastParent;
+
+    class RememberParent : public NativeScript {
+    protected:
+        void OnDestroy() override { s_LastParent = GetEntity().GetParent(); }
+    };
 }
 
 TEST_SUITE("Entity") {
@@ -46,6 +53,43 @@ TEST_SUITE("Entity") {
         child.ClearParent();
         CHECK(child.GetWorldTransform().Translation.Y == 1.0f);
         CHECK_FALSE(child.GetParent());
+    }
+
+    TEST_CASE("A child knows its parent, and the parent its children") {
+        Ref<Scene> scene = CreateRef<Scene>(RenderPassSpecification());
+        Entity knight = scene->CreateEntity();
+        Entity thief = scene->CreateEntity();
+        Entity sword = scene->CreateEntity();
+        Entity shield = scene->CreateEntity();
+        CHECK_FALSE(sword.GetParent());
+
+        sword.SetParent(knight);
+        shield.SetParent(knight);
+        CHECK(sword.GetParent() == knight);
+        CHECK(knight.GetComponent<ChildrenComponent>().Children == std::vector<Entity> { sword, shield });
+
+        sword.SetParent(thief);
+        CHECK(sword.GetParent() == thief);
+        CHECK(knight.GetComponent<ChildrenComponent>().Children == std::vector<Entity> { shield });
+
+        scene->RemoveEntity(shield);
+        CHECK(knight.GetComponent<ChildrenComponent>().Children.empty());
+
+        scene->RemoveEntity(thief);
+        CHECK_FALSE(sword.IsValid());
+        CHECK_FALSE(sword.GetParent());
+    }
+
+    TEST_CASE("A script can still find its parent while it is removed") {
+        Ref<Scene> scene = CreateRef<Scene>(RenderPassSpecification());
+        Entity knight = scene->CreateEntity();
+        Entity sword = scene->CreateEntity();
+        sword.SetParent(knight);
+        sword.AddComponent<NativeScriptComponent>().Bind<RememberParent>();
+        scene->OnPlay();
+
+        scene->RemoveEntity(knight);
+        CHECK(s_LastParent == knight);
     }
 
     TEST_CASE("Entities with the same parent never have the same name") {

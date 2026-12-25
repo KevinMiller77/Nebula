@@ -57,8 +57,6 @@ namespace Thane{
         void UpdateScriptsAndAnimators(float ts);
         void OnUpdateEditor(float ts, EditorCamera& camera);
 
-        void EvaluateChildren();
-
         void BeginScene(const Ref<RenderPass>& target, entt::entity mainCamera = entt::null);
         void BeginScene(const Ref<RenderPass>& target, Camera& camera, Mat4f transform);
         void BeginScene(const Ref<RenderPass>& target, Mat4f viewProj);

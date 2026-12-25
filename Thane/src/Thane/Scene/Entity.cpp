@@ -92,6 +92,7 @@ namespace Thane{
 
 		auto& children = ParentScene->m_Registry.get_or_emplace<ChildrenComponent>(parent).Children;
 		children.push_back(*this);
+		AddComponent<ParentComponent>(parent);
 
 		SetName(GetName());
 	}
@@ -99,19 +100,22 @@ namespace Thane{
 	void Entity::ClearParent()
 	{
 		LeaveParent();
+
+		if (!HasComponent<RootEntityComponent>())
+			AddComponent<RootEntityComponent>();
+
 		SetName(GetName());
 	}
 
 	void Entity::LeaveParent()
 	{
-		Entity parent = GetParent();
-		if (parent) {
+		if (Entity parent = GetParent()) {
 			auto& children = parent.GetComponent<ChildrenComponent>().Children;
 			children.erase(std::remove(children.begin(), children.end(), *this), children.end());
 		}
 
-		if (!HasComponent<RootEntityComponent>())
-			AddComponent<RootEntityComponent>();
+		if (HasComponent<ParentComponent>())
+			RemoveComponent<ParentComponent>();
 	}
 
 	TransformComponent Entity::GetWorldTransform() const
@@ -126,17 +130,11 @@ namespace Thane{
 
 	Entity Entity::GetParent() const
 	{
-		if (HasComponent<RootEntityComponent>())
+		if (!HasComponent<ParentComponent>())
 			return {};
 
-		auto parents = ParentScene->m_Registry.view<ChildrenComponent>();
-		for (auto handle : parents) {
-			const auto& children = parents.get<ChildrenComponent>(handle).Children;
-			if (std::find(children.begin(), children.end(), *this) != children.end())
-				return { handle, ParentScene };
-		}
-
-		return {};
+		Entity parent = GetComponent<ParentComponent>().Parent;
+		return parent.IsValid() ? parent : Entity();
 	}
 
 }
