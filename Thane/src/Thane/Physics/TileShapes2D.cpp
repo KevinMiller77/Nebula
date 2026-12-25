@@ -29,9 +29,7 @@ namespace Thane {
     }
 
     AABB2D TileShapes2D::GetBounds() const {
-        AABB2D map = { { 0.0f, (float)m_Map->GetHeight() * -m_Map->GetTileSize() }, { (float)m_Map->GetWidth() * m_Map->GetTileSize(), 0.0f } };
-
-        return map.GetGrown(m_Overhang);
+        return m_Map->GetBounds().GetGrown(m_Overhang);
     }
 
     std::vector<ConvexShape2D> TileShapes2D::FindNear(const AABB2D& area) const {

@@ -96,4 +96,14 @@ TEST_SUITE("TileMap") {
 
         CHECK_FALSE(TileMap().Deserialize(data, 1));
     }
+
+    TEST_CASE("Its bounds go right and down from the top left corner") {
+        TileMap map(nullptr, 4, 3, 2.0f);
+        AABB2D bounds = map.GetBounds().GetMoved({ 10.0f, 20.0f });
+
+        CHECK(bounds.Min.X == 10.0f);
+        CHECK(bounds.Min.Y == 14.0f);
+        CHECK(bounds.Max.X == 18.0f);
+        CHECK(bounds.Max.Y == 20.0f);
+    }
 }

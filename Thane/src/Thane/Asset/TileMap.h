@@ -8,6 +8,7 @@
 #include <Asset/AssetRef.h>
 #include <Asset/TileSet.h>
 #include <Core/Ref.h>
+#include <Math/AABB2D.h>
 #include <Math/Math.h>
 
 namespace Thane {
@@ -38,6 +39,7 @@ namespace Thane {
         uint32_t GetWidth() const { return m_Width; }
         uint32_t GetHeight() const { return m_Height; }
         float GetTileSize() const { return m_TileSize; }
+        AABB2D GetBounds() const { return { { 0.0f, (float)m_Height * -m_TileSize }, { (float)m_Width * m_TileSize, 0.0f } }; }
 
         void AddLayer(const std::string& name, int32_t fill = Empty);
         void SetLayerTint(uint32_t layer, const Vec4f& tint);
