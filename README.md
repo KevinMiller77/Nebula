@@ -122,7 +122,7 @@ private:
 
 class MyGame : public Application {
 public:
-    MyGame() : Application(this, WindowInfo("My Game", 1280, 720)) {
+    MyGame() : Application(WindowInfo("My Game", 1280, 720)) {
         PushLayer(CreateRef<GameLayer>());
     }
 };

@@ -194,7 +194,7 @@ namespace Thane {
 
     class InputTestApp : public Application {
     public:
-        explicit InputTestApp(const Ref<InputTest>& test) : Application(this, WindowInfo("Thane input test", 1500, 860)) {
+        explicit InputTestApp(const Ref<InputTest>& test) : Application(WindowInfo("Thane input test", 1500, 860)) {
             Audio::Shutdown();
             PushLayer(CreateRef<InputTestLayer>(test));
         }

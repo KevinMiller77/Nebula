@@ -23,8 +23,8 @@ namespace Thane {
     Application* Application::curEngine = nullptr;
 
 
-    Application::Application(Application* child, WindowInfo winf, ApplicationSpecification spec)
-        : childInstance(child), m_Spec(spec)
+    Application::Application(WindowInfo winf, ApplicationSpecification spec)
+        : m_Spec(spec)
     {
 		THN_PROFILE_FUNCTION();
 
@@ -76,8 +76,8 @@ namespace Thane {
         lastFrameTime = 0.0f;
     }
 
-    Application::Application(Application* child, const ProjectSettings& project, ApplicationSpecification spec)
-        : Application(child, WindowInfo(project.Name.c_str(), project.WindowSize.X, project.WindowSize.Y), spec)
+    Application::Application(const ProjectSettings& project, ApplicationSpecification spec)
+        : Application(WindowInfo(project.Name.c_str(), project.WindowSize.X, project.WindowSize.Y), spec)
     {
         m_Project = project;
         CollisionTags::Use(project.Collision);
@@ -145,10 +145,7 @@ namespace Thane {
                 layer->OnFixedUpdate(m_Spec.FixedStep);
             }
 
-            if (childInstance != nullptr)
-            {
-                childInstance->OnAppFixedUpdate(m_Spec.FixedStep);
-            }
+            OnAppFixedUpdate(m_Spec.FixedStep);
 
             Actions::EndStep();
             m_FixedAccumulator -= m_Spec.FixedStep;
@@ -171,10 +168,7 @@ namespace Thane {
 
         {
             THN_PROFILE_SCOPE("On Game Update");
-            if (childInstance != nullptr)
-            {
-                childInstance->OnAppUpdate(ts);
-            }
+            OnAppUpdate(ts);
         }
 
     }

@@ -52,7 +52,6 @@ namespace Thane{
         int m_ExitCode = 0;
 
 
-        Application* childInstance;
         LayerStack EngLayerStack;
 
         void OnFixedUpdate(float ts);
@@ -60,8 +59,8 @@ namespace Thane{
         bool OnWindowResize(WindowResizeEvent& e);
 
     public:
-        Application(Application* child, WindowInfo winf, ApplicationSpecification spec = {});
-        Application(Application* child, const ProjectSettings& project, ApplicationSpecification spec = {});
+        Application(WindowInfo winf, ApplicationSpecification spec = {});
+        Application(const ProjectSettings& project, ApplicationSpecification spec = {});
         virtual ~Application();
 
         inline static Application* Get() { return curEngine; }

@@ -48,7 +48,7 @@ static ApplicationSpecification GameSpec() {
 
 class Game : public Application {
 public:
-    Game() : Application(this, ProjectSettings::Load(PROJECT_FILE), GameSpec()) {
+    Game() : Application(ProjectSettings::Load(PROJECT_FILE), GameSpec()) {
         PushLayer(CreateRef<GameLayer>());
     }
 };

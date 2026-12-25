@@ -81,7 +81,7 @@ static ApplicationSpecification GameSpec() {
 
 class FourWildsApp : public Application {
 public:
-    FourWildsApp() : Application(this, ProjectSettings::Load(FourWilds::ProjectFile), GameSpec()) {
+    FourWildsApp() : Application(ProjectSettings::Load(FourWilds::ProjectFile), GameSpec()) {
         ScriptTypes::Register<Title::Fade>(s_TitleFade);
 
         PushLayer(CreateRef<GameLayer>());
