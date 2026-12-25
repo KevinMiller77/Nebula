@@ -32,8 +32,8 @@ namespace Thane {
         return !IsOutsideKeepAndForget(type) && type.Has(entity) && entity.GetComponent<PersistentComponent>().Keeps(type.Name);
     }
 
-    RememberedEntities::RememberedEntities(Scene& scene, const std::string& sceneName, bool hasFixedIDs)
-        : m_Scene(scene), m_SceneName(sceneName), m_HasFixedIDs(hasFixedIDs) {
+    RememberedEntities::RememberedEntities(Scene& scene, const std::string& sceneName)
+        : m_Scene(scene), m_SceneName(sceneName) {
         for (Lifetime lifetime : { Lifetime::Run, Lifetime::Playthrough, Lifetime::Profile })
             m_ResetCounts[lifetime] = Storage::GetForScene(sceneName, lifetime).m_ResetCount;
 
@@ -66,8 +66,9 @@ namespace Thane {
         if (!name.empty())
             return name;
 
-        if (m_HasFixedIDs && !isAdded)
-            return entity.GetComponent<IdentityComponent>().ID.ToString();
+        const auto& identity = entity.GetComponent<IdentityComponent>();
+        if (identity.HasSavedID && !isAdded)
+            return identity.ID.ToString();
 
         return entity.HasDefaultName() ? "" : entity.GetName();
     }
@@ -75,13 +76,14 @@ namespace Thane {
     void RememberedEntities::Remember(Entity entity, const std::string& wantedKey, bool isAdded) {
         auto& persistent = entity.GetComponent<PersistentComponent>();
         std::string key = isAdded ? m_UsedKeys.FindFree(wantedKey, "") : wantedKey;
-        if (isAdded || !m_HasFixedIDs)
+        auto& identity = entity.GetComponent<IdentityComponent>();
+        if (isAdded || !identity.HasSavedID)
             persistent.Name = key;
 
         if (!isAdded)
             m_BuiltByKey[key] = entity;
-        if (!isAdded && !m_HasFixedIDs)
-            entity.GetComponent<IdentityComponent>().ID = GUID::FromName(m_SceneName, key);
+        if (!isAdded && !identity.HasSavedID)
+            identity.ID = GUID::FromName(m_SceneName, key);
 
         m_UsedKeys.Add(key);
         m_Entities.push_back({ .Entity = entity, .Key = key, .IsAdded = isAdded, .Lifetime = persistent.Lifetime });

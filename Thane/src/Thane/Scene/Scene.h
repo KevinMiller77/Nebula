@@ -101,7 +101,7 @@ namespace Thane{
             int TileLayer;
         };
 
-        void RememberEntities(const std::string& name, bool hasFixedIDs);
+        void RememberEntities(const std::string& name);
         void StoreEntities();
 
         void DestroyEntityTree(Entity entity);

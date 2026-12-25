@@ -130,9 +130,9 @@ namespace Thane {
 		});
 	}
 
-	void Scene::RememberEntities(const std::string& name, bool hasFixedIDs)
+	void Scene::RememberEntities(const std::string& name)
 	{
-		m_Remembered = CreateScope<RememberedEntities>(*this, name, hasFixedIDs);
+		m_Remembered = CreateScope<RememberedEntities>(*this, name);
 		m_Remembered->RestoreEntities();
 	}
 

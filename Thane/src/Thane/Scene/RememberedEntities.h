@@ -18,7 +18,7 @@ namespace Thane {
 
     class RememberedEntities {
     public:
-        RememberedEntities(Scene& scene, const std::string& sceneName, bool hasFixedIDs);
+        RememberedEntities(Scene& scene, const std::string& sceneName);
         ~RememberedEntities();
 
         RememberedEntities(const RememberedEntities&) = delete;
@@ -70,7 +70,6 @@ namespace Thane {
 
         Scene& m_Scene;
         std::string m_SceneName;
-        bool m_HasFixedIDs;
 
         bool m_IsBuilding = true;
         std::set<entt::entity> m_BuiltEntities;

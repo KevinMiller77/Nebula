@@ -29,6 +29,7 @@ namespace Thane{
 	{
 		std::string Name;
 		GUID ID = GUID::Generate();
+		bool HasSavedID = false;
 
 		IdentityComponent() = default;
 		IdentityComponent(const IdentityComponent&) = default;

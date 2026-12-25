@@ -4,13 +4,17 @@
 
 #include <Core/ThaneCommon.h>
 #include <Math/MathYAML.h>
+#include <Asset/AssetManager.h>
+#include <Asset/AssetTypes.h>
 #include <Scene/ComponentTypes.h>
 #include <Scene/Components.h>
+#include <Scene/SceneAsset.h>
 #include <Scene/Scenes.h>
 #include <Storage/Storage.h>
 #include <Utils/TextYAML.h>
 
 #include "error_log.h"
+#include "temp_folder.h"
 #include "warning_log.h"
 
 using namespace Thane;
@@ -18,6 +22,7 @@ using namespace Thane;
 namespace {
     Str( Temple  );
     Str( Town    );
+    Str( Cave    );
 
     Str( KeyDoor );
     Str( Wall    );
@@ -363,6 +368,46 @@ TEST_SUITE("Remembered entities") {
         CHECK(Game::Stored()["Changed"][Str::KeyDoor]["Components"]["Magic"]["Power"].as<int>() == 3);
         CHECK(Game::Stored()["Changed"][Str::KeyDoor]["RemovedComponents"][0].as<std::string>() == "Curse");
         CHECK(Game::Stored()["Changed"]["Later"]["Values"]["A"].as<int>() == 1);
+    }
+
+    TEST_CASE("In a scene file, an entity is known by its ID, so two can have one name") {
+        TempFolder folder;
+        AssetTypes::Register<SceneAsset>();
+        REQUIRE(AssetManager::Open(folder.Path(), "raw"));
+
+        Game game;
+        Thane::GUID door;
+        {
+            Scene scene { RenderPassSpecification() };
+            for (const char* room : { "Hall", "Cellar" }) {
+                Entity parent = scene.CreateEntity(room), chest = scene.CreateEntity("Chest"), coin = scene.CreateEntity(Str::Coin);
+                chest.AddComponent<PersistentComponent>();
+                coin.AddComponent<PersistentComponent>();
+                chest.SetParent(parent);
+                coin.SetParent(parent);
+                door = chest.GetComponent<IdentityComponent>().ID;
+            }
+
+            Ref<SceneAsset> file = CreateRef<SceneAsset>();
+            file->SetCodeName(Str::Cave);
+            file->CopyFrom(scene);
+            REQUIRE(AssetManager::Save(file, "Cave.thicket"));
+        }
+
+        Listener adding = Events::Listen<SceneEntered>([](const SceneEntered& entered) { entered.Scene.CreateEntity("Added").AddComponent<PersistentComponent>(); });
+        Game::GoTo(Str::Cave);
+        Scenes::GetCurrent()->FindEntity(door).GetComponent<TransformComponent>().Translation.X = 3.0f;
+        Game::Find("Added").GetComponent<TransformComponent>().Translation.X = 4.0f;
+        Scenes::GetCurrent()->RemoveEntity(Game::Find(Str::Coin));
+
+        Game::GoTo(Str::Town);
+        Game::GoTo(Str::Cave);
+        CHECK(Scenes::GetCurrent()->FindEntity(door).GetComponent<TransformComponent>().Translation.X == 3.0f);
+        CHECK(Game::Find("Added").GetComponent<TransformComponent>().Translation.X == 4.0f);
+        CHECK(Scenes::GetCurrent()->GetView<PersistentComponent>().size() == 4);
+
+        Scenes::Shutdown();
+        AssetManager::Open(folder / "missing", "raw");
     }
 
     TEST_CASE("Without a name of its own, it is kept by the entity's name") {

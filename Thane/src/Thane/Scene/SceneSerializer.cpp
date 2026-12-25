@@ -141,10 +141,12 @@ namespace Thane {
             entity.SetName(ReadText(saved[Str::Name]));
 
             GUID id = GUID::FromString(ReadText(saved[Str::Id]));
-            if (id.IsValid() && ids.insert(id).second)
+            if (id.IsValid() && ids.insert(id).second) {
                 entity.GetComponent<IdentityComponent>().ID = id;
-            else if (id.IsValid())
+                entity.GetComponent<IdentityComponent>().HasSavedID = true;
+            } else if (id.IsValid()) {
                 LOG_ERR("[Scene] %s has the same ID as another entity, so it gets a new one\n", entity.GetName().c_str());
+            }
 
             created.push_back({ entity, saved });
             CreateEntities(scene, saved[Str::Children], entity, created, ids);

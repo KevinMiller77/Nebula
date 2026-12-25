@@ -151,7 +151,7 @@ namespace Thane {
         s_Scenes.EntryPointWarnings.clear();
         if (source.Build)
             source.Build(*s_Scenes.Current);
-        s_Scenes.Current->RememberEntities(source.Name, source.File != nullptr);
+        s_Scenes.Current->RememberEntities(source.Name);
 
         s_Scenes.IsSwitching = false;
 
