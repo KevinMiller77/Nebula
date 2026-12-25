@@ -295,6 +295,7 @@ namespace Thane {
                 fpsNumber = avg;
                 upsNumber = avg;
 
+                Actions::SetMinimized(window->IsMinimized());
                 if (!window->IsMinimized())
                 {
                     Actions::Update(ts);

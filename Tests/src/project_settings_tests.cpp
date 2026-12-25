@@ -93,7 +93,7 @@ TEST_SUITE("ProjectSettings") {
         }
     }
 
-    TEST_CASE("Dead zones, press points and prompts come back from the file") {
+    TEST_CASE("Everything about the input comes back from the file") {
         TempFolder folder;
 
         ProjectSettings camp;
@@ -101,6 +101,7 @@ TEST_SUITE("ProjectSettings") {
         camp.Input.DeadZones[GamepadCode::LeftStick] = { 0.05f, 0.1f, 0.95f };
         camp.Input.PressPoints[GamepadCode::RightTrigger] = { 0.2f, 0.1f };
         camp.Input.AxisSide = { 0.7f, 0.6f };
+        camp.Input.GamepadWithoutFocus = true;
         camp.Input.KeyboardPrompts = Thane::GUID::Generate();
         camp.Input.GamepadPrompts[GamepadKind::Switch] = Thane::GUID::Generate();
         REQUIRE(camp.Save(folder / s_File));
@@ -119,6 +120,7 @@ TEST_SUITE("ProjectSettings") {
         CHECK(loaded.GetPressPoint(GamepadCode::RightTrigger).LetGoBelow == 0.1f);
         CHECK(loaded.AxisSide.PressedFrom == 0.7f);
         CHECK(loaded.AxisSide.LetGoBelow == 0.6f);
+        CHECK(loaded.GamepadWithoutFocus);
         CHECK(loaded.KeyboardPrompts == camp.Input.KeyboardPrompts);
         CHECK(loaded.GamepadPrompts == camp.Input.GamepadPrompts);
     }
@@ -154,6 +156,7 @@ TEST_SUITE("ProjectSettings") {
             { "  DeadZones:\n    Pad.LeftStick: { MovesFrom: 0.05 }\n", "Pad.LeftStick" },
             { "  PressPoints:\n    Pad.RightTrigger: { PressFrom: 0.2 }\n", "PressedFrom" },
             { "  AxisSide: { PressedFrom: 2 }\n", "AxisSide" },
+            { "  GamepadWithoutFocus: sometimes\n", "GamepadWithoutFocus must be true or false" },
             { "  Prompts: { Keybord: ~ }\n", "Keyboard" },
             { "  Prompts: { Xbox: green }\n", "isn't an ID" }
         };

@@ -108,6 +108,33 @@ namespace Thane {
             Cancel(set);
     }
 
+    void ActionStack::ReleaseKeysAndMouse() {
+        m_LastChange = LogStr::ReleaseAll;
+
+        for (auto held = m_HeldInputs.begin(); held != m_HeldInputs.end();) {
+            if (held->first.Device == InputCode::DeviceKind::Gamepad) {
+                held++;
+                continue;
+            }
+
+            LetGo(held->first);
+            held = m_HeldInputs.erase(held);
+        }
+
+        RefreshValues(ActionMoment::Canceled);
+        CancelUnheldFromKeysAndMouse();
+    }
+
+    // A Toggle, or a DoubleTap that waits for its second press
+    void ActionStack::CancelUnheldFromKeysAndMouse() {
+        for (ActiveSet& set : m_SetsFromBottom) {
+            for (ActiveAction& action : set.Actions) {
+                if (action.Value == s_Zero && action.PressedBy != InputCode::DeviceKind::Gamepad)
+                    End(action, ActionMoment::Canceled);
+            }
+        }
+    }
+
     void ActionStack::AddTime(float ts) {
         for (ActiveSet& set : m_SetsFromBottom) {
             for (ActiveAction& action : set.Actions)
@@ -222,8 +249,14 @@ namespace Thane {
 
             for (ActiveAction& action : m_SetsFromBottom[set].Actions) {
                 for (const ActionInput& wanted : action.Description.Inputs) {
-                    if (wanted.Codes.front() == input && !IsActionHidden(set, action.Description.Name))
-                        action.PressedWhileOn.insert(input);
+                    bool isWanted = wanted.Codes.front() == input && !IsActionHidden(set, action.Description.Name);
+                    if (!isWanted)
+                        continue;
+
+                    if (action.PressedWhileOn.empty())
+                        action.PressedBy = input.Device;
+
+                    action.PressedWhileOn.insert(input);
                 }
             }
         }

@@ -41,6 +41,7 @@ namespace Thane {
         static std::vector<ActionInput> GetInputs(const std::string& name);
 
         static void SetFocus(bool hasFocus);
+        static void SetMinimized(bool isMinimized);
         static void OnEvent(Event& event);
         static void Update(float ts);
         static void BeginStep();

@@ -43,6 +43,8 @@ namespace Thane {
     Str( PressedFrom );
     Str( LetGoBelow  );
 
+    Str( GamepadWithoutFocus );
+
     Str( Prompts     );
     Str( Keyboard    );
 
@@ -64,6 +66,7 @@ namespace Thane {
     LogStr( BrokenTag,    "this collision tag can't be used" );
     LogStr( BrokenAnswer, "this pair of collision tags already has another answer" );
     LogStr( UnknownWord,  " isn't known here. Did you mean " );
+    LogStr( NotTrueFalse, " must be true or false" );
 
     static void LogError(const std::filesystem::path& file, const std::string& problem) {
         LOG_ERR("[Project] %s: %s\n", file.u8string().c_str(), problem.c_str());
@@ -220,6 +223,9 @@ namespace Thane {
         if (input.AxisSide.PressedFrom != usual.PressedFrom || input.AxisSide.LetGoBelow != usual.LetGoBelow)
             saved[Str::AxisSide] = SavePressPoint(input.AxisSide);
 
+        if (input.GamepadWithoutFocus)
+            saved[Str::GamepadWithoutFocus] = true;
+
         YAML::Node prompts = SavePrompts(input);
         if (!prompts.IsNull())
             saved[Str::Prompts] = prompts;
@@ -236,8 +242,16 @@ namespace Thane {
         return code;
     }
 
+    static bool LoadBool(const YAML::Node& saved, const std::string& key) {
+        bool value = false;
+        if (!YAML::convert<bool>::decode(saved[key], value))
+            throw YAML::RepresentationException(saved[key].Mark(), key + LogStr::NotTrueFalse);
+
+        return value;
+    }
+
     static InputSettings LoadInputSettings(const YAML::Node& saved) {
-        CheckInputKeys(saved, { Str::DeadZones, Str::PressPoints, Str::AxisSide, Str::Prompts });
+        CheckInputKeys(saved, { Str::DeadZones, Str::PressPoints, Str::AxisSide, Str::GamepadWithoutFocus, Str::Prompts });
 
         InputSettings input;
         for (const auto& entry : saved[Str::DeadZones])
@@ -248,6 +262,9 @@ namespace Thane {
 
         if (saved[Str::AxisSide])
             input.AxisSide = LoadPressPoint(saved[Str::AxisSide]);
+
+        if (saved[Str::GamepadWithoutFocus])
+            input.GamepadWithoutFocus = LoadBool(saved, Str::GamepadWithoutFocus);
 
         if (saved[Str::Prompts])
             LoadPrompts(saved[Str::Prompts], input);

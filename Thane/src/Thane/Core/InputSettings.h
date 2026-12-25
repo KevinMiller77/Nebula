@@ -31,6 +31,8 @@ namespace Thane {
         std::map<InputCode, PressPoint> PressPoints;
         PressPoint AxisSide;
 
+        bool GamepadWithoutFocus = false;
+
         GUID KeyboardPrompts;
         std::map<GamepadKind, GUID> GamepadPrompts;
 

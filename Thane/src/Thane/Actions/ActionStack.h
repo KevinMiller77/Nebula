@@ -18,6 +18,7 @@ namespace Thane {
             std::string SetName;
 
             std::set<InputCode> PressedWhileOn;
+            InputCode::DeviceKind PressedBy = InputCode::DeviceKind::Keyboard;
             Vec2f Value = { 0.0f, 0.0f };
             Vec2f Direction = { 0.0f, 0.0f };
 
@@ -37,6 +38,7 @@ namespace Thane {
         void SetInput(const InputCode& input, Vec2f value);
         void ReplaceLastAmount(const InputCode& input, Vec2f amount);
         void ReleaseInputs();
+        void ReleaseKeysAndMouse();
 
         void AddTime(float ts);
         bool CountNextByTime();
@@ -64,6 +66,7 @@ namespace Thane {
         void Press(const InputCode& input);
         void LetGo(const InputCode& input);
         void ReleaseHiddenButtons();
+        void CancelUnheldFromKeysAndMouse();
         void RefreshValues(ActionMoment endedAs);
         void Cancel(ActiveSet& set);
 

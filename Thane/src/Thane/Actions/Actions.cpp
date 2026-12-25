@@ -50,6 +50,9 @@ namespace Thane {
         float WheelNotches = 0.0f;
 
         bool HasFocus = true;
+        bool IsMinimized = false;
+        bool IsGamepadHeard = true;
+
         std::optional<Vec2f> MousePosition;
         Vec2f MouseMove = { 0.0f, 0.0f };
     };
@@ -278,20 +281,6 @@ namespace Thane {
         });
     }
 
-    static void MoveGamepad(const GamepadInputEvent& event) {
-        std::pair<int, GamepadCode> source = { event.GetGamepad(), event.GetInput() };
-        std::set<std::pair<int, GamepadCode>>& waiting = s_State.WaitingForRest;
-
-        bool isIgnored = event.IsHandled() || !s_State.HasFocus;
-        if (event.GetValue().Magnitude() < InputSettings::GetCurrent().GetDeadZone(event.GetInput()).MovesFrom)
-            waiting.erase(source);
-        else if (isIgnored)
-            waiting.insert(source);
-
-        bool isAtRest = isIgnored || waiting.count(source) > 0;
-        ChangeGamepadInput(event.GetGamepad(), event.GetInput(), isAtRest ? s_Rest : event.GetValue());
-    }
-
     static void LetGoOfEverything() {
         for (const auto& [input, byGamepad] : std::exchange(s_State.GamepadInputs, {})) {
             for (const auto& [gamepad, value] : byGamepad) {
@@ -301,6 +290,33 @@ namespace Thane {
         }
 
         s_State.InputChanges.push_back([] { s_State.Stack.ReleaseInputs(); });
+    }
+
+    // Lets go of what the gamepad holds as soon as it isn't heard any more
+    static void RefreshIsGamepadHeard() {
+        bool isHeard = s_State.HasFocus || (InputSettings::GetCurrent().GamepadWithoutFocus && !s_State.IsMinimized);
+        bool wasHeard = std::exchange(s_State.IsGamepadHeard, isHeard);
+        if (wasHeard && !isHeard)
+            LetGoOfEverything();
+    }
+
+    static void MoveGamepad(const GamepadInputEvent& event) {
+        std::pair<int, GamepadCode> source = { event.GetGamepad(), event.GetInput() };
+        std::set<std::pair<int, GamepadCode>>& waiting = s_State.WaitingForRest;
+
+        RefreshIsGamepadHeard();
+
+        bool isIgnored = event.IsHandled() || !s_State.IsGamepadHeard;
+        if (event.GetValue().Magnitude() < InputSettings::GetCurrent().GetDeadZone(event.GetInput()).MovesFrom)
+            waiting.erase(source);
+        else if (isIgnored)
+            waiting.insert(source);
+
+        if (!s_State.IsGamepadHeard)
+            return;
+
+        bool isAtRest = isIgnored || waiting.count(source) > 0;
+        ChangeGamepadInput(event.GetGamepad(), event.GetInput(), isAtRest ? s_Rest : event.GetValue());
     }
 
     static void AddWheel(float amount) {
@@ -317,11 +333,17 @@ namespace Thane {
     }
 
     void Actions::SetFocus(bool hasFocus) {
-        if (!hasFocus)
-            LetGoOfEverything();
-
         s_State.HasFocus = hasFocus;
+        RefreshIsGamepadHeard();
+        if (!hasFocus)
+            s_State.InputChanges.push_back([] { s_State.Stack.ReleaseKeysAndMouse(); });
+
         s_State.MousePosition.reset();
+    }
+
+    void Actions::SetMinimized(bool isMinimized) {
+        s_State.IsMinimized = isMinimized;
+        RefreshIsGamepadHeard();
     }
 
     static void MoveMouse(const MouseMovedEvent& event) {
@@ -404,6 +426,8 @@ namespace Thane {
     }
 
     void Actions::Update(float ts) {
+        RefreshIsGamepadHeard();
+
         s_State.FrameMoments.clear();
         s_State.Stack.AddTime(ts);
 

@@ -6,6 +6,8 @@
 #include <Actions/ActionStack.h>
 #include <Core/InputSettings.h>
 #include <Events/GamepadEvent.h>
+#include <Events/KeyEvent.h>
+#include <Events/MouseEvent.h>
 
 #include "error_log.h"
 
@@ -156,6 +158,134 @@ TEST_SUITE("InputSettings") {
         Actions::OnEvent(push);
         Actions::Update(0.1f);
         CHECK(Actions::GetAxis("Steer") == doctest::Approx(0.09f));
+
+        Actions::Reset();
+    }
+
+    TEST_CASE("A game can go on hearing the gamepad without the focus, but not the keys") {
+        Ref<ActionSet> car = CreateRef<ActionSet>();
+        car->Add({ "Drive", ActionKind::Axis2D, { GamepadCode::LeftStick } });
+        car->Add({ "Honk", { KeyCode::H, GamepadCode::East } });
+        car->Add({ "Brake", { KeyCode::Space, GamepadCode::South } });
+        Actions::Reset();
+        Actions::Push(car);
+
+        InputSettings settings;
+        settings.GamepadWithoutFocus = true;
+        UsedSettings used(settings);
+
+        GamepadInputEvent push(0, GamepadCode::LeftStick, Vec2f(1.0f, 0.0f));
+        GamepadInputEvent brake(0, GamepadCode::South, Vec2f(1.0f, 0.0f));
+        KeyPressedEvent brakeKey((int)KeyCode::Space, 0);
+        KeyPressedEvent honk((int)KeyCode::H, 0);
+        for (Event* event : std::initializer_list<Event*> { &push, &brake, &brakeKey, &honk })
+            Actions::OnEvent(*event);
+        Actions::Update(0.1f);
+
+        Actions::SetFocus(false);
+        Actions::Update(0.1f);
+        CHECK(Actions::WasCanceled("Honk"));
+        CHECK(Actions::IsHeld("Brake"));
+        CHECK_FALSE(Actions::WasStarted("Drive"));
+        CHECK(Actions::GetAxis2D("Drive").X == 1.0f);
+
+        GamepadInputEvent honkPad(0, GamepadCode::East, Vec2f(1.0f, 0.0f));
+        Actions::OnEvent(honkPad);
+        Actions::Update(0.1f);
+        CHECK(Actions::WasTriggered("Honk"));
+
+        Actions::Reset();
+    }
+
+    TEST_CASE("What a still gamepad holds is canceled when the game stops hearing it") {
+        Ref<ActionSet> set = CreateRef<ActionSet>();
+        set->Add({ "Drive", ActionKind::Axis2D, { GamepadCode::LeftStick } });
+        set->Add({ "Dodge", { GamepadCode::South }, ActionWhen::Tap(5.0f) });
+        set->Add({ "Sprint", { GamepadCode::North }, ActionWhen::Toggle() });
+
+        InputSettings settings;
+        settings.GamepadWithoutFocus = true;
+
+        GamepadInputEvent push(0, GamepadCode::LeftStick, Vec2f(1.0f, 0.0f));
+        GamepadInputEvent dodge(0, GamepadCode::South, Vec2f(1.0f, 0.0f));
+        GamepadInputEvent sprint(0, GamepadCode::North, Vec2f(1.0f, 0.0f));
+        GamepadInputEvent letGo(0, GamepadCode::South, Vec2f(0.0f, 0.0f));
+
+        for (bool isMinimized : { false, true }) {
+            UsedSettings used(settings);
+            Actions::Reset();
+            Actions::Push(set);
+            Actions::SetFocus(false);
+            for (Event* event : std::initializer_list<Event*> { &push, &dodge, &sprint })
+                Actions::OnEvent(*event);
+            Actions::Update(0.1f);
+            CHECK(Actions::IsHeld("Sprint"));
+
+            if (isMinimized)
+                Actions::SetMinimized(true);
+            else
+                InputSettings::Use({});
+
+            Actions::OnEvent(letGo);
+            Actions::OnEvent(dodge);
+            Actions::OnEvent(letGo);
+            Actions::Update(0.1f);
+            for (const char* name : { "Drive", "Dodge", "Sprint" }) {
+                CHECK(Actions::WasCanceled(name));
+                CHECK_FALSE(Actions::WasTriggered(name));
+                CHECK_FALSE(Actions::IsHeld(name));
+            }
+        }
+
+        Actions::Reset();
+    }
+
+    TEST_CASE("Without the focus, keys and mouse let go of an action that the gamepad goes on with") {
+        Ref<ActionSet> set = CreateRef<ActionSet>();
+        set->Add({ "Move", ActionKind::Axis2D, { ActionInput::Axis2D(KeyCode::W, KeyCode::S, KeyCode::A, KeyCode::D), GamepadCode::LeftStick } });
+        set->Add({ "Look", ActionKind::Axis2D, { MouseCode::Move } });
+        set->Add({ "Attack", { MouseCode::ButtonLeft } });
+        set->Add({ "Sprint", { KeyCode::E, GamepadCode::North }, ActionWhen::Toggle() });
+        set->Add({ "Crouch", { KeyCode::C, GamepadCode::East }, ActionWhen::Toggle() });
+        Actions::Reset();
+        Actions::Push(set);
+
+        InputSettings settings;
+        settings.GamepadWithoutFocus = true;
+        UsedSettings used(settings);
+
+        KeyPressedEvent right((int)KeyCode::D, 0);
+        KeyPressedEvent sprint((int)KeyCode::E, 0);
+        KeyReleasedEvent sprintReleased((int)KeyCode::E);
+        MouseButtonPressedEvent attack(MouseCode::ButtonLeft);
+        GamepadInputEvent crouch(0, GamepadCode::East, Vec2f(1.0f, 0.0f));
+        GamepadInputEvent crouchReleased(0, GamepadCode::East, Vec2f(0.0f, 0.0f));
+        for (Event* event : std::initializer_list<Event*> { &right, &sprint, &sprintReleased, &attack, &crouch, &crouchReleased })
+            Actions::OnEvent(*event);
+        Actions::Update(0.1f);
+        CHECK(Actions::GetAxis2D("Move").X == 1.0f);
+        CHECK(Actions::IsHeld("Sprint"));
+
+        Actions::SetFocus(false);
+        Actions::Update(0.1f);
+        CHECK(Actions::GetAxis2D("Move").X == 0.0f);
+        CHECK(Actions::WasCanceled("Attack"));
+        CHECK(Actions::WasCanceled("Sprint"));
+        CHECK(Actions::IsHeld("Crouch"));
+
+        GamepadInputEvent left(0, GamepadCode::LeftStick, Vec2f(-1.0f, 0.0f));
+        MouseMovedEvent from(Vec2f(0.0f, 0.0f));
+        MouseMovedEvent to(Vec2f(50.0f, 0.0f));
+        for (Event* event : std::initializer_list<Event*> { &left, &from, &to })
+            Actions::OnEvent(*event);
+        Actions::Update(0.1f);
+        CHECK(Actions::GetAxis2D("Move").X == -1.0f);
+        CHECK(Actions::GetAxis2D("Look").X == 0.0f);
+
+        Actions::OnEvent(attack);
+        Actions::SetFocus(true);
+        Actions::Update(0.1f);
+        CHECK(Actions::IsHeld("Attack"));
 
         Actions::Reset();
     }
