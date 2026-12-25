@@ -172,6 +172,25 @@ namespace Thane {
         }
     }
 
+    // Every entity exists before any component loads, so components can refer to other entities
+    std::vector<Entity> SceneSerializer::AddEntities(Scene& scene, const YAML::Node& entities) {
+        std::unordered_set<GUID> ids;
+        for (entt::entity entity : scene.GetView<IdentityComponent>())
+            ids.insert(Entity(entity, &scene).GetComponent<IdentityComponent>().ID);
+
+        std::vector<SavedEntity> created;
+        CreateEntities(scene, entities, {}, created, ids);
+
+        std::vector<Entity> added;
+        for (const auto& [entity, saved] : created) {
+            added.push_back(entity);
+            for (const auto& component : saved[Str::Components])
+                LoadComponent(entity, component.first.as<std::string>(), component.second);
+        }
+
+        return added;
+    }
+
     Ref<Scene> SceneSerializer::Deserialize(const YAML::Node& data, const Ref<Framebuffer>& target) {
         RenderPassSpecification spec;
         spec.TargetFramebuffer = target;
@@ -181,15 +200,7 @@ namespace Thane {
         for (const YAML::Node& effect : data[Str::PostEffects])
             scene->AddPostEffect(effect.as<AssetRef<Material>>(AssetRef<Material>()));
 
-        // Every entity exists before any component loads, so components can refer to other entities
-        std::vector<SavedEntity> created;
-        std::unordered_set<GUID> ids;
-        CreateEntities(*scene, data[Str::Entities], {}, created, ids);
-
-        for (const auto& [entity, saved] : created) {
-            for (const auto& component : saved[Str::Components])
-                LoadComponent(entity, component.first.as<std::string>(), component.second);
-        }
+        AddEntities(*scene, data[Str::Entities]);
 
         return scene;
     }
