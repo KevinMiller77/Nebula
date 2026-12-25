@@ -8,8 +8,9 @@
 #include <Math/Rect.h>
 
 namespace Thane {
-    inline float TinyToZero(float number) {
-        return std::fpclassify(number) == FP_SUBNORMAL ? 0.0f : number;
+    template<typename T>
+    T TinyToZero(T number) {
+        return std::fpclassify(number) == FP_SUBNORMAL ? T(0) : number;
     }
 }
 
