@@ -2,6 +2,7 @@
 
 #include <vector>
 #include <array>
+#include <functional>
 #include <Core/VFS.h>
 #include <Core/Ref.h>
 #include "EditorCamera.h"
@@ -105,6 +106,8 @@ namespace Thane{
 		// With depthTest, solid meshes in front hide what is drawn here. Quads and lines never hide each other
 		static void BeginScene(const Mat4f& viewProj, bool depthTest);
 		static void EndScene();
+
+		static void DrawOnScreen(const std::function<void(const Vec2f& screenSize)>& draw);
 
 		//TEMP:
 		static void ReloadShaders();

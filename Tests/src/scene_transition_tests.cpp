@@ -104,6 +104,7 @@ TEST_SUITE("Scene transition") {
             Game::RunFrame();
             CHECK(s_Updates == 0);
             CHECK(s_Steps == 0);
+            CHECK(Scenes::GetCurrent()->IsPaused() == (frame < 3));
         }
 
         CHECK(Scenes::GetCurrentName() == Str::House);

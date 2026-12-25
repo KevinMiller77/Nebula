@@ -31,8 +31,17 @@ namespace Thane {
         static void Start();
         static void OnFixedUpdate(float dt);
         static void OnUpdate(float ts);
+        static bool IsPaused();
+
         static void Draw();
+        static void DrawTransition();
+
         static void ApplySwitch();
         static void Shutdown();
+
+    private:
+        friend class AppStates;
+
+        static void SetPaused(bool isPaused);
     };
 }

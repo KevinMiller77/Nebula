@@ -1,5 +1,6 @@
 #include "Renderer2D.h"
 #include <Graphics/ShaderNames.h>
+#include <Core/Application.h>
 #include <Core/EngineAssets.h>
 #include <Debugging/Instrumentor.h>
 #include <Graphics/Renderer.h>
@@ -178,6 +179,19 @@ namespace Thane{
 	{
 		FlushQuads();
 		FlushLines();
+	}
+
+	// In window points from the bottom left, over everything drawn before
+	void Renderer2D::DrawOnScreen(const std::function<void(const Vec2f& screenSize)>& draw)
+	{
+		const Ref<Window> window = Application::Get()->GetWindow();
+		Vec2f screenSize = { (float)window->GetWidth(), (float)window->GetHeight() };
+
+		RendererConfig::BeginMainPass(false, {});
+		BeginScene(Mat4f::orthographic(0.0f, screenSize.X, screenSize.Y, 0.0f, -1.0f, 1.0f), false);
+		draw(screenSize);
+		EndScene();
+		RendererConfig::EndMainPass();
 	}
 
 	void Renderer2D::FlushLines()

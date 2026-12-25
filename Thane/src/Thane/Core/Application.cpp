@@ -321,6 +321,7 @@ namespace Thane {
                         OnFixedUpdate(ts);
                         OnUpdate(ts);
                         Scenes::Draw();
+                        Scenes::DrawTransition();
                     }
                     if (imGuiLayer)
                     {

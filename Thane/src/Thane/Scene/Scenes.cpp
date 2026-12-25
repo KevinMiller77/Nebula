@@ -7,10 +7,8 @@
 
 #include <Actions/Actions.h>
 #include <Asset/AssetManager.h>
-#include <Core/Application.h>
 #include <Events/Events.h>
 #include <Graphics/Renderer2D.h>
-#include <Graphics/RendererConfig.h>
 #include <Scene/Components.h>
 #include <Scene/Scene.h>
 #include <Scene/SceneAsset.h>
@@ -62,6 +60,7 @@ namespace Thane {
         std::optional<WantedSwitch> Wanted;
         RunningTransition Running;
         bool IsSwitching = false;
+        bool IsPaused = false;
     };
 
     static ScenesState s_Scenes;
@@ -125,6 +124,16 @@ namespace Thane {
         return std::nullopt;
     }
 
+    // The next scenes begin paused too, and a transition can stop the one it covers or uncovers
+    static void PauseCurrentScene() {
+        const RunningTransition& running = s_Scenes.Running;
+        bool isStopped = (running.Step == TransitionStep::Covering && !running.Transition->OldSceneRuns) ||
+                         (running.Step == TransitionStep::Uncovering && !running.Transition->NewSceneRuns);
+
+        if (s_Scenes.Current)
+            s_Scenes.Current->SetPaused(s_Scenes.IsPaused || isStopped);
+    }
+
     // The old scene is deleted last, so assets that both use stay loaded
     static void EnterScene(const SceneSource& source, const SceneEntry& entry) {
         s_Scenes.IsSwitching = true;
@@ -145,6 +154,7 @@ namespace Thane {
         s_Scenes.IsSwitching = false;
 
         Events::Send(SceneEntered { *s_Scenes.Current, s_Scenes.Entry });
+        PauseCurrentScene();
         s_Scenes.Current->OnPlay();
     }
 
@@ -274,14 +284,6 @@ namespace Thane {
         ApplySwitch();
     }
 
-    static bool SceneRuns() {
-        const RunningTransition& running = s_Scenes.Running;
-        bool isStopped = (running.Step == TransitionStep::Covering && !running.Transition->OldSceneRuns) ||
-                         (running.Step == TransitionStep::Uncovering && !running.Transition->NewSceneRuns);
-
-        return s_Scenes.Current && !isStopped;
-    }
-
     static void MoveTransition(float ts) {
         RunningTransition& running = s_Scenes.Running;
         if (running.Step == TransitionStep::None)
@@ -296,53 +298,55 @@ namespace Thane {
 
     static void StartTransition(const WantedSwitch& wanted, const SceneSource& source) {
         s_Scenes.Running = { TransitionStep::Covering, wanted.Transition, 0.0f, source, wanted.Entry };
+        PauseCurrentScene();
         if (wanted.Transition->BlocksActions)
             Actions::Block(&s_Scenes);
     }
 
     static void EndTransition() {
         s_Scenes.Running = {};
+        PauseCurrentScene();
         Actions::Unblock(&s_Scenes);
     }
 
     void Scenes::OnFixedUpdate(float dt) {
-        if (SceneRuns())
+        if (s_Scenes.Current)
             s_Scenes.Current->OnFixedUpdateRuntime(dt);
     }
 
     void Scenes::OnUpdate(float ts) {
         MoveTransition(ts);
 
-        if (SceneRuns())
+        if (s_Scenes.Current)
             s_Scenes.Current->OnUpdateRuntime(ts);
     }
 
-    // In window points from the bottom left, over everything the scene drew
-    static void DrawTransition(SceneTransition& transition, float covered) {
-        const Ref<Window> window = Application::Get()->GetWindow();
-        Vec2f screenSize = { (float)window->GetWidth(), (float)window->GetHeight() };
+    void Scenes::SetPaused(bool isPaused) {
+        s_Scenes.IsPaused = isPaused;
+        PauseCurrentScene();
+    }
 
-        RendererConfig::BeginMainPass(false, {});
-        Renderer2D::BeginScene(Mat4f::orthographic(0.0f, screenSize.X, screenSize.Y, 0.0f, -1.0f, 1.0f), false);
-        transition.Draw(covered, screenSize);
-        Renderer2D::EndScene();
-        RendererConfig::EndMainPass();
+    bool Scenes::IsPaused() {
+        return s_Scenes.IsPaused;
     }
 
     void Scenes::Draw() {
         if (s_Scenes.Current)
             s_Scenes.Current->OnDrawRuntime();
+    }
 
-        if (s_Scenes.Running.Step != TransitionStep::None)
-            DrawTransition(*s_Scenes.Running.Transition, s_Scenes.Running.Covered);
+    void Scenes::DrawTransition() {
+        const RunningTransition& running = s_Scenes.Running;
+        if (running.Step != TransitionStep::None)
+            Renderer2D::DrawOnScreen([&](const Vec2f& screenSize) { running.Transition->Draw(running.Covered, screenSize); });
     }
 
     // Runs after the frame is drawn, so the picture was fully covered once before the scene is swapped
     void Scenes::ApplySwitch() {
         RunningTransition& running = s_Scenes.Running;
         if (running.Step == TransitionStep::Covering && running.Covered >= 1.0f) {
-            EnterScene(running.NextScene, running.NextEntry);
             running.Step = TransitionStep::Uncovering;
+            EnterScene(running.NextScene, running.NextEntry);
         } else if (running.Step == TransitionStep::Uncovering && running.Covered <= 0.0f) {
             EndTransition();
         }
