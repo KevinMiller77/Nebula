@@ -1,6 +1,7 @@
 #include "Application.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <deque>
 #include <utility>
 
@@ -14,17 +15,28 @@
 #include <Core/Input.h>
 #include <Core/VFS.h>
 #include <Debugging/Autopilot.h>
+#include <Debugging/DebugVariables.h>
 #include <Debugging/FrameCapture.h>
 #include <Debugging/Instrumentor.h>
 #include <Graphics/Renderer.h>
 #include <Scene/ComponentTypes.h>
 #include <Scene/Scenes.h>
 #include <Storage/SavedNames.h>
+#include <Storage/Saves.h>
 #include <Storage/Storage.h>
 #include <Utils/FileIO.h>
 
 namespace Thane {
     static constexpr char s_DefaultIconPath[] = "icons/thane_512x512_rounded.png";
+
+#if defined(_WIN32)
+    static constexpr wchar_t s_AppDataVariable[] = L"APPDATA";
+#else
+    static constexpr char s_HomeVariable[]       = "HOME";
+    static constexpr char s_ApplicationSupport[] = "Library/Application Support";
+#endif
+
+    Str( Saves );
 
     Application* Application::curEngine = nullptr;
 
@@ -82,6 +94,29 @@ namespace Thane {
         lastFrameTime = 0.0f;
     }
 
+    // Where the system keeps what apps store for the person who is logged in. Empty if it doesn't say
+    static std::filesystem::path GetAppDataFolder() {
+#if defined(_WIN32)
+        const wchar_t* folder = _wgetenv(s_AppDataVariable);
+        return folder ? std::filesystem::path(folder) : std::filesystem::path();
+#else
+        const char* home = std::getenv(s_HomeVariable);
+        return home ? std::filesystem::path(home) / s_ApplicationSupport : std::filesystem::path();
+#endif
+    }
+
+    static std::filesystem::path FindSavesFolder(const ProjectSettings& project) {
+        if (const char* folder = std::getenv(DebugVariables::Saves))
+            return std::filesystem::u8path(folder);
+
+        const std::string& name = project.PlayerFolder.empty() ? project.Name : project.PlayerFolder;
+        std::filesystem::path appData = GetAppDataFolder();
+        if (!appData.empty() && IsPortableFileName(name))
+            return appData / std::filesystem::u8path(name) / Str::Saves;
+
+        return {};
+    }
+
     Application::Application(const ProjectSettings& project, ApplicationSpecification spec)
         : Application(WindowInfo(project.Name.c_str(), project.WindowSize.X, project.WindowSize.Y), spec)
     {
@@ -92,6 +127,7 @@ namespace Thane {
         AssetManager::Open(project.Folder, project.RawFolder, project.AssetFolder);
         Actions::Use(project.ActionSets);
         Scenes::Use(project.Scenes, project.StartScene);
+        Saves::Use(FindSavesFolder(project));
 
         if (project.Icon.IsValid())
             window->SetIcon(AssetManager::Load<TextureAsset>(project.Icon)->GetFile());
@@ -100,10 +136,7 @@ namespace Thane {
     Application::~Application()
     {
 		THN_PROFILE_FUNCTION();
-        EngLayerStack.Clear();
-        AppStates::Shutdown();
-        Scenes::Shutdown();
-        Storage::Shutdown();
+        CloseGame();
         imGuiLayer = nullptr;
         Actions::Reset();
 
@@ -321,13 +354,14 @@ namespace Thane {
             m_FixedAccumulator = m_PausedAccumulator;
     }
 
-    // Loading takes time that scripts and physics shouldn't see, or everything jumps in the new scene
-    void Application::SwitchSceneAndStates()
+    // Loading and saving take time that scripts and physics shouldn't see, or everything jumps in the new scene
+    void Application::ApplyRequests()
     {
         Timer spent;
+        Saves::ApplyRequests();
         Scenes::ApplySwitch();
         ChangeStates();
-        m_SwitchSeconds = (float)spent.GetTimePassed();
+        m_RequestSeconds = (float)spent.GetTimePassed();
     }
 
     // Only the game dev's own runs, because the file is part of the project
@@ -339,9 +373,20 @@ namespace Thane {
 #endif
     }
 
+    // Layers and states can still ask for a save while they close
+    void Application::CloseGame()
+    {
+        EngLayerStack.Clear();
+        AppStates::Shutdown();
+        Saves::Shutdown();
+        Scenes::Shutdown();
+        Storage::Shutdown();
+    }
+
     void Application::Run()
     {
         THN_PROFILE_FUNCTION();
+        Saves::Start(m_Project.StartSave);
         Scenes::Start();
         ChangeStates();
 
@@ -355,7 +400,7 @@ namespace Thane {
                 fpsNumber = avg;
                 upsNumber = avg;
 
-                ts = std::max(ts - std::exchange(m_SwitchSeconds, 0.0f), 0.0f);
+                ts = std::max(ts - std::exchange(m_RequestSeconds, 0.0f), 0.0f);
 
                 Actions::SetMinimized(window->IsMinimized());
                 if (!window->IsMinimized())
@@ -383,7 +428,7 @@ namespace Thane {
                     }
 
                     if (running)
-                        SwitchSceneAndStates();
+                        ApplyRequests();
 
                     UpdateSavedNames();
                 }
@@ -396,9 +441,6 @@ namespace Thane {
         }
 
         // While the app is still whole, because layers and scripts may use it
-        EngLayerStack.Clear();
-        AppStates::Shutdown();
-        Scenes::Shutdown();
-        Storage::Shutdown();
+        CloseGame();
     }
 }

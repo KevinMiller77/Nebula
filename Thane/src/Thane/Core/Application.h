@@ -43,7 +43,7 @@ namespace Thane{
 
         float m_FixedAccumulator = 0.0f;
         float m_PausedAccumulator = 0.0f;
-        float m_SwitchSeconds = 0.0f;
+        float m_RequestSeconds = 0.0f;
         FramePacer m_Pacer;
 
 
@@ -116,7 +116,8 @@ namespace Thane{
 
         void DrawAll();
         void ChangeStates();
-        void SwitchSceneAndStates();
+        void ApplyRequests();
         void UpdateSavedNames();
+        void CloseGame();
     };
 }

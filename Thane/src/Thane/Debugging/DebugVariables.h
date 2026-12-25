@@ -6,6 +6,8 @@ namespace Thane {
         inline constexpr char Background[]     = "THANE_DEBUG_BACKGROUND";
         inline constexpr char Actions[]        = "THANE_DEBUG_ACTIONS";
 
+        inline constexpr char Saves[]          = "THANE_DEBUG_SAVES";
+
         inline constexpr char Script[]         = "THANE_DEBUG_SCRIPT";
         inline constexpr char Record[]         = "THANE_DEBUG_RECORD";
         inline constexpr char Seed[]           = "THANE_DEBUG_SEED";
