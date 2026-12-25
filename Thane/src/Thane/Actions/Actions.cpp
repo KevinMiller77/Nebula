@@ -85,6 +85,14 @@ namespace Thane {
         ChangeSets(from && to, [=] { s_State.Stack.Swap(from, to); });
     }
 
+    void Actions::Block(const void* owner) {
+        s_State.SetChanges.push_back([=] { s_State.Stack.Block(owner); });
+    }
+
+    void Actions::Unblock(const void* owner) {
+        s_State.SetChanges.push_back([=] { s_State.Stack.Unblock(owner); });
+    }
+
     void Actions::AddKnownNames(const Ref<ActionSet>& set) {
         if (!set)
             return;

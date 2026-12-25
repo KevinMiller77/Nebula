@@ -35,6 +35,9 @@ namespace Thane {
         void Pop(const Ref<ActionSet>& set);
         void Swap(const Ref<ActionSet>& from, const Ref<ActionSet>& to);
 
+        void Block(const void* owner);
+        void Unblock(const void* owner);
+
         void SetInput(const InputCode& input, Vec2f value, ActionMoment endedAs = ActionMoment::Stopped);
         void ReplaceLastAmount(const InputCode& input, Vec2f amount);
         void ReleaseInputs();
@@ -84,6 +87,8 @@ namespace Thane {
         Vec2f CombineInputs(size_t set, const Action& action) const;
 
         std::vector<ActiveSet> m_SetsFromBottom;
+        std::set<const void*> m_Blockers;
+
         std::map<InputCode, Vec2f> m_HeldInputs;
         std::set<InputCode> m_PressedInputs;
 

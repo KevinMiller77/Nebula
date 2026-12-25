@@ -19,6 +19,9 @@ namespace Thane {
         static void Pop(const Ref<ActionSet>& set);
         static void Swap(const Ref<ActionSet>& from, const Ref<ActionSet>& to);
 
+        static void Block(const void* owner);
+        static void Unblock(const void* owner);
+
         [[nodiscard]] static Listener Listen(const std::vector<std::string>& names, ActionMoment moment, const std::function<void(const ActionEvent&)>& onMoment);
 
         static void Use(const std::vector<GUID>& sets);

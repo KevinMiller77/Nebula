@@ -338,4 +338,36 @@ TEST_SUITE("ActionStack") {
         stack.ReleaseInputs();
         CHECK(takeMoments() == std::vector { ActionMoment::Canceled });
     }
+
+    TEST_CASE("While all is blocked nothing counts, also not in a set that is pushed then") {
+        ActionStack stack;
+        stack.Push(MakeWorld());
+        stack.SetInput(KeyCode::W, s_Down);
+        stack.SetInput(KeyCode::Space, s_Down);
+        stack.TakeMoments();
+
+        int transition = 0, cutscene = 0;
+        stack.Block(&cutscene);
+        stack.Block(&transition);
+        std::vector<ActionEvent> moments = stack.TakeMoments();
+        REQUIRE(moments.size() == 2);
+        CHECK(moments[0].Moment == ActionMoment::Canceled);
+        CHECK(moments[1].Moment == ActionMoment::Canceled);
+
+        stack.Push(MakeSet("Boat", { "Row", { KeyCode::R } }));
+        stack.SetInput(KeyCode::R, s_Down);
+        CHECK_FALSE(IsHeld(stack, "Row"));
+
+        stack.Unblock(&transition);
+        CHECK_FALSE(IsHeld(stack, "Move"));
+
+        stack.Unblock(&cutscene);
+        CHECK(IsHeld(stack, "Move"));
+        CHECK_FALSE(IsHeld(stack, "Attack"));
+        CHECK_FALSE(IsHeld(stack, "Row"));
+
+        stack.SetInput(KeyCode::R, s_Up);
+        stack.SetInput(KeyCode::R, s_Down);
+        CHECK(IsHeld(stack, "Row"));
+    }
 }

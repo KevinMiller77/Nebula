@@ -16,6 +16,7 @@ namespace Thane {
     static const Vec2f s_Pressed = { 1.0f, 0.0f };
 
     LogStr( SetChange,  "a change of sets" );
+    LogStr( Block,      "all actions being blocked or not" );
     LogStr( ReleaseAll, "losing the focus" );
     LogStr( Time,       "the time" );
 
@@ -70,6 +71,23 @@ namespace Thane {
         Cancel(m_SetsFromBottom[index]);
         m_SetsFromBottom[index] = Activate(to);
         ReleaseHiddenButtons();
+        RefreshValues(ActionMoment::Canceled);
+    }
+
+    // As if a set that blocks everything lay over all others, also over those that are pushed later
+    void ActionStack::Block(const void* owner) {
+        m_LastChange = LogStr::Block;
+        m_Blockers.insert(owner);
+
+        ReleaseHiddenButtons();
+        RefreshValues(ActionMoment::Canceled);
+    }
+
+    // Actions count again when every owner has taken back its block
+    void ActionStack::Unblock(const void* owner) {
+        m_LastChange = LogStr::Block;
+        m_Blockers.erase(owner);
+
         RefreshValues(ActionMoment::Canceled);
     }
 
@@ -224,7 +242,7 @@ namespace Thane {
     }
 
     bool ActionStack::IsInputHidden(size_t set, const InputCode& input) const {
-        return std::any_of(m_SetsFromBottom.begin() + set + 1, m_SetsFromBottom.end(), [&](const ActiveSet& above) {
+        return !m_Blockers.empty() || std::any_of(m_SetsFromBottom.begin() + set + 1, m_SetsFromBottom.end(), [&](const ActiveSet& above) {
             ActionBlocks blocks = above.Set->GetBlocks();
             return blocks == ActionBlocks::Everything || (blocks == ActionBlocks::SameInputs && above.Uses.count(input) > 0);
         });
