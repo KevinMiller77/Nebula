@@ -32,6 +32,7 @@ namespace Thane {
 
     Str( EntryPoint       );
     Str( IsDefault        );
+    Str( Persistent       );
 
     Str( Translation      );
     Str( Rotation         );
@@ -471,6 +472,14 @@ namespace Thane {
         Read(data, Str::IsDefault, entity.GetComponent<EntryPointComponent>().IsDefault);
     }
 
+    static void SavePersistent(Entity entity, YAML::Node& data) {
+        entity.GetComponent<PersistentComponent>().Save(data);
+    }
+
+    static void LoadPersistent(Entity entity, const YAML::Node& data) {
+        entity.GetComponent<PersistentComponent>().Load(data, entity.GetName());
+    }
+
     void ComponentTypes::RegisterEngineTypes() {
         Register<TransformComponent>(Str::Transform, SaveTransform, LoadTransform);
         Register<CameraComponent>(Str::Camera, SaveCamera, LoadCamera);
@@ -492,6 +501,7 @@ namespace Thane {
         Register<AudioListenerComponent>(Str::AudioListener, SaveAudioListener, LoadAudioListener);
 
         Register<EntryPointComponent>(Str::EntryPoint, SaveEntryPoint, LoadEntryPoint);
+        Register<PersistentComponent>(Str::Persistent, SavePersistent, LoadPersistent);
 
         Register<NativeScriptComponent>(Str::Scripts, SaveScripts, LoadScripts);
     }

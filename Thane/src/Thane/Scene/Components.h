@@ -20,6 +20,7 @@
 #include "CameraFollowComponent2D.h"
 #include "CameraShake.h"
 #include "NativeScript.h"
+#include "PersistentComponent.h"
 #include "ScriptTypes.h"
 #include "SceneCamera.h"
 namespace Thane{

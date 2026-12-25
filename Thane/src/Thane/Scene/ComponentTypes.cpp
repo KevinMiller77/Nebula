@@ -29,4 +29,9 @@ namespace Thane {
         auto type = std::find_if(s_Types.begin(), s_Types.end(), [&](const ComponentType& type) { return type.Name == name; });
         return type != s_Types.end() ? &*type : nullptr;
     }
+
+    const ComponentType* ComponentTypes::Find(entt::id_type id) {
+        auto type = std::find_if(s_Types.begin(), s_Types.end(), [&](const ComponentType& type) { return type.ID == id; });
+        return type != s_Types.end() ? &*type : nullptr;
+    }
 }

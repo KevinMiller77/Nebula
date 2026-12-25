@@ -35,6 +35,7 @@ namespace Thane {
 
         static const std::vector<ComponentType>& GetAll();
         static const ComponentType* Find(const std::string& name);
+        static const ComponentType* Find(entt::id_type id);
 
     private:
         static void Register(const ComponentType& type);
