@@ -1,6 +1,7 @@
 #include "AnimInstance.h"
 
 #include <cmath>
+#include <utility>
 
 #include <Debugging/Instrumentor.h>
 #include <Utils/Logging.h>
@@ -48,7 +49,7 @@ namespace Thane {
         m_OverrideTime = 0.0f;
 
         if (m_Override)
-            FireNotifies(*m_Override, -1.0f, 0.0f);
+            CollectNotifies(*m_Override, -1.0f, 0.0f);
     }
 
     void AnimInstance::EnterState(uint32_t state) {
@@ -57,7 +58,7 @@ namespace Thane {
 
         const AnimSequence* sequence = GetActiveSequence();
         if (sequence && !m_Override)
-            FireNotifies(*sequence, -1.0f, 0.0f);
+            CollectNotifies(*sequence, -1.0f, 0.0f);
     }
 
     bool AnimInstance::ConditionHolds(const AnimCondition& condition) const {
@@ -110,8 +111,8 @@ namespace Thane {
         }
     }
 
-    void AnimInstance::FireNotifies(const AnimSequence& sequence, float previousTime, float time) {
-        if (!OnNotify || sequence.GetNotifies().empty())
+    void AnimInstance::CollectNotifies(const AnimSequence& sequence, float previousTime, float time) {
+        if (sequence.GetNotifies().empty())
             return;
 
         const Ref<Flipbook>& book = sequence.GetFlipbook(m_FacingAngle);
@@ -133,7 +134,7 @@ namespace Thane {
 
             for (const AnimNotify& notify : sequence.GetNotifies()) {
                 if ((int64_t)notify.Frame == frame)
-                    OnNotify(notify.Name);
+                    m_ReachedNotifies.push_back(notify.Name);
             }
 
             previousFrame = frame;
@@ -148,7 +149,7 @@ namespace Thane {
         if (m_Override) {
             float previous = m_OverrideTime;
             m_OverrideTime += ts * PlayRate * m_OverrideRate;
-            FireNotifies(*m_Override, previous, m_OverrideTime);
+            CollectNotifies(*m_Override, previous, m_OverrideTime);
 
             if (m_OverrideTime >= m_Override->GetLength(m_FacingAngle))
                 m_Override = nullptr;
@@ -161,9 +162,13 @@ namespace Thane {
 
         const AnimSequence* sequence = m_StateMachine.Get()->GetState(m_State).Sequence.get();
         if (sequence && !m_Override)
-            FireNotifies(*sequence, previous, m_StateTime);
+            CollectNotifies(*sequence, previous, m_StateTime);
 
         m_Triggers.clear();
+    }
+
+    std::vector<std::string> AnimInstance::TakeReachedNotifies() {
+        return std::exchange(m_ReachedNotifies, {});
     }
 
     const AnimSequence* AnimInstance::GetActiveSequence() const {

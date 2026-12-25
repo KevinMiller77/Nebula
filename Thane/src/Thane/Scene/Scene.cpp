@@ -4,6 +4,7 @@
 #include <limits>
 #include <numeric>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <Core/Application.h>
@@ -122,6 +123,7 @@ namespace Thane {
 		return running;
 	}
 
+	// Bind only notes which script an entity gets. This makes the ones that don't exist yet and calls their OnCreate.
 	void Scene::StartNewScripts()
 	{
 		if (!m_Playing || !m_HasNewScripts)
@@ -562,14 +564,37 @@ namespace Thane {
 	void Scene::UpdateAnimators(float ts)
 	{
 		THN_PROFILE_FUNCTION();
+		std::vector<std::pair<Entity, std::vector<std::string>>> reached;
+
+		auto view = m_Registry.view<SpriteAnimatorComponent, SpriteRendererComponent>();
+		for (auto entity : view)
+		{
+			const Ref<AnimInstance>& animator = view.get<SpriteAnimatorComponent>(entity).Animator;
+			if (!animator)
+				continue;
+
+			animator->Update(ts);
+
+			std::vector<std::string> names = animator->TakeReachedNotifies();
+			if (!names.empty())
+				reached.push_back({ Entity{ entity, this }, std::move(names) });
+		}
+
+		for (const auto& [entity, names] : reached)
+		{
+			for (const std::string& name : names)
+				RunScripts(GetRunningScripts(entity), [&name](ScriptableEntity& script) { script.OnNotify(name); });
+		}
+	}
+
+	void Scene::ShowAnimatedSprites()
+	{
 		auto view = m_Registry.view<SpriteAnimatorComponent, SpriteRendererComponent>();
 		for (auto entity : view)
 		{
 			auto [animator, sprite] = view.get<SpriteAnimatorComponent, SpriteRendererComponent>(entity);
 			if (!animator.Animator)
 				continue;
-
-			animator.Animator->Update(ts);
 
 			if (Ref<Texture2D> texture = animator.Animator->GetTexture())
 			{
@@ -593,6 +618,28 @@ namespace Thane {
 			m_Physics->Step(dt);
 	}
 
+	// Scripts can add entities at any point here, so new scripts are started before each part that needs them
+	void Scene::UpdateScriptsAndAnimators(float ts)
+	{
+		{
+			THN_PROFILE_SCOPE("Update scripts");
+
+			// Added since the last frame, such as in a physics step: they get this OnUpdate
+			StartNewScripts();
+			UpdateScripts(m_ScriptsWithUpdate, [ts](ScriptableEntity& script) { script.OnUpdate(ts); });
+
+			// Added in OnUpdate: they hear the notifies of their first animation frame
+			StartNewScripts();
+		}
+
+		UpdateAnimators(ts);
+
+		// Added in OnNotify: their OnCreate runs before they are first drawn
+		StartNewScripts();
+		StartNewSounds();
+		ShowAnimatedSprites();
+	}
+
 	void Scene::OnUpdateRuntime(float ts)
     {
 		THN_PROFILE_FUNCTION();
@@ -602,18 +649,7 @@ namespace Thane {
 
 		m_Physics->BeginFrame(ts, Application::Get()->GetFixedAlpha());
 
-		// Update scripts
-		{
-			THN_PROFILE_SCOPE("Update scripts");
-			StartNewScripts();
-			UpdateScripts(m_ScriptsWithUpdate, [ts](ScriptableEntity& script) { script.OnUpdate(ts); });
-
-			// Entities made in this update are set up before they are first drawn
-			StartNewScripts();
-			StartNewSounds();
-		}
-
-		UpdateAnimators(ts);
+		UpdateScriptsAndAnimators(ts);
 
 		// Update audio
 		{

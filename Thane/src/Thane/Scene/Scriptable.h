@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include <string>
 #include <vector>
 
 #include <Actions/Actions.h>
@@ -40,6 +41,8 @@ namespace Thane {
 
 		virtual void OnOverlapBegin(const Contact2D& contact) {}
 		virtual void OnOverlapEnd(const Contact2D& contact) {}
+
+		virtual void OnNotify(const std::string& name) {}
 
 		// Events are still heard. In OnCreate, not even the first update comes
 		void StopUpdates() { SetUpdating(false); }

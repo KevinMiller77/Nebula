@@ -49,6 +49,7 @@ namespace Thane{
 
         void OnFixedUpdateRuntime(float dt);
         void OnUpdateRuntime(float ts);
+        void UpdateScriptsAndAnimators(float ts);
         void OnUpdateEditor(float ts, EditorCamera& camera);
 
         void EvaluateChildren();
@@ -123,6 +124,7 @@ namespace Thane{
         void RenderPostEffects();
 
         void UpdateAnimators(float ts);
+        void ShowAnimatedSprites();
 
         std::vector<QueuedDraw> m_DrawQueue;
 

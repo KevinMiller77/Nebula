@@ -23,12 +23,9 @@ namespace Player {
         animator.Animator->SetFacing(movement.Direction);
     }
 
-    void Footsteps::OnCreate() {
-        auto& animator = GetComponent<SpriteAnimatorComponent>();
-        animator.Animator->OnNotify = [this](const std::string& name) {
-            if (name == Str::Step)
-                LOG_INF("[FourWilds] Step %u\n", ++m_Steps);
-        };
+    void Footsteps::OnNotify(const std::string& name) {
+        if (name == Str::Step)
+            LOG_INF("[FourWilds] Step %u\n", ++m_Steps);
     }
 
     void Attack::OnEvent(const Triggered<Str::Attack>& action) {

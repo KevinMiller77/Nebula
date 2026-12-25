@@ -1,0 +1,189 @@
+#include <doctest/doctest.h>
+
+#include <algorithm>
+#include <functional>
+
+#include <Thane.h>
+
+using namespace Thane;
+
+namespace {
+    Str( First );
+    Str( Step  );
+    Str( Swing );
+
+    constexpr float Tick = 0.1f;
+
+    using Heard = std::vector<std::string>;
+
+    Heard s_Heard;
+    int s_Deleted = 0;
+    std::function<void(Entity own, const std::string& name)> s_OnNotify;
+
+    class NotifyListener : public ScriptableEntity {
+    public:
+        ~NotifyListener() override { s_Deleted++; }
+
+    protected:
+        void OnNotify(const std::string& name) override {
+            s_Heard.push_back(GetEntity().GetName() + " " + name);
+            if (s_OnNotify)
+                s_OnNotify(GetEntity(), name);
+
+            m_Notifies++;
+            CHECK(s_Deleted == 0);
+        }
+
+    private:
+        int m_Notifies = 0;
+    };
+
+    class SleepingListener : public NotifyListener {
+    protected:
+        void OnCreate() override { StopUpdates(); }
+    };
+
+    class CreateListener : public ScriptableEntity {
+    protected:
+        void OnCreate() override { s_Heard.push_back("created " + GetEntity().GetName()); }
+    };
+
+    Ref<Flipbook> CreateBook(uint32_t frames) {
+        Ref<Flipbook> book = CreateRef<Flipbook>();
+        for (uint32_t i = 0; i < frames; i++)
+            book->AddFrame(CreateRef<Sprite>());
+
+        return book;
+    }
+
+    Ref<AnimSequence> CreateSequence(const std::vector<AnimNotify>& notifies) {
+        Ref<AnimSequence> sequence = CreateRef<AnimSequence>();
+        sequence->SetFlipbook(CreateBook(4));
+        sequence->SetFramesPerSecond(1.0f / Tick);
+        for (const AnimNotify& notify : notifies)
+            sequence->AddNotify(notify.Frame, notify.Name);
+
+        return sequence;
+    }
+
+    Ref<AnimStateMachine> CreateMachine(const std::vector<AnimNotify>& notifies) {
+        Ref<AnimSource> source = CreateRef<AnimSource>();
+        source->AddSequence("Walk", CreateSequence(notifies));
+
+        Ref<AnimStateMachine> machine = CreateRef<AnimStateMachine>(source);
+        machine->AddState("Walk", "Walk");
+
+        return machine;
+    }
+
+    struct Stage {
+        Ref<Scene> Area = CreateRef<Scene>(RenderPassSpecification());
+
+        Stage() {
+            s_Heard.clear();
+            s_Deleted = 0;
+            s_OnNotify = nullptr;
+            Area->OnPlay();
+        }
+
+        template<typename... Scripts>
+        Entity Add(const std::string& name, const std::vector<AnimNotify>& notifies) {
+            Entity entity = Area->CreateEntity(name);
+            entity.AddComponent<SpriteRendererComponent>();
+            entity.AddComponent<SpriteAnimatorComponent>(CreateMachine(notifies));
+            auto& scripts = entity.AddComponent<NativeScriptComponent>();
+            (scripts.Bind<Scripts>(), ...);
+
+            return entity;
+        }
+
+        Heard Update(float ts) {
+            s_Heard.clear();
+            Area->UpdateScriptsAndAnimators(ts);
+
+            return s_Heard;
+        }
+    };
+
+    Ref<AnimInstance> GetAnimator(Entity entity) { return entity.GetComponent<SpriteAnimatorComponent>().Animator; }
+}
+
+TEST_SUITE("Animation notifies") {
+    TEST_CASE("Every script of the entity hears it, and no other entity") {
+        Stage stage;
+        stage.Add<NotifyListener, SleepingListener>("hero", { { 1, Str::Step } });
+        stage.Add<NotifyListener>("wolf", {});
+
+        CHECK(stage.Update(Tick * 0.5f).empty());
+        CHECK(stage.Update(Tick) == Heard { "hero Step", "hero Step" });
+        CHECK(stage.Update(Tick * 0.1f).empty());
+    }
+
+    TEST_CASE("The first frame counts, and a long update skips none") {
+        Stage stage;
+        stage.Add<NotifyListener>("hero", { { 0, Str::First }, { 1, Str::Step }, { 3, Str::Swing } });
+
+        CHECK(stage.Update(Tick * 0.5f) == Heard { "hero First" });
+        CHECK(stage.Update(Tick * 4.0f) == Heard { "hero Step", "hero Swing", "hero First" });
+    }
+
+    TEST_CASE("Removing its own entity is safe, and nothing more is heard") {
+        Stage stage;
+        Entity hero = stage.Add<NotifyListener, NotifyListener>("hero", { { 0, Str::First }, { 1, Str::Step } });
+        stage.Add<NotifyListener>("wolf", { { 0, Str::First } });
+        s_OnNotify = [&](Entity own, const std::string&) {
+            if (own == hero)
+                stage.Area->RemoveEntity(own);
+        };
+
+        Heard heard = stage.Update(Tick * 1.5f);
+        CHECK(std::count(heard.begin(), heard.end(), "hero First") == 1);
+        CHECK(std::count(heard.begin(), heard.end(), "wolf First") == 1);
+        CHECK(heard.size() == 2);
+        CHECK_FALSE(hero.IsValid());
+        CHECK(s_Deleted == 2);
+    }
+
+    TEST_CASE("An entity removed by another one hears nothing") {
+        Stage stage;
+        Entity hero = stage.Add<NotifyListener>("hero", { { 0, Str::First } });
+        Entity wolf = stage.Add<NotifyListener>("wolf", { { 0, Str::First } });
+        s_OnNotify = [&](Entity own, const std::string&) { stage.Area->RemoveEntity(own == hero ? wolf : hero); };
+
+        CHECK(stage.Update(Tick * 0.5f).size() == 1);
+        CHECK(hero.IsValid() != wolf.IsValid());
+    }
+
+    TEST_CASE("An entity made in a notify is ready before it is drawn") {
+        Stage stage;
+        stage.Add<NotifyListener>("hero", { { 0, Str::Swing } });
+        Entity arrow;
+        s_OnNotify = [&](Entity, const std::string&) { arrow = stage.Add<CreateListener>("arrow", {}); };
+
+        CHECK(stage.Update(Tick * 0.5f) == Heard { "hero Swing", "created arrow" });
+        CHECK(arrow.GetComponent<SpriteRendererComponent>().Sprite.Get() == GetAnimator(arrow)->GetSprite());
+    }
+
+    TEST_CASE("An animation started in a notify shows at once and is heard in the next update") {
+        Stage stage;
+        Entity hero = stage.Add<NotifyListener>("hero", { { 0, Str::First } });
+        Ref<AnimSequence> swing = CreateSequence({ { 0, Str::Swing } });
+        s_OnNotify = [&](Entity own, const std::string& name) {
+            if (name == Str::First)
+                GetAnimator(own)->PlayOverride(swing);
+        };
+
+        CHECK(stage.Update(Tick * 0.5f) == Heard { "hero First" });
+        CHECK(hero.GetComponent<SpriteRendererComponent>().Sprite.Get() == swing->GetFlipbook(0.0f)->GetSprite(0));
+        CHECK(stage.Update(Tick * 0.5f) == Heard { "hero Swing" });
+    }
+
+    TEST_CASE("Stopping the scene in a notify ends it") {
+        Stage stage;
+        stage.Add<NotifyListener, NotifyListener>("hero", { { 0, Str::First }, { 1, Str::Step } });
+        s_OnNotify = [&](Entity, const std::string&) { stage.Area->OnStop(); };
+
+        CHECK(stage.Update(Tick * 1.5f).size() == 1);
+        CHECK(stage.Update(Tick).empty());
+    }
+}

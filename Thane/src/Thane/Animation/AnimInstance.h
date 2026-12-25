@@ -1,9 +1,9 @@
 #pragma once
 
-#include <functional>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
+#include <vector>
 
 #include <Asset/AssetRef.h>
 #include <Core/Ref.h>
@@ -33,6 +33,7 @@ namespace Thane {
         bool IsOverridePlaying() const { return m_Override != nullptr; }
 
         void Update(float ts);
+        std::vector<std::string> TakeReachedNotifies();
 
         Ref<Sprite> GetSprite() const;
         Ref<Texture2D> GetTexture() const;
@@ -40,14 +41,13 @@ namespace Thane {
         const std::string& GetStateName() const;
 
         float PlayRate = 1.0f;
-        std::function<void(const std::string&)> OnNotify;
 
     private:
         bool ConditionHolds(const AnimCondition& condition) const;
         void EvaluateTransitions();
         void EnterState(uint32_t state);
 
-        void FireNotifies(const AnimSequence& sequence, float previousTime, float time);
+        void CollectNotifies(const AnimSequence& sequence, float previousTime, float time);
 
         const AnimSequence* GetActiveSequence() const;
         const Flipbook* GetActiveFlipbook(uint32_t& frame) const;
@@ -63,6 +63,8 @@ namespace Thane {
         std::unordered_map<std::string, float> m_Floats;
         std::unordered_map<std::string, bool> m_Bools;
         std::unordered_set<std::string> m_Triggers;
+
+        std::vector<std::string> m_ReachedNotifies;
 
         float m_FacingAngle = Direction::South;
     };

@@ -247,11 +247,11 @@ Thane's own physics and collision engine, with no outside library.
 | Task | Work | Status |
 |---|---|---|
 | 100 | Action sets: say what the player can do, and which keys do it | Done |
-| 101 | Gamepads | Planned |
+| 101 | Gamepads | Done |
 | 102 | Events: send one, and whoever listens hears it | Done |
 | 103 | Scripts sleep when they have nothing to do each frame | Done |
 | 104 | When an action counts: hold, tap, double tap, repeat, toggle | Done |
-| 105 | Animation notifies on scripts | Planned |
+| 105 | Animation notifies on scripts | Done |
 | 200 | Camera | Planned |
 | 300 | Find the nearest entity | Planned |
 

@@ -26,7 +26,7 @@ namespace Player {
 
     class Footsteps : public Thane::ScriptableEntity {
     protected:
-        void OnCreate() override;
+        void OnNotify(const std::string& name) override;
 
     private:
         uint32_t m_Steps = 0;
