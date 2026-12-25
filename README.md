@@ -93,8 +93,8 @@ protected:
     void OnUpdate(float ts) override {
         auto& transform = GetComponent<TransformComponent>();
 
-        if (Input::IsKeyPressed(KeyCode::A)) transform.Translation.X -= 4.0f * ts;
-        if (Input::IsKeyPressed(KeyCode::D)) transform.Translation.X += 4.0f * ts;
+        if (Input::IsKeyHeld(KeyCode::A)) transform.Translation.X -= 4.0f * ts;
+        if (Input::IsKeyHeld(KeyCode::D)) transform.Translation.X += 4.0f * ts;
     }
 };
 

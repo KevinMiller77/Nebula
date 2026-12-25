@@ -33,26 +33,26 @@ TEST_SUITE("Input") {
 
         PressKey(KeyCode::W);
         PressKey(KeyCode::W, 1);
-        CHECK(Input::IsKeyPressed(KeyCode::W));
-        CHECK_FALSE(Input::IsKeyPressed(KeyCode::S));
+        CHECK(Input::IsKeyHeld(KeyCode::W));
+        CHECK_FALSE(Input::IsKeyHeld(KeyCode::S));
 
         ReleaseKey(KeyCode::W);
-        CHECK_FALSE(Input::IsKeyPressed(KeyCode::W));
+        CHECK_FALSE(Input::IsKeyHeld(KeyCode::W));
     }
 
     TEST_CASE("A press that a layer took isn't held, nor are its repeats") {
         Input::Init();
 
         PressKey(KeyCode::W, 0, true);
-        CHECK_FALSE(Input::IsKeyPressed(KeyCode::W));
+        CHECK_FALSE(Input::IsKeyHeld(KeyCode::W));
 
         PressKey(KeyCode::W, 1);
-        CHECK_FALSE(Input::IsKeyPressed(KeyCode::W));
+        CHECK_FALSE(Input::IsKeyHeld(KeyCode::W));
 
         MouseButtonPressedEvent click(MouseCode::ButtonLeft);
         click.Handle();
         Input::Update(click);
-        CHECK_FALSE(Input::IsMouseButtonPressed(MouseCode::ButtonLeft));
+        CHECK_FALSE(Input::IsMouseButtonHeld(MouseCode::ButtonLeft));
     }
 
     TEST_CASE("A release always counts, also when a layer took it") {
@@ -60,12 +60,12 @@ TEST_SUITE("Input") {
 
         MouseButtonPressedEvent pressed(MouseCode::ButtonLeft);
         Input::Update(pressed);
-        CHECK(Input::IsMouseButtonPressed(MouseCode::ButtonLeft));
+        CHECK(Input::IsMouseButtonHeld(MouseCode::ButtonLeft));
 
         MouseButtonReleasedEvent released(MouseCode::ButtonLeft);
         released.Handle();
         Input::Update(released);
-        CHECK_FALSE(Input::IsMouseButtonPressed(MouseCode::ButtonLeft));
+        CHECK_FALSE(Input::IsMouseButtonHeld(MouseCode::ButtonLeft));
     }
 
     TEST_CASE("A script's input isn't changed by the real keyboard") {
@@ -73,16 +73,16 @@ TEST_SUITE("Input") {
         PressKey(KeyCode::A);
 
         Input::SetScripted(true);
-        CHECK_FALSE(Input::IsKeyPressed(KeyCode::A));
+        CHECK_FALSE(Input::IsKeyHeld(KeyCode::A));
 
         PressKey(KeyCode::W);
-        CHECK_FALSE(Input::IsKeyPressed(KeyCode::W));
+        CHECK_FALSE(Input::IsKeyHeld(KeyCode::W));
 
         Input::InjectKey(KeyCode::W, true);
-        CHECK(Input::IsKeyPressed(KeyCode::W));
+        CHECK(Input::IsKeyHeld(KeyCode::W));
 
         Input::SetScripted(false);
-        CHECK_FALSE(Input::IsKeyPressed(KeyCode::W));
+        CHECK_FALSE(Input::IsKeyHeld(KeyCode::W));
     }
 
 #ifdef THN_PLATFORM_WINDOWS

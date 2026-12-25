@@ -97,13 +97,13 @@ namespace Thane {
         Vec2f delta = (mouse - m_InitialMousePosition) * 0.003f;
         m_InitialMousePosition = mouse;
 
-		if (Input::IsKeyPressed(KeyCode::Alt))
+		if (Input::IsKeyHeld(KeyCode::Alt))
 		{
             modified = true;
 
-			if (Input::IsMouseButtonPressed(MouseCode::ButtonMiddle)) {
+			if (Input::IsMouseButtonHeld(MouseCode::ButtonMiddle)) {
 				MousePan(delta);
-            } else if (Input::IsMouseButtonPressed(MouseCode::ButtonRight)) {
+            } else if (Input::IsMouseButtonHeld(MouseCode::ButtonRight)) {
 				MouseZoom(delta.Y);
             } else {
                 modified = false;
@@ -112,31 +112,31 @@ namespace Thane {
         }
 
         if(viewportIsFocused) {
-            if (Input::IsKeyPressed(KeyCode::W)) {
+            if (Input::IsKeyHeld(KeyCode::W)) {
                 m_FocalPoint += GetForwardDirection() * MovementSpeed();
                 modified = true;
             }
-            if (Input::IsKeyPressed(KeyCode::S)) {
+            if (Input::IsKeyHeld(KeyCode::S)) {
                 m_FocalPoint -= GetForwardDirection() * MovementSpeed();
                 modified = true;
             }
-            if (Input::IsKeyPressed(KeyCode::D)) {
+            if (Input::IsKeyHeld(KeyCode::D)) {
                 m_FocalPoint += GetRightDirection() * MovementSpeed() / 2;
                 modified = true;
             }
-            if (Input::IsKeyPressed(KeyCode::A)) {
+            if (Input::IsKeyHeld(KeyCode::A)) {
                 m_FocalPoint -= GetRightDirection() * MovementSpeed() / 2;
                 modified = true;
             }
-            if (Input::IsKeyPressed(KeyCode::Space)) {
+            if (Input::IsKeyHeld(KeyCode::Space)) {
 				m_FocalPoint += GetUpDirection() * (MovementSpeed() / m_AspectRatio);
                 modified = true;
             }
-            if (Input::IsKeyPressed(KeyCode::LeftShift)) {
+            if (Input::IsKeyHeld(KeyCode::LeftShift)) {
                 m_FocalPoint -= GetUpDirection() * (MovementSpeed() / m_AspectRatio);
                 modified = true;
             }
-            if (Input::IsMouseButtonPressed(MouseCode::ButtonMiddle)) {
+            if (Input::IsMouseButtonHeld(MouseCode::ButtonMiddle)) {
                 float distModifier = m_Distance / 10.f;
                 distModifier = distModifier > 10.0f ? 10.0f : distModifier;
 				MouseRotate(delta * distModifier);
@@ -169,7 +169,7 @@ namespace Thane {
 	bool EditorCamera::OnKeyPressed(KeyPressedEvent& e) {
         KeyCode key = KeyCode(e.GetKeyCode());
 
-        if (Input::IsKeyPressed(KeyCode::Alt) && key != KeyCode::Alt) {
+        if (Input::IsKeyHeld(KeyCode::Alt) && key != KeyCode::Alt) {
             if (key == KeyCode::C) {
 				ResetCamera(45.0f, m_ViewportWidth / m_ViewportHeight, 0.1f, 1000.0f);
             }

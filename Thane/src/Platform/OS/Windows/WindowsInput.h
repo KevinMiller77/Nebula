@@ -10,8 +10,8 @@ namespace Thane {
         public:
             WindowsInput() = default;
 
-            virtual bool IsKeyPressedAsyncInt(KeyCode key) override;
-            virtual bool IsMouseButtonPressedAsyncInt(MouseCode key) override;
+            virtual bool IsKeyHeldAsyncInt(KeyCode key) override;
+            virtual bool IsMouseButtonHeldAsyncInt(MouseCode key) override;
             virtual Vec2f GetMousePosInt() override;
             virtual void SetMousePosInt(Vec2f newPos) override;
 

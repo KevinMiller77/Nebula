@@ -701,7 +701,7 @@ namespace Thane{
         data.minimized = true;
     }
 
-    bool WindowsInput::IsKeyPressedAsyncInt(KeyCode key) 
+    bool WindowsInput::IsKeyHeldAsyncInt(KeyCode key) 
     {
         if (key >= KeyCode::KP0 && key <= KeyCode::KP9)
             return GetAsyncKeyState(VK_NUMPAD0 + (int)key - (int)KeyCode::KP0) & 0x8000;
@@ -715,7 +715,7 @@ namespace Thane{
 
         return false;
     }
-    bool WindowsInput::IsMouseButtonPressedAsyncInt(MouseCode key) 
+    bool WindowsInput::IsMouseButtonHeldAsyncInt(MouseCode key) 
     { 
         return GetAsyncKeyState(MouseCodeMapThaneToWin[key]) & 0x8000;
     }
@@ -773,8 +773,8 @@ namespace Thane{
     bool WindowsWindow::SetWindowStyleVar(int style, bool enable) { return true; }
     void WindowsWindow::UpdateWindowAttribs() {}
 
-    bool WindowsInput::IsKeyPressedAsyncInt(KeyCode key) { return true; }
-    bool WindowsInput::IsMouseButtonPressedAsyncInt(MouseCode key) { return true;}
+    bool WindowsInput::IsKeyHeldAsyncInt(KeyCode key) { return true; }
+    bool WindowsInput::IsMouseButtonHeldAsyncInt(MouseCode key) { return true;}
     Vec2f WindowsInput::GetMousePosInt() { return Vec2f(0.0f, 0.0f); }
     void WindowsInput:: SetMousePosInt(Vec2f newPos) {}
 

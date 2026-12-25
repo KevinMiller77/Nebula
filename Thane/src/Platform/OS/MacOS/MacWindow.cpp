@@ -278,7 +278,7 @@ namespace Thane {
                     KeyCode thaneKeycode = MacInput::KeyCodeMapMacToThane[appleKeycode];
 
                     #if THN_PROFILE
-                    if(!Input::IsKeyPressed(thaneKeycode) && thaneKeycode == KeyCode::M) {
+                    if(!Input::IsKeyHeld(thaneKeycode) && thaneKeycode == KeyCode::M) {
                         m_CaptureManager->isCapturing() ? EndCapture() : StartCapture();
                     }
                     #endif
@@ -770,11 +770,11 @@ namespace Thane {
      */
 
     
-    bool MacInput::IsKeyPressedAsyncInt(KeyCode key) { 
-        return Input::IsKeyPressedInt(key); 
+    bool MacInput::IsKeyHeldAsyncInt(KeyCode key) { 
+        return Input::IsKeyHeldInt(key); 
     }
-    bool MacInput::IsMouseButtonPressedAsyncInt(MouseCode key) { 
-        return Input::IsMouseButtonPressedInt(key);
+    bool MacInput::IsMouseButtonHeldAsyncInt(MouseCode key) { 
+        return Input::IsMouseButtonHeldInt(key);
     }
     Vec2f MacInput::GetMousePosInt() { 
         return s_CurrentMouseLocation;

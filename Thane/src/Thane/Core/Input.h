@@ -18,11 +18,11 @@ namespace Thane{
     public:
         static void Init();       
 
-        inline static bool IsKeyPressedAsync(KeyCode key) { return s_Scripted ? s_Input->IsKeyPressedInt(key) : s_Input->IsKeyPressedAsyncInt(key); }
-        inline static bool IsMouseButtonPressedAsync(MouseCode key) { return s_Scripted ? s_Input->IsMouseButtonPressedInt(key) : s_Input->IsMouseButtonPressedAsyncInt(key); }
+        inline static bool IsKeyHeldAsync(KeyCode key) { return s_Scripted ? s_Input->IsKeyHeldInt(key) : s_Input->IsKeyHeldAsyncInt(key); }
+        inline static bool IsMouseButtonHeldAsync(MouseCode key) { return s_Scripted ? s_Input->IsMouseButtonHeldInt(key) : s_Input->IsMouseButtonHeldAsyncInt(key); }
 
-        inline static bool IsKeyPressed(KeyCode key) {return s_Input->IsKeyPressedInt(key); }
-        inline static bool IsMouseButtonPressed(MouseCode key) { return s_Input->IsMouseButtonPressedInt(key); }
+        inline static bool IsKeyHeld(KeyCode key) {return s_Input->IsKeyHeldInt(key); }
+        inline static bool IsMouseButtonHeld(MouseCode key) { return s_Input->IsMouseButtonHeldInt(key); }
 
         // After the layers. A press that one of them took doesn't count as held
         static void Update(Event& event);
@@ -42,12 +42,12 @@ namespace Thane{
         static void InjectMousePos(Vec2f pos);
 
 
-        bool IsKeyPressedInt(KeyCode key)               { return m_HeldKeys.count(key) > 0; }
-        bool IsMouseButtonPressedInt(MouseCode key)     { return m_HeldMouseButtons.count(key) > 0; }
+        bool IsKeyHeldInt(KeyCode key)               { return m_HeldKeys.count(key) > 0; }
+        bool IsMouseButtonHeldInt(MouseCode key)     { return m_HeldMouseButtons.count(key) > 0; }
 
     protected:
-        virtual bool IsKeyPressedAsyncInt(KeyCode key) = 0;
-        virtual bool IsMouseButtonPressedAsyncInt(MouseCode key) = 0;
+        virtual bool IsKeyHeldAsyncInt(KeyCode key) = 0;
+        virtual bool IsMouseButtonHeldAsyncInt(MouseCode key) = 0;
         virtual Vec2f GetMousePosInt() = 0;
         virtual void SetMousePosInt(Vec2f newPos) = 0;
 
