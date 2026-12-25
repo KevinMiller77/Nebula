@@ -26,6 +26,17 @@ namespace {
         return pad;
     }
 
+    const HidProduct Switch2Pro = { 0x057E, 0x2069 };
+
+    Bytes HoldSwitchSouth(int leftStickX, int rightStickX) {
+        Bytes bytes = { 0x09, 0x00, 0x00, 0x01, 0x00, 0x00 };
+        for (auto [x, y] : { std::pair(leftStickX, 0x700), std::pair(rightStickX, 0x900) })
+            bytes.insert(bytes.end(), { (uint8)x, (uint8)(x >> 8), (uint8)(y >> 4) });
+
+        bytes.resize(64);
+        return bytes;
+    }
+
     struct PluggedIn {
         SentInputs Send() {
             SentInputs sent;
@@ -100,6 +111,30 @@ TEST_SUITE("HidGamepads") {
         plugged.Gamepads.Add(First, { { 0x046D, 0xC08B } });
         CHECK(plugged.Send(HoldSouth(), First).empty());
         CHECK(plugged.Send(HoldSouth(), Second) == SentInputs { { 4, GamepadCode::South, Pressed } });
+    }
+
+    TEST_CASE("A Switch 2 Pro is read with its own stick ranges, beside a PlayStation gamepad") {
+        HidDevice switchPro = { Switch2Pro };
+        switchPro.Ranges.Left = { { 0x700, 0x700 }, { 0x400, 0x400 }, { 0x200, 0x200 } };
+        switchPro.Ranges.Right = { { 0x900, 0x900 }, { 0x200, 0x200 }, { 0x400, 0x400 } };
+
+        PluggedIn plugged;
+        plugged.Send({}, First);
+        plugged.Gamepads.Add(Second, switchPro);
+        plugged.Gamepads.AddReport(Second, HoldSwitchSouth(0x600, 0xA00));
+
+        CHECK(plugged.Send() == SentInputs { { 5, GamepadCode::LeftStick, { -0.5f, 0.0f } }, { 5, GamepadCode::RightStick, { 0.5f, 0.0f } }, { 5, GamepadCode::South, Pressed } });
+    }
+
+    TEST_CASE("A gamepad that is added again keeps its number and what it holds") {
+        PluggedIn plugged;
+        plugged.Send({}, First);
+        plugged.Send(HoldSouth(), Second);
+
+        plugged.Gamepads.Remove(First);
+        plugged.Gamepads.Add(Second, { DualSense });
+        CHECK(plugged.Send(HoldSouth(), Second).empty());
+        CHECK(plugged.Send({}, Second) == SentInputs { { 5, GamepadCode::South, Rest } });
     }
 
     TEST_CASE("A gamepad on Bluetooth and a cable is one gamepad, and the cable counts") {

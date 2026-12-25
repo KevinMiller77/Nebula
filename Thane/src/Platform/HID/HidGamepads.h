@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "GamepadReport.h"
+#include "SwitchReport.h"
 
 namespace Thane {
     struct HidDevice {
@@ -13,6 +14,8 @@ namespace Thane {
 
         uint64 Address = 0;
         bool IsBluetooth = false;
+
+        StickRanges Ranges;
     };
 
     class HidGamepads {
