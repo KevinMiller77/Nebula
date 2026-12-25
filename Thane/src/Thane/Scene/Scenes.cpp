@@ -298,6 +298,11 @@ namespace Thane {
         return found.empty() ? Entity() : found.front();
     }
 
+    void Scenes::StoreCurrent() {
+        if (s_Scenes.Current)
+            s_Scenes.Current->StoreEntities();
+    }
+
     void Scenes::Start() {
         if (s_Scenes.StartScene.IsValid() && !s_Scenes.Wanted)
             SwitchToStart();

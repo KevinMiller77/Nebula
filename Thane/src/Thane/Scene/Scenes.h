@@ -44,8 +44,10 @@ namespace Thane {
 
     private:
         friend class AppStates;
+        friend class Storage;
 
         static void SetPaused(bool isPaused);
+        static void StoreCurrent();
         static void EnterScene(const SceneSource& source, const SceneEntry& entry);
     };
 }

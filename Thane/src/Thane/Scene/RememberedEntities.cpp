@@ -394,7 +394,7 @@ namespace Thane {
     }
 
     // What the game makes in SceneEntered counts as built. One of every scene that died is wanted again, but not one that waits in another scene
-    void RememberedEntities::EndBuilding() {
+    void RememberedEntities::RestoreBuilt() {
         std::set<GUID> gone;
         for (entt::entity returned : m_ReturnedEntities) {
             if (Entity entity(returned, &m_Scene); entity.IsValid())
@@ -412,6 +412,10 @@ namespace Thane {
         RemoveBuilt(gone);
         GiveBackToNew();
         PutBackIntoParents();
+    }
+
+    void RememberedEntities::EndBuilding() {
+        RestoreBuilt();
 
         m_IsBuilding = false;
         m_Scene.m_Registry.each([this](entt::entity entity) {
@@ -642,7 +646,11 @@ namespace Thane {
     }
 
     void RememberedEntities::Store() {
-        GiveBackToNew();
+        if (m_IsBuilding)
+            RestoreBuilt();
+        else
+            GiveBackToNew();
+
         RenameNumbered(&Remembered::Key, &Remembered::NameElsewhere);
 
         for (const auto& [home, resetCount] : m_ResetCounts) {

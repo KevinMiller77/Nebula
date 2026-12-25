@@ -48,6 +48,7 @@
 #include <Events/WindowEvent.h>
 
 #include <Storage/Storage.h>
+#include <Storage/StorageSnapshot.h>
 #include <Storage/Variables.h>
 
 #include <Utils/Timer.h>

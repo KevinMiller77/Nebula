@@ -15,6 +15,7 @@
 #include <Utils/TypeName.h>
 
 namespace Thane {
+    class StorageSnapshot;
     struct StoredEntities;
 
     enum class Reach { ThisScene, EveryScene };
@@ -32,6 +33,9 @@ namespace Thane {
     public:
         static Storage& Get(Lifetime lifetime);
         static Storage& GetForScene(const std::string& scene, Lifetime lifetime);
+
+        static StorageSnapshot TakeSnapshot(Lifetime lifetime);
+        static void Restore(const StorageSnapshot& snapshot);
 
         static void Reset(Lifetime lifetime);
         static void Shutdown();
@@ -59,6 +63,7 @@ namespace Thane {
 
         YAML::Node Save() const;
         bool Load(const YAML::Node& saved);
+        static bool IsReadable(const YAML::Node& saved);
 
     private:
         struct Part {

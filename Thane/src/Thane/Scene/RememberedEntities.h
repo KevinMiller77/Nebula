@@ -82,6 +82,7 @@ namespace Thane {
 
         std::map<GUID, entt::entity> RemoveBuilt(const std::set<GUID>& ids);
         void PutBackIntoParents();
+        void RestoreBuilt();
 
         Storage& GetStorage(const StorageHome& home) const;
         StoredEntities& GetStored(const StorageHome& home) const { return *GetStorage(home).m_Entities; }
