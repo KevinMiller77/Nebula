@@ -17,6 +17,7 @@
 
 #include <Utils/GUID.h>
 #include "CameraFollowComponent2D.h"
+#include "CameraShake.h"
 #include "NativeScript.h"
 #include "ScriptTypes.h"
 #include "SceneCamera.h"
@@ -159,6 +160,8 @@ namespace Thane{
 
 		SceneCamera Camera;
 		bool FixedAspectRatio = false;
+
+		CameraShake Shake;
 
 		CameraComponent() = default;
 		CameraComponent(Vec2f ViewportSize) { Camera.SetViewportSize((uint32_t)ViewportSize.X, (uint32_t)ViewportSize.Y); } 

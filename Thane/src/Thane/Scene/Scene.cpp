@@ -709,6 +709,8 @@ namespace Thane {
 
 			if (auto* follow = m_Registry.try_get<CameraFollowComponent2D>(entity))
 				follow->MoveCamera({ entity, this }, camera.Camera.GetViewSize(), ts);
+
+			camera.Shake.Update(ts);
 		}
 	}
 
@@ -728,7 +730,11 @@ namespace Thane {
 		if (!m_Registry.valid(m_MainCamera) || !m_Registry.has<CameraComponent>(m_MainCamera))
 			return;
 
-		m_MainCameraTransform = Entity{ m_MainCamera, this }.GetDrawnTransform().GetTransformation();
+		Vec2f shake = m_Registry.get<CameraComponent>(m_MainCamera).Shake.GetOffset();
+		TransformComponent drawn = Entity{ m_MainCamera, this }.GetDrawnTransform();
+		drawn.Translation += Quat(drawn.Rotation).Rotate({ shake.X, shake.Y, 0.0f });
+
+		m_MainCameraTransform = drawn.GetTransformation();
 	}
 
 	void Scene::AddPostEffect(const AssetRef<Material>& effect)
