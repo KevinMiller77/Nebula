@@ -22,6 +22,7 @@ namespace {
     Str( KeyDoor );
     Str( Wall    );
     Str( Coin    );
+    Str( Key     );
     Str( Jeremy  );
     Str( Plain   );
 
@@ -30,6 +31,8 @@ namespace {
     Str( Paint   );
     Str( Opener  );
     Str( GaveItem );
+
+    constexpr float s_QuarterTurn = 1.5707964f;
 
     struct Door {
         bool IsOpen = false;
@@ -218,6 +221,129 @@ TEST_SUITE("Remembered entities") {
         Game::GoTo(Str::Town);
         CHECK(Game::Stored().size() == 0);
         CHECK(Game::Stored(Lifetime::Profile)["Changed"].size() == 1);
+    }
+
+    TEST_CASE("A dropped key is still there, whole and where it stood in the world") {
+        s_AddMore = [](Scene& scene) {
+            auto& table = scene.CreateEntity("Table").GetComponent<TransformComponent>();
+            table.Translation.X = 10.0f;
+            table.Rotation.Z = s_QuarterTurn;
+            table.Scale = Vec3f(2.0f, 2.0f, 2.0f);
+        };
+        Game game;
+        ScriptTypes::Register<DoorScript>("DoorScript");
+        Entity key = Scenes::GetCurrent()->CreateEntity(Str::Key);
+        key.AddComponent<PersistentComponent>(Str::Key).GetValues().Set(Str::GaveItem, true);
+        key.AddComponent<Door>().Paint = "gold";
+        key.AddComponent<NativeScriptComponent>().Bind<DoorScript>();
+        key.GetComponent<TransformComponent>().Translation.X = 2.0f;
+        key.GetComponent<TransformComponent>().InheritScale = true;
+        key.SetParent(Game::Find("Table"));
+        Scenes::GetCurrent()->CreateEntity("Ring").SetParent(key);
+        Game::Find(Str::KeyDoor).GetComponent<Door>().Opener = key;
+
+        Thane::GUID id = key.GetComponent<IdentityComponent>().ID;
+        for (int visit = 0; visit < 2; visit++) {
+            s_SeenByScript.clear();
+            Game::LeaveAndReturn();
+            CHECK(Game::Stored()["Added"].size() == 1);
+            CHECK(s_SeenByScript.size() == 2);
+
+            key = Scenes::GetCurrent()->FindEntity(id);
+            REQUIRE(key);
+            CHECK(key.GetName() == Str::Key);
+            CHECK(key.GetComponent<Door>().Paint == "gold");
+            CHECK(key.GetComponent<PersistentComponent>().GetValues().Get(Str::GaveItem, false));
+            CHECK(key.GetComponent<TransformComponent>().Translation.X == doctest::Approx(10.0f));
+            CHECK(key.GetComponent<TransformComponent>().Translation.Y == doctest::Approx(4.0f));
+            CHECK(key.GetComponent<TransformComponent>().Rotation.Z == doctest::Approx(s_QuarterTurn));
+            CHECK(key.GetComponent<TransformComponent>().Scale.X == doctest::Approx(2.0f));
+            CHECK_FALSE(key.GetParent());
+            CHECK(Game::Find("Ring").GetParent() == key);
+            CHECK(Game::Find(Str::KeyDoor).GetComponent<Door>().Opener == key);
+        }
+
+        Scenes::GetCurrent()->RemoveEntity(key);
+        Game::LeaveAndReturn();
+        CHECK_FALSE(Game::Find(Str::Key));
+        CHECK_FALSE(Game::Stored()["Added"]);
+    }
+
+    TEST_CASE("Two with one name get a number, and both are kept") {
+        Game game;
+        Scenes::GetCurrent()->RemoveEntity(Game::Find(Str::Coin));
+        for (int i = 0; i < 2; i++)
+            Scenes::GetCurrent()->CreateEntity(Str::Coin).AddComponent<PersistentComponent>(Str::Coin);
+
+        for (int visit = 0; visit < 2; visit++) {
+            Game::LeaveAndReturn();
+            CHECK(Game::Stored()["Added"].size() == 2);
+            CHECK(Game::Stored()["Removed"].size() == 1);
+            CHECK(Game::Find(Str::Coin).GetComponent<PersistentComponent>().Name == "Coin1");
+            CHECK(Game::Find("Coin1").GetComponent<PersistentComponent>().Name == "Coin2");
+        }
+    }
+
+    TEST_CASE("A name is free again once its owner is gone") {
+        Game game;
+        for (int i = 0; i < 3; i++) {
+            Entity key = Scenes::GetCurrent()->CreateEntity(Str::Key);
+            key.AddComponent<PersistentComponent>();
+            Scenes::GetCurrent()->OnUpdateRuntime(0.0f);
+            CHECK(key.GetComponent<PersistentComponent>().Name == Str::Key);
+            Scenes::GetCurrent()->RemoveEntity(key);
+        }
+    }
+
+    TEST_CASE("Something that was made can link to what the scene builds") {
+        Game game;
+        Entity key = Scenes::GetCurrent()->CreateEntity(Str::Key);
+        key.AddComponent<PersistentComponent>();
+        key.AddComponent<Door>().Opener = Game::Find(Str::KeyDoor);
+        Game::LeaveAndReturn();
+        CHECK(Game::Find(Str::Key).GetComponent<Door>().Opener == Game::Find(Str::KeyDoor));
+    }
+
+    TEST_CASE("What was made is kept as long as its lifetime, and not after a reset") {
+        Game game;
+        for (Lifetime lifetime : { Lifetime::Profile, Lifetime::Playthrough }) {
+            Entity made = Scenes::GetCurrent()->CreateEntity(lifetime == Lifetime::Profile ? "Record" : Str::Key);
+            made.AddComponent<PersistentComponent>().Lifetime = lifetime;
+        }
+
+        Storage::Reset(Lifetime::Playthrough);
+        Game::LeaveAndReturn();
+        CHECK(Game::Find("Record"));
+        CHECK_FALSE(Game::Find(Str::Key));
+    }
+
+    TEST_CASE("What is inside something that was made is stored with it, once") {
+        Game game;
+        Entity chest = Scenes::GetCurrent()->CreateEntity("Chest"), key = Scenes::GetCurrent()->CreateEntity(Str::Key);
+        chest.AddComponent<PersistentComponent>("Chest");
+        key.AddComponent<PersistentComponent>(Str::Key);
+        key.SetParent(chest);
+
+        for (int visit = 0; visit < 2; visit++) {
+            Game::LeaveAndReturn();
+            CHECK(Game::Stored()["Added"].size() == 1);
+            CHECK(Game::Find(Str::Key).GetParent() == Game::Find("Chest"));
+            CHECK(Game::Find(Str::Key).GetComponent<PersistentComponent>().Name == Str::Key);
+        }
+    }
+
+    TEST_CASE("Something from the scene can become persistent later") {
+        Game game;
+        for (int visit = 0; visit < 2; visit++) {
+            Entity plain = Game::Find(Str::Plain);
+            plain.AddComponent<PersistentComponent>(Str::Plain);
+            Scenes::GetCurrent()->OnUpdateRuntime(0.0f);
+            CHECK(plain.GetComponent<TransformComponent>().Translation.X == (float)visit);
+
+            plain.GetComponent<TransformComponent>().Translation.X = 1.0f;
+            Game::LeaveAndReturn();
+            CHECK_FALSE(Game::Stored()["Added"]);
+        }
     }
 
     TEST_CASE("Broken and unknown data doesn't stop the rest") {
