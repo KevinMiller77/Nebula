@@ -834,6 +834,26 @@ TEST_SUITE("Actions") {
         CHECK(Actions::IsHeld("Crouch"));
     }
 
+    TEST_CASE("A Toggle from a gamepad ends with the last one, also when a key was used after it") {
+        Player player;
+        player.World->Add({ "Sprint", { GamepadCode::North }, ActionWhen::Toggle() });
+        Actions::Pop(player.World);
+        Actions::Push(player.World);
+        player.Update();
+
+        for (int gamepad : { 0, 1 })
+            player.Send<GamepadFoundEvent>(gamepad, GamepadKind::Xbox);
+        for (float amount : { 1.0f, 0.0f })
+            player.Send<GamepadInputEvent>(0, GamepadCode::North, Vec2f(amount, 0.0f));
+        player.Press(KeyCode::E);
+        player.Update();
+
+        player.Send<GamepadLostEvent>(0);
+        CHECK(player.Update().empty());
+        player.Send<GamepadLostEvent>(1);
+        CHECK(player.Update() == Moments { "Sprint canceled" });
+    }
+
     TEST_CASE("A gamepad that comes back starts anew, whatever the lost one held") {
         Player player;
         Actions::Push(MakeCar());

@@ -25,7 +25,7 @@ namespace Thane {
 
         static std::vector<Ref<PromptSet>> GetPromptSets(InputCode::DeviceKind device);
 
-        static void SetGamepadKind(GamepadKind kind);
+        static void SetGamepadKind(std::optional<GamepadKind> kind);
         static GamepadKind GetGamepadKind();
     };
 }

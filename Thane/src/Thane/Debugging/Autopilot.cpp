@@ -49,12 +49,13 @@ namespace Thane {
         Str( click      );
 
         Str( focus      );
+        Str( found      );
         Str( lost       );
         Str( back       );
 
         enum class Op {
             Frames, Wait,
-            KeyDown, KeyUp, MouseMove, MouseDown, MouseUp, Scroll, Pad, PadLost, Focus,
+            KeyDown, KeyUp, MouseMove, MouseDown, MouseUp, Scroll, Pad, PadFound, PadLost, Focus,
             Resize, Fullscreen, Maximize,
             Capture, Quit, Seed
         };
@@ -126,6 +127,16 @@ namespace Thane {
             std::string action, target;
             in >> action >> target;
             action = ToLowercase(action);
+
+            if (action == Str::found) {
+                std::string name;
+                in >> name;
+
+                GamepadKind kind = GamepadKind::Xbox;
+                bool isKnown = FindByName(GamepadKindNames, name, kind);
+                out.push_back({ Op::PadFound, (int)kind, 0.0f, 0.0f, std::atoi(target.c_str()) });
+                return isKnown;
+            }
 
             if (action == Str::lost) {
                 out.push_back({ Op::PadLost, std::atoi(target.c_str()) });
@@ -327,6 +338,11 @@ namespace Thane {
                     app->InjectEvent(event);
                     break;
                 }
+                case Op::PadFound: {
+                    GamepadFoundEvent event(command.Gamepad, (GamepadKind)command.Code);
+                    app->InjectEvent(event);
+                    break;
+                }
                 case Op::PadLost: {
                     GamepadLostEvent event(command.Code);
                     app->InjectEvent(event);
@@ -465,6 +481,11 @@ namespace Thane {
                         GamepadInputEvent& input = (GamepadInputEvent&)event;
                         const std::string& name = InputCode::GetGamepadNames().at(input.GetInput());
                         std::snprintf(line, sizeof(line), "%s %s %s %.9g %.9g %d\n", Str::pad, Str::move, name.c_str(), input.GetValue().X, input.GetValue().Y, input.GetGamepad());
+                        break;
+                    }
+                    case EventType::GamepadFound: {
+                        GamepadFoundEvent& gamepad = (GamepadFoundEvent&)event;
+                        std::snprintf(line, sizeof(line), "%s %s %d %s\n", Str::pad, Str::found, gamepad.GetGamepad(), GamepadKindNames.at(gamepad.GetKind()).c_str());
                         break;
                     }
                     case EventType::GamepadLost:

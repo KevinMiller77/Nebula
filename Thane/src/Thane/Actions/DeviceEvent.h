@@ -6,6 +6,7 @@ namespace Thane {
     struct DeviceChanged {
         InputDevice Device = InputDevice::KeyboardAndMouse;
         int Gamepad = 0;
+        GamepadKind Kind = GamepadKind::Xbox;
     };
 
     struct DeviceLost {

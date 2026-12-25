@@ -59,7 +59,7 @@ namespace Thane {
         } }
     };
 
-    static GamepadKind s_GamepadKind = GamepadKind::Xbox;
+    static std::optional<GamepadKind> s_ChosenKind;
 
     // Asks the asset manager every time, so a set that is saved or opened again is noticed. One that can't be used is reported once.
     static Ref<PromptSet> LoadGameSet(const GUID& id) {
@@ -95,12 +95,12 @@ namespace Thane {
     std::vector<Ref<PromptSet>> InputPrompts::GetPromptSets(InputCode::DeviceKind device) {
         std::vector<Ref<PromptSet>> sets;
 
-        GUID gameSet = InputSettings::GetCurrent().GetPrompts(device, s_GamepadKind);
+        GUID gameSet = InputSettings::GetCurrent().GetPrompts(device, GetGamepadKind());
         if (Ref<PromptSet> set = gameSet.IsValid() ? LoadGameSet(gameSet) : nullptr)
             sets.push_back(set);
 
         bool isGamepad = device == InputCode::DeviceKind::Gamepad;
-        if (Ref<PromptSet> engineSet = LoadEngineSet(isGamepad ? GamepadKindNames.at(s_GamepadKind) : Str::Keyboard))
+        if (Ref<PromptSet> engineSet = LoadEngineSet(isGamepad ? GamepadKindNames.at(GetGamepadKind()) : Str::Keyboard))
             sets.push_back(engineSet);
 
         return sets;
@@ -150,7 +150,7 @@ namespace Thane {
     }
 
     static std::string GetGamepadText(GamepadCode input, const std::string& name) {
-        const EnumNames<GamepadCode>& printed = s_PrintedOnGamepads.at(s_GamepadKind);
+        const EnumNames<GamepadCode>& printed = s_PrintedOnGamepads.at(InputPrompts::GetGamepadKind());
         auto found = printed.find(input);
 
         return found == printed.end() ? SplitIntoWords(name) : found->second;
@@ -170,7 +170,7 @@ namespace Thane {
     }
 
     static bool IsOnGamepadInUse(const InputCode& input) {
-        bool isMissing = input == GamepadCode::TouchpadPress && s_GamepadKind != GamepadKind::PlayStation;
+        bool isMissing = input == GamepadCode::TouchpadPress && InputPrompts::GetGamepadKind() != GamepadKind::PlayStation;
         return input.Device == InputCode::DeviceKind::Gamepad && !isMissing;
     }
 
@@ -233,11 +233,12 @@ namespace Thane {
         return std::nullopt;
     }
 
-    void InputPrompts::SetGamepadKind(GamepadKind kind) {
-        s_GamepadKind = kind;
+    // Without one, prompts show the gamepad the player used last
+    void InputPrompts::SetGamepadKind(std::optional<GamepadKind> kind) {
+        s_ChosenKind = kind;
     }
 
     GamepadKind InputPrompts::GetGamepadKind() {
-        return s_GamepadKind;
+        return s_ChosenKind.value_or(Actions::GetGamepadKind());
     }
 }

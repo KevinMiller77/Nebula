@@ -5,6 +5,7 @@
 #include <Asset/AssetManager.h>
 #include <Asset/AssetTypes.h>
 #include <Core/InputSettings.h>
+#include <Events/Events.h>
 #include <Events/GamepadEvent.h>
 #include <Events/KeyEvent.h>
 #include <Graphics/TextLayout.h>
@@ -113,7 +114,7 @@ TEST_SUITE("InputPrompts") {
         CHECK(InputPrompts::GetText(GamepadCode::South) == "Cross");
         CHECK(InputPrompts::GetText(GamepadCode::TouchpadPress) == "Touchpad");
         CHECK(InputPrompts::GetPictureSize(GamepadCode::TouchpadPress));
-        InputPrompts::SetGamepadKind(GamepadKind::Xbox);
+        InputPrompts::SetGamepadKind(std::nullopt);
     }
 
     TEST_CASE("A game's own pictures come first, and the engine's fill the gaps") {
@@ -134,7 +135,7 @@ TEST_SUITE("InputPrompts") {
 
         InputPrompts::SetGamepadKind(GamepadKind::Switch);
         CHECK(InputPrompts::GetPromptSets(InputCode::DeviceKind::Gamepad).size() == 1);
-        InputPrompts::SetGamepadKind(GamepadKind::Xbox);
+        InputPrompts::SetGamepadKind(std::nullopt);
 
         InputSettings::Use({});
         CHECK(InputPrompts::GetPromptSets(InputCode::DeviceKind::Gamepad) == engine);
@@ -244,13 +245,64 @@ TEST_SUITE("InputPrompts") {
         CHECK(InputPrompts::GetText("Map") == "View");
         InputPrompts::SetGamepadKind(GamepadKind::PlayStation);
         CHECK(InputPrompts::GetText("Map") == "Touchpad");
-        InputPrompts::SetGamepadKind(GamepadKind::Xbox);
+        InputPrompts::SetGamepadKind(std::nullopt);
 
         KeyPressedEvent press((int)KeyCode::Z, 0);
         Actions::OnEvent(press);
         Actions::Update(0.0f);
         CHECK(InputPrompts::GetText("Attack") == "Mouse Left");
         CHECK(InputPrompts::GetText("Map") == "M");
+    }
+
+    TEST_CASE("The kind is the one of the gamepad used last, unless the game chose one") {
+        ActiveSets sets;
+        auto send = [](Event&& event) {
+            Actions::OnEvent(event);
+            Actions::Update(0.0f);
+        };
+        auto push = [&](int gamepad) {
+            send(GamepadInputEvent(gamepad, GamepadCode::South, Vec2f(1.0f, 0.0f)));
+            send(GamepadInputEvent(gamepad, GamepadCode::South, Vec2f(0.0f, 0.0f)));
+            return InputPrompts::GetGamepadKind();
+        };
+
+        int changes = 0;
+        Listener onChange = Events::Listen<DeviceChanged>([&](const DeviceChanged& change) {
+            CHECK(change.Kind == Actions::GetGamepadKind());
+            changes++;
+        });
+
+        send(GamepadFoundEvent(4, GamepadKind::PlayStation));
+        send(GamepadFoundEvent(5, GamepadKind::Switch));
+        CHECK(InputPrompts::GetText("Attack") == "Mouse Left");
+        CHECK(InputPrompts::GetGamepadKind() == GamepadKind::PlayStation);
+        CHECK(changes == 1);
+
+        CHECK(push(5) == GamepadKind::Switch);
+        CHECK(InputPrompts::GetText("Attack") == "Y");
+        CHECK(push(4) == GamepadKind::PlayStation);
+        CHECK(changes == 3);
+
+        InputPrompts::SetGamepadKind(GamepadKind::Xbox);
+        CHECK(push(5) == GamepadKind::Xbox);
+        InputPrompts::SetGamepadKind(std::nullopt);
+        CHECK(InputPrompts::GetGamepadKind() == GamepadKind::Switch);
+
+        send(GamepadFoundEvent(6, GamepadKind::Xbox));
+        send(GamepadLostEvent(6));
+        CHECK(InputPrompts::GetGamepadKind() == GamepadKind::Switch);
+
+        send(GamepadLostEvent(5));
+        CHECK(InputPrompts::GetGamepadKind() == GamepadKind::PlayStation);
+        CHECK(InputPrompts::GetText("Attack") == "Mouse Left");
+
+        send(GamepadLostEvent(4));
+        CHECK(InputPrompts::GetGamepadKind() == GamepadKind::PlayStation);
+
+        changes = 0;
+        send(GamepadFoundEvent(4, GamepadKind::Xbox));
+        CHECK(InputPrompts::GetGamepadKind() == GamepadKind::Xbox);
+        CHECK(changes == 1);
     }
 
     TEST_CASE("An input that can't work isn't shown") {

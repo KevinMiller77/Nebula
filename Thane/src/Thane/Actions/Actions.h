@@ -42,6 +42,7 @@ namespace Thane {
         static std::vector<ActionInput> GetInputs(const std::string& name);
 
         static InputDevice GetDevice();
+        static GamepadKind GetGamepadKind();
 
         static void SetFocus(bool hasFocus);
         static void SetMinimized(bool isMinimized);

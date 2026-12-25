@@ -46,6 +46,7 @@ namespace Thane {
         std::map<GamepadCode, std::map<int, Vec2f>> GamepadInputs;
         std::set<std::pair<int, GamepadCode>> WaitingForRest;
         std::set<std::pair<int, GamepadCode>> Pushed;
+        std::map<int, GamepadKind> GamepadKinds;
 
         DeviceChanged InUse;
         DeviceChanged NextInUse;
@@ -235,11 +236,15 @@ namespace Thane {
         return s_State.InUse.Device;
     }
 
+    GamepadKind Actions::GetGamepadKind() {
+        return s_State.InUse.Kind;
+    }
+
     // Goes before all inputs of the frame, so it is right when an action's listener asks
     static void ApplyDeviceInUse() {
         DeviceChanged next = s_State.NextInUse;
         DeviceChanged before = std::exchange(s_State.InUse, next);
-        if (before.Device != next.Device || before.Gamepad != next.Gamepad)
+        if (before.Device != next.Device || before.Gamepad != next.Gamepad || before.Kind != next.Kind)
             Events::Send(next);
     }
 
@@ -336,7 +341,7 @@ namespace Thane {
         if (!isPushed)
             s_State.Pushed.erase(source);
         else if (s_State.Pushed.insert(source).second && s_State.IsGamepadHeard)
-            s_State.NextInUse = { InputDevice::Gamepad, event.GetGamepad() };
+            s_State.NextInUse = { InputDevice::Gamepad, event.GetGamepad(), s_State.GamepadKinds[event.GetGamepad()] };
     }
 
     static void MoveGamepad(const GamepadInputEvent& event) {
@@ -359,6 +364,16 @@ namespace Thane {
         ChangeGamepadInput(event.GetGamepad(), event.GetInput(), isAtRest ? s_Rest : event.GetValue());
     }
 
+    // Its buttons are shown before it is used, unless the last one used is still there
+    static void AddGamepad(int gamepad, GamepadKind kind) {
+        DeviceChanged& next = s_State.NextInUse;
+        bool isLastStillThere = s_State.GamepadKinds.count(next.Gamepad) > 0;
+        if (!isLastStillThere)
+            next = { next.Device, gamepad, kind };
+
+        s_State.GamepadKinds[gamepad] = kind;
+    }
+
     static void EraseGamepad(std::set<std::pair<int, GamepadCode>>& inputs, int gamepad) {
         for (auto input = inputs.begin(); input != inputs.end();)
             input = input->first == gamepad ? inputs.erase(input) : std::next(input);
@@ -368,6 +383,7 @@ namespace Thane {
     static void LoseGamepad(int gamepad) {
         EraseGamepad(s_State.WaitingForRest, gamepad);
         EraseGamepad(s_State.Pushed, gamepad);
+        s_State.GamepadKinds.erase(gamepad);
 
         std::map<GamepadCode, Vec2f> changes;
         for (auto& [input, byGamepad] : s_State.GamepadInputs) {
@@ -380,11 +396,16 @@ namespace Thane {
         if (wasInUse)
             next.Device = InputDevice::KeyboardAndMouse;
 
+        auto other = s_State.GamepadKinds.begin();
+        bool hasOther = other != s_State.GamepadKinds.end();
+        if (next.Gamepad == gamepad && hasOther)
+            next = { next.Device, other->first, other->second };
+
         s_State.InputChanges.push_back([=] {
             for (const auto& [input, amount] : changes)
                 s_State.Stack.SetInput(input, amount, ActionMoment::Canceled);
 
-            if (wasInUse)
+            if (wasInUse || !hasOther)
                 s_State.Stack.CancelUnheldFrom(InputDevice::Gamepad);
 
             SendMoments();
@@ -464,6 +485,9 @@ namespace Thane {
                 return;
             case EventType::GamepadInput:
                 MoveGamepad(static_cast<GamepadInputEvent&>(event));
+                return;
+            case EventType::GamepadFound:
+                AddGamepad(static_cast<GamepadFoundEvent&>(event).GetGamepad(), static_cast<GamepadFoundEvent&>(event).GetKind());
                 return;
             case EventType::GamepadLost:
                 LoseGamepad(static_cast<GamepadLostEvent&>(event).GetGamepad());
