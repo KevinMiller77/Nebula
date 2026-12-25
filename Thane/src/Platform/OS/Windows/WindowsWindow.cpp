@@ -498,6 +498,8 @@ namespace Thane{
             TranslateMessage(&msg);
             DispatchMessage(&msg);
         }
+        m_Gamepads.SendInputs(data.EventCallback);
+
         m_Context->SwapBuffers();
 
         currentFrameTime = std::chrono::steady_clock::now();

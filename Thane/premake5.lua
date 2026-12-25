@@ -190,7 +190,7 @@ function ThaneApp()
 
     filter "system:windows"
         defines { "_CRT_SECURE_NO_WARNINGS", "NOMINMAX" }
-        links { "opengl32", "dwmapi", "user32", "gdi32", "shell32", "ole32", "uuid" }
+        links { "opengl32", "dwmapi", "user32", "gdi32", "shell32", "ole32", "uuid", "xinput" }
 
     filter "system:linux"
         links { "X11", "GL", "GLU", "dl", "pthread" }

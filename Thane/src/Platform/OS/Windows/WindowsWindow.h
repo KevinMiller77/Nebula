@@ -10,6 +10,7 @@
 #include <Core/Input.h>
 #include <Graphics/GraphicsContext.h>
 #include <Core/ThaneCommon.h>
+#include "WindowsGamepads.h"
 
 namespace Thane{
 
@@ -99,6 +100,7 @@ namespace Thane{
         void UpdateWindowAttribs();
 
         Ref<GraphicsContext> m_Context;
+        WindowsGamepads m_Gamepads;
         float frameTime = 0.0f;
     };
 }
