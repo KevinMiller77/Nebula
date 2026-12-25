@@ -1,33 +1,25 @@
 #include "AudioCore.h"
 
-#include <miniaudio.h>
+#include "SoundOutput.h"
 
 #include <Utils/Logging.h>
 
 namespace Thane {
+    static SoundOutput* s_Output = nullptr;
     static ma_engine* s_Engine = nullptr;
 
     void Audio::Init() {
-        if (s_Engine)
+        if (s_Output)
             return;
 
-        s_Engine = new ma_engine();
-        ma_result result = ma_engine_init(nullptr, s_Engine);
-
-        if (result != MA_SUCCESS) {
-            LOG_ERR("[Audio] Couldn't start: %s\n", ma_result_description(result));
-            delete s_Engine;
-            s_Engine = nullptr;
-        }
+        s_Output = new SoundOutput(ma_context_config_init());
+        s_Engine = s_Output->GetEngine();
     }
 
     void Audio::Shutdown() {
-        if (!s_Engine)
-            return;
-
-        ma_engine_uninit(s_Engine);
-        delete s_Engine;
         s_Engine = nullptr;
+        delete s_Output;
+        s_Output = nullptr;
     }
 
     bool Audio::IsInitialized() {
