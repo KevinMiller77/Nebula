@@ -23,6 +23,12 @@
 namespace Thane {
     Str( Id       );
 
+    Str( Entities   );
+    Str( Components );
+    Str( Children   );
+    Str( EntryPoint );
+    Str( IsDefault  );
+
     Str( Points   );
     Str( Tag      );
 
@@ -169,6 +175,24 @@ namespace Thane {
         }
     }
 
+    static size_t CountDefaultEntryPoints(const YAML::Node& entities) {
+        if (!entities || !entities.IsSequence())
+            return 0;
+
+        size_t count = 0;
+        for (const YAML::Node& entity : entities) {
+            if (!entity.IsMap())
+                continue;
+
+            const YAML::Node components = entity[Str::Components];
+            const YAML::Node entryPoint = components.IsDefined() && components.IsMap() ? components[Str::EntryPoint] : YAML::Node();
+            count += entryPoint.IsDefined() && entryPoint.IsMap() && entryPoint[Str::IsDefault].as<bool>(false);
+            count += CountDefaultEntryPoints(entity[Str::Children]);
+        }
+
+        return count;
+    }
+
     static void CheckAsset(const AssetEntry& asset, const std::filesystem::path& folder, const AssetRegistry& registry, const CollisionTags& collision) {
         YAML::Node data;
         if (!AssetFile::ReadData(folder / std::filesystem::u8path(asset.Path), data))
@@ -188,6 +212,9 @@ namespace Thane {
 
         if (asset.Header.Type == Material::TypeName)
             CheckMaterial(asset, data, folder, registry);
+
+        if (asset.Header.Type == SceneAsset::TypeName && data.IsMap() && CountDefaultEntryPoints(data[Str::Entities]) > 1)
+            LOG_ERR("[Check] %s has more than one default entry point\n", asset.Path.c_str());
 
         if (asset.Header.Type == PromptSet::TypeName)
             CheckPromptSet(asset, data, folder, registry);

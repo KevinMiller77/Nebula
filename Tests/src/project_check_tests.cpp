@@ -111,6 +111,18 @@ TEST_SUITE("ProjectCheck") {
         CHECK(camp.Check() == 2);
     }
 
+    TEST_CASE("A scene has at most one default entry point") {
+        const std::string point = "{Name: Door, Components: {EntryPoint: {IsDefault: true}}}";
+        const std::string other = "{Name: Gate, Components: {EntryPoint: {IsDefault: false}}}";
+
+        Camp camp;
+        camp.Add("Town.thicket", "Scene", s_TreeID, "  Entities: [" + point + ", " + other + ", {Name: Tree}, 5]\n");
+        CHECK(camp.Check() == 0);
+
+        camp.Add("Town.thicket", "Scene", s_TreeID, "  Entities: [" + point + ", {Name: Wall, Components: ~, Children: [" + point + "]}]\n");
+        CHECK(camp.Check() == 1);
+    }
+
     TEST_CASE("The collision tags of shapes have to be in the project") {
         Camp camp;
         camp.Add("Pond.thebble", "Sprite", s_TreeID, "  Colliders:\n    - {Type: Circle, Tag: Water, Points: [[1, 1]], Radius: 1}\n    - {Type: Circle, Tag: Solid, Points: [[1, 1]], Radius: 1}\n");
@@ -179,6 +191,15 @@ TEST_SUITE("ProjectCheck") {
         camp.Add("Town.thicket", "Scene", s_ShaderID, "  Entities:\n    - Components:\n        Text: {Text: \"{Interact}\", RichText: true}\n");
         CHECK(camp.Check() == 0);
         CHECK(camp.CountWarnings() == 1);
+    }
+
+    TEST_CASE("A broken scene doesn't end the check") {
+        Camp camp;
+        for (const char* data : { "  words\n", "  Entities: {a: b}\n", "  Entities:\n    - Children: {x: y}\n", "  Entities:\n    - Components: [Text]\n" }) {
+            CAPTURE(data);
+            camp.Add("Town.thicket", "Scene", s_ShaderID, data);
+            CHECK_NOTHROW(camp.Check());
+        }
     }
 
     TEST_CASE("The project's prompts have to exist, and name known inputs") {
