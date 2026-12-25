@@ -6,9 +6,6 @@ namespace Thane {
     static constexpr int s_Nintendo = 0x057E;
     static constexpr int s_Switch2Pro = 0x2069;
 
-    static constexpr uint8 s_InputReport = 0x09;
-    static constexpr size_t s_InputSize = 64;
-
     static constexpr size_t s_ButtonsStart = 3;
     static constexpr size_t s_LeftStickStart = 6;
     static constexpr size_t s_RightStickStart = 9;
@@ -16,23 +13,52 @@ namespace Thane {
     static constexpr size_t s_RangeSize = 9;
     static constexpr float s_HighestPlace = 4095.0f;
 
-    static const std::vector<ReportButton> s_Buttons = {
+    struct DirectionBits {
+        size_t Byte;
+        int Up;
+        int Right;
+        int Down;
+        int Left;
+    };
+
+    struct SwitchLayout {
+        int Product;
+        uint8 Report;
+        size_t SmallestSize;
+
+        DirectionBits Directions;
+        std::vector<ReportButton> Buttons;
+    };
+
+    static const SwitchLayout s_SwitchProLayout = { 0x2009, 0x30, 12, { 2, 1, 2, 0, 3 }, {
+        { GamepadCode::West, 0, 0 }, { GamepadCode::North, 0, 1 }, { GamepadCode::South, 0, 2 }, { GamepadCode::East, 0, 3 },
+        { GamepadCode::LeftShoulder, 2, 6 }, { GamepadCode::RightShoulder, 0, 6 },
+        { GamepadCode::LeftTrigger, 2, 7 }, { GamepadCode::RightTrigger, 0, 7 },
+        { GamepadCode::Select, 1, 0 }, { GamepadCode::Start, 1, 1 },
+        { GamepadCode::LeftStickPress, 1, 3 }, { GamepadCode::RightStickPress, 1, 2 }
+    } };
+
+    static const SwitchLayout s_Switch2ProLayout = { s_Switch2Pro, 0x09, 64, { 1, 3, 1, 0, 2 }, {
         { GamepadCode::South, 0, 0 }, { GamepadCode::East, 0, 1 }, { GamepadCode::West, 0, 2 }, { GamepadCode::North, 0, 3 },
         { GamepadCode::LeftShoulder, 1, 4 }, { GamepadCode::RightShoulder, 0, 4 },
         { GamepadCode::LeftTrigger, 1, 5 }, { GamepadCode::RightTrigger, 0, 5 },
         { GamepadCode::Select, 1, 6 }, { GamepadCode::Start, 0, 6 },
         { GamepadCode::LeftStickPress, 1, 7 }, { GamepadCode::RightStickPress, 0, 7 }
-    };
+    } };
 
-    static Vec2f ReadDirectionPad(uint8 buttons) {
-        auto readBit = [buttons](int bit) { return (float)((buttons >> bit) & 1); };
+    static const SwitchLayout* FindLayout(const HidProduct& product, const std::vector<uint8>& bytes) {
+        for (const SwitchLayout* layout : { &s_SwitchProLayout, &s_Switch2ProLayout }) {
+            bool isProduct = product.Vendor == s_Nintendo && product.Product == layout->Product;
+            if (isProduct && bytes.size() >= layout->SmallestSize && bytes.front() == layout->Report)
+                return layout;
+        }
 
-        float down = readBit(0);
-        float right = readBit(1);
-        float left = readBit(2);
-        float up = readBit(3);
+        return nullptr;
+    }
 
-        return { right - left, up - down };
+    static Vec2f ReadDirectionPad(const uint8* buttons, const DirectionBits& directions) {
+        auto readBit = [&](int bit) { return (float)((buttons[directions.Byte] >> bit) & 1); };
+        return { readBit(directions.Right) - readBit(directions.Left), readBit(directions.Up) - readBit(directions.Down) };
     }
 
     // Two numbers of 12 bits share three bytes
@@ -75,7 +101,8 @@ namespace Thane {
     }
 
     std::optional<GamepadReport> ReadSwitchReport(const HidProduct& product, const std::vector<uint8>& bytes, const StickRanges& ranges) {
-        if (!IsSwitch2Pro(product) || bytes.size() < s_InputSize || bytes.front() != s_InputReport)
+        const SwitchLayout* layout = FindLayout(product, bytes);
+        if (!layout)
             return std::nullopt;
 
         const uint8* buttons = &bytes[s_ButtonsStart];
@@ -85,8 +112,8 @@ namespace Thane {
             { GamepadCode::LeftStick, ReadStick(&bytes[s_LeftStickStart], ranges.Left) },
             { GamepadCode::RightStick, ReadStick(&bytes[s_RightStickStart], ranges.Right) }
         };
-        report.Buttons = { { GamepadCode::DPad, ReadDirectionPad(buttons[1]) } };
-        report.ReadButtons(buttons, s_Buttons);
+        report.Buttons = { { GamepadCode::DPad, ReadDirectionPad(buttons, layout->Directions) } };
+        report.ReadButtons(buttons, layout->Buttons);
 
         return report;
     }

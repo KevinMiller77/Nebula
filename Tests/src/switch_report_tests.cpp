@@ -8,6 +8,7 @@
 using namespace Thane;
 
 namespace {
+    const HidProduct SwitchPro = { 0x057E, 0x2009 };
     const HidProduct Switch2Pro = { 0x057E, 0x2069 };
 
     using Bytes = std::vector<uint8>;
@@ -40,6 +41,32 @@ namespace {
         return *report;
     }
 
+    struct Press {
+        size_t Byte;
+        uint8 Bit;
+        GamepadCode Input;
+        Vec2f Amount;
+    };
+
+    void CheckPresses(const HidProduct& product, Bytes atRest, const std::vector<Press>& presses) {
+        GamepadTracker::Amounts nothing;
+        for (const Press& press : presses)
+            nothing[press.Input] = { 0, 0 };
+
+        CHECK(ReadSwitchReport(product, atRest, {})->Buttons == nothing);
+        for (const Press& press : presses) {
+            CAPTURE(press.Byte);
+            CAPTURE((int)press.Bit);
+
+            Bytes bytes = atRest;
+            bytes[press.Byte] = press.Bit;
+
+            GamepadTracker::Amounts expected = nothing;
+            expected[press.Input] = press.Amount;
+            CHECK(ReadSwitchReport(product, bytes, {})->Buttons == expected);
+        }
+    }
+
     bool IsUsualRange(const StickRange& range) {
         StickRange usual;
         return range.Middle == usual.Middle && range.ReachAbove == usual.ReachAbove && range.ReachBelow == usual.ReachBelow;
@@ -48,14 +75,7 @@ namespace {
 
 TEST_SUITE("SwitchReport") {
     TEST_CASE("Every button of a Switch 2 Pro has its place") {
-        struct Press {
-            size_t Byte;
-            uint8 Bit;
-            GamepadCode Input;
-            Vec2f Amount;
-        };
-
-        const Press presses[] = {
+        CheckPresses(Switch2Pro, MakeReport(), {
             { 3, 0x01, GamepadCode::South, { 1, 0 } }, { 3, 0x02, GamepadCode::East, { 1, 0 } },
             { 3, 0x04, GamepadCode::West, { 1, 0 } }, { 3, 0x08, GamepadCode::North, { 1, 0 } },
             { 3, 0x10, GamepadCode::RightShoulder, { 1, 0 } }, { 3, 0x20, GamepadCode::RightTrigger, { 1, 0 } },
@@ -64,21 +84,23 @@ TEST_SUITE("SwitchReport") {
             { 4, 0x04, GamepadCode::DPad, { -1, 0 } }, { 4, 0x08, GamepadCode::DPad, { 0, 1 } },
             { 4, 0x10, GamepadCode::LeftShoulder, { 1, 0 } }, { 4, 0x20, GamepadCode::LeftTrigger, { 1, 0 } },
             { 4, 0x40, GamepadCode::Select, { 1, 0 } }, { 4, 0x80, GamepadCode::LeftStickPress, { 1, 0 } }
-        };
+        });
+    }
 
-        GamepadTracker::Amounts atRest;
-        for (const Press& press : presses)
-            atRest[press.Input] = { 0, 0 };
+    TEST_CASE("Every button of a Switch Pro has its place") {
+        Bytes atRest = { 0x30, 0x00, 0x8E };
+        atRest.resize(49);
 
-        CHECK(Read(MakeReport()).Buttons == atRest);
-        for (const Press& press : presses) {
-            CAPTURE(press.Byte);
-            CAPTURE((int)press.Bit);
-
-            GamepadTracker::Amounts expected = atRest;
-            expected[press.Input] = press.Amount;
-            CHECK(Read(MakeReport(press.Byte, { press.Bit })).Buttons == expected);
-        }
+        CheckPresses(SwitchPro, atRest, {
+            { 3, 0x01, GamepadCode::West, { 1, 0 } }, { 3, 0x02, GamepadCode::North, { 1, 0 } },
+            { 3, 0x04, GamepadCode::South, { 1, 0 } }, { 3, 0x08, GamepadCode::East, { 1, 0 } },
+            { 3, 0x40, GamepadCode::RightShoulder, { 1, 0 } }, { 3, 0x80, GamepadCode::RightTrigger, { 1, 0 } },
+            { 4, 0x01, GamepadCode::Select, { 1, 0 } }, { 4, 0x02, GamepadCode::Start, { 1, 0 } },
+            { 4, 0x04, GamepadCode::RightStickPress, { 1, 0 } }, { 4, 0x08, GamepadCode::LeftStickPress, { 1, 0 } },
+            { 5, 0x01, GamepadCode::DPad, { 0, -1 } }, { 5, 0x02, GamepadCode::DPad, { 0, 1 } },
+            { 5, 0x04, GamepadCode::DPad, { 1, 0 } }, { 5, 0x08, GamepadCode::DPad, { -1, 0 } },
+            { 5, 0x40, GamepadCode::LeftShoulder, { 1, 0 } }, { 5, 0x80, GamepadCode::LeftTrigger, { 1, 0 } }
+        });
     }
 
     TEST_CASE("Two D-pad directions at once are a diagonal") {
@@ -143,7 +165,9 @@ TEST_SUITE("SwitchReport") {
         tooShort.pop_back();
 
         CHECK_FALSE(ReadSwitchReport({ 0x054C, 0x0CE6 }, MakeReport(), {}));
-        CHECK_FALSE(ReadSwitchReport({ 0x057E, 0x2009 }, MakeReport(), {}));
+        CHECK_FALSE(ReadSwitchReport(SwitchPro, MakeReport(), {}));
+        CHECK_FALSE(ReadSwitchReport({ 0x057E, 0x2006 }, MakeReport(), {}));
+        CHECK_FALSE(ReadSwitchReport({ 0x054C, 0x2069 }, MakeReport(), {}));
         CHECK_FALSE(ReadSwitchReport(Switch2Pro, MakeReport(0, { 0x05 }), {}));
         CHECK_FALSE(ReadSwitchReport(Switch2Pro, tooShort, {}));
         CHECK_FALSE(ReadSwitchReport(Switch2Pro, {}, {}));

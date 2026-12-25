@@ -9,10 +9,8 @@ namespace Thane {
     static constexpr float s_SuspiciousQuietSeconds = 0.5f;
 
     static std::optional<GamepadReport> ReadReport(const HidDevice& device, const std::vector<uint8>& bytes) {
-        if (IsSwitch2Pro(device.Product))
-            return ReadSwitchReport(device.Product, bytes, device.Ranges);
-
-        return ReadPlayStationReport(device.Product, bytes);
+        std::optional<GamepadReport> report = ReadSwitchReport(device.Product, bytes, device.Ranges);
+        return report ? report : ReadPlayStationReport(device.Product, bytes);
     }
 
     bool HidGamepads::IsKnown(const void* handle) const {
