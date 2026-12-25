@@ -25,11 +25,6 @@ namespace Thane{
 			return (uint32_t)EntityHandle;
 		}
 
-		std::string GetStrID() const
-		{
-			return std::to_string((uint32_t)EntityHandle);
-		}
-
 		bool IsValid() const;
 
 		Scene* GetScene() const { return ParentScene; }
