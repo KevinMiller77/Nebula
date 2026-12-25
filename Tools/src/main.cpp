@@ -40,6 +40,9 @@ static const std::vector<Command> s_Commands = {
 
     { "check", "[project]", "Lists what is broken in a project's assets", 0, 1,
       [](const Arguments& arguments) { return Thane::Commands::Check(arguments.empty() ? "" : arguments[0]); } },
+
+    { "input", "[log folder]", "Opens a window that tests every key, button and stick you have", 0, 1,
+      [](const Arguments& arguments) { return Thane::Commands::TestInput(arguments.empty() ? "input-tests" : arguments[0]); } },
 };
 
 static void PrintHelp() {
