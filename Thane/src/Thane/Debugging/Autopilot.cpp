@@ -452,7 +452,7 @@ namespace Thane {
         public:
             RecorderLayer() : Layer("Autopilot Recorder") {}
 
-            void OnEvent(Event& event) override {
+            void OnPlatformEvent(Event& event) override {
                 char line[96] = {};
                 switch (event.GetEventType()) {
                     case EventType::KeyPressed:

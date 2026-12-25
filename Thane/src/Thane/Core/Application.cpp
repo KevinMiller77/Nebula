@@ -272,7 +272,7 @@ namespace Thane {
         {
             if (!e.IsHandled())
             {
-                (*layer)->OnEvent(e);
+                (*layer)->OnPlatformEvent(e);
             }
             else
             {

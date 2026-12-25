@@ -45,8 +45,6 @@ class GameLayer : public Layer, public EventListener<SceneEntered> {
 public:
     GameLayer() : Layer("GameLayer") {}
 
-    using Layer::OnEvent;
-
     void OnAttach() override {
         m_Sway = AssetManager::Load<Material>(Str::Sway);
         m_Fade = AssetManager::Load<Material>(Str::Fade);
@@ -74,7 +72,7 @@ public:
         }
     }
 
-    void OnEvent(Event& event) override {
+    void OnPlatformEvent(Event& event) override {
         EventDispatcher(event).Dispatch<KeyPressedEvent>([](KeyPressedEvent& key) {
             if (key.GetKeyCode() == (int)KeyCode::F1 && key.GetRepeatCount() == 0)
                 ShapeOutlines::SetEnabled(!ShapeOutlines::IsEnabled());

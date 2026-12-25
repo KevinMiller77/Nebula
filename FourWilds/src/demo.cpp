@@ -146,7 +146,7 @@ namespace Demo {
         return false;
     }
 
-    void Director::OnEvent(Event& event) {
+    void Director::OnPlatformEvent(Event& event) {
         EventDispatcher(event).Dispatch<KeyPressedEvent>([this](KeyPressedEvent& key) {
             if (key.GetRepeatCount() > 0)
                 return false;

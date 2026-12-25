@@ -38,7 +38,7 @@ namespace Thane {
             m_TitleFont = io.Fonts->AddFontFromFileTTF(font.c_str(), s_TitleSize / io.FontGlobalScale);
         }
 
-        void OnEvent(Event& event) override { m_Test->OnEvent(event); }
+        void OnPlatformEvent(Event& event) override { m_Test->OnEvent(event); }
         void OnUpdate(float ts) override { m_Test->Update(ts); }
 
         void OnImGuiRender() override {

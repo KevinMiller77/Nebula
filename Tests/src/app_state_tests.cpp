@@ -41,7 +41,7 @@ namespace {
         void OnFixedUpdate(float dt) override { s_Log.push_back("=" + GetName()); }
         void OnImGuiRender() override { s_Log.push_back("#" + GetName()); }
 
-        void OnEvent(Event& event) override {
+        void OnPlatformEvent(Event& event) override {
             s_Log.push_back("?" + GetName());
             if (HandlesEvents)
                 event.Handle();

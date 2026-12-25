@@ -39,7 +39,7 @@ namespace Thane{
         virtual void End() = 0;
         
         virtual void OnUpdate() = 0;
-        void OnEvent(Event& event) override;
+        void OnPlatformEvent(Event& event) override;
         
         void ShowMenuBar(bool show) {m_MenuBarEnabled = show;}
 

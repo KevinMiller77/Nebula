@@ -149,7 +149,7 @@ namespace Thane {
     void AppStates::OnEvent(Event& event) {
         const std::vector<Ref<AppState>>& states = s_AppStates.FromBottom;
         for (auto state = states.rbegin(); state != states.rend() && !event.IsHandled(); ++state)
-            (*state)->OnEvent(event);
+            (*state)->OnPlatformEvent(event);
     }
 
     void AppStates::OnImGuiRender() {

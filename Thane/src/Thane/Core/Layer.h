@@ -16,7 +16,7 @@ namespace Thane {
 		virtual void OnFixedUpdate(float dt) {}
 		virtual void OnUpdate(float ts) {}
 		virtual void OnImGuiRender() {}
-		virtual void OnEvent(Event& event) {}
+		virtual void OnPlatformEvent(Event& event) {}
 
 		const std::string& GetName() const { return name; }
 		void SetName(const std::string& newName) { name = newName; }

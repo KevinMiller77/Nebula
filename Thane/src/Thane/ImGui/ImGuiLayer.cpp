@@ -41,7 +41,7 @@ namespace Thane{
     }
 
     // Not the releases, because the press may have been the game's
-    void ImGuiLayer::OnEvent(Event& event) {
+    void ImGuiLayer::OnPlatformEvent(Event& event) {
         const ImGuiIO& io = ImGui::GetIO();
 
         switch (event.GetEventType()) {

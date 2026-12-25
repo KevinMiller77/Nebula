@@ -36,11 +36,9 @@ namespace Demo {
     public:
         Director() : Layer("Demo") {}
 
-        using Layer::OnEvent;
-
         void OnAttach() override;
         void OnUpdate(float ts) override;
-        void OnEvent(Thane::Event& event) override;
+        void OnPlatformEvent(Thane::Event& event) override;
         void OnEvent(const Thane::SceneEntered& entered) override;
         void OnEvent(const Thane::SaveFinished& finished) override;
 
