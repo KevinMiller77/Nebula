@@ -32,10 +32,10 @@ namespace Thane {
 
     }
 
-    void MetalVertexBuffer::SetData(const void* data, uint32_t size)
+    void MetalVertexBuffer::SetData(const void* data, uint32_t size, uint32_t offset)
     {
         THN_PROFILE_FUNCTION();
-        memcpy(buffer->contents(), data, size);
+        memcpy((uint8_t*)buffer->contents() + offset, data, size);
     }
 
     MetalIndexBuffer::MetalIndexBuffer(uint32_t* indices, uint32_t count)

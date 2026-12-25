@@ -188,7 +188,8 @@ namespace Thane{
 		if (batchVertexCount == 0)
 			return;
 
-		s_2DData.LineVertexBuffer->SetData(s_2DData.LineVertexBufferBase, vertexCount * sizeof(LineVertex));
+		const LineVertex* batch = s_2DData.LineVertexBufferBase + s_2DData.LineBatchStart;
+		s_2DData.LineVertexBuffer->SetData(batch, batchVertexCount * sizeof(LineVertex), s_2DData.LineBatchStart * sizeof(LineVertex));
 
 		s_2DData.LinePipelines[s_2DData.DepthTest]->Bind();
 		s_2DData.LineShader->SetUniformBuffer(ShaderUniforms::Camera, s_2DData.viewProj.elements, sizeof(Mat4f));
@@ -207,7 +208,8 @@ namespace Thane{
 		if (batchVertexCount == 0)
 			return;
 
-		s_2DData.QuadVertexBuffer->SetData(s_2DData.QuadVertexBufferBase, vertexCount * sizeof(QuadVertex));
+		const QuadVertex* batch = s_2DData.QuadVertexBufferBase + s_2DData.QuadBatchStart;
+		s_2DData.QuadVertexBuffer->SetData(batch, batchVertexCount * sizeof(QuadVertex), s_2DData.QuadBatchStart * sizeof(QuadVertex));
 
 		Ref<Shader> shader = s_2DData.TextureShader;
 		if (s_2DData.CurrentMaterial) {

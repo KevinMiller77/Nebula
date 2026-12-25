@@ -41,11 +41,11 @@ namespace Thane{
 		glBindBuffer(GL_ARRAY_BUFFER, 0);
 	}
 
-	void GLVertexBuffer::SetData(const void* data, uint32_t size)
+	void GLVertexBuffer::SetData(const void* data, uint32_t size, uint32_t offset)
 	{
 		THN_PROFILE_FUNCTION();
 		glBindBuffer(GL_ARRAY_BUFFER, ID);
-		glBufferSubData(GL_ARRAY_BUFFER, 0, size, data);
+		glBufferSubData(GL_ARRAY_BUFFER, offset, size, data);
 	}
 
 	/////////////////////////////////////////////////////////////////////////////
