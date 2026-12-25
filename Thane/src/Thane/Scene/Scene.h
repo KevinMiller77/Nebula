@@ -48,6 +48,9 @@ namespace Thane{
         // Scripts and sounds added while playing start on the next update
         void OnPlay();
 
+        void SetPaused(bool isPaused);
+        bool IsPaused() const { return m_IsPaused; }
+
         void OnFixedUpdateRuntime(float dt);
         void OnUpdateRuntime(float ts);
         void OnDrawRuntime();
@@ -138,6 +141,7 @@ namespace Thane{
         Scope<PhysicsWorld2D> m_Physics;
 
         bool m_Playing = false;
+        bool m_IsPaused = false;
         bool m_HasNewScripts = false;
         uint64_t m_LastStartOrder = 0;
         ScriptsByStart m_ScriptsWithUpdate;

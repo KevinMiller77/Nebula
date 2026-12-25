@@ -26,6 +26,7 @@ namespace Thane {
         float GetGain() const { return m_Gain; }
         float GetPitch() const { return m_Pitch; }
         float GetLengthSeconds() const;
+        float GetPlayedSeconds() const;
 
         void SetPosition(const Vec3f& position);
         void SetSpatial(bool spatial);
@@ -37,6 +38,9 @@ namespace Thane {
         void Stop();
         bool IsPlaying() const;
 
+        void Pause();
+        void Resume();
+
     private:
         AssetRef<Sound> m_Sound;
 
@@ -45,6 +49,7 @@ namespace Thane {
 
         bool m_Spatial = false;
         bool m_Loop = false;
+        bool m_IsPaused = false;
         float m_Gain = 1.0f;
         float m_Pitch = 1.0f;
     };

@@ -277,6 +277,7 @@ namespace Thane{
 		Ref<SoundPlayer> Player = CreateRef<SoundPlayer>();
 
 		bool PlayOnStart = false;
+		bool PlaysWhilePaused = false;
 		bool HasStarted = false;
 
 		SoundPlayerComponent() = default;

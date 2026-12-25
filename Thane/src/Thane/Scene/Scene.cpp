@@ -88,6 +88,25 @@ namespace Thane {
 
 		StartNewScripts();
 		StartNewSounds();
+		ShowAnimatedSprites();
+
+		MatchWindowSize();
+		UpdateCameras(0.0f);
+	}
+
+	void Scene::SetPaused(bool isPaused)
+	{
+		if (m_IsPaused == isPaused)
+			return;
+
+		m_IsPaused = isPaused;
+		m_Registry.view<SoundPlayerComponent>().each([isPaused](auto entity, auto& sound)
+		{
+			if (!isPaused)
+				sound.Player->Resume();
+			else if (!sound.PlaysWhilePaused)
+				sound.Player->Pause();
+		});
 	}
 
 	void Scene::OnStop()
@@ -247,9 +266,9 @@ namespace Thane {
 		if (!m_Playing)
 			return;
 
-		m_Registry.view<SoundPlayerComponent>().each([](auto entity, auto& sound)
+		m_Registry.view<SoundPlayerComponent>().each([this](auto entity, auto& sound)
 		{
-			if (sound.HasStarted)
+			if (sound.HasStarted || (m_IsPaused && !sound.PlaysWhilePaused))
 				return;
 
 			sound.HasStarted = true;
@@ -608,6 +627,8 @@ namespace Thane {
 	void Scene::OnFixedUpdateRuntime(float dt)
 	{
 		THN_PROFILE_FUNCTION();
+		if (m_IsPaused)
+			return;
 
 		StartNewScripts();
 		UpdateScripts(m_ScriptsWithFixedUpdate, [dt](NativeScript& script) { script.OnFixedUpdate(dt); });
@@ -643,11 +664,12 @@ namespace Thane {
 	void Scene::OnUpdateRuntime(float ts)
     {
 		THN_PROFILE_FUNCTION();
+		if (m_IsPaused)
+			return;
+
+		MatchWindowSize();
 
 		const Application* app = Application::Get();
-		if (app && !m_RenderPass->GetSpecification().TargetFramebuffer)
-			MatchWindowSize();
-
 		m_Physics->BeginFrame(ts, app ? app->GetFixedAlpha() : 1.0f);
 
 		UpdateScriptsAndAnimators(ts);
@@ -679,9 +701,14 @@ namespace Thane {
 		EvaluateChildren();
 	}
 
+	// The window and cameras can change while no update runs, such as in a pause
 	void Scene::OnDrawRuntime()
 	{
 		THN_PROFILE_FUNCTION();
+
+		MatchWindowSize();
+		m_Registry.view<CameraComponent>().each([this](auto entity, auto& camera) { FitToViewport(camera); });
+		UpdateMainCamera();
 
 		if (!m_Registry.valid(m_MainCamera) || !m_Registry.has<CameraComponent>(m_MainCamera))
 			return;
@@ -860,6 +887,9 @@ namespace Thane {
 
 	void Scene::MatchWindowSize()
 	{
+		if (!Application::Get() || m_RenderPass->GetSpecification().TargetFramebuffer)
+			return;
+
 		Ref<Window> window = Application::Get()->GetWindow();
 		uint32_t width = window->GetWidth();
 		uint32_t height = window->GetHeight();

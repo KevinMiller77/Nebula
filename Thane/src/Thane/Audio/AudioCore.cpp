@@ -101,6 +101,15 @@ namespace Thane {
         return length;
     }
 
+    float SoundPlayer::GetPlayedSeconds() const {
+        float played = 0.0f;
+
+        if (m_Voice)
+            ma_sound_get_cursor_in_seconds(m_Voice, &played);
+
+        return played;
+    }
+
     void SoundPlayer::SetPosition(const Vec3f& position) {
         if (m_Voice)
             ma_sound_set_position(m_Voice, position.X, position.Y, position.Z);
@@ -135,11 +144,15 @@ namespace Thane {
     }
 
     void SoundPlayer::Play() {
+        m_IsPaused = false;
+
         if (m_Voice && s_Engine)
             ma_sound_start(m_Voice);
     }
 
     void SoundPlayer::Stop() {
+        m_IsPaused = false;
+
         if (!m_Voice || !s_Engine)
             return;
 
@@ -149,5 +162,19 @@ namespace Thane {
 
     bool SoundPlayer::IsPlaying() const {
         return m_Voice && s_Engine && ma_sound_is_playing(m_Voice);
+    }
+
+    void SoundPlayer::Pause() {
+        if (!IsPlaying())
+            return;
+
+        m_IsPaused = true;
+        ma_sound_stop(m_Voice);
+    }
+
+    // Only a sound that was playing when it was paused goes on
+    void SoundPlayer::Resume() {
+        if (m_IsPaused)
+            Play();
     }
 }

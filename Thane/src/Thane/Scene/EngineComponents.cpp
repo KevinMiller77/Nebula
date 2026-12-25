@@ -93,6 +93,7 @@ namespace Thane {
 
     Str( Active           );
     Str( PlayOnStart      );
+    Str( PlaysWhilePaused );
 
     Str( Sound            );
     Str( Loop             );
@@ -342,6 +343,7 @@ namespace Thane {
 
         WriteLink(data, Str::Sound, player.GetSound());
         data[Str::PlayOnStart] = component.PlayOnStart;
+        data[Str::PlaysWhilePaused] = component.PlaysWhilePaused;
 
         data[Str::Loop] = player.GetLoop();
         data[Str::Spatial] = player.GetSpatial();
@@ -352,6 +354,7 @@ namespace Thane {
     static void LoadSoundPlayer(Entity entity, const YAML::Node& data) {
         auto& component = entity.GetComponent<SoundPlayerComponent>();
         Read(data, Str::PlayOnStart, component.PlayOnStart);
+        Read(data, Str::PlaysWhilePaused, component.PlaysWhilePaused);
 
         AssetRef<Sound> sound;
         Read(data, Str::Sound, sound);

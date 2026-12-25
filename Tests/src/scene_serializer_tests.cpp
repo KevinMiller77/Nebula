@@ -260,6 +260,7 @@ TEST_SUITE("SceneSerializer") {
         Ref<Sound> birds = CreateRef<Sound>();
         Ref<Mesh> tree = CreateRef<Mesh>();
         entity.AddComponent<SoundPlayerComponent>().Player = SoundPlayer::Create(birds, false, true, 0.5f);
+        entity.GetComponent<SoundPlayerComponent>().PlaysWhilePaused = true;
         entity.AddComponent<MeshComponent>().Mesh = tree;
 
         Ref<Scene> loadedScene = SaveAndLoad(scene);
@@ -268,6 +269,7 @@ TEST_SUITE("SceneSerializer") {
         CHECK(player->GetSound().GetID() == birds->GetID());
         CHECK(player->GetLoop());
         CHECK(player->GetGain() == 0.5f);
+        CHECK(loaded.GetComponent<SoundPlayerComponent>().PlaysWhilePaused);
         CHECK(loaded.GetComponent<MeshComponent>().Mesh.GetID() == tree->GetID());
     }
 
