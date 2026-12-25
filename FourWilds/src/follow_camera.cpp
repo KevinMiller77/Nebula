@@ -3,21 +3,13 @@
 using namespace Thane;
 
 namespace FollowCamera {
-    void Follow::OnUpdate(float ts) {
-        Entity target = GetComponent<FollowTarget>().Target;
-        if (!target.IsValid())
-            return;
-
-        Vec3f position = target.GetDrawnTransform().Translation;
-        GetComponent<TransformComponent>().Translation = { position.X, position.Y, 0.0f };
-    }
-
-    ECamera::ECamera(Thane::Entity entity, Thane::Entity target) : Entity(entity) {
+    ECamera::ECamera(Thane::Entity entity, Thane::Entity target, const AABB2D& bounds) : Entity(entity) {
         auto& camera = AddComponent<CameraComponent>();
         camera.Camera.SetProjectionType(SceneCamera::ProjectionType::Orthographic);
         camera.Camera.SetOrthographic(ViewHeight, -1.0f, 1.0f);
 
-        AddComponent<FollowTarget>(target);
-        AddComponent<NativeScriptComponent>().Bind<Follow>();
+        auto& follow = AddComponent<CameraFollowComponent2D>(target);
+        follow.Smoothing = Smoothing;
+        follow.Bounds = bounds;
     }
 }
