@@ -50,7 +50,9 @@ namespace Thane {
         void OnAdded(entt::registry& registry, entt::entity entity) { m_HasNew = true; }
 
         bool WasMadeWhilePlaying(Entity entity) const;
-        bool HasParentMadeWhilePlaying(Entity entity) const;
+        bool IsRemembered(Entity entity) const;
+        bool WasMovedFromItsParent(Entity entity) const;
+        bool IsStoredInParent(Entity entity) const;
 
         std::string FindKey(Entity entity, bool isAdded) const;
         void Remember(Entity entity, const std::string& wantedKey, bool isAdded);
@@ -63,7 +65,7 @@ namespace Thane {
 
         static ComponentData SaveComponents(Entity entity);
         static YAML::Node FindChanges(const Remembered& remembered);
-        static YAML::Node SaveWhole(Entity entity);
+        YAML::Node SaveWhole(Entity entity) const;
 
         static void GiveBack(Remembered& remembered, const YAML::Node& changes);
         static void GiveBackComponent(Remembered& remembered, const std::string& name, const YAML::Node& changes);
@@ -72,12 +74,13 @@ namespace Thane {
         std::string m_SceneName;
 
         bool m_IsBuilding = true;
-        std::set<entt::entity> m_BuiltEntities;
+        std::map<entt::entity, entt::entity> m_BuiltParents;
         std::set<entt::entity> m_ReturnedEntities;
 
         bool m_HasNew = true;
         std::set<entt::entity> m_Seen;
 
+        std::set<entt::entity> m_Remembered;
         std::vector<Remembered> m_Entities;
         size_t m_FirstNew = 0;
 

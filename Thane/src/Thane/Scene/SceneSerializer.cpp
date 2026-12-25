@@ -60,14 +60,14 @@ namespace Thane {
             LOG_WRN("[Scene] %s has %zu components that aren't registered, so they aren't saved\n", entity.GetName().c_str(), missing);
     }
 
-    YAML::Node SceneSerializer::SaveEntity(Entity entity) {
+    YAML::Node SceneSerializer::SaveEntity(Entity entity, const EntityFilter* filter) {
         YAML::Node saved;
         saved[Str::Name] = entity.GetName();
         saved[Str::Id] = entity.GetComponent<IdentityComponent>().ID.ToString();
 
         YAML::Node components;
         for (const ComponentType& type : ComponentTypes::GetAll()) {
-            if (!type.Has(entity))
+            if (!type.Has(entity) || (filter && !filter->KeepsComponent(entity, type)))
                 continue;
 
             YAML::Node data;
@@ -82,12 +82,13 @@ namespace Thane {
         }
         saved[Str::Components] = components;
 
-        WarnAboutUnregistered(entity);
+        if (!filter || !entity.HasComponent<PersistentComponent>())
+            WarnAboutUnregistered(entity);
 
         if (entity.HasComponent<ChildrenComponent>()) {
             for (Entity child : entity.GetComponent<ChildrenComponent>().Children) {
-                if (child.IsValid())
-                    saved[Str::Children].push_back(SaveEntity(child));
+                if (child.IsValid() && (!filter || filter->KeepsChild(child)))
+                    saved[Str::Children].push_back(SaveEntity(child, filter));
             }
         }
 

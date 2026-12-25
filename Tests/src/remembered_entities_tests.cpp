@@ -337,6 +337,72 @@ TEST_SUITE("Remembered entities") {
         }
     }
 
+    TEST_CASE("What the scene builds is there once, also when it was put into something that was made") {
+        s_AddMore = [](Scene& scene) { scene.CreateEntity("Lamp").SetParent(Game::Find(Str::Coin)); };
+        Game game;
+        Entity chest = Scenes::GetCurrent()->CreateEntity("Chest");
+        chest.AddComponent<PersistentComponent>();
+        Game::Find(Str::Coin).SetParent(chest);
+        Game::Find(Str::Plain).SetParent(chest);
+
+        for (int visit = 0; visit < 2; visit++) {
+            Game::LeaveAndReturn();
+            CHECK(Scenes::GetCurrent()->GetView<TransformComponent>().size() == 6);
+            CHECK(Game::Find(Str::Coin).GetParent() == Game::Find("Chest"));
+            CHECK(Game::Find("Lamp").GetParent() == Game::Find(Str::Coin));
+            CHECK_FALSE(Game::Find(Str::Plain).GetParent());
+        }
+    }
+
+    TEST_CASE("Something is kept on its own if what it is in isn't, or not as long") {
+        Game game;
+        Scene& scene = *Scenes::GetCurrent();
+        Entity nameless = scene.CreateEntity(), box = scene.CreateEntity("Box");
+        nameless.AddComponent<PersistentComponent>();
+        box.AddComponent<PersistentComponent>().Lifetime = Lifetime::Run;
+
+        for (Entity parent : { nameless, box }) {
+            Entity key = scene.CreateEntity(parent == box ? "BoxKey" : Str::Key);
+            key.AddComponent<PersistentComponent>();
+            key.SetParent(parent);
+        }
+
+        Game::GoTo(Str::Town);
+        Storage::Reset(Lifetime::Run);
+        Game::GoTo(Str::Temple);
+        CHECK_FALSE(Game::Find("Box"));
+        CHECK(Game::Find(Str::Key));
+        CHECK(Game::Find("BoxKey"));
+    }
+
+    TEST_CASE("Keep and Forget count for what was made, and for what is in it") {
+        WarningLog log;
+        Game game;
+        Entity chest = Scenes::GetCurrent()->CreateEntity("Chest"), key = Scenes::GetCurrent()->CreateEntity(Str::Key);
+        for (Entity entity : { chest, key }) {
+            entity.AddComponent<Door>().Paint = "gold";
+            entity.AddComponent<TextComponent>("Shiny");
+            entity.AddComponent<Unregistered>();
+        }
+
+        chest.AddComponent<PersistentComponent>().Keep<TextComponent>();
+        key.AddComponent<PersistentComponent>().Forget<Door, Unregistered>();
+        key.SetParent(chest);
+        CHECK(log.Warnings.empty());
+
+        Entity ring = Scenes::GetCurrent()->CreateEntity("Ring");
+        ring.AddComponent<Unregistered>();
+        ring.SetParent(key);
+        Game::LeaveAndReturn();
+        for (const char* name : { "Chest", Str::Key }) {
+            CHECK_FALSE(Game::Find(name).HasComponent<Door>());
+            CHECK(Game::Find(name).HasComponent<TextComponent>());
+        }
+
+        REQUIRE(log.Warnings.size() == 1);
+        CHECK(log.Warnings[0].find("Ring") != std::string::npos);
+    }
+
     TEST_CASE("Something from the scene can become persistent later") {
         Game game;
         for (int visit = 0; visit < 2; visit++) {

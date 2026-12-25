@@ -49,12 +49,33 @@ namespace Thane {
     }
 
     bool RememberedEntities::WasMadeWhilePlaying(Entity entity) const {
-        return m_ReturnedEntities.count(entity) > 0 || (!m_IsBuilding && m_BuiltEntities.count(entity) == 0);
+        return m_ReturnedEntities.count(entity) > 0 || (!m_IsBuilding && m_BuiltParents.count(entity) == 0);
     }
 
-    bool RememberedEntities::HasParentMadeWhilePlaying(Entity entity) const {
+    bool RememberedEntities::IsRemembered(Entity entity) const {
+        return m_Remembered.count(entity) > 0 && entity.HasComponent<PersistentComponent>();
+    }
+
+    // The scene builds it somewhere else again
+    bool RememberedEntities::WasMovedFromItsParent(Entity entity) const {
+        auto built = m_BuiltParents.find(entity);
+        return !WasMadeWhilePlaying(entity) && built != m_BuiltParents.end() && built->second != entity.GetParent();
+    }
+
+    bool RememberedEntities::IsStoredInParent(Entity entity) const {
+        const Lifetime lifetime = entity.GetComponent<PersistentComponent>().Lifetime;
+        Entity child = entity;
         for (Entity parent = entity.GetParent(); parent; parent = parent.GetParent()) {
-            if (parent.HasComponent<PersistentComponent>() && WasMadeWhilePlaying(parent))
+            if (!IsRemembered(child) && WasMovedFromItsParent(child))
+                return false;
+
+            child = parent;
+            if (!IsRemembered(parent))
+                continue;
+
+            if (parent.GetComponent<PersistentComponent>().Lifetime != lifetime)
+                return false;
+            if (WasMadeWhilePlaying(parent))
                 return true;
         }
 
@@ -86,6 +107,7 @@ namespace Thane {
             identity.ID = GUID::FromName(m_SceneName, key);
 
         m_UsedKeys.Add(key);
+        m_Remembered.insert(entity);
         m_Entities.push_back({ .Entity = entity, .Key = key, .IsAdded = isAdded, .Lifetime = persistent.Lifetime });
     }
 
@@ -129,8 +151,11 @@ namespace Thane {
     void RememberedEntities::RemoveGone() {
         for (size_t i = m_FirstNew; i < m_Entities.size(); i++) {
             const Remembered& remembered = m_Entities[i];
-            if (!remembered.IsAdded && GetStored(remembered.Lifetime).Removed.count(remembered.Key) > 0)
-                m_Scene.RemoveEntity(remembered.Entity);
+            if (remembered.IsAdded || GetStored(remembered.Lifetime).Removed.count(remembered.Key) == 0)
+                continue;
+
+            m_UsedKeys.Remove(remembered.Key);
+            m_Scene.RemoveEntity(remembered.Entity);
         }
     }
 
@@ -170,7 +195,7 @@ namespace Thane {
         GiveBackToNew();
 
         m_IsBuilding = false;
-        m_Scene.m_Registry.each([this](entt::entity entity) { m_BuiltEntities.insert(entity); });
+        m_Scene.m_Registry.each([this](entt::entity entity) { m_BuiltParents[entity] = Entity(entity, &m_Scene).GetParent(); });
     }
 
     // All of them are looked at before one is changed, because they can link to each other
@@ -283,15 +308,15 @@ namespace Thane {
     }
 
     // It comes back without a parent, where it stood in the world
-    YAML::Node RememberedEntities::SaveWhole(Entity entity) {
-        YAML::Node saved = SceneSerializer::SaveEntity(entity);
-        YAML::Node components = saved[Str::Components];
-        for (const ComponentType& type : ComponentTypes::GetAll()) {
-            if (!IsOutsideKeepAndForget(type) && !entity.GetComponent<PersistentComponent>().Keeps(type.Name))
-                components.remove(type.Name);
-        }
+    YAML::Node RememberedEntities::SaveWhole(Entity entity) const {
+        EntityFilter filter;
+        filter.KeepsChild = [this](Entity child) { return IsRemembered(child) ? IsStoredInParent(child) : !WasMovedFromItsParent(child); };
+        filter.KeepsComponent = [](Entity part, const ComponentType& type) {
+            return IsOutsideKeepAndForget(type) || !part.HasComponent<PersistentComponent>() || part.GetComponent<PersistentComponent>().Keeps(type.Name);
+        };
 
-        if (YAML::Node transform = components[Str::Transform]) {
+        YAML::Node saved = SceneSerializer::SaveEntity(entity, &filter);
+        if (YAML::Node transform = saved[Str::Components][Str::Transform]) {
             TransformComponent world = entity.GetWorldTransform();
             transform[Str::Translation] = world.Translation;
             transform[Str::Rotation] = world.Rotation;
@@ -310,12 +335,17 @@ namespace Thane {
         }
 
         for (const Remembered& remembered : m_Entities) {
+            if (IsRemembered(remembered.Entity) && IsStoredInParent(remembered.Entity))
+                remembered.Entity.GetComponent<PersistentComponent>().Name = remembered.Key;
+        }
+
+        for (const Remembered& remembered : m_Entities) {
             if (Storage::GetForScene(m_SceneName, remembered.Lifetime).m_ResetCount != m_ResetCounts[remembered.Lifetime])
                 continue;
 
             StoredEntities& stored = GetStored(remembered.Lifetime);
             if (remembered.IsAdded) {
-                if (remembered.Entity.HasComponent<PersistentComponent>() && !HasParentMadeWhilePlaying(remembered.Entity))
+                if (remembered.Entity.HasComponent<PersistentComponent>() && !IsStoredInParent(remembered.Entity))
                     stored.Added.push_back(SaveWhole(remembered.Entity));
                 continue;
             }
@@ -330,6 +360,11 @@ namespace Thane {
 
             if (!remembered.Entity.HasComponent<PersistentComponent>())
                 continue;
+
+            if (IsStoredInParent(remembered.Entity)) {
+                stored.Removed.insert(remembered.Key);
+                continue;
+            }
 
             YAML::Node changes = FindChanges(remembered);
             if (changes.size() > 0)
