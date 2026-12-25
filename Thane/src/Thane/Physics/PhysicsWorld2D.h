@@ -5,6 +5,7 @@
 #include <map>
 #include <optional>
 #include <set>
+#include <type_traits>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -36,6 +37,18 @@ namespace Thane {
 
         std::vector<Hit2D> Overlap(const CollisionShape2D& shape, const Vec2f& position, const QueryFilter2D& filter);
         bool Fits(Entity entity, const CollisionShape2D& shape, const std::string& tag);
+
+        template<typename T>
+        Entity FindNearest(const CollisionShape2D& reach, const Vec2f& position, const QueryFilter2D& filter) {
+            std::vector<Entity> found = FindAll<T>(reach, position, filter);
+
+            return found.empty() ? Entity() : found.front();
+        }
+
+        template<typename T>
+        std::vector<Entity> FindAll(const CollisionShape2D& reach, const Vec2f& position, const QueryFilter2D& filter) {
+            return FindClosestFirst(reach, position, filter, &HasScriptOrComponent<T>);
+        }
 
         // As of the last step
         std::vector<Contact2D> GetTouching(Entity entity) const;
@@ -78,6 +91,16 @@ namespace Thane {
         void SendBegin(Entity owner, Entity part, ContactEvent event, const Contact2D& contact);
         void SendEnd(Entity owner, Entity part, ContactEvent event, const Contact2D& contact);
         void RunScripts(Entity owner, Entity part, const std::function<void(NativeScript&)>& run);
+
+        template<typename T>
+        static bool HasScriptOrComponent(Entity entity) {
+            if constexpr (std::is_polymorphic_v<T>)
+                return entity.HasComponent<NativeScriptComponent>() && entity.GetComponent<NativeScriptComponent>().Get<T>();
+            else
+                return entity.HasComponent<T>();
+        }
+
+        std::vector<Entity> FindClosestFirst(const CollisionShape2D& reach, const Vec2f& position, const QueryFilter2D& filter, bool (*isWanted)(Entity));
 
         std::vector<Hit2D> CastPieces(const std::vector<ConvexShape2D>& pieces, const Vec2f& motion, const QueryFilter2D& filter);
         std::vector<const PlacedShape2D*> FindMatching(const AABB2D& area, const QueryFilter2D& filter);

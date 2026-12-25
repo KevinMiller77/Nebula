@@ -1,8 +1,10 @@
 #include "PhysicsWorld2D.h"
 
 #include <algorithm>
+#include <cfloat>
 #include <cmath>
 #include <optional>
+#include <tuple>
 
 #include <Core/ThaneCommon.h>
 #include <Utils/Logging.h>
@@ -26,6 +28,15 @@ namespace Thane {
         }
 
         return false;
+    }
+
+    static Entity FindInParents(Entity part, bool (*isWanted)(Entity)) {
+        for (Entity entity = part; entity; entity = entity.GetParent()) {
+            if (isWanted(entity))
+                return entity;
+        }
+
+        return {};
     }
 
     static std::vector<ConvexShape2D> GetPieces(const CollisionShape2D& shape, const Vec2f& position) {
@@ -426,10 +437,60 @@ namespace Thane {
         return nearest;
     }
 
-    std::vector<Hit2D> PhysicsWorld2D::CastPieces(const std::vector<ConvexShape2D>& pieces, const Vec2f& motion, const QueryFilter2D& filter) {
-        AABB2D area = pieces.front().GetBounds();
+    static AABB2D GetBoundsOfAll(const std::vector<ConvexShape2D>& pieces) {
+        AABB2D bounds = pieces.front().GetBounds();
         for (const ConvexShape2D& piece : pieces)
-            area = area.GetUnion(piece.GetBounds());
+            bounds = bounds.GetUnion(piece.GetBounds());
+
+        return bounds;
+    }
+
+    static float GetDistanceToEdge(const Vec2f& position, const std::vector<ConvexShape2D>& pieces) {
+        ConvexShape2D point = { { position } };
+
+        float distance = FLT_MAX;
+        for (const ConvexShape2D& piece : pieces)
+            distance = std::min(distance, std::max(point.GetSeparation(piece).Gap, 0.0f));
+
+        return distance;
+    }
+
+    // A collider on a child counts for the first of its parents that is wanted, if the child itself isn't.
+    std::vector<Entity> PhysicsWorld2D::FindClosestFirst(const CollisionShape2D& reach, const Vec2f& position, const QueryFilter2D& filter, bool (*isWanted)(Entity)) {
+        struct Candidate {
+            Entity Found;
+            float ToEdge;
+            float ToMiddle;
+        };
+
+        std::vector<ConvexShape2D> pieces = GetPieces(reach, position);
+        AABB2D area = GetBoundsOfAll(pieces);
+
+        std::vector<Candidate> candidates;
+        for (const PlacedShape2D* shape : FindMatching(area, filter)) {
+            Entity found = FindInParents(shape->Part, isWanted);
+            if (!found || !FindNearestHit(pieces, {}, *shape))
+                continue;
+
+            Vec3f middle = found.GetWorldTransform().Translation;
+            candidates.push_back({ found, GetDistanceToEdge(position, shape->FindPiecesNear(area)), Vec2f::Magnitude(Vec2f(middle.X, middle.Y) - position) });
+        }
+
+        std::stable_sort(candidates.begin(), candidates.end(), [](const Candidate& a, const Candidate& b) {
+            return std::tie(a.ToEdge, a.ToMiddle) < std::tie(b.ToEdge, b.ToMiddle);
+        });
+
+        std::vector<Entity> closestFirst;
+        for (const Candidate& candidate : candidates) {
+            if (std::find(closestFirst.begin(), closestFirst.end(), candidate.Found) == closestFirst.end())
+                closestFirst.push_back(candidate.Found);
+        }
+
+        return closestFirst;
+    }
+
+    std::vector<Hit2D> PhysicsWorld2D::CastPieces(const std::vector<ConvexShape2D>& pieces, const Vec2f& motion, const QueryFilter2D& filter) {
+        AABB2D area = GetBoundsOfAll(pieces);
         area = area.GetUnion({ area.Min + motion, area.Max + motion });
 
         std::vector<Hit2D> hits;
