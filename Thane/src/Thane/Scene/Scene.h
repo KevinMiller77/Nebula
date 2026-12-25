@@ -50,6 +50,7 @@ namespace Thane{
 
         void OnFixedUpdateRuntime(float dt);
         void OnUpdateRuntime(float ts);
+        void OnDrawRuntime();
         void UpdateScriptsAndAnimators(float ts);
         void OnUpdateEditor(float ts, EditorCamera& camera);
 

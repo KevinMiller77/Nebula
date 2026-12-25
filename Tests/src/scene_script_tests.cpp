@@ -28,6 +28,11 @@ namespace {
         }
     };
 
+    class FrameCounter : public NativeScript {
+    protected:
+        void OnUpdate(float ts) override { s_Counts.Updated++; }
+    };
+
     class Spawner : public NativeScript {
     protected:
         void OnFixedUpdate(float dt) override {
@@ -173,6 +178,17 @@ TEST_SUITE("Scene scripts") {
         scene = nullptr;
         CHECK(s_Counts.Destroyed == 1);
         CHECK(s_Counts.Deleted == 1);
+    }
+
+    TEST_CASE("A scene updates without a window or a renderer") {
+        Ref<Scene> scene = NewScene();
+        AddScripted<FrameCounter>(scene);
+        scene->CreateEntity("Camera").AddComponent<CameraComponent>();
+        scene->OnPlay();
+
+        scene->OnUpdateRuntime(0.1f);
+        scene->OnUpdateRuntime(0.1f);
+        CHECK(s_Counts.Updated == 2);
     }
 
     TEST_CASE("A registered script can be added by name") {

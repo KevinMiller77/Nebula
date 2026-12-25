@@ -34,6 +34,7 @@ public:
 
     void OnUpdate(float ts) override {
         m_Scene->OnUpdateRuntime(ts);
+        m_Scene->OnDrawRuntime();
     }
 
 private:

@@ -114,7 +114,10 @@ public:
     }
 
     void OnDetach() override { m_Scene->OnStop(); }
-    void OnUpdate(float ts) override { m_Scene->OnUpdateRuntime(ts); }
+    void OnUpdate(float ts) override {
+        m_Scene->OnUpdateRuntime(ts);
+        m_Scene->OnDrawRuntime();
+    }
 
 private:
     Ref<Scene> m_Scene;

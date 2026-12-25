@@ -644,10 +644,11 @@ namespace Thane {
     {
 		THN_PROFILE_FUNCTION();
 
-		if (!m_RenderPass->GetSpecification().TargetFramebuffer)
+		const Application* app = Application::Get();
+		if (app && !m_RenderPass->GetSpecification().TargetFramebuffer)
 			MatchWindowSize();
 
-		m_Physics->BeginFrame(ts, Application::Get()->GetFixedAlpha());
+		m_Physics->BeginFrame(ts, app ? app->GetFixedAlpha() : 1.0f);
 
 		UpdateScriptsAndAnimators(ts);
 
@@ -672,10 +673,15 @@ namespace Thane {
 			for (auto entity : sounds)
 				sounds.get<SoundPlayerComponent>(entity).Player->SetPosition(Entity{ entity, this }.GetWorldTransform().Translation);
 		}
-	
+
 		UpdateMainCamera();
 
 		EvaluateChildren();
+	}
+
+	void Scene::OnDrawRuntime()
+	{
+		THN_PROFILE_FUNCTION();
 
 		if (!m_Registry.valid(m_MainCamera) || !m_Registry.has<CameraComponent>(m_MainCamera))
 			return;

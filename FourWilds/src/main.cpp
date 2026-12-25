@@ -78,6 +78,7 @@ public:
         }
 
         m_Scene->OnUpdateRuntime(ts);
+        m_Scene->OnDrawRuntime();
     }
 
     void OnEvent(Event& event) override {
