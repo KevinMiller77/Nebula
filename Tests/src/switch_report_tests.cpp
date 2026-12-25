@@ -28,17 +28,11 @@ namespace {
         return bytes;
     }
 
-    Bytes MakeMemoryAnswer(const Bytes& range) {
-        Bytes answer(56);
-        answer.insert(answer.end(), range.begin(), range.end());
-        return answer;
-    }
-
     Bytes PackPlace(int x, int y) {
         return { (uint8)x, (uint8)(x >> 8 | (y & 0x0F) << 4), (uint8)(y >> 4) };
     }
 
-    const StickRanges KnownRanges = { ReadStickRange(MakeMemoryAnswer(LeftStickRange)), ReadStickRange(MakeMemoryAnswer(RightStickRange)) };
+    const StickRanges KnownRanges = { ReadStickRange(LeftStickRange, 0), ReadStickRange(RightStickRange, 0) };
 
     GamepadReport Read(const Bytes& bytes, const StickRanges& ranges = KnownRanges) {
         std::optional<GamepadReport> report = ReadSwitchReport(Switch2Pro, bytes, ranges);
@@ -130,11 +124,8 @@ TEST_SUITE("SwitchReport") {
     }
 
     TEST_CASE("A range that can't be right gives the usual one") {
-        Bytes tooShort = MakeMemoryAnswer(LeftStickRange);
-        tooShort.pop_back();
-
-        CHECK(IsUsualRange(ReadStickRange({})));
-        CHECK(IsUsualRange(ReadStickRange(tooShort)));
+        CHECK(IsUsualRange(ReadStickRange({}, 0)));
+        CHECK(IsUsualRange(ReadStickRange(LeftStickRange, 1)));
 
         for (size_t pair = 0; pair < 9; pair += 3) {
             CAPTURE(pair);
@@ -142,7 +133,7 @@ TEST_SUITE("SwitchReport") {
             for (const Bytes& broken : { PackPlace(0, 1500), PackPlace(1500, 0), PackPlace(4095, 1500), PackPlace(1500, 4095) }) {
                 Bytes range = LeftStickRange;
                 std::copy(broken.begin(), broken.end(), range.begin() + pair);
-                CHECK(IsUsualRange(ReadStickRange(MakeMemoryAnswer(range))));
+                CHECK(IsUsualRange(ReadStickRange(range, 0)));
             }
         }
     }

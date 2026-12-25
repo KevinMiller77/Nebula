@@ -21,6 +21,6 @@ namespace Thane {
 
     bool IsSwitch2Pro(const HidProduct& product);
 
-    StickRange ReadStickRange(const std::vector<uint8>& memoryAnswer);
+    StickRange ReadStickRange(const std::vector<uint8>& bytes, size_t start);
     std::optional<GamepadReport> ReadSwitchReport(const HidProduct& product, const std::vector<uint8>& bytes, const StickRanges& ranges);
 }

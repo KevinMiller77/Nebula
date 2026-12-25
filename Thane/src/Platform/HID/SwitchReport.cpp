@@ -13,7 +13,6 @@ namespace Thane {
     static constexpr size_t s_LeftStickStart = 6;
     static constexpr size_t s_RightStickStart = 9;
 
-    static constexpr size_t s_RangeStart = 56;
     static constexpr size_t s_RangeSize = 9;
     static constexpr float s_HighestPlace = 4095.0f;
 
@@ -63,12 +62,12 @@ namespace Thane {
     }
 
     // Where the gamepad's own stick rests and how far it goes. A range that can't be right gives the usual one
-    StickRange ReadStickRange(const std::vector<uint8>& memoryAnswer) {
-        if (memoryAnswer.size() < s_RangeStart + s_RangeSize)
+    StickRange ReadStickRange(const std::vector<uint8>& bytes, size_t start) {
+        if (bytes.size() < start + s_RangeSize)
             return {};
 
-        const uint8* bytes = &memoryAnswer[s_RangeStart];
-        StickRange range = { ReadNumberPair(bytes), ReadNumberPair(bytes + 3), ReadNumberPair(bytes + 6) };
+        const uint8* pairs = &bytes[start];
+        StickRange range = { ReadNumberPair(pairs), ReadNumberPair(pairs + 3), ReadNumberPair(pairs + 6) };
 
         bool isPossible = IsPossibleRange(range.Middle.X, range.ReachAbove.X, range.ReachBelow.X)
             && IsPossibleRange(range.Middle.Y, range.ReachAbove.Y, range.ReachBelow.Y);
