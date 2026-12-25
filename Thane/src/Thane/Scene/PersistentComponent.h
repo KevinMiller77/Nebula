@@ -17,7 +17,8 @@ namespace Thane {
     class PersistentComponent {
     public:
         PersistentComponent() = default;
-        explicit PersistentComponent(const std::string& name) : Name(name) {}
+        explicit PersistentComponent(const std::string& name, Thane::Reach reach = Thane::Reach::ThisScene, Thane::Lifetime lifetime = Thane::Lifetime::Playthrough)
+            : Name(name), Reach(reach), Lifetime(lifetime) {}
 
         template<typename... T>
         PersistentComponent& Keep() {
@@ -45,7 +46,10 @@ namespace Thane {
         void Save(YAML::Node& data) const;
         void Load(const YAML::Node& data, const std::string& entity);
 
+        StorageHome GetHome() const { return { Reach, Lifetime }; }
+
         std::string Name;
+        Thane::Reach Reach = Thane::Reach::ThisScene;
         Thane::Lifetime Lifetime = Thane::Lifetime::Playthrough;
 
     private:

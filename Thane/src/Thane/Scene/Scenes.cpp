@@ -151,11 +151,11 @@ namespace Thane {
         s_Scenes.EntryPointWarnings.clear();
         if (source.Build)
             source.Build(*s_Scenes.Current);
-        s_Scenes.Current->RememberEntities(source.Name);
+        std::vector<Entity> arrived = s_Scenes.Current->RememberEntities(source.Name);
 
         s_Scenes.IsSwitching = false;
 
-        Events::Send(SceneEntered { *s_Scenes.Current, s_Scenes.Entry });
+        Events::Send(SceneEntered { *s_Scenes.Current, s_Scenes.Entry, arrived });
         PauseCurrentScene();
         s_Scenes.Current->OnPlay();
     }

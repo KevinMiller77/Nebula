@@ -67,6 +67,18 @@ namespace Thane {
 		return {};
 	}
 
+	Entity Scene::FindPersistent(const std::string& name)
+	{
+		auto persistent = m_Registry.view<PersistentComponent>();
+		for (entt::entity entity : persistent)
+		{
+			if (persistent.get<PersistentComponent>(entity).Name == name)
+				return { entity, this };
+		}
+
+		return {};
+	}
+
 	Entity Scene::GetPrimaryCamera() 
 	{ 
 		return { m_MainCamera, this }; 
@@ -130,10 +142,11 @@ namespace Thane {
 		});
 	}
 
-	void Scene::RememberEntities(const std::string& name)
+	// Gives back those that came along
+	std::vector<Entity> Scene::RememberEntities(const std::string& name)
 	{
 		m_Remembered = CreateScope<RememberedEntities>(*this, name);
-		m_Remembered->RestoreEntities();
+		return m_Remembered->RestoreEntities();
 	}
 
 	void Scene::StoreEntities()

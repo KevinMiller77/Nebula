@@ -1,5 +1,6 @@
 #pragma once
 
+#include <compare>
 #include <cstdint>
 #include <map>
 #include <string>
@@ -19,6 +20,13 @@ namespace Thane {
     enum class Reach { ThisScene, EveryScene };
 
     enum class Lifetime { Run, Playthrough, Profile };
+
+    struct StorageHome {
+        Thane::Reach Reach = Thane::Reach::ThisScene;
+        Thane::Lifetime Lifetime = Thane::Lifetime::Playthrough;
+
+        auto operator<=>(const StorageHome& other) const = default;
+    };
 
     class Storage {
     public:

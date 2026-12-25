@@ -6,17 +6,14 @@
 
 #include <Core/ThaneCommon.h>
 #include <Scene/ComponentTypes.h>
-#include <Utils/EnumNames.h>
+#include <Storage/FieldsYAML.h>
 #include <Utils/Logging.h>
 #include <Utils/TextYAML.h>
 
 namespace Thane {
     Str( Name        );
+    Str( Reach       );
     Str( Lifetime    );
-
-    Str( Run         );
-    Str( Playthrough );
-    Str( Profile     );
 
     Str( Keep        );
     Str( Forget      );
@@ -24,11 +21,12 @@ namespace Thane {
 
     LogStr( NoNameList, "expected a list of component names" );
 
-    static const EnumNames<Lifetime> s_LifetimeNames = {
-        { Lifetime::Run,         Str::Run },
-        { Lifetime::Playthrough, Str::Playthrough },
-        { Lifetime::Profile,     Str::Profile }
-    };
+    template<typename T>
+    static void LoadField(const YAML::Node& data, const char* name, const std::string& entity, T& value) {
+        LoadedFieldScope place(entity, name);
+        if (data[name])
+            LoadValue(data[name], value);
+    }
 
     static std::vector<std::string> ReadComponents(const YAML::Node& saved) {
         std::vector<std::string> names;
@@ -72,7 +70,8 @@ namespace Thane {
     void PersistentComponent::Save(YAML::Node& data) const {
         if (!Name.empty())
             data[Str::Name] = Name;
-        data[Str::Lifetime] = s_LifetimeNames.at(Lifetime);
+        data[Str::Reach] = SaveValue(Reach);
+        data[Str::Lifetime] = SaveValue(Lifetime);
 
         if (m_Choice != Choice::Everything)
             data[m_Choice == Choice::Forget ? Str::Forget : Str::Keep] = std::vector<std::string>(m_Chosen.begin(), m_Chosen.end());
@@ -85,9 +84,8 @@ namespace Thane {
         *this = PersistentComponent();
         Name = ReadText(data[Str::Name]);
 
-        std::string lifetime = ReadText(data[Str::Lifetime]);
-        if (!lifetime.empty() && !FindByName(s_LifetimeNames, lifetime, Lifetime))
-            LOG_ERR("[Storage] %s has the unknown lifetime %s\n", entity.c_str(), lifetime.c_str());
+        LoadField(data, Str::Reach, entity, Reach);
+        LoadField(data, Str::Lifetime, entity, Lifetime);
 
         m_Values = Variables::Load(data[Str::Values]);
 

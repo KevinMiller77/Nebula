@@ -26,7 +26,7 @@ namespace Thane {
         RememberedEntities(const RememberedEntities&) = delete;
         RememberedEntities& operator=(const RememberedEntities&) = delete;
 
-        void RestoreEntities();
+        std::vector<Entity> RestoreEntities();
         void EndBuilding();
 
         void GiveBackToNew();
@@ -40,7 +40,8 @@ namespace Thane {
             std::string Key;
             bool IsAdded;
             bool HasFreedName = false;
-            Thane::Lifetime Lifetime;
+            StorageHome Home;
+            bool WasRemovedOnReturn = false;
 
             bool BecameLater = false;
             ComponentData Built;
@@ -61,6 +62,7 @@ namespace Thane {
         bool IsRemembered(Entity entity) const;
         bool WasMovedFromItsParent(Entity entity) const;
         bool IsStoredInParent(Entity entity) const;
+        bool IsStoredWhole(const Remembered& remembered) const;
 
         std::string FindKey(Entity entity, bool isAdded) const;
         void Remember(Entity entity, const std::string& wantedKey, bool isAdded);
@@ -71,7 +73,15 @@ namespace Thane {
         void TakeOutMoved();
         void RemoveGone();
 
-        StoredEntities& GetStored(Lifetime lifetime) const;
+        Storage& GetStorage(const StorageHome& home) const;
+        StoredEntities& GetStored(const StorageHome& home) const { return *GetStorage(home).m_Entities; }
+        bool WasReset(const StorageHome& home) const { return GetStorage(home).m_ResetCount != m_ResetCounts.at(home); }
+
+        StorageHome FindHome(Entity entity) const;
+        std::set<std::string> FindKeysOfEveryScene() const;
+        void StoreRemoved(const std::string& key, const StorageHome& home) const;
+        void ForgetChanges(const std::string& key) const;
+        void StoreEntity(const Remembered& remembered) const;
 
         static ComponentData SaveComponents(Entity entity);
         bool WasRemoved(const ComponentType& type, const Remembered& remembered) const;
@@ -87,6 +97,7 @@ namespace Thane {
         bool m_IsBuilding = true;
         std::map<entt::entity, BuiltEntity> m_BuiltEntities;
         std::set<entt::entity> m_ReturnedEntities;
+        std::set<entt::entity> m_CameAlong;
 
         bool m_HasNew = true;
         std::set<entt::entity> m_Seen;
@@ -98,6 +109,6 @@ namespace Thane {
         UsedNames m_UsedKeys;
         std::map<std::string, Entity> m_BuiltByKey;
 
-        std::map<Lifetime, uint32_t> m_ResetCounts;
+        std::map<StorageHome, uint32_t> m_ResetCounts;
     };
 }

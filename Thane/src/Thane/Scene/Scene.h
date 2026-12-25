@@ -42,6 +42,7 @@ namespace Thane{
         // Also removes its children. Safe to call from a script, even on its own entity
         void RemoveEntity(const Entity entity);
         Entity FindEntity(const GUID& id);
+        Entity FindPersistent(const std::string& name);
 
         bool IsPrimaryCamera(Entity cameraEntity);
         Entity GetPrimaryCamera();
@@ -101,7 +102,7 @@ namespace Thane{
             int TileLayer;
         };
 
-        void RememberEntities(const std::string& name);
+        std::vector<Entity> RememberEntities(const std::string& name);
         void StoreEntities();
 
         void DestroyEntityTree(Entity entity);

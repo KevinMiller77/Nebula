@@ -7,6 +7,7 @@
 #include <Scene/Components.h>
 
 #include "error_log.h"
+#include "warning_log.h"
 
 using namespace Thane;
 
@@ -102,10 +103,12 @@ TEST_SUITE("PersistentComponent") {
         for (const char* broken : { "Keep: Text", "Keep:", "Forget: { Text: }", "Forget: [[Text]]", "Keep: [Text, '']" })
             CHECK_THROWS_AS(LoadText(broken), YAML::Exception);
 
-        ErrorLog log;
+        ErrorLog errors;
+        WarningLog warnings;
         LoadText("{ Lifetime: Forever, Keep: [Text], Forget: [Text] }");
-        REQUIRE(log.Errors.size() == 2);
-        for (const std::string& error : log.Errors)
-            CHECK(error.find(Str::KeyDoor) != std::string::npos);
+        REQUIRE(errors.Errors.size() == 1);
+        REQUIRE(warnings.Warnings.size() == 1);
+        CHECK(errors.Errors[0].find(Str::KeyDoor) != std::string::npos);
+        CHECK(warnings.Warnings[0].find(Str::KeyDoor) != std::string::npos);
     }
 }
