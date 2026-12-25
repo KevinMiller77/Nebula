@@ -136,7 +136,7 @@ namespace {
         }
 
         void GoTo(const std::string& scene, const std::string& entryPoint = "") {
-            REQUIRE(Scenes::Switch(scene, entryPoint));
+            REQUIRE(Scenes::Switch(scene, { .EntryPoint = entryPoint }));
             Scenes::ApplySwitch();
         }
 

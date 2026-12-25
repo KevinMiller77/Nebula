@@ -318,7 +318,7 @@ TEST_SUITE("Saves") {
             CAPTURE((bool)fade);
             Game game;
             Saves::Write(Str::Slot1);
-            Scenes::Switch(Str::Garage, "", {}, fade);
+            Scenes::Switch(Str::Garage, { .Transition = fade });
             Saves::Write(Str::Slot2);
             Game::EndFrame();
             CHECK(game.Has("Scene: Track"));
@@ -332,7 +332,7 @@ TEST_SUITE("Saves") {
 
     TEST_CASE("During a switch a save waits for the new scene") {
         Game game;
-        Scenes::Switch(Str::Garage, "", {}, Game::MakeFade());
+        Scenes::Switch(Str::Garage, { .Transition = Game::MakeFade() });
         Game::EndFrame();
         Saves::Write(Str::Slot1);
         Game::EndFrame();

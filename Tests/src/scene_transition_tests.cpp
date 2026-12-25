@@ -193,7 +193,7 @@ TEST_SUITE("Scene transition") {
         own->OutSeconds = 0.0f;
         own->InSeconds = 0.0f;
 
-        CHECK(Scenes::Switch(Str::House, "", {}, own));
+        CHECK(Scenes::Switch(Str::House, { .Transition = own }));
         Game::RunFrame();
         Game::RunFrame();
         CHECK(Scenes::GetCurrentName() == Str::House);

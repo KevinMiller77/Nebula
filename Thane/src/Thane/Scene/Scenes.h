@@ -16,6 +16,12 @@ namespace Thane {
     class StorageSnapshot;
     struct SceneSource;
 
+    struct SwitchOptions {
+        std::string EntryPoint;
+        Variables Values;
+        Ref<SceneTransition> Transition;
+    };
+
     class Scenes {
     public:
         static void Use(const std::vector<SceneFunction>& functions, const GUID& startScene);
@@ -23,7 +29,7 @@ namespace Thane {
         static bool Exists(const std::string& name);
 
         static void SetTransition(const Ref<SceneTransition>& transition);
-        static bool Switch(const std::string& name, const std::string& entryPoint = "", const Variables& values = {}, const Ref<SceneTransition>& transition = nullptr);
+        static bool Switch(const std::string& name, const SwitchOptions& options = {});
         static bool SwitchToStart(const Ref<SceneTransition>& transition = nullptr);
         static bool Reload(const Ref<SceneTransition>& transition = nullptr);
         static bool SwitchToSnapshot(const StorageSnapshot& snapshot, const Ref<SceneTransition>& transition = nullptr);

@@ -95,7 +95,7 @@ TEST_SUITE("StorageSnapshot") {
     TEST_CASE("A checkpoint goes back, as often as wanted, also from a file") {
         Game game;
         Game::GoTo(Str::Garage);
-        Game::ApplySwitch(Scenes::Switch(Str::Track, Str::Pit, { { Str::Laps, 3 } }));
+        Game::ApplySwitch(Scenes::Switch(Str::Track, { .EntryPoint = Str::Pit, .Values = { { Str::Laps, 3 } } }));
         Game::GetValues().Set(Str::Points, 10);
         Game::GetPlace(Str::Car) = 1.0f;
         Game::GetPlace(Str::Cone) = 2.0f;

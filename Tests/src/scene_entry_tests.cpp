@@ -38,7 +38,7 @@ namespace {
         ~Game() { Scenes::Shutdown(); }
 
         static void EnterHouse(const std::string& entryPoint = "") {
-            REQUIRE(Scenes::Switch(Str::House, entryPoint));
+            REQUIRE(Scenes::Switch(Str::House, { .EntryPoint = entryPoint }));
             Scenes::ApplySwitch();
         }
 
@@ -61,7 +61,7 @@ TEST_SUITE("Scene entry") {
         Listener leaving = Events::Listen<SceneLeaving>([&](const SceneLeaving&) { heard += Scenes::GetEntry().EntryPoint + " "; });
         Listener entered = Events::Listen<SceneEntered>([&](const SceneEntered& event) { heard += event.Entry.EntryPoint + " " + event.Entry.From + " "; });
 
-        CHECK(Scenes::Switch(Str::House, Str::BackDoor, { { Str::Offset, 3.5f } }));
+        CHECK(Scenes::Switch(Str::House, { .EntryPoint = Str::BackDoor, .Values = { { Str::Offset, 3.5f } } }));
         CHECK(Scenes::GetEntry().EntryPoint.empty());
 
         Scenes::ApplySwitch();
@@ -73,7 +73,7 @@ TEST_SUITE("Scene entry") {
 
     TEST_CASE("Reload enters the scene again as it was entered") {
         Game game;
-        CHECK(Scenes::Switch(Str::House, Str::BackDoor, { { Str::Offset, 3.5f } }));
+        CHECK(Scenes::Switch(Str::House, { .EntryPoint = Str::BackDoor, .Values = { { Str::Offset, 3.5f } } }));
         Scenes::ApplySwitch();
         Scene* before = Scenes::GetCurrent();
 
@@ -107,7 +107,7 @@ TEST_SUITE("Scene entry") {
         CHECK(Game::FindPointX() == 2.0f);
         CHECK(log.Warnings.size() == 1);
 
-        CHECK(Scenes::Switch(Str::Town, Str::Window));
+        CHECK(Scenes::Switch(Str::Town, { .EntryPoint = Str::Window }));
         Scenes::ApplySwitch();
         CHECK_FALSE(Scenes::GetEntryPoint());
         CHECK(log.Warnings.size() == 2);

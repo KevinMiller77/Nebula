@@ -228,8 +228,8 @@ namespace Thane {
         s_Scenes.UsualTransition = transition;
     }
 
-    bool Scenes::Switch(const std::string& name, const std::string& entryPoint, const Variables& values, const Ref<SceneTransition>& transition) {
-        return RequestSwitch(name, { EntryReason::Switch, s_Scenes.CurrentName, entryPoint, values }, transition);
+    bool Scenes::Switch(const std::string& name, const SwitchOptions& options) {
+        return RequestSwitch(name, { EntryReason::Switch, s_Scenes.CurrentName, options.EntryPoint, options.Values }, options.Transition);
     }
 
     bool Scenes::SwitchToStart(const Ref<SceneTransition>& transition) {
