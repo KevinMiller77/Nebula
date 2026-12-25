@@ -2,10 +2,12 @@
 
 #include <algorithm>
 #include <array>
+#include <string>
 #include <string_view>
 #include <tuple>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 #include <Utils/TypeName.h>
 
@@ -140,7 +142,7 @@ namespace Thane {
 
     constexpr char PrivateFieldPrefix[] = "m_";
 
-    consteval std::string_view TakeNextName(std::string_view& names) {
+    constexpr std::string_view TakeNextName(std::string_view& names) {
         size_t end = std::min(names.find(','), names.size());
         std::string_view name = names.substr(0, end);
         names.remove_prefix(std::min(end + 1, names.size()));
@@ -149,7 +151,7 @@ namespace Thane {
         return name.substr(start, name.find_last_not_of(' ') + 1 - start);
     }
 
-    consteval bool HasName(std::string_view names, std::string_view name) {
+    constexpr bool HasName(std::string_view names, std::string_view name) {
         while (!names.empty()) {
             if (TakeNextName(names) == name)
                 return true;
@@ -197,7 +199,7 @@ namespace Thane {
         return true;
     }
 
-    consteval std::string_view GetSavedName(std::string_view field) {
+    constexpr std::string_view GetSavedName(std::string_view field) {
         return field.starts_with(PrivateFieldPrefix) ? field.substr(std::size(PrivateFieldPrefix) - 1) : field;
     }
 
@@ -209,6 +211,19 @@ namespace Thane {
 
         std::ranges::sort(names);
         return std::ranges::adjacent_find(names) == names.end();
+    }
+
+    template<HasFields T>
+    std::vector<std::string> GetSavedNames() {
+        constexpr auto fields = FindFieldNames<T>();
+
+        std::vector<std::string> names;
+        for (std::string_view field : fields) {
+            if (!HasName(FieldAccess::GetUnsavedNames<T>(), field))
+                names.emplace_back(GetSavedName(field));
+        }
+
+        return names;
     }
 
     template<HasFields T, typename Visit>

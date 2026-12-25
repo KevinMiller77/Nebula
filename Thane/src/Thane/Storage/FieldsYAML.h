@@ -13,6 +13,7 @@
 
 #include <Asset/AssetRefYAML.h>
 #include <Math/MathYAML.h>
+#include <Storage/Renames.h>
 #include <Utils/EnumNames.h>
 #include <Utils/Fields.h>
 #include <Utils/Logging.h>
@@ -122,6 +123,11 @@ namespace Thane {
         if (FindByName(GetEnumNames<T>(), name, value))
             return true;
 
+        if (auto renamed = s_RenamedValues<T>.find(name); renamed != s_RenamedValues<T>.end()) {
+            value = renamed->second;
+            return true;
+        }
+
         using Number = std::conditional_t<std::is_signed_v<std::underlying_type_t<T>>, int64_t, uint64_t>;
         Number number = 0;
         if (YAML::convert<Number>::decode(saved, number) && static_cast<Number>(static_cast<T>(number)) == number) {
@@ -131,6 +137,16 @@ namespace Thane {
 
         WarnAboutUnknownValue(saved, GetCompilerTypeName<T>());
         return false;
+    }
+
+    template<typename T>
+    YAML::Node FindSavedField(const YAML::Node& saved, const std::string& name) {
+        for (const auto& [oldName, newName] : s_RenamedFields<T>) {
+            if (newName == name && saved[oldName])
+                return saved[oldName];
+        }
+
+        return saved[name];
     }
 
     template<typename T>
@@ -244,7 +260,7 @@ namespace Thane {
                 throw YAML::TypedBadConversion<T>(saved.Mark());
 
             VisitSavedFields(value, [&](std::string_view name, auto& field) {
-                const YAML::Node data = saved[std::string(name)];
+                const YAML::Node data = FindSavedField<T>(saved, std::string(name));
                 if (!data)
                     return;
 

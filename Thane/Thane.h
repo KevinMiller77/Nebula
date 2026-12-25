@@ -103,6 +103,7 @@
 #include <Scene/NativeScript.h>
 #include <Scene/ScriptTypes.h>
 #include <Scene/RegisterTypes.h>
+#include <Storage/Renames.h>
 #include <Scene/Components.h>
 
 #include <ext/imgui/imgui.h>
