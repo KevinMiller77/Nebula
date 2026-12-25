@@ -116,7 +116,7 @@ TEST_SUITE("ProjectCheck") {
         const std::string other = "{Name: Gate, Components: {EntryPoint: {IsDefault: false}}}";
 
         Camp camp;
-        camp.Add("Town.thicket", "Scene", s_TreeID, "  Entities: [" + point + ", " + other + ", {Name: Tree}, 5]\n");
+        camp.Add("Town.thicket", "Scene", s_TreeID, "  Entities: [" + point + ", " + other + ", {Name: Tree}]\n");
         CHECK(camp.Check() == 0);
 
         camp.Add("Town.thicket", "Scene", s_TreeID, "  Entities: [" + point + ", {Name: Wall, Components: ~, Children: [" + point + "]}]\n");
@@ -193,13 +193,18 @@ TEST_SUITE("ProjectCheck") {
         CHECK(camp.CountWarnings() == 1);
     }
 
-    TEST_CASE("A broken scene doesn't end the check") {
+    TEST_CASE("A broken scene is one problem, and doesn't end the check") {
         Camp camp;
-        for (const char* data : { "  words\n", "  Entities: {a: b}\n", "  Entities:\n    - Children: {x: y}\n", "  Entities:\n    - Components: [Text]\n" }) {
+        camp.AddStartScene();
+        for (const char* data : { "  words\n", "  Entities: {a: b}\n", "  Entities:\n    - Children: {x: y}\n", "  Entities:\n    - Components: [Text]\n", "  Entities:\n    - Components: {[Text]: {}}\n",
+                                   "  Entities: [words]\n", "  ClearColor: [1, a, 0, 1]\n", "  ClearColor: red\n" }) {
             CAPTURE(data);
             camp.Add("Town.thicket", "Scene", s_ShaderID, data);
-            CHECK_NOTHROW(camp.Check());
+            CHECK(camp.Check() == 1);
         }
+
+        camp.Add("Town.thicket", "Scene", s_ShaderID, "  ClearColor:\n  Entities:\n    - Components:\n      Children:\n");
+        CHECK(camp.Check() == 0);
     }
 
     TEST_CASE("The project's prompts have to exist, and name known inputs") {

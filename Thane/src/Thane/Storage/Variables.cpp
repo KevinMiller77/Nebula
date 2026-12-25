@@ -8,6 +8,7 @@
 #include <Core/ThaneCommon.h>
 #include <Math/MathYAML.h>
 #include <Utils/Logging.h>
+#include <Utils/TextYAML.h>
 
 namespace Thane {
     static constexpr char s_TextTag[]     = "tag:yaml.org,2002:str";
@@ -107,7 +108,7 @@ namespace Thane {
 
     Variables Variables::Load(const YAML::Node& saved) {
         Variables variables;
-        if (saved && !saved.IsMap() && !saved.IsNull())
+        if (!IsMissing(saved) && !saved.IsMap())
             LOG_ERR("[Storage] The saved values are broken, so none of them load\n");
         if (!saved || !saved.IsMap())
             return variables;

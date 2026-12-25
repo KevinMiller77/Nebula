@@ -1,7 +1,9 @@
 #include <doctest/doctest.h>
 
 #include <Thane.h>
+#include <Utils/FileIO.h>
 
+#include "error_log.h"
 #include "temp_folder.h"
 
 using namespace Thane;
@@ -81,5 +83,25 @@ TEST_SUITE("SceneAsset") {
         Project project;
         Ref<Scene> scene = AssetManager::Load<SceneAsset>(Str::Meadow)->CreateScene();
         CHECK(scene->GetView<TransformComponent>().empty());
+    }
+
+    TEST_CASE("A broken scene file gives an empty scene, and the error has the line") {
+        Project project;
+        Ref<SceneAsset> meadow = CreateRef<SceneAsset>();
+        meadow->SetCodeName(Str::Meadow);
+        REQUIRE(AssetManager::Save(meadow, s_MeadowFile));
+        std::filesystem::path file = project.Folder / "assets" / s_MeadowFile;
+        std::string text;
+        REQUIRE(LoadFile(file, text));
+        for (const char* entities : { "\n    - Components: [Text]\n", "\n    {a: b}\n", "\n    - words\n" }) {
+            REQUIRE(SaveFile(file, text.substr(0, text.find("Data:")) + "Data:\n  Entities:" + entities));
+            REQUIRE(AssetManager::Open(project.Folder.Path(), "raw"));
+
+            ErrorLog log;
+            Ref<Scene> scene = AssetManager::Load<SceneAsset>(Str::Meadow)->CreateScene();
+            CHECK(scene->GetView<TransformComponent>().empty());
+            REQUIRE_FALSE(log.Errors.empty());
+            CHECK(log.Errors[0].find("line 8") != std::string::npos);
+        }
     }
 }

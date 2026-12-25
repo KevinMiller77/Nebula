@@ -27,6 +27,10 @@ namespace Thane {
     Str( Components  );
     Str( Children    );
 
+    LogStr( EntitiesNotAList,  "Entities and Children should be a list" );
+    LogStr( EntityNotAMap,     "An entity should have fields, such as Name and Components" );
+    LogStr( ComponentsNotAMap, "Components should be names with their data" );
+
     // Saved again as they were, so a scene can be edited without the game's code
     struct UnknownComponents {
         std::map<std::string, YAML::Node> DataByName;
@@ -99,6 +103,28 @@ namespace Thane {
         auto roots = scene.m_Registry.view<RootEntityComponent>();
         for (auto root = roots.rbegin(); root != roots.rend(); ++root)
             data[Str::Entities].push_back(SaveEntity({ *root, &scene }));
+    }
+
+    static bool HasOnlyNames(const YAML::Node& components) {
+        return components.IsMap() && std::all_of(components.begin(), components.end(), [](const auto& component) { return component.first.IsScalar(); });
+    }
+
+    void SceneSerializer::ThrowIfEntitiesBroken(const YAML::Node& entities) {
+        if (IsMissing(entities))
+            return;
+        if (!entities.IsSequence())
+            throw YAML::RepresentationException(entities.Mark(), LogStr::EntitiesNotAList);
+
+        for (const YAML::Node& entity : entities) {
+            if (!entity.IsMap())
+                throw YAML::RepresentationException(entity.Mark(), LogStr::EntityNotAMap);
+
+            const YAML::Node components = entity[Str::Components];
+            if (!IsMissing(components) && !HasOnlyNames(components))
+                throw YAML::RepresentationException(components.Mark(), LogStr::ComponentsNotAMap);
+
+            ThrowIfEntitiesBroken(entity[Str::Children]);
+        }
     }
 
     static void CreateEntities(Scene& scene, const YAML::Node& data, Entity parent, std::vector<SavedEntity>& created, std::unordered_set<GUID>& ids) {

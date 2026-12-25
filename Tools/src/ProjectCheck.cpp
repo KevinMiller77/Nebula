@@ -213,7 +213,8 @@ namespace Thane {
         if (asset.Header.Type == Material::TypeName)
             CheckMaterial(asset, data, folder, registry);
 
-        if (asset.Header.Type == SceneAsset::TypeName && data.IsMap() && CountDefaultEntryPoints(data[Str::Entities]) > 1)
+        bool isScene = asset.Header.Type == SceneAsset::TypeName && AssetFile::Load<SceneAsset>(folder / std::filesystem::u8path(asset.Path));
+        if (isScene && CountDefaultEntryPoints(data[Str::Entities]) > 1)
             LOG_ERR("[Check] %s has more than one default entry point\n", asset.Path.c_str());
 
         if (asset.Header.Type == PromptSet::TypeName)
