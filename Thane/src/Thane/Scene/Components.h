@@ -257,15 +257,15 @@ namespace Thane{
 	struct ScreenOverlayComponent {};
 
 
-	struct AudioSourceComponent
+	struct SoundPlayerComponent
 	{
-		Ref<AudioSource> Source = CreateRef<AudioSource>();
+		Ref<SoundPlayer> Player = CreateRef<SoundPlayer>();
 
 		bool PlayOnStart = false;
 		bool HasStarted = false;
 
-		AudioSourceComponent() = default;
-		AudioSourceComponent(const AudioSourceComponent&) = default;
+		SoundPlayerComponent() = default;
+		SoundPlayerComponent(const SoundPlayerComponent&) = default;
 	};
 
 	struct AudioListenerComponent

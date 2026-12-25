@@ -25,7 +25,7 @@ namespace Thane {
     Str( TileMapCollider  );
     Str( Mover2D          );
 
-    Str( AudioSource      );
+    Str( SoundPlayer      );
     Str( AudioListener    );
 
     Str( Scripts          );
@@ -291,21 +291,21 @@ namespace Thane {
         Read(data, Str::Velocity, entity.GetComponent<MoverComponent2D>().Velocity);
     }
 
-    static void SaveAudioSource(Entity entity, YAML::Node& data) {
-        const auto& component = entity.GetComponent<AudioSourceComponent>();
-        const AudioSource& source = *component.Source;
+    static void SaveSoundPlayer(Entity entity, YAML::Node& data) {
+        const auto& component = entity.GetComponent<SoundPlayerComponent>();
+        const SoundPlayer& player = *component.Player;
 
-        WriteLink(data, Str::Sound, source.GetSound());
+        WriteLink(data, Str::Sound, player.GetSound());
         data[Str::PlayOnStart] = component.PlayOnStart;
 
-        data[Str::Loop] = source.GetLoop();
-        data[Str::Spatial] = source.GetSpatial();
-        data[Str::Gain] = source.GetGain();
-        data[Str::Pitch] = source.GetPitch();
+        data[Str::Loop] = player.GetLoop();
+        data[Str::Spatial] = player.GetSpatial();
+        data[Str::Gain] = player.GetGain();
+        data[Str::Pitch] = player.GetPitch();
     }
 
-    static void LoadAudioSource(Entity entity, const YAML::Node& data) {
-        auto& component = entity.GetComponent<AudioSourceComponent>();
+    static void LoadSoundPlayer(Entity entity, const YAML::Node& data) {
+        auto& component = entity.GetComponent<SoundPlayerComponent>();
         Read(data, Str::PlayOnStart, component.PlayOnStart);
 
         AssetRef<Sound> sound;
@@ -318,7 +318,7 @@ namespace Thane {
         Read(data, Str::Gain, gain);
         Read(data, Str::Pitch, pitch);
 
-        component.Source = AudioSource::Create(sound, spatial, loop, gain, pitch);
+        component.Player = SoundPlayer::Create(sound, spatial, loop, gain, pitch);
     }
 
     static void SaveAudioListener(Entity entity, YAML::Node& data) {
@@ -431,7 +431,7 @@ namespace Thane {
         Register<TileMapColliderComponent>(Str::TileMapCollider, SaveTileMapCollider, LoadTileMapCollider);
         Register<MoverComponent2D>(Str::Mover2D, SaveMover, LoadMover);
 
-        Register<AudioSourceComponent>(Str::AudioSource, SaveAudioSource, LoadAudioSource);
+        Register<SoundPlayerComponent>(Str::SoundPlayer, SaveSoundPlayer, LoadSoundPlayer);
         Register<AudioListenerComponent>(Str::AudioListener, SaveAudioListener, LoadAudioListener);
 
         Register<NativeScriptComponent>(Str::Scripts, SaveScripts, LoadScripts);

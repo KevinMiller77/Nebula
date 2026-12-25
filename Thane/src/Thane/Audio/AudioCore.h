@@ -8,15 +8,15 @@ struct ma_decoder;
 struct ma_sound;
 
 namespace Thane {
-    class AudioSource {
+    class SoundPlayer {
     public:
-        AudioSource() = default;
-        ~AudioSource();
+        SoundPlayer() = default;
+        ~SoundPlayer();
 
-        AudioSource(const AudioSource&) = delete;
-        AudioSource& operator=(const AudioSource&) = delete;
+        SoundPlayer(const SoundPlayer&) = delete;
+        SoundPlayer& operator=(const SoundPlayer&) = delete;
 
-        static Ref<AudioSource> Create(const AssetRef<Sound>& sound, bool spatial = false, bool loop = false, float gain = 1.0f, float pitch = 1.0f);
+        static Ref<SoundPlayer> Create(const AssetRef<Sound>& sound, bool spatial = false, bool loop = false, float gain = 1.0f, float pitch = 1.0f);
 
         bool IsLoaded() const { return m_Voice != nullptr; }
         const AssetRef<Sound>& GetSound() const { return m_Sound; }

@@ -36,16 +36,16 @@ namespace Thane {
         ma_engine_listener_set_world_up(s_Engine, 0, up.X, up.Y, up.Z);
     }
 
-    Ref<AudioSource> AudioSource::Create(const AssetRef<Sound>& sound, bool spatial, bool loop, float gain, float pitch) {
-        Ref<AudioSource> source = CreateRef<AudioSource>();
-        source->m_Sound = sound;
-        source->m_Spatial = spatial;
-        source->m_Loop = loop;
-        source->m_Gain = gain;
-        source->m_Pitch = pitch;
+    Ref<SoundPlayer> SoundPlayer::Create(const AssetRef<Sound>& sound, bool spatial, bool loop, float gain, float pitch) {
+        Ref<SoundPlayer> player = CreateRef<SoundPlayer>();
+        player->m_Sound = sound;
+        player->m_Spatial = spatial;
+        player->m_Loop = loop;
+        player->m_Gain = gain;
+        player->m_Pitch = pitch;
 
         if (!s_Engine || !sound.Get() || sound.Get()->GetEncoded().empty())
-            return source;
+            return player;
 
         const std::vector<uint8_t>& encoded = sound.Get()->GetEncoded();
         ma_decoder* decoder = new ma_decoder();
@@ -54,7 +54,7 @@ namespace Thane {
         if (result != MA_SUCCESS) {
             LOG_ERR("[Audio] Couldn't decode %s: %s\n", sound.Get()->GetCodeName().c_str(), ma_result_description(result));
             delete decoder;
-            return source;
+            return player;
         }
 
         ma_sound* voice = new ma_sound();
@@ -65,21 +65,21 @@ namespace Thane {
             ma_decoder_uninit(decoder);
             delete decoder;
             delete voice;
-            return source;
+            return player;
         }
 
-        source->m_Decoder = decoder;
-        source->m_Voice = voice;
+        player->m_Decoder = decoder;
+        player->m_Voice = voice;
 
         ma_sound_set_spatialization_enabled(voice, spatial);
         ma_sound_set_looping(voice, loop);
         ma_sound_set_volume(voice, gain);
         ma_sound_set_pitch(voice, pitch);
 
-        return source;
+        return player;
     }
 
-    AudioSource::~AudioSource() {
+    SoundPlayer::~SoundPlayer() {
         if (!m_Voice)
             return;
 
@@ -92,7 +92,7 @@ namespace Thane {
         delete m_Decoder;
     }
 
-    float AudioSource::GetLengthSeconds() const {
+    float SoundPlayer::GetLengthSeconds() const {
         float length = 0.0f;
 
         if (m_Voice)
@@ -101,45 +101,45 @@ namespace Thane {
         return length;
     }
 
-    void AudioSource::SetPosition(const Vec3f& position) {
+    void SoundPlayer::SetPosition(const Vec3f& position) {
         if (m_Voice)
             ma_sound_set_position(m_Voice, position.X, position.Y, position.Z);
     }
 
-    void AudioSource::SetSpatial(bool spatial) {
+    void SoundPlayer::SetSpatial(bool spatial) {
         m_Spatial = spatial;
 
         if (m_Voice)
             ma_sound_set_spatialization_enabled(m_Voice, spatial);
     }
 
-    void AudioSource::SetLoop(bool loop) {
+    void SoundPlayer::SetLoop(bool loop) {
         m_Loop = loop;
 
         if (m_Voice)
             ma_sound_set_looping(m_Voice, loop);
     }
 
-    void AudioSource::SetGain(float gain) {
+    void SoundPlayer::SetGain(float gain) {
         m_Gain = gain;
 
         if (m_Voice)
             ma_sound_set_volume(m_Voice, gain);
     }
 
-    void AudioSource::SetPitch(float pitch) {
+    void SoundPlayer::SetPitch(float pitch) {
         m_Pitch = pitch;
 
         if (m_Voice)
             ma_sound_set_pitch(m_Voice, pitch);
     }
 
-    void AudioSource::Play() {
+    void SoundPlayer::Play() {
         if (m_Voice && s_Engine)
             ma_sound_start(m_Voice);
     }
 
-    void AudioSource::Stop() {
+    void SoundPlayer::Stop() {
         if (!m_Voice || !s_Engine)
             return;
 
@@ -147,7 +147,7 @@ namespace Thane {
         ma_sound_seek_to_pcm_frame(m_Voice, 0);
     }
 
-    bool AudioSource::IsPlaying() const {
+    bool SoundPlayer::IsPlaying() const {
         return m_Voice && s_Engine && ma_sound_is_playing(m_Voice);
     }
 }

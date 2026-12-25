@@ -101,10 +101,10 @@ namespace Thane {
 				DestroyScripts(entity);
 		}
 
-		m_Registry.view<AudioSourceComponent>().each([](auto entity, auto& asc)
+		m_Registry.view<SoundPlayerComponent>().each([](auto entity, auto& sound)
 		{
-			asc.Source->Stop();
-			asc.HasStarted = false;
+			sound.Player->Stop();
+			sound.HasStarted = false;
 		});
 	}
 
@@ -247,14 +247,14 @@ namespace Thane {
 		if (!m_Playing)
 			return;
 
-		m_Registry.view<AudioSourceComponent>().each([](auto entity, auto& asc)
+		m_Registry.view<SoundPlayerComponent>().each([](auto entity, auto& sound)
 		{
-			if (asc.HasStarted)
+			if (sound.HasStarted)
 				return;
 
-			asc.HasStarted = true;
-			if (asc.PlayOnStart)
-				asc.Source->Play();
+			sound.HasStarted = true;
+			if (sound.PlayOnStart)
+				sound.Player->Play();
 		});
 	}
 
@@ -666,9 +666,9 @@ namespace Thane {
 				break;
 			}
 
-			auto sources = m_Registry.view<AudioSourceComponent>();
-			for (auto entity : sources)
-				sources.get<AudioSourceComponent>(entity).Source->SetPosition(Entity{ entity, this }.GetWorldTransform().Translation);
+			auto sounds = m_Registry.view<SoundPlayerComponent>();
+			for (auto entity : sounds)
+				sounds.get<SoundPlayerComponent>(entity).Player->SetPosition(Entity{ entity, this }.GetWorldTransform().Translation);
 		}
 	
 		UpdateMainCamera();

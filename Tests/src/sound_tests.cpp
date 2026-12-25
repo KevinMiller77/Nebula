@@ -43,13 +43,13 @@ TEST_SUITE("Sound") {
         REQUIRE(sound->Import(folder / "click.wav"));
 
         Audio::Init();
-        Ref<AudioSource> source = AudioSource::Create(sound, false, true, 0.0f);
-        source->Play();
-        CHECK(source->IsPlaying());
+        Ref<SoundPlayer> player = SoundPlayer::Create(sound, false, true, 0.0f);
+        player->Play();
+        CHECK(player->IsPlaying());
 
         Audio::Shutdown();
-        CHECK_FALSE(source->IsPlaying());
-        source->Play();
-        CHECK_FALSE(source->IsPlaying());
+        CHECK_FALSE(player->IsPlaying());
+        player->Play();
+        CHECK_FALSE(player->IsPlaying());
     }
 }

@@ -10,14 +10,14 @@ namespace Thane {
 
     enum class FileType {
         None,
-        AudioSource,
+        Sound,
         Image,
         Mesh,
         Text,
         Binary
     };
 
-    const std::unordered_map<FileType, std::vector<std::string>> iFileExtensions = { { FileType::AudioSource, {"wav", "mp3", "flac", "ogg"} } , { FileType::Image, {"bmp", "png", "jpg"} }, { FileType::Mesh, {"fbx", "obj"} }, { FileType::Text, {"txt"} }, { FileType::Binary, {"bin"} } }; 
+    const std::unordered_map<FileType, std::vector<std::string>> iFileExtensions = { { FileType::Sound, {"wav", "mp3", "flac", "ogg"} } , { FileType::Image, {"bmp", "png", "jpg"} }, { FileType::Mesh, {"fbx", "obj"} }, { FileType::Text, {"txt"} }, { FileType::Binary, {"bin"} } }; 
 
     FileType GetFileTypeByName(std::string name);
 
