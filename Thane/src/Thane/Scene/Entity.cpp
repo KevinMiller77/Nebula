@@ -61,7 +61,7 @@ namespace Thane{
 
 	const std::string& Entity::GetName() const
 	{
-		return GetComponent<TagComponent>().Tag;
+		return GetComponent<IdentityComponent>().Name;
 	}
 
 	void Entity::SetName(const std::string& name)
@@ -80,7 +80,7 @@ namespace Thane{
 				avoid({ root, ParentScene });
 		}
 
-		GetComponent<TagComponent>().Tag = unique.Get();
+		GetComponent<IdentityComponent>().Name = unique.Get();
 	}
 
 	void Entity::SetParent(Entity parent)

@@ -20,15 +20,15 @@
 #include "ScriptTypes.h"
 #include "SceneCamera.h"
 namespace Thane{
-    struct TagComponent
+    struct IdentityComponent
 	{
-		std::string Tag;
+		std::string Name;
 		GUID ID = GUID::Generate();
 
-		TagComponent() = default;
-		TagComponent(const TagComponent&) = default;
-		TagComponent(const std::string& tag)
-			: Tag(tag) {}
+		IdentityComponent() = default;
+		IdentityComponent(const IdentityComponent&) = default;
+		IdentityComponent(const std::string& name)
+			: Name(name) {}
 	};
 
 	struct TransformComponent

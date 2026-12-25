@@ -37,7 +37,7 @@ namespace Thane {
 
     void SceneSerializer::WarnAboutUnregistered(Entity entity) {
         static const entt::id_type savedElsewhere[] = {
-            entt::type_info<TagComponent>::id(),
+            entt::type_info<IdentityComponent>::id(),
             entt::type_info<RootEntityComponent>::id(),
             entt::type_info<ParentEntityComponent>::id(),
             entt::type_info<EntityClassComponent>::id(),
@@ -59,7 +59,7 @@ namespace Thane {
     YAML::Node SceneSerializer::SaveEntity(Entity entity) {
         YAML::Node saved;
         saved[Str::Name] = entity.GetName();
-        saved[Str::Id] = entity.GetComponent<TagComponent>().ID.ToString();
+        saved[Str::Id] = entity.GetComponent<IdentityComponent>().ID.ToString();
         if (entity.HasComponent<RootEntityComponent>() && entity.GetComponent<RootEntityComponent>().ScreenOverlay)
             saved[Str::ScreenOverlay] = true;
 
@@ -117,7 +117,7 @@ namespace Thane {
 
             GUID id = GUID::FromString(ReadText(saved[Str::Id]));
             if (id.IsValid() && ids.insert(id).second)
-                entity.GetComponent<TagComponent>().ID = id;
+                entity.GetComponent<IdentityComponent>().ID = id;
             else if (id.IsValid())
                 LOG_ERR("[Scene] %s has the same ID as another entity, so it gets a new one\n", entity.GetName().c_str());
 

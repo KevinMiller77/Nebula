@@ -48,7 +48,7 @@ namespace Thane {
         Entity entity = Entity(m_Registry.create(), this);
 		entity.AddComponent<TransformComponent>();
 		entity.AddComponent<RootEntityComponent>();
-		entity.AddComponent<TagComponent>();
+		entity.AddComponent<IdentityComponent>();
 		entity.SetName(name);
 
 		return entity;
@@ -56,10 +56,10 @@ namespace Thane {
 
 	Entity Scene::FindEntity(const GUID& id)
 	{
-		auto tags = m_Registry.view<TagComponent>();
-		for (auto entity : tags)
+		auto identities = m_Registry.view<IdentityComponent>();
+		for (auto entity : identities)
 		{
-			if (tags.get<TagComponent>(entity).ID == id)
+			if (identities.get<IdentityComponent>(entity).ID == id)
 				return { entity, this };
 		}
 

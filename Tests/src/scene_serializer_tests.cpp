@@ -42,7 +42,7 @@ namespace {
     }
 
     Entity Same(const Ref<Scene>& scene, Entity entity) {
-        return scene->FindEntity(entity.GetComponent<TagComponent>().ID);
+        return scene->FindEntity(entity.GetComponent<IdentityComponent>().ID);
     }
 
     struct Follow {
@@ -50,7 +50,7 @@ namespace {
     };
 
     void SaveFollow(Entity entity, YAML::Node& data) {
-        data[Str::Target] = entity.GetComponent<Follow>().Target.GetComponent<TagComponent>().ID.ToString();
+        data[Str::Target] = entity.GetComponent<Follow>().Target.GetComponent<IdentityComponent>().ID.ToString();
     }
 
     void LoadFollow(Entity entity, const YAML::Node& data) {
