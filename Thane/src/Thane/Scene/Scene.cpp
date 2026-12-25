@@ -287,25 +287,26 @@ namespace Thane {
 
 	void Scene::DestroyEntityTree(Entity entity)
 	{
-		if (entity.HasComponent<ChildrenComponent>())
-		{
-			std::vector<Entity> children = entity.GetComponent<ChildrenComponent>().Children;
-			for (Entity child : children)
-			{
-				if (child.IsValid())
-					DestroyEntityTree(child);
-			}
-		}
+		DestroyChildren(entity);
 
 		// First, so OnDestroy can still use the entity's other components
 		if (entity.HasComponent<NativeScriptComponent>())
 			DestroyScripts(entity);
+
+		DestroyChildren(entity);
 
 		if (!entity.IsValid())
 			return;
 
 		entity.LeaveSiblings();
 		m_Registry.destroy(entity);
+	}
+
+	// Each one leaves the list when it is destroyed. A script can add more in OnDestroy
+	void Scene::DestroyChildren(Entity parent)
+	{
+		while (parent.HasComponent<ChildrenComponent>() && !parent.GetComponent<ChildrenComponent>().Children.empty())
+			DestroyEntityTree(parent.GetComponent<ChildrenComponent>().Children.front());
 	}
 
 	void Scene::BeginScene(const Ref<RenderPass>& target, entt::entity mainCamera)

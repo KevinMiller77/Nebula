@@ -101,6 +101,7 @@ namespace Thane{
         };
 
         void DestroyEntityTree(Entity entity);
+        void DestroyChildren(Entity parent);
 
         std::vector<NativeScript*> GetRunningScripts(Entity entity);
         void StartNewScripts();

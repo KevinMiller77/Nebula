@@ -23,6 +23,30 @@ namespace {
     protected:
         void OnDestroy() override { s_LastParent = GetEntity().GetParent(); }
     };
+
+    class LeaveSparks : public NativeScript {
+    protected:
+        void OnDestroy() override {
+            GetScene()->CreateEntity("Spark").SetParent(GetEntity());
+            if (Entity parent = GetEntity().GetParent())
+                GetScene()->CreateEntity("Spark").SetParent(parent);
+        }
+    };
+
+    class LetGo : public NativeScript {
+    protected:
+        void OnDestroy() override {
+            for (Entity child : std::vector<Entity>(GetEntity().GetParent().GetComponent<ChildrenComponent>().Children)) {
+                if (child != GetEntity())
+                    child.ClearParent();
+            }
+        }
+    };
+
+    size_t CountEntities(Scene& scene) {
+        auto entities = scene.GetView<IdentityComponent>();
+        return std::distance(entities.begin(), entities.end());
+    }
 }
 
 TEST_SUITE("Entity") {
@@ -90,6 +114,51 @@ TEST_SUITE("Entity") {
 
         scene->RemoveEntity(knight);
         CHECK(s_LastParent == knight);
+    }
+
+    TEST_CASE("What a script adds to a removed entity goes with it") {
+        Ref<Scene> scene = CreateRef<Scene>(RenderPassSpecification());
+        Entity spark = scene->CreateEntity("Spark");
+        Entity knight = scene->CreateEntity("Knight");
+        Entity torch = scene->CreateEntity("Torch");
+        torch.SetParent(knight);
+        for (Entity entity : { knight, torch })
+            entity.AddComponent<NativeScriptComponent>().Bind<LeaveSparks>();
+        scene->OnPlay();
+
+        scene->RemoveEntity(knight);
+        CHECK(CountEntities(*scene) == 1);
+        CHECK(spark.IsValid());
+        CHECK(scene->CreateEntity("Spark").GetName() == "Spark1");
+    }
+
+    TEST_CASE("A child that a script lets go stays when its parent is removed") {
+        Ref<Scene> scene = CreateRef<Scene>(RenderPassSpecification());
+        Entity knight = scene->CreateEntity("Knight");
+        Entity shield = scene->CreateEntity("Shield");
+        Entity sword = scene->CreateEntity("Sword");
+        shield.SetParent(knight);
+        sword.SetParent(knight);
+        shield.AddComponent<NativeScriptComponent>().Bind<LetGo>();
+        scene->OnPlay();
+
+        scene->RemoveEntity(knight);
+        CHECK_FALSE(shield.IsValid());
+        CHECK(sword.IsValid());
+        CHECK(sword.HasComponent<RootEntityComponent>());
+    }
+
+    TEST_CASE("An entity without a parent is a root again") {
+        Ref<Scene> scene = CreateRef<Scene>(RenderPassSpecification());
+        Entity knight = scene->CreateEntity();
+        Entity sword = scene->CreateEntity();
+        CHECK(sword.HasComponent<RootEntityComponent>());
+
+        sword.SetParent(knight);
+        CHECK_FALSE(sword.HasComponent<RootEntityComponent>());
+
+        sword.ClearParent();
+        CHECK(sword.HasComponent<RootEntityComponent>());
     }
 
     TEST_CASE("Entities with the same parent never have the same name") {

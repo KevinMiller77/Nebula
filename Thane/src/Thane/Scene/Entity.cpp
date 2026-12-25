@@ -115,7 +115,9 @@ namespace Thane{
 
 		if (Entity parent = GetParent()) {
 			auto& children = parent.GetComponent<ChildrenComponent>().Children;
-			children.erase(std::remove(children.begin(), children.end(), *this), children.end());
+			auto place = std::find(children.begin(), children.end(), *this);
+			if (place != children.end())
+				children.erase(place);
 		}
 
 		if (HasComponent<ParentComponent>())
