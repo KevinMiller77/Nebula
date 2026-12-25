@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -40,6 +41,7 @@ namespace Thane {
             std::string Key;
             bool IsAdded;
             bool HasFreedName = false;
+            StorageHome BuiltHome;
             StorageHome Home;
             bool WasRemovedOnReturn = false;
 
@@ -78,7 +80,11 @@ namespace Thane {
         bool WasReset(const StorageHome& home) const { return GetStorage(home).m_ResetCount != m_ResetCounts.at(home); }
 
         StorageHome FindHome(Entity entity) const;
+        std::optional<StorageHome> FindHomeOfChanges(const Remembered& remembered) const;
+
         std::set<std::string> FindKeysOfEveryScene() const;
+        bool IsGone(const Remembered& remembered, const std::set<std::string>& keysOfEveryScene) const;
+
         void StoreRemoved(const std::string& key, const StorageHome& home) const;
         void ForgetChanges(const std::string& key) const;
         void StoreEntity(const Remembered& remembered) const;

@@ -23,6 +23,7 @@ namespace Thane {
     Str( Name              );
 
     Str( TakenOut          );
+    Str( HasNewHome        );
 
     Str( Transform         );
     Str( Translation       );
@@ -140,7 +141,7 @@ namespace Thane {
 
         m_UsedKeys.Add(key);
         m_Remembered.insert(entity);
-        m_Entities.push_back({ .Entity = entity, .Key = key, .IsAdded = isAdded, .Home = persistent.GetHome() });
+        m_Entities.push_back({ .Entity = entity, .Key = key, .IsAdded = isAdded, .BuiltHome = persistent.GetHome(), .Home = persistent.GetHome() });
     }
 
     // Something made during play is gone for good. What the scene builds is there again in a new playthrough
@@ -199,9 +200,8 @@ namespace Thane {
             if (remembered.IsAdded || !remembered.Entity.IsValid() || !remembered.Entity.GetParent())
                 continue;
 
-            const StoredEntities& stored = GetStored(remembered.Home);
-            auto changes = stored.Changed.find(remembered.Key);
-            if (changes != stored.Changed.end() && IsMarked(changes->second, Str::TakenOut))
+            std::optional<StorageHome> home = FindHomeOfChanges(remembered);
+            if (home && IsMarked(GetStored(*home).Changed.at(remembered.Key), Str::TakenOut))
                 TakeOutOfParent(remembered.Entity);
         }
     }
@@ -229,6 +229,29 @@ namespace Thane {
         return keys;
     }
 
+    // Where this scene keeps what is different: where the scene says, or where the game put it
+    std::optional<StorageHome> RememberedEntities::FindHomeOfChanges(const Remembered& remembered) const {
+        for (Lifetime lifetime : s_Lifetimes) {
+            const StorageHome home = { Reach::ThisScene, lifetime };
+            const StoredEntities& stored = GetStored(home);
+            auto changes = stored.Changed.find(remembered.Key);
+            if (changes != stored.Changed.end() && (home == remembered.BuiltHome || IsMarked(changes->second, Str::HasNewHome)))
+                return home;
+        }
+
+        return std::nullopt;
+    }
+
+    // One that came along doesn't have to be here, unless it was told to wait here
+    bool RememberedEntities::IsGone(const Remembered& remembered, const std::set<std::string>& keysOfEveryScene) const {
+        const std::string& key = remembered.Key;
+        bool isRemoved = std::any_of(std::begin(s_Lifetimes), std::end(s_Lifetimes), [&](Lifetime lifetime) { return GetStored({ Reach::ThisScene, lifetime }).Removed.count(key) > 0; });
+        if (isRemoved || keysOfEveryScene.count(key) == 0)
+            return isRemoved;
+
+        return FindHomeOfChanges(remembered).value_or(remembered.BuiltHome) == remembered.BuiltHome;
+    }
+
     void RememberedEntities::RemoveGone() {
         std::vector<Remembered*> built;
         for (size_t i = m_FirstNew; i < m_Entities.size(); i++) {
@@ -241,8 +264,7 @@ namespace Thane {
 
         const std::set<std::string> keysOfEveryScene = FindKeysOfEveryScene();
         for (Remembered* remembered : built) {
-            const StoredEntities& here = GetStored({ Reach::ThisScene, remembered->Home.Lifetime });
-            if (here.Removed.count(remembered->Key) == 0 && keysOfEveryScene.count(remembered->Key) == 0)
+            if (!IsGone(*remembered, keysOfEveryScene))
                 continue;
 
             remembered->WasRemovedOnReturn = true;
@@ -327,10 +349,17 @@ namespace Thane {
         }
 
         for (Remembered* remembered : built) {
-            const StoredEntities& stored = GetStored(remembered->Home);
-            auto changes = stored.Changed.find(remembered->Key);
-            if (changes != stored.Changed.end())
-                GiveBack(*remembered, changes->second);
+            std::optional<StorageHome> home = FindHomeOfChanges(*remembered);
+            if (!home)
+                continue;
+
+            remembered->Home = *home;
+            if (m_IsBuilding) {
+                remembered->Entity.GetComponent<PersistentComponent>().Reach = home->Reach;
+                remembered->Entity.GetComponent<PersistentComponent>().Lifetime = home->Lifetime;
+            }
+
+            GiveBack(*remembered, GetStored(*home).Changed.at(remembered->Key));
         }
     }
 
@@ -496,7 +525,7 @@ namespace Thane {
         if (isWhole && home.Reach == Reach::EveryScene)
             return;
 
-        const bool cameAlong = remembered.Home.Reach == Reach::EveryScene || m_CameAlong.count(entity) > 0;
+        const bool cameAlong = remembered.BuiltHome.Reach == Reach::EveryScene || m_CameAlong.count(entity) > 0;
         if (cameAlong)
             StoreRemoved(remembered.Key, { Reach::EveryScene, home.Lifetime });
         if (!remembered.IsAdded && (isWhole || !isThere))
@@ -505,6 +534,8 @@ namespace Thane {
             return;
 
         YAML::Node changes = FindChanges(remembered);
+        if (home != remembered.BuiltHome)
+            changes[Str::HasNewHome] = true;
         if (changes.size() > 0)
             GetStored(home).Changed[remembered.Key] = changes;
     }

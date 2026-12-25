@@ -177,6 +177,46 @@ TEST_SUITE("Arriving entities") {
         CHECK(Game::CountEntities() == 4);
     }
 
+    TEST_CASE("One that waits where the scene builds it is found again there, and nowhere else") {
+        Game game;
+        Game::Find(Str::Wolf).GetComponent<PersistentComponent>().Reach = Reach::ThisScene;
+        Game::Find(Str::Wolf).GetComponent<Health>().Now = 7;
+
+        for (int visit = 0; visit < 2; visit++) {
+            game.GoTo(Str::Den);
+            CHECK(game.Arrived == Names { Str::Hero, Str::Owl });
+            CHECK_FALSE(Game::Find(Str::Wolf));
+
+            game.GoTo(Str::Town);
+            CHECK(game.Arrived == Names { Str::Hero, Str::Owl });
+            CHECK(Game::GetHealth(Str::Wolf) == 7);
+            CHECK(Game::Find(Str::Wolf).GetComponent<PersistentComponent>().Reach == Reach::ThisScene);
+        }
+
+        Scenes::GetCurrent()->RemoveEntity(Game::Find(Str::Wolf));
+        for (const char* scene : { Str::Den, Str::Town }) {
+            game.GoTo(scene);
+            CHECK_FALSE(Game::Find(Str::Wolf));
+        }
+    }
+
+    TEST_CASE("A lifetime that the game changed counts on the next visit") {
+        Game game;
+        game.GoTo(Str::Den);
+        Game::Find(Str::Chest).GetComponent<PersistentComponent>().Lifetime = Lifetime::Run;
+        Game::Find(Str::Chest).GetComponent<Health>().Now = 1;
+
+        game.GoTo(Str::Town);
+        game.GoTo(Str::Den);
+        CHECK(Game::GetHealth(Str::Chest) == 1);
+        CHECK(Game::Find(Str::Chest).GetComponent<PersistentComponent>().Lifetime == Lifetime::Run);
+
+        game.GoTo(Str::Town);
+        Storage::Reset(Lifetime::Run);
+        game.GoTo(Str::Den);
+        CHECK(Game::GetHealth(Str::Chest) == 100);
+    }
+
     TEST_CASE("A scene that builds someone who came along doesn't get a second one") {
         for (bool isCarried : { false, true }) {
             CAPTURE(isCarried);
@@ -249,6 +289,18 @@ TEST_SUITE("Arriving entities") {
         game.GoTo(Str::Town);
         CHECK(Game::CountEntities() == 4);
         CHECK(Game::GetHealth(Str::Hero) == 80);
+    }
+
+    TEST_CASE("Without its component, nothing is kept about it any more") {
+        Game game;
+        for (int visit = 0; visit < 3; visit++) {
+            game.GoTo(Str::Den);
+            CHECK(Game::GetHealth(Str::Chest) == (visit == 1 ? 1 : 100));
+            Game::Find(Str::Chest).GetComponent<Health>().Now = 1;
+            if (visit == 1)
+                Game::Find(Str::Chest).RemoveComponent<PersistentComponent>();
+            game.GoTo(Str::Town);
+        }
     }
 
     TEST_CASE("One that is gone is gone in every scene, until a new playthrough") {
