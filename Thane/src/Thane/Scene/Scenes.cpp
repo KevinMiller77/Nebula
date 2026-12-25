@@ -2,22 +2,35 @@
 
 #include <algorithm>
 #include <optional>
+#include <set>
 #include <utility>
 
 #include <Asset/AssetManager.h>
 #include <Events/Events.h>
+#include <Scene/Components.h>
 #include <Scene/Scene.h>
 #include <Scene/SceneAsset.h>
 #include <Utils/Logging.h>
 #include <Utils/StringOps.h>
 
 namespace Thane {
-    LogStr( Closest, ". The closest is " );
+    LogStr( Closest,       ". The closest is " );
+    LogStr( SameName,      " entry points called " );
+    LogStr( NoneCalled,    "no entry point called " );
+    LogStr( Defaults,      " default entry points" );
+    LogStr( DefaultCounts, ", so the default one counts" );
+    LogStr( NoDefault,     ", and no default one either" );
+    LogStr( OneCounts,     ". Only one of them counts" );
 
     struct SceneSource {
         std::string Name;
         std::function<void(Scene&)> Build;
         Ref<SceneAsset> File;
+    };
+
+    struct WantedSwitch {
+        std::string Name;
+        SceneEntry Entry;
     };
 
     struct ScenesState {
@@ -26,8 +39,10 @@ namespace Thane {
 
         Ref<Scene> Current;
         std::string CurrentName;
+        SceneEntry Entry;
+        std::set<std::string> EntryPointWarnings;
 
-        std::string WantedName;
+        std::optional<WantedSwitch> Wanted;
         bool IsSwitching = false;
     };
 
@@ -93,7 +108,7 @@ namespace Thane {
     }
 
     // The old scene is deleted last, so assets that both use stay loaded
-    static void EnterScene(const SceneSource& source) {
+    static void EnterScene(const SceneSource& source, const SceneEntry& entry) {
         s_Scenes.IsSwitching = true;
 
         Ref<Scene> old = s_Scenes.Current;
@@ -104,12 +119,14 @@ namespace Thane {
 
         s_Scenes.Current = source.File ? source.File->CreateScene() : CreateRef<Scene>(RenderPassSpecification());
         s_Scenes.CurrentName = source.Name;
+        s_Scenes.Entry = entry;
+        s_Scenes.EntryPointWarnings.clear();
         if (source.Build)
             source.Build(*s_Scenes.Current);
 
         s_Scenes.IsSwitching = false;
 
-        Events::Send(SceneEntered { *s_Scenes.Current });
+        Events::Send(SceneEntered { *s_Scenes.Current, s_Scenes.Entry });
         s_Scenes.Current->OnPlay();
     }
 
@@ -132,7 +149,7 @@ namespace Thane {
     }
 
     // Counts at the end of the frame. False if it is refused
-    bool Scenes::Switch(const std::string& name) {
+    static bool RequestSwitch(const std::string& name, const SceneEntry& entry) {
         if (!SceneExists(name)) {
             std::string closest = FindClosest(name, GetSceneNames());
             std::string hint = closest.empty() ? "" : LogStr::Closest + closest;
@@ -140,14 +157,18 @@ namespace Thane {
             return false;
         }
 
-        if (s_Scenes.IsSwitching || !s_Scenes.WantedName.empty()) {
+        if (s_Scenes.IsSwitching || s_Scenes.Wanted) {
             LOG_WRN("[Scene] The switch to %s is ignored, because another one is on its way\n", name.c_str());
             return false;
         }
 
-        s_Scenes.WantedName = name;
+        s_Scenes.Wanted = { name, entry };
 
         return true;
+    }
+
+    bool Scenes::Switch(const std::string& name, const std::string& entryPoint, const Variables& values) {
+        return RequestSwitch(name, { EntryReason::Switch, s_Scenes.CurrentName, entryPoint, values });
     }
 
     bool Scenes::SwitchToStart() {
@@ -157,7 +178,7 @@ namespace Thane {
             return false;
         }
 
-        return Switch(name);
+        return RequestSwitch(name, { EntryReason::Start, s_Scenes.CurrentName });
     }
 
     Scene* Scenes::GetCurrent() {
@@ -168,9 +189,52 @@ namespace Thane {
         return s_Scenes.CurrentName;
     }
 
+    const SceneEntry& Scenes::GetEntry() {
+        return s_Scenes.Entry;
+    }
+
+    // A view lists the newest first. Once an entry point was removed, the order can be another one
+    static std::vector<Entity> FindEntryPoints(Scene& scene, const std::function<bool(Entity)>& isWanted) {
+        auto view = scene.GetView<EntryPointComponent>();
+
+        std::vector<Entity> found;
+        for (auto handle = view.rbegin(); handle != view.rend(); ++handle) {
+            if (isWanted({ *handle, &scene }))
+                found.push_back({ *handle, &scene });
+        }
+
+        return found;
+    }
+
+    // Once in a visit, because a game asks for each entity that arrives
+    static void WarnAboutEntryPoint(const std::string& problem) {
+        if (s_Scenes.EntryPointWarnings.insert(problem).second)
+            LOG_WRN("[Scene] %s has %s\n", s_Scenes.CurrentName.c_str(), problem.c_str());
+    }
+
+    Entity Scenes::GetEntryPoint() {
+        if (!s_Scenes.Current)
+            return {};
+
+        const std::string& name = s_Scenes.Entry.EntryPoint;
+
+        std::vector<Entity> found = FindEntryPoints(*s_Scenes.Current, [&](Entity point) { return !name.empty() && point.GetName() == name; });
+        if (found.size() > 1)
+            WarnAboutEntryPoint(std::to_string(found.size()) + LogStr::SameName + name + LogStr::OneCounts);
+        if (!found.empty())
+            return found.front();
+
+        found = FindEntryPoints(*s_Scenes.Current, [](Entity point) { return point.GetComponent<EntryPointComponent>().IsDefault; });
+        if (!name.empty())
+            WarnAboutEntryPoint(LogStr::NoneCalled + name + (found.empty() ? LogStr::NoDefault : LogStr::DefaultCounts));
+        if (found.size() > 1)
+            WarnAboutEntryPoint(std::to_string(found.size()) + LogStr::Defaults + LogStr::OneCounts);
+
+        return found.empty() ? Entity() : found.front();
+    }
+
     void Scenes::Start() {
-        bool hasOtherSwitch = !s_Scenes.WantedName.empty();
-        if (s_Scenes.StartScene.IsValid() && !hasOtherSwitch)
+        if (s_Scenes.StartScene.IsValid() && !s_Scenes.Wanted)
             SwitchToStart();
 
         ApplySwitch();
@@ -192,12 +256,12 @@ namespace Thane {
     }
 
     void Scenes::ApplySwitch() {
-        std::string name = std::exchange(s_Scenes.WantedName, {});
-        if (name.empty())
+        std::optional<WantedSwitch> wanted = std::exchange(s_Scenes.Wanted, std::nullopt);
+        if (!wanted)
             return;
 
-        if (std::optional<SceneSource> source = LoadSceneSource(name))
-            EnterScene(*source);
+        if (std::optional<SceneSource> source = LoadSceneSource(wanted->Name))
+            EnterScene(*source, wanted->Entry);
     }
 
     void Scenes::Shutdown() {

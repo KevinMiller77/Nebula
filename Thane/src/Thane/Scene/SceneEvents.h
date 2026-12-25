@@ -2,6 +2,7 @@
 
 namespace Thane {
     class Scene;
+    struct SceneEntry;
 
     struct SceneLeaving {
         Thane::Scene& Scene;
@@ -9,5 +10,6 @@ namespace Thane {
 
     struct SceneEntered {
         Thane::Scene& Scene;
+        const SceneEntry& Entry;
     };
 }

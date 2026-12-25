@@ -262,6 +262,16 @@ namespace Thane{
 	struct ScreenOverlayComponent {};
 
 
+	struct EntryPointComponent
+	{
+		bool IsDefault = false;
+
+		EntryPointComponent() = default;
+		EntryPointComponent(const EntryPointComponent&) = default;
+		EntryPointComponent(bool isDefault)
+			: IsDefault(isDefault) {}
+	};
+
 	struct SoundPlayerComponent
 	{
 		Ref<SoundPlayer> Player = CreateRef<SoundPlayer>();
