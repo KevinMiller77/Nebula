@@ -99,6 +99,24 @@ TEST_SUITE("PlayStationReport") {
         }
     }
 
+    TEST_CASE("A gamepad gives its own address, last byte first") {
+        for (int dualSense : { 0x0CE6, 0x0DF2 })
+            CHECK(FindAddressReport({ 0x054C, dualSense }) == 0x09);
+        for (int dualShock : { 0x05C4, 0x09CC })
+            CHECK(FindAddressReport({ 0x054C, dualShock }) == 0x12);
+        for (HidProduct other : { HidProduct { 0x045E, 0x0CE6 }, HidProduct { 0x054C, 0x0268 }, HidProduct { 0x054C, 0x0BA0 } })
+            CHECK_FALSE(FindAddressReport(other));
+
+        CHECK(ReadGamepadAddress({ 0x09, 0x66, 0x55, 0x44, 0x33, 0x22, 0x1A, 0x08 }) == 0x1A2233445566);
+        CHECK(ReadGamepadAddress({ 0x09, 0x66, 0x55, 0x44, 0x33, 0x22 }) == 0);
+    }
+
+    TEST_CASE("A serial number counts as an address only if all of it is one") {
+        CHECK(ParseGamepadAddress(L"1a2233445566") == 0x1A2233445566);
+        for (const wchar_t* serial : { L"", L"1a", L"1a:22:33:44:55:66", L"1a22334455zz", L"1a223344556677" })
+            CHECK(ParseGamepadAddress(serial) == 0);
+    }
+
     TEST_CASE("Every PlayStation 4 and 5 gamepad is known") {
         PlayStationPad pad;
         for (int dualSense : { 0x0CE6, 0x0DF2 })

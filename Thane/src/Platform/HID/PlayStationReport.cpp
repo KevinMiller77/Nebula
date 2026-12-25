@@ -1,6 +1,7 @@
 #include "PlayStationReport.h"
 
 #include <algorithm>
+#include <cwctype>
 
 namespace Thane {
     static constexpr int s_Sony = 0x054C;
@@ -10,6 +11,10 @@ namespace Thane {
 
     static constexpr size_t s_CableSize = 64;
     static constexpr size_t s_BluetoothSizes[] = { 10, 78 };
+
+    static constexpr uint8 s_DualSenseAddressReport = 0x09;
+    static constexpr uint8 s_DualShockAddressReport = 0x12;
+    static constexpr size_t s_AddressSize = 6;
 
     static constexpr size_t s_AdapterState = 31;
     static constexpr uint8 s_IsAdapterEmpty = 0x04;
@@ -96,6 +101,34 @@ namespace Thane {
     void GamepadReport::LetGoOfEverything() {
         LetGo(Sticks);
         LetGo(Buttons);
+    }
+
+    // The report that holds the gamepad's own Bluetooth address. Sony's adapter has none, as its gamepad can change
+    std::optional<uint8> FindAddressReport(const HidProduct& product) {
+        if (product.Vendor != s_Sony || product.Product == s_DualShockAdapter)
+            return std::nullopt;
+
+        if (Contains(s_DualSenses, product.Product))
+            return s_DualSenseAddressReport;
+
+        return Contains(s_DualShocks, product.Product) ? std::optional(s_DualShockAddressReport) : std::nullopt;
+    }
+
+    uint64 ReadGamepadAddress(const std::vector<uint8>& addressReport) {
+        if (addressReport.size() <= s_AddressSize)
+            return 0;
+
+        uint64 address = 0;
+        for (size_t i = s_AddressSize; i > 0; i--)
+            address = address << 8 | addressReport[i];
+
+        return address;
+    }
+
+    // Over Bluetooth, the serial number is the address in hex digits
+    uint64 ParseGamepadAddress(const std::wstring& serialNumber) {
+        bool isAddress = serialNumber.size() == 2 * s_AddressSize && std::all_of(serialNumber.begin(), serialNumber.end(), std::iswxdigit);
+        return isAddress ? std::stoull(serialNumber, nullptr, 16) : 0;
     }
 
     std::optional<GamepadReport> ReadPlayStationReport(const HidProduct& product, const std::vector<uint8>& bytes) {
