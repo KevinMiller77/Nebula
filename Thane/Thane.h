@@ -87,6 +87,9 @@
 #include <Scene/ComponentTypes.h>
 #include <Scene/Scene.h>
 #include <Scene/SceneAsset.h>
+#include <Scene/SceneEvents.h>
+#include <Scene/SceneFunction.h>
+#include <Scene/Scenes.h>
 #include <Scene/SceneSerializer.h>
 #include <Scene/NativeScript.h>
 #include <Scene/ScriptTypes.h>
