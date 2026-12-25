@@ -7,10 +7,15 @@
 #include <Windows.h>
 #include <Xinput.h>
 #include <hidusage.h>
+#include <hidsdi.h>
 
 #include <Utils/Logging.h>
 
 namespace Thane {
+    static constexpr const wchar_t* s_BluetoothService = L"{00001124-";
+    static constexpr size_t s_MaxSerialLength = 127;
+    static constexpr size_t s_CableFeatureSize = 64;
+
     static HidProduct FindProduct(HANDLE device) {
         RID_DEVICE_INFO info = {};
         info.cbSize = sizeof(info);
@@ -20,6 +25,56 @@ namespace Thane {
             return {};
 
         return { (int)info.hid.dwVendorId, (int)info.hid.dwProductId };
+    }
+
+    static std::wstring FindPath(HANDLE device) {
+        UINT length = 0;
+        GetRawInputDeviceInfoW(device, RIDI_DEVICENAME, nullptr, &length);
+
+        std::wstring path(length, L'\0');
+        if (GetRawInputDeviceInfoW(device, RIDI_DEVICENAME, path.data(), &length) == (UINT)-1)
+            return {};
+
+        return path;
+    }
+
+    static uint64 ReadBluetoothAddress(HANDLE file) {
+        wchar_t serialNumber[s_MaxSerialLength] = {};
+        return HidD_GetSerialNumberString(file, serialNumber, sizeof(serialNumber)) ? ParseGamepadAddress(serialNumber) : 0;
+    }
+
+    static uint64 ReadCableAddress(HANDLE file, uint8 addressReport) {
+        std::vector<uint8> bytes(s_CableFeatureSize);
+        bytes.front() = addressReport;
+        return HidD_GetFeature(file, bytes.data(), (ULONG)bytes.size()) ? ReadGamepadAddress(bytes) : 0;
+    }
+
+    static uint64 ReadAddress(const std::wstring& path, bool isBluetooth, uint8 addressReport) {
+        HANDLE file = CreateFileW(path.c_str(), 0, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
+        if (file == INVALID_HANDLE_VALUE)
+            return 0;
+
+        uint64 address = isBluetooth ? ReadBluetoothAddress(file) : ReadCableAddress(file, addressReport);
+        CloseHandle(file);
+        return address;
+    }
+
+    static void AddDevice(HidGamepads& gamepads, HANDLE handle) {
+        HidDevice device;
+        device.Product = FindProduct(handle);
+        if (device.Product.Vendor == 0)
+            return;
+
+        std::wstring path = FindPath(handle);
+        device.IsBluetooth = path.find(s_BluetoothService) != std::wstring::npos;
+
+        if (std::optional<uint8> addressReport = FindAddressReport(device.Product)) {
+            device.Address = ReadAddress(path, device.IsBluetooth, *addressReport);
+            if (device.Address == 0)
+                LOG_ERR("[Gamepads] Can't read the address of a PlayStation gamepad, so it can count twice\n");
+        }
+
+        gamepads.Add(handle, device);
     }
 
     static std::vector<uint8> ReadInput(HRAWINPUT input) {
@@ -42,11 +97,14 @@ namespace Thane {
         if (raw.header.dwType != RIM_TYPEHID)
             return;
 
-        HidProduct product = FindProduct(raw.header.hDevice);
+        HANDLE handle = raw.header.hDevice;
+        if (!gamepads.IsKnown(handle))
+            AddDevice(gamepads, handle);
+
         const RAWHID& reports = raw.data.hid;
         for (DWORD i = 0; i < reports.dwCount; i++) {
             const BYTE* report = reports.bRawData + i * reports.dwSizeHid;
-            gamepads.AddReport(raw.header.hDevice, product, std::vector<uint8>(report, report + reports.dwSizeHid));
+            gamepads.AddReport(handle, std::vector<uint8>(report, report + reports.dwSizeHid));
         }
     }
 
