@@ -169,14 +169,21 @@ namespace Thane {
         }
     }
 
-    // What to show for an action: its first input on keyboard or mouse, or else its first one. Four keys come as up, left, down, right.
+    static bool IsOnGamepadInUse(const InputCode& input) {
+        bool isMissing = input == GamepadCode::TouchpadPress && s_GamepadKind != GamepadKind::PlayStation;
+        return input.Device == InputCode::DeviceKind::Gamepad && !isMissing;
+    }
+
+    // What to show for an action: its first input on the device in use, or else its first one. Four keys come as up, left, down, right.
     std::vector<InputCode> InputPrompts::GetInputs(const std::string& action) {
         std::vector<ActionInput> inputs = Actions::GetInputs(action);
         if (inputs.empty())
             return {};
 
-        auto shown = std::find_if(inputs.begin(), inputs.end(), [](const ActionInput& input) {
-            return input.Codes.front().Device != InputCode::DeviceKind::Gamepad;
+        bool usesGamepad = Actions::GetDevice() == InputDevice::Gamepad;
+        auto shown = std::find_if(inputs.begin(), inputs.end(), [&](const ActionInput& input) {
+            const InputCode& code = input.Codes.front();
+            return usesGamepad ? IsOnGamepadInUse(code) : code.Device != InputCode::DeviceKind::Gamepad;
         });
         if (shown == inputs.end())
             shown = inputs.begin();

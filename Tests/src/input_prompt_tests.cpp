@@ -5,6 +5,8 @@
 #include <Asset/AssetManager.h>
 #include <Asset/AssetTypes.h>
 #include <Core/InputSettings.h>
+#include <Events/GamepadEvent.h>
+#include <Events/KeyEvent.h>
 #include <Graphics/TextLayout.h>
 #include <Prompts/InputPrompts.h>
 #include <Utils/FileIO.h>
@@ -222,6 +224,33 @@ TEST_SUITE("InputPrompts") {
 
         CHECK(InputPrompts::GetText("Move") == "W A S D");
         CHECK(InputPrompts::GetText("Honk") == "B");
+    }
+
+    TEST_CASE("An action shows the input of the device in use") {
+        ActiveSets sets;
+        sets.World->Add({ "Map", { GamepadCode::TouchpadPress, GamepadCode::Select, KeyCode::M } });
+        sets.World->Add({ "Sleep", { KeyCode::Z } });
+        Actions::AddKnownNames(sets.World);
+        Actions::Pop(sets.World);
+        Actions::Push(sets.World);
+
+        GamepadInputEvent push(0, GamepadCode::South, Vec2f(1.0f, 0.0f));
+        Actions::OnEvent(push);
+        Actions::Update(0.0f);
+        CHECK(InputPrompts::GetText("Attack") == "X");
+        CHECK(InputPrompts::GetInputs("Move") == Inputs { GamepadCode::LeftStick });
+        CHECK(InputPrompts::GetText("Sleep") == "Z");
+
+        CHECK(InputPrompts::GetText("Map") == "View");
+        InputPrompts::SetGamepadKind(GamepadKind::PlayStation);
+        CHECK(InputPrompts::GetText("Map") == "Touchpad");
+        InputPrompts::SetGamepadKind(GamepadKind::Xbox);
+
+        KeyPressedEvent press((int)KeyCode::Z, 0);
+        Actions::OnEvent(press);
+        Actions::Update(0.0f);
+        CHECK(InputPrompts::GetText("Attack") == "Mouse Left");
+        CHECK(InputPrompts::GetText("Map") == "M");
     }
 
     TEST_CASE("An input that can't work isn't shown") {
