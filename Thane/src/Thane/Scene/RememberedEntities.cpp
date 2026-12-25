@@ -19,6 +19,8 @@ namespace Thane {
     Str( RemovedComponents );
     Str( Values            );
 
+    Str( TakenOut          );
+
     Str( Transform         );
     Str( Translation       );
     Str( Rotation          );
@@ -30,6 +32,24 @@ namespace Thane {
 
     static bool IsKept(const ComponentType& type, Entity entity) {
         return !IsOutsideKeepAndForget(type) && type.Has(entity) && entity.GetComponent<PersistentComponent>().Keeps(type.Name);
+    }
+
+    static void SavePlace(const TransformComponent& place, YAML::Node transform) {
+        transform[Str::Translation] = place.Translation;
+        transform[Str::Rotation] = place.Rotation;
+        transform[Str::Scale] = place.Scale;
+    }
+
+    static YAML::Node SaveComponent(const ComponentType& type, Entity entity) {
+        YAML::Node data;
+        if (type.Save)
+            type.Save(entity, data);
+
+        return YAML::Clone(data);
+    }
+
+    static bool IsMarked(const YAML::Node& changes, const char* mark) {
+        return changes.IsMap() && changes[mark].as<bool>(false);
     }
 
     RememberedEntities::RememberedEntities(Scene& scene, const std::string& sceneName)
@@ -49,7 +69,7 @@ namespace Thane {
     }
 
     bool RememberedEntities::WasMadeWhilePlaying(Entity entity) const {
-        return m_ReturnedEntities.count(entity) > 0 || (!m_IsBuilding && m_BuiltParents.count(entity) == 0);
+        return m_ReturnedEntities.count(entity) > 0 || (!m_IsBuilding && m_BuiltEntities.count(entity) == 0);
     }
 
     bool RememberedEntities::IsRemembered(Entity entity) const {
@@ -58,8 +78,8 @@ namespace Thane {
 
     // The scene builds it somewhere else again
     bool RememberedEntities::WasMovedFromItsParent(Entity entity) const {
-        auto built = m_BuiltParents.find(entity);
-        return !WasMadeWhilePlaying(entity) && built != m_BuiltParents.end() && built->second != entity.GetParent();
+        auto built = m_BuiltEntities.find(entity);
+        return !WasMadeWhilePlaying(entity) && built != m_BuiltEntities.end() && built->second.Parent != entity.GetParent();
     }
 
     bool RememberedEntities::IsStoredInParent(Entity entity) const {
@@ -148,6 +168,32 @@ namespace Thane {
         }
     }
 
+    // It stays where it is in the world
+    void RememberedEntities::TakeOutOfParent(Entity entity) {
+        TransformComponent place = entity.GetWorldTransform();
+        m_BuiltEntities.try_emplace(entity, BuiltEntity { entity.GetParent() });
+        entity.ClearParent();
+
+        auto& transform = entity.GetComponent<TransformComponent>();
+        transform.Translation = place.Translation;
+        transform.Rotation = place.Rotation;
+        transform.Scale = place.Scale;
+    }
+
+    // Before anything is removed, because its children go with it
+    void RememberedEntities::TakeOutMoved() {
+        for (size_t i = m_FirstNew; i < m_Entities.size(); i++) {
+            const Remembered& remembered = m_Entities[i];
+            if (remembered.IsAdded || !remembered.Entity.IsValid() || !remembered.Entity.GetParent())
+                continue;
+
+            const StoredEntities& stored = GetStored(remembered.Lifetime);
+            auto changes = stored.Changed.find(remembered.Key);
+            if (changes != stored.Changed.end() && IsMarked(changes->second, Str::TakenOut))
+                TakeOutOfParent(remembered.Entity);
+        }
+    }
+
     void RememberedEntities::RemoveGone() {
         for (size_t i = m_FirstNew; i < m_Entities.size(); i++) {
             const Remembered& remembered = m_Entities[i];
@@ -162,13 +208,8 @@ namespace Thane {
     RememberedEntities::ComponentData RememberedEntities::SaveComponents(Entity entity) {
         ComponentData components;
         for (const ComponentType& type : ComponentTypes::GetAll()) {
-            if (!IsKept(type, entity))
-                continue;
-
-            YAML::Node data;
-            if (type.Save)
-                type.Save(entity, data);
-            components[type.Name] = YAML::Clone(data);
+            if (IsKept(type, entity))
+                components[type.Name] = SaveComponent(type, entity);
         }
 
         return components;
@@ -177,6 +218,7 @@ namespace Thane {
     // What was removed goes first, so the names of what comes back are free
     void RememberedEntities::RestoreEntities() {
         FindNew();
+        TakeOutMoved();
         RemoveGone();
 
         for (Lifetime lifetime : { Lifetime::Run, Lifetime::Playthrough, Lifetime::Profile }) {
@@ -195,12 +237,16 @@ namespace Thane {
         GiveBackToNew();
 
         m_IsBuilding = false;
-        m_Scene.m_Registry.each([this](entt::entity entity) { m_BuiltParents[entity] = Entity(entity, &m_Scene).GetParent(); });
+        m_Scene.m_Registry.each([this](entt::entity entity) {
+            BuiltEntity& built = m_BuiltEntities.try_emplace(entity, BuiltEntity { Entity(entity, &m_Scene).GetParent() }).first->second;
+            m_Scene.m_Registry.visit(entity, [&](entt::id_type id) { built.Components.insert(id); });
+        });
     }
 
     // All of them are looked at before one is changed, because they can link to each other
     void RememberedEntities::GiveBackToNew() {
         FindNew();
+        TakeOutMoved();
         RemoveGone();
 
         std::vector<Remembered*> built;
@@ -217,8 +263,10 @@ namespace Thane {
         }
 
         for (Remembered* remembered : built) {
-            remembered->Built = SaveComponents(remembered->Entity);
-            remembered->BuiltValues = remembered->Entity.GetComponent<PersistentComponent>().GetValues().Save();
+            remembered->BecameLater = !m_IsBuilding;
+            if (m_IsBuilding)
+                remembered->Built = SaveComponents(remembered->Entity);
+            remembered->BuiltValues = m_IsBuilding ? remembered->Entity.GetComponent<PersistentComponent>().GetValues().Save() : Variables().Save();
         }
 
         for (Remembered* remembered : built) {
@@ -262,6 +310,8 @@ namespace Thane {
 
         auto built = remembered.Built.find(name);
         bool wasBuilt = built != remembered.Built.end();
+        bool wasThere = type->Has(entity);
+        const YAML::Node before = wasThere ? SaveComponent(*type, entity) : YAML::Node();
         if (HasMissingField(changes))
             type->Reset(entity);
 
@@ -273,18 +323,38 @@ namespace Thane {
             type->Load(entity, wasBuilt ? ApplyChangedFields(built->second, changes) : changes);
         } catch (const YAML::Exception& error) {
             LOG_ERR("[Storage] The component %s of %s is broken, so it is as built: %s\n", name.c_str(), remembered.Key.c_str(), error.what());
-            if (wasBuilt)
-                type->Load(entity, built->second);
+            if (wasThere)
+                type->Load(entity, before);
             else
                 type->Remove(entity);
         }
     }
 
-    YAML::Node RememberedEntities::FindChanges(const Remembered& remembered) {
+    // Nobody knows how the scene built one that became persistent later, but which components it had is known
+    bool RememberedEntities::WasRemoved(const ComponentType& type, const Remembered& remembered) const {
+        if (type.Has(remembered.Entity))
+            return false;
+        if (!remembered.BecameLater)
+            return remembered.Built.count(type.Name) > 0;
+
+        const bool canBeKept = !IsOutsideKeepAndForget(type) && remembered.Entity.GetComponent<PersistentComponent>().Keeps(type.Name);
+        return canBeKept && m_BuiltEntities.at(remembered.Entity).Components.count(type.ID) > 0;
+    }
+
+    // Its new parent isn't kept, so one that was moved comes back without a parent, where it stood in the world
+    YAML::Node RememberedEntities::FindChanges(const Remembered& remembered) const {
+        ComponentData components = SaveComponents(remembered.Entity);
+        const bool isTakenOut = WasMovedFromItsParent(remembered.Entity);
+
         YAML::Node changes(YAML::NodeType::Map);
-        for (const auto& [name, data] : SaveComponents(remembered.Entity)) {
+        if (isTakenOut)
+            changes[Str::TakenOut] = true;
+        if (isTakenOut && components.count(Str::Transform) > 0)
+            SavePlace(remembered.Entity.GetWorldTransform(), components[Str::Transform]);
+
+        for (const auto& [name, data] : components) {
             auto built = remembered.Built.find(name);
-            if (built == remembered.Built.end())
+            if (built == remembered.Built.end() || (isTakenOut && name == Str::Transform))
                 changes[Str::Components][name] = data;
             else if (std::optional<YAML::Node> fields = FindChangedFields(built->second, data))
                 changes[Str::Components][name] = *fields;
@@ -295,9 +365,9 @@ namespace Thane {
         for (const std::string& name : remembered.UnknownRemoved)
             changes[Str::RemovedComponents].push_back(name);
 
-        for (const auto& [name, data] : remembered.Built) {
-            if (!ComponentTypes::Find(name)->Has(remembered.Entity))
-                changes[Str::RemovedComponents].push_back(name);
+        for (const ComponentType& type : ComponentTypes::GetAll()) {
+            if (WasRemoved(type, remembered))
+                changes[Str::RemovedComponents].push_back(type.Name);
         }
 
         YAML::Node values = remembered.Entity.GetComponent<PersistentComponent>().GetValues().Save();
@@ -316,12 +386,8 @@ namespace Thane {
         };
 
         YAML::Node saved = SceneSerializer::SaveEntity(entity, &filter);
-        if (YAML::Node transform = saved[Str::Components][Str::Transform]) {
-            TransformComponent world = entity.GetWorldTransform();
-            transform[Str::Translation] = world.Translation;
-            transform[Str::Rotation] = world.Rotation;
-            transform[Str::Scale] = world.Scale;
-        }
+        if (YAML::Node transform = saved[Str::Components][Str::Transform])
+            SavePlace(entity.GetWorldTransform(), transform);
 
         return saved;
     }

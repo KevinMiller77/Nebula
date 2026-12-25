@@ -16,6 +16,8 @@
 namespace Thane {
     class Scene;
 
+    struct ComponentType;
+
     class RememberedEntities {
     public:
         RememberedEntities(Scene& scene, const std::string& sceneName);
@@ -40,11 +42,17 @@ namespace Thane {
             bool HasFreedName = false;
             Thane::Lifetime Lifetime;
 
+            bool BecameLater = false;
             ComponentData Built;
             YAML::Node BuiltValues;
 
             ComponentData Unknown;
             std::vector<std::string> UnknownRemoved;
+        };
+
+        struct BuiltEntity {
+            entt::entity Parent;
+            std::set<entt::id_type> Components;
         };
 
         void OnAdded(entt::registry& registry, entt::entity entity) { m_HasNew = true; }
@@ -59,12 +67,15 @@ namespace Thane {
 
         void FreeUnusedNames();
         void FindNew();
+        void TakeOutOfParent(Entity entity);
+        void TakeOutMoved();
         void RemoveGone();
 
         StoredEntities& GetStored(Lifetime lifetime) const;
 
         static ComponentData SaveComponents(Entity entity);
-        static YAML::Node FindChanges(const Remembered& remembered);
+        bool WasRemoved(const ComponentType& type, const Remembered& remembered) const;
+        YAML::Node FindChanges(const Remembered& remembered) const;
         YAML::Node SaveWhole(Entity entity) const;
 
         static void GiveBack(Remembered& remembered, const YAML::Node& changes);
@@ -74,7 +85,7 @@ namespace Thane {
         std::string m_SceneName;
 
         bool m_IsBuilding = true;
-        std::map<entt::entity, entt::entity> m_BuiltParents;
+        std::map<entt::entity, BuiltEntity> m_BuiltEntities;
         std::set<entt::entity> m_ReturnedEntities;
 
         bool m_HasNew = true;

@@ -403,6 +403,90 @@ TEST_SUITE("Remembered entities") {
         CHECK(log.Warnings[0].find("Ring") != std::string::npos);
     }
 
+    TEST_CASE("Something that was taken out of its parent stands on its own, where it was left") {
+        for (bool isShelfRemoved : { false, true }) {
+            CAPTURE(isShelfRemoved);
+            s_AddMore = [](Scene& scene) {
+                Entity shelf = scene.CreateEntity("Shelf"), jar = scene.CreateEntity("Jar"), cart = scene.CreateEntity("Cart");
+                shelf.GetComponent<TransformComponent>().Translation.X = 5.0f;
+                cart.GetComponent<TransformComponent>().Translation.X = 10.0f;
+                shelf.AddComponent<PersistentComponent>();
+                jar.AddComponent<PersistentComponent>();
+                jar.GetComponent<TransformComponent>().Translation.X = 12.0f;
+                jar.SetParent(shelf);
+            };
+
+            Game game;
+            for (const char* name : { "Jar", Str::Coin }) {
+                Game::Find(name).GetComponent<TransformComponent>().Translation.X = 2.0f;
+                Game::Find(name).SetParent(Game::Find("Cart"));
+            }
+
+            Game::Find("Shelf").GetComponent<TransformComponent>().Translation.X = 30.0f;
+            if (isShelfRemoved)
+                Scenes::GetCurrent()->RemoveEntity(Game::Find("Shelf"));
+
+            for (int visit = 0; visit < 2; visit++) {
+                Game::LeaveAndReturn();
+                CHECK(Game::Find("Shelf").IsValid() == !isShelfRemoved);
+                for (const char* name : { "Jar", Str::Coin }) {
+                    REQUIRE(Game::Find(name));
+                    CHECK_FALSE(Game::Find(name).GetParent());
+                    CHECK(Game::Find(name).GetComponent<TransformComponent>().Translation.X == doctest::Approx(12.0f));
+                }
+            }
+        }
+    }
+
+    TEST_CASE("Something that was taken out can be put back") {
+        s_AddMore = [](Scene& scene) { scene.CreateEntity("Lamp").SetParent(Game::Find(Str::Coin)); };
+        Game game;
+        Game::Find("Lamp").AddComponent<PersistentComponent>();
+        Game::Find("Lamp").ClearParent();
+
+        Game::LeaveAndReturn();
+        Game::Find("Lamp").AddComponent<PersistentComponent>();
+        Scenes::GetCurrent()->OnUpdateRuntime(0.0f);
+        CHECK_FALSE(Game::Find("Lamp").GetParent());
+
+        Game::Find("Lamp").SetParent(Game::Find(Str::Coin));
+        Game::LeaveAndReturn();
+        CHECK(Game::Find("Lamp").GetParent() == Game::Find(Str::Coin));
+    }
+
+    TEST_CASE("A component that was removed stays gone, also if the entity became persistent later") {
+        s_AddMore = [](Scene& scene) { Game::Find(Str::Plain).AddComponent<TextComponent>("Closed"); };
+        Game game;
+        for (int visit = 0; visit < 2; visit++) {
+            Game::Find(Str::Plain).AddComponent<PersistentComponent>();
+            if (visit == 0)
+                Game::Find(Str::Plain).RemoveComponent<TextComponent>();
+
+            Scenes::GetCurrent()->OnUpdateRuntime(0.0f);
+            CHECK_FALSE(Game::Find(Str::Plain).HasComponent<TextComponent>());
+            Game::LeaveAndReturn();
+            CHECK(Game::Find(Str::Plain).HasComponent<TextComponent>());
+        }
+    }
+
+    TEST_CASE("What changes right before or after something becomes persistent is kept") {
+        for (bool isBefore : { true, false }) {
+            CAPTURE(isBefore);
+            Game game;
+            Entity plain = Game::Find(Str::Plain);
+            if (isBefore)
+                plain.GetComponent<TransformComponent>().Translation.X = 1.0f;
+            plain.AddComponent<PersistentComponent>();
+            if (!isBefore)
+                plain.GetComponent<TransformComponent>().Translation.X = 1.0f;
+            Game::LeaveAndReturn();
+
+            Game::Find(Str::Plain).AddComponent<PersistentComponent>();
+            Scenes::GetCurrent()->OnUpdateRuntime(0.0f);
+            CHECK(Game::Find(Str::Plain).GetComponent<TransformComponent>().Translation.X == 1.0f);
+        }
+    }
+
     TEST_CASE("Something from the scene can become persistent later") {
         Game game;
         for (int visit = 0; visit < 2; visit++) {
