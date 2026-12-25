@@ -1,11 +1,14 @@
 #include "FileIO.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <fstream>
 
+#include <Core/ThaneCommon.h>
 #include <Utils/GUID.h>
 #include <Utils/Logging.h>
+#include <Utils/StringOps.h>
 
 #if defined(_WIN32)
 #include <io.h>
@@ -14,7 +17,17 @@
 #endif
 
 namespace Thane {
+    Str( con );
+    Str( prn );
+    Str( aux );
+    Str( nul );
+
+    Str( com );
+    Str( lpt );
+
     static constexpr char s_TemporaryExtension[] = ".tmp";
+
+    static constexpr char s_ForbiddenLetters[]   = "<>:\"/\\|?*";
 
     static FILE* OpenForWriting(const std::filesystem::path& path) {
 #if defined(_WIN32)
@@ -69,6 +82,25 @@ namespace Thane {
 
     bool LoadFile(const std::filesystem::path& path, std::vector<uint8_t>& contents) {
         return ReadAll(path, contents);
+    }
+
+    // Windows opens the device instead of a file, whatever the extension is
+    static bool IsWindowsDevice(const std::string& name) {
+        std::string device = ToLowercase(name.substr(0, name.find('.')));
+        if (device.size() == 4 && std::isdigit((unsigned char)device.back()))
+            return device.compare(0, 3, Str::com) == 0 || device.compare(0, 3, Str::lpt) == 0;
+
+        return device == Str::con || device == Str::prn || device == Str::aux || device == Str::nul;
+    }
+
+    bool IsPortableFileName(const std::string& name) {
+        if (name.empty() || name.front() == '.' || name.back() == '.' || name.back() == ' ')
+            return false;
+
+        if (std::any_of(name.begin(), name.end(), [](unsigned char letter) { return letter < ' '; }) || name.find_first_of(s_ForbiddenLetters) != std::string::npos)
+            return false;
+
+        return !IsWindowsDevice(name);
     }
 
     std::vector<std::filesystem::path> ListVisibleFiles(const std::filesystem::path& folder) {

@@ -27,6 +27,18 @@ TEST_SUITE("FileIO") {
         CHECK(folder.FileCount() == 1);
     }
 
+    TEST_CASE("A file name works on every system") {
+        for (const char* name : { "Slot1", "Slot 1", "Bäume", "v1.2", "console" }) {
+            CAPTURE(name);
+            CHECK(Thane::IsPortableFileName(name));
+        }
+
+        for (const char* name : { "", ".", "..", ".hidden", "ends.", "ends ", "a/b", "a\\b", "C:", "what?", "a*", "a<b", "a>b", "a|b", "\"a\"", "a\nb", "con", "NUL.txt", "prn", "aux", "Com1", "LPT1" }) {
+            CAPTURE(name);
+            CHECK_FALSE(Thane::IsPortableFileName(name));
+        }
+    }
+
     TEST_CASE("A save makes missing folders") {
         TempFolder folder;
         CHECK(Thane::SaveFile(folder / "a/b/file", "text"));
