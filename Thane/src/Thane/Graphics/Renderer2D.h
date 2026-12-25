@@ -128,6 +128,7 @@ namespace Thane{
 		static Renderer2DStatistics GetStats();
 	private:
 		static void FlushAndReset();
+		static void ResetQuads();
 		static void FlushQuads();
 		static void FlushLines();
 		static Ref<Pipeline> GetMaterialPipeline(const Ref<Shader>& shader);

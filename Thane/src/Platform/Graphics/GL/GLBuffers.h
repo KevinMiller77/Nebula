@@ -13,12 +13,14 @@ namespace Thane{
 		virtual void Bind() const override;
 		virtual void Unbind() const override;
 		
+		virtual void SwapMemory() override;
 		virtual void SetData(const void* data, uint32_t size, uint32_t offset) override;
 
 		virtual const BufferLayout& GetLayout() const override { return layout; }
 		virtual void SetLayout(const BufferLayout& layout) override { this->layout = layout; }
 	private:
 		uint32_t ID;
+		uint32_t m_Size;
 		BufferLayout layout;
 	};
 

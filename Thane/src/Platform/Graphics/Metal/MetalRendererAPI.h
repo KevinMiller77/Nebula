@@ -52,7 +52,7 @@ namespace Thane {
         static void EncodeIntResolves();
         static void EncodeFrameCapture(MTL::Texture* texture);
 
-        static void BindVertexBuffer(MTL::Buffer* vertextBuffer);
+        static void BindVertexMemory(const MetalVertexMemory& memory);
         static void BindIndexBuffer(MTL::Buffer* indexBuffer);
         static void BindTexture2D(MTL::Texture* texture, uint32_t slot);
 

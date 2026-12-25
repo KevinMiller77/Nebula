@@ -10,6 +10,7 @@ namespace Thane{
 	/////////////////////////////////////////////////////////////////////////////
 
 	GLVertexBuffer::GLVertexBuffer(uint32_t size)
+		: m_Size(size)
 	{
 		THN_PROFILE_FUNCTION();
 		glCreateBuffers(1, &ID);
@@ -18,6 +19,7 @@ namespace Thane{
 	}
 
 	GLVertexBuffer::GLVertexBuffer(float* vertices, uint32_t size)
+		: m_Size(size)
 	{
 		
 		THN_PROFILE_FUNCTION();
@@ -39,6 +41,14 @@ namespace Thane{
 	void GLVertexBuffer::Unbind() const
 	{
 		glBindBuffer(GL_ARRAY_BUFFER, 0);
+	}
+
+	// Takes new memory, so draws that aren't finished keep what they read. The driver frees the old one after them.
+	void GLVertexBuffer::SwapMemory()
+	{
+		THN_PROFILE_FUNCTION();
+		glBindBuffer(GL_ARRAY_BUFFER, ID);
+		glBufferData(GL_ARRAY_BUFFER, m_Size, nullptr, GL_DYNAMIC_DRAW);
 	}
 
 	void GLVertexBuffer::SetData(const void* data, uint32_t size, uint32_t offset)

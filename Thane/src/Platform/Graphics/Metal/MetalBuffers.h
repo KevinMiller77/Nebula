@@ -1,10 +1,20 @@
 #pragma once
 
+#include <atomic>
+#include <vector>
+
+#include <Core/Ref.h>
 #include <Graphics/Buffer.h>
 #include <Metal/Metal.hpp>
-#include <Platform/Graphics/Metal/MetalRendererAPI.h>
 
 namespace Thane {
+    struct MetalVertexMemory {
+        MTL::Buffer* Buffer = nullptr;
+        Ref<std::atomic<uint32_t>> UnfinishedDraws = CreateRef<std::atomic<uint32_t>>(0);
+
+        void CountDraw(MTL::CommandBuffer* commands) const;
+    };
+
     class MetalVertexBuffer : public VertexBuffer {
     public:
         MetalVertexBuffer(uint32_t size);
@@ -14,7 +24,10 @@ namespace Thane {
         virtual void Bind() const override;
         virtual void Unbind() const override;
 
+        virtual void SwapMemory() override;
         virtual void SetData(const void* data, uint32_t size, uint32_t offset) override;
+
+        const MetalVertexMemory& GetMemory() const { return m_Memories[m_Current]; }
 
         virtual const BufferLayout& GetLayout() const override { return layout; }
         virtual void SetLayout(const BufferLayout& layout) override { this->layout = layout; }
@@ -23,7 +36,9 @@ namespace Thane {
         static Ref<VertexBuffer> Create(float* vertices, uint32_t size);
 
     private:
-        MTL::Buffer* buffer;
+        std::vector<MetalVertexMemory> m_Memories;
+        size_t m_Current = 0;
+
         BufferLayout layout;
     };
 

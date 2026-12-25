@@ -201,6 +201,7 @@ namespace Thane{
 		virtual void Bind() const = 0;
 		virtual void Unbind() const = 0;
 
+		virtual void SwapMemory() = 0;
 		virtual void SetData(const void* data, uint32_t size, uint32_t offset) = 0;
 
 		virtual const BufferLayout& GetLayout() const = 0;

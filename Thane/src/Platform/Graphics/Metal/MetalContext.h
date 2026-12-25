@@ -87,7 +87,7 @@ namespace Thane {
         MTL::Viewport m_Viewport;
 
         // Vertex Array binding
-        MTL::Buffer* m_VertexBuffer = nullptr;
+        MetalVertexMemory m_VertexMemory;
         MTL::Buffer* m_IndexBuffer = nullptr;
         
         friend class MetalRendererAPI;

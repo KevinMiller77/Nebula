@@ -380,7 +380,8 @@ namespace Thane {
 
         {
             THN_PROFILE_SCOPE("MetalRendererAPI::DrawElementsBaseVertex::SetVertexBuffer");
-            s_Context->m_RenderCommandEncoder->setVertexBuffer(s_Context->m_VertexBuffer, 0, 0);
+            s_Context->m_RenderCommandEncoder->setVertexBuffer(s_Context->m_VertexMemory.Buffer, 0, 0);
+            s_Context->m_VertexMemory.CountDraw(s_Context->m_CommandBuffer);
         }
         
         MTL::IndexType indexType;
@@ -451,9 +452,9 @@ namespace Thane {
         s_Context->m_RenderPassDescriptor = nullptr;
     }
 
-    void MetalRendererAPI::BindVertexBuffer(MTL::Buffer* vertexBuffer) {
+    void MetalRendererAPI::BindVertexMemory(const MetalVertexMemory& memory) {
         THN_PROFILE_FUNCTION();
-        s_Context->m_VertexBuffer = vertexBuffer;
+        s_Context->m_VertexMemory = memory;
     }
 
     void MetalRendererAPI::BindIndexBuffer(MTL::Buffer* indexBuffer) {

@@ -154,10 +154,9 @@ namespace Thane{
 	// Once per frame: earlier passes' vertices may not be read by the GPU yet
 	void Renderer2D::BeginFrame()
 	{
-		s_2DData.QuadIndexCount = 0;
-		s_2DData.QuadBatchStart = 0;
-		s_2DData.QuadVertexBufferPtr = s_2DData.QuadVertexBufferBase;
+		ResetQuads();
 
+		s_2DData.LineVertexBuffer->SwapMemory();
 		s_2DData.LineBatchStart = 0;
 		s_2DData.LineVertexBufferPtr = s_2DData.LineVertexBufferBase;
 	}
@@ -315,7 +314,12 @@ namespace Thane{
 	void Renderer2D::FlushAndReset()
 	{
 		FlushQuads();
+		ResetQuads();
+	}
 
+	void Renderer2D::ResetQuads()
+	{
+		s_2DData.QuadVertexBuffer->SwapMemory();
 		s_2DData.QuadIndexCount = 0;
 		s_2DData.QuadBatchStart = 0;
 		s_2DData.QuadVertexBufferPtr = s_2DData.QuadVertexBufferBase;
