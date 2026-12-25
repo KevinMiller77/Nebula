@@ -30,7 +30,7 @@ namespace Thane {
 
         Register<Flipbook>();
         Register<AnimSequence>();
-        Register<AnimSource>();
+        Register<AnimSet>();
         Register<AnimStateMachine>();
 
         Register<Sound>();

@@ -9,9 +9,9 @@
 #include "AnimSequence.h"
 
 namespace Thane {
-    class AnimSource : public Asset {
+    class AnimSet : public Asset {
     public:
-        static constexpr const char* TypeName = "AnimSource";
+        static constexpr const char* TypeName = "AnimSet";
         const char* GetTypeName() const override { return TypeName; }
 
         // Gives back the name it got, which has a number if the wanted one was taken

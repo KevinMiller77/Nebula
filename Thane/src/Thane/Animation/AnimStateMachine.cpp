@@ -12,7 +12,7 @@ namespace Thane {
     static constexpr char s_AnyStateName[]     = "*";
     static constexpr char s_DefaultStateName[] = "State";
 
-    Str( Source        );
+    Str( AnimSet       );
     Str( EntryState    );
 
     Str( States        );
@@ -119,7 +119,7 @@ namespace Thane {
     }
 
     uint32_t AnimStateMachine::AddState(const std::string& name, const std::string& sequenceName, float playRate) {
-        m_States.push_back({ GetUniqueName(name, s_DefaultStateName, m_States), sequenceName, GetSource() ? GetSource()->GetSequence(sequenceName) : nullptr, playRate });
+        m_States.push_back({ GetUniqueName(name, s_DefaultStateName, m_States), sequenceName, GetAnimSet() ? GetAnimSet()->GetSequence(sequenceName) : nullptr, playRate });
         MarkDirty();
 
         return (uint32_t)m_States.size() - 1;
@@ -154,7 +154,7 @@ namespace Thane {
     }
 
     void AnimStateMachine::Serialize(YAML::Node& data) const {
-        data[Str::Source] = m_Source;
+        data[Str::AnimSet] = m_AnimSet;
         if (m_EntryState < m_States.size())
             data[Str::EntryState] = m_States[m_EntryState].Name;
 
@@ -182,7 +182,7 @@ namespace Thane {
     }
 
     bool AnimStateMachine::Deserialize(const YAML::Node& data, uint32_t version) {
-        m_Source = data[Str::Source].as<AssetRef<AnimSource>>();
+        m_AnimSet = data[Str::AnimSet].as<AssetRef<AnimSet>>();
 
         for (const YAML::Node& saved : data[Str::States])
             AddState(saved[Str::Name].as<std::string>(), saved[Str::Sequence].as<std::string>(), saved[Str::PlayRate].as<float>(1.0f));

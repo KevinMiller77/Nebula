@@ -95,10 +95,10 @@ namespace {
     }
 
     Ref<AnimStateMachine> CreateMachine(const std::vector<AnimNotify>& notifies) {
-        Ref<AnimSource> source = CreateRef<AnimSource>();
-        source->AddSequence("Walk", CreateSequence(notifies));
+        Ref<AnimSet> animSet = CreateRef<AnimSet>();
+        animSet->AddSequence("Walk", CreateSequence(notifies));
 
-        Ref<AnimStateMachine> machine = CreateRef<AnimStateMachine>(source);
+        Ref<AnimStateMachine> machine = CreateRef<AnimStateMachine>(animSet);
         machine->AddState("Walk", "Walk");
 
         return machine;

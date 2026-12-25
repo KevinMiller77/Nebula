@@ -2,7 +2,7 @@
 
 #include <yaml-cpp/yaml.h>
 
-#include <Animation/AnimSource.h>
+#include <Animation/AnimSet.h>
 #include <Asset/AssetFile.h>
 #include <Asset/AssetTypes.h>
 #include <Math/Direction.h>
@@ -93,30 +93,30 @@ TEST_SUITE("AnimSequence") {
     }
 }
 
-TEST_SUITE("AnimSource") {
+TEST_SUITE("AnimSet") {
     TEST_CASE("Sequences are saved as links under their names") {
-        AnimSource source;
+        AnimSet animSet;
         Ref<AnimSequence> walk = CreateRef<AnimSequence>();
-        source.AddSequence("Walk", walk);
-        source.AddSequence("Idle");
+        animSet.AddSequence("Walk", walk);
+        animSet.AddSequence("Idle");
 
         YAML::Node data;
-        source.Serialize(data);
+        animSet.Serialize(data);
         CHECK(data["Sequences"].size() == 2);
         CHECK(data["Sequences"]["Walk"].as<std::string>() == walk->GetID().ToString());
 
-        AnimSource loaded;
+        AnimSet loaded;
         REQUIRE(loaded.Deserialize(data, 1));
         CHECK(loaded.GetSequence("Walk"));
         CHECK_FALSE(loaded.GetSequence("Run"));
     }
 
     TEST_CASE("A sequence never takes the place of another one") {
-        AnimSource source;
+        AnimSet animSet;
         Ref<AnimSequence> walk = CreateRef<AnimSequence>();
-        CHECK(source.AddSequence("Walk", walk) == "Walk");
-        CHECK(source.AddSequence("Walk", CreateRef<AnimSequence>()) == "Walk1");
-        CHECK(source.AddSequence("", CreateRef<AnimSequence>()) == "Sequence");
-        CHECK(source.GetSequence("Walk") == walk);
+        CHECK(animSet.AddSequence("Walk", walk) == "Walk");
+        CHECK(animSet.AddSequence("Walk", CreateRef<AnimSequence>()) == "Walk1");
+        CHECK(animSet.AddSequence("", CreateRef<AnimSequence>()) == "Sequence");
+        CHECK(animSet.GetSequence("Walk") == walk);
     }
 }

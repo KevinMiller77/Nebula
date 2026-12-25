@@ -1,4 +1,4 @@
-#include "AnimSource.h"
+#include "AnimSet.h"
 
 #include <yaml-cpp/yaml.h>
 
@@ -12,7 +12,7 @@ namespace Thane {
 
     Str( Sequences );
 
-    std::string AnimSource::AddSequence(const std::string& name, const Ref<AnimSequence>& sequence) {
+    std::string AnimSet::AddSequence(const std::string& name, const Ref<AnimSequence>& sequence) {
         UniqueName unique(name, s_DefaultSequenceName);
         for (const auto& [taken, other] : m_Sequences)
             unique.Avoid(taken);
@@ -23,29 +23,29 @@ namespace Thane {
         return unique.Get();
     }
 
-    Ref<AnimSequence> AnimSource::AddSequence(const std::string& name, uint32_t directionCount) {
+    Ref<AnimSequence> AnimSet::AddSequence(const std::string& name, uint32_t directionCount) {
         Ref<AnimSequence> sequence = CreateRef<AnimSequence>(directionCount);
         AddSequence(name, sequence);
 
         return sequence;
     }
 
-    Ref<AnimSequence> AnimSource::GetSequence(const std::string& name) const {
+    Ref<AnimSequence> AnimSet::GetSequence(const std::string& name) const {
         auto it = m_Sequences.find(name);
         if (it == m_Sequences.end()) {
-            LOG_ERR("[AnimSource] No sequence named %s\n", name.c_str());
+            LOG_ERR("[AnimSet] No sequence named %s\n", name.c_str());
             return nullptr;
         }
 
         return it->second.Get();
     }
 
-    void AnimSource::Serialize(YAML::Node& data) const {
+    void AnimSet::Serialize(YAML::Node& data) const {
         for (const auto& [name, sequence] : m_Sequences)
             data[Str::Sequences][name] = sequence;
     }
 
-    bool AnimSource::Deserialize(const YAML::Node& data, uint32_t version) {
+    bool AnimSet::Deserialize(const YAML::Node& data, uint32_t version) {
         for (const auto& saved : data[Str::Sequences])
             m_Sequences[saved.first.as<std::string>()] = saved.second.as<AssetRef<AnimSequence>>();
 

@@ -6,7 +6,7 @@
 #include <Asset/Asset.h>
 #include <Asset/AssetRef.h>
 #include <Core/Ref.h>
-#include "AnimSource.h"
+#include "AnimSet.h"
 
 namespace Thane {
     enum class AnimCompare { Greater, GreaterEqual, Less, LessEqual, Equal, NotEqual };
@@ -55,7 +55,7 @@ namespace Thane {
         static constexpr uint32_t NoState = UINT32_MAX;
         static constexpr uint32_t AnyState = UINT32_MAX - 1;
 
-        AnimStateMachine(const Ref<AnimSource>& source = nullptr) : m_Source(source) {}
+        AnimStateMachine(const Ref<AnimSet>& animSet = nullptr) : m_AnimSet(animSet) {}
 
         // The first state added is the entry state
         uint32_t AddState(const std::string& name, const std::string& sequenceName, float playRate = 1.0f);
@@ -70,13 +70,13 @@ namespace Thane {
         uint32_t GetStateCount() const { return (uint32_t)m_States.size(); }
 
         const std::vector<AnimTransition>& GetTransitions() const { return m_Transitions; }
-        const Ref<AnimSource>& GetSource() const { return m_Source.Get(); }
+        const Ref<AnimSet>& GetAnimSet() const { return m_AnimSet.Get(); }
 
         void Serialize(YAML::Node& data) const override;
         bool Deserialize(const YAML::Node& data, uint32_t version) override;
 
     private:
-        AssetRef<AnimSource> m_Source;
+        AssetRef<AnimSet> m_AnimSet;
 
         std::vector<AnimState> m_States;
         std::vector<AnimTransition> m_Transitions;

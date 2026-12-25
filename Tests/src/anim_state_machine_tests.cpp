@@ -7,15 +7,15 @@
 using namespace Thane;
 
 namespace {
-    Ref<AnimSource> MakeSource() {
+    Ref<AnimSet> MakeAnimSet() {
         Ref<Flipbook> book = CreateRef<Flipbook>();
         book->AddFrame(Ref<Texture2D>(), 6);
 
-        Ref<AnimSource> source = CreateRef<AnimSource>();
+        Ref<AnimSet> animSet = CreateRef<AnimSet>();
         for (const char* name : { "Idle", "Walk", "Hurt" })
-            source->AddSequence(name)->SetFlipbook(book);
+            animSet->AddSequence(name)->SetFlipbook(book);
 
-        return source;
+        return animSet;
     }
 
     YAML::Node Saved(const AnimStateMachine& machine) {
@@ -37,7 +37,7 @@ TEST_SUITE("AnimStateMachine") {
     }
 
     TEST_CASE("States follow their conditions") {
-        Ref<AnimStateMachine> machine = CreateRef<AnimStateMachine>(MakeSource());
+        Ref<AnimStateMachine> machine = CreateRef<AnimStateMachine>(MakeAnimSet());
         machine->AddState("Idle", "Idle");
         machine->AddState("Walk", "Walk");
         machine->AddState("Hurt", "Hurt");
@@ -73,8 +73,8 @@ TEST_SUITE("AnimStateMachine") {
     }
 
     TEST_CASE("Saving keeps everything") {
-        Ref<AnimSource> source = MakeSource();
-        AnimStateMachine machine(source);
+        Ref<AnimSet> animSet = MakeAnimSet();
+        AnimStateMachine machine(animSet);
         machine.AddState("Idle", "Idle");
         machine.AddState("Run", "Walk", 1.5f);
         machine.SetEntryState("Run");
@@ -82,7 +82,7 @@ TEST_SUITE("AnimStateMachine") {
         machine.AddTransition("Run", "Idle").WhenTrue("Tired");
 
         YAML::Node data = Saved(machine);
-        CHECK(data["Source"].as<std::string>() == source->GetID().ToString());
+        CHECK(data["AnimSet"].as<std::string>() == animSet->GetID().ToString());
 
         AnimStateMachine loaded;
         REQUIRE(loaded.Deserialize(data, 1));
@@ -94,7 +94,7 @@ TEST_SUITE("AnimStateMachine") {
     }
 
     TEST_CASE("A transition from a missing state never runs") {
-        Ref<AnimStateMachine> machine = CreateRef<AnimStateMachine>(MakeSource());
+        Ref<AnimStateMachine> machine = CreateRef<AnimStateMachine>(MakeAnimSet());
         machine->AddState("Idle", "Idle");
         machine->AddState("Walk", "Walk");
         machine->AddTransition("Swim", "Walk");
@@ -106,7 +106,7 @@ TEST_SUITE("AnimStateMachine") {
     }
 
     TEST_CASE("Files that name missing things are refused") {
-        AnimStateMachine machine(MakeSource());
+        AnimStateMachine machine(MakeAnimSet());
         machine.AddState("Idle", "Idle");
         machine.AddTransition("*", "Idle").When("Speed", AnimCompare::Less, 1.0f);
         YAML::Node data = Saved(machine);

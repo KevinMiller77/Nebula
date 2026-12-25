@@ -80,7 +80,7 @@
 
 #include <Animation/Flipbook.h>
 #include <Animation/AnimSequence.h>
-#include <Animation/AnimSource.h>
+#include <Animation/AnimSet.h>
 #include <Animation/AnimStateMachine.h>
 #include <Animation/AnimInstance.h>
 

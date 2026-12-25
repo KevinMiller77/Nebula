@@ -4,7 +4,7 @@ Id: 0fadc043-5b6d-47de-a2c5-942b93c3ef52
 CodeName: Player
 TypeVersion: 1
 Data:
-  Source: 1e2c0104-e8dc-46aa-838d-c80fcd2d3695
+  AnimSet: 1e2c0104-e8dc-46aa-838d-c80fcd2d3695
   EntryState: Idle
   States:
     - Name: Idle
