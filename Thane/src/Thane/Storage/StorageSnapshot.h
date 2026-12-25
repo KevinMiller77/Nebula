@@ -15,6 +15,7 @@ namespace Thane {
     class StorageSnapshot {
     public:
         static std::optional<StorageSnapshot> Load(const YAML::Node& saved);
+        static StorageSnapshot MakeEmpty(Lifetime lifetime);
         YAML::Node Save() const;
 
         Lifetime GetLifetime() const { return m_Lifetime; }

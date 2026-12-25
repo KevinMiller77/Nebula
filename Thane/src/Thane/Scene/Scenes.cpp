@@ -229,17 +229,27 @@ namespace Thane {
     }
 
     bool Scenes::Switch(const std::string& name, const SwitchOptions& options) {
-        return RequestSwitch(name, { EntryReason::Switch, s_Scenes.CurrentName, options.EntryPoint, options.Values }, options.Transition);
+        SceneEntry entry = { EntryReason::Switch, s_Scenes.CurrentName, options.EntryPoint, options.Values };
+        std::optional<StorageSnapshot> snapshot;
+        if (options.NewPlaythrough)
+            snapshot = StorageSnapshot::MakeEmpty(Lifetime::Playthrough);
+
+        return RequestSwitch(name, entry, options.Transition, snapshot);
     }
 
-    bool Scenes::SwitchToStart(const Ref<SceneTransition>& transition) {
+    static bool RequestStart(const Ref<SceneTransition>& transition, const std::optional<StorageSnapshot>& snapshot) {
         std::string name = FindSceneName(s_Scenes.StartScene);
         if (name.empty()) {
             LOG_ERR("[Scene] The project's start scene isn't there\n");
             return false;
         }
 
-        return RequestSwitch(name, { EntryReason::Start, s_Scenes.CurrentName }, transition);
+        return RequestSwitch(name, { EntryReason::Start }, transition, snapshot);
+    }
+
+    // The playthrough is emptied when the scenes are swapped, so the old scene can't leave anything in it
+    bool Scenes::StartOver(const Ref<SceneTransition>& transition) {
+        return RequestStart(transition, StorageSnapshot::MakeEmpty(Lifetime::Playthrough));
     }
 
     bool Scenes::Reload(const Ref<SceneTransition>& transition) {
@@ -347,7 +357,7 @@ namespace Thane {
     void Scenes::Start() {
         ApplySwitch();
 
-        if (!s_Scenes.Current && s_Scenes.StartScene.IsValid() && SwitchToStart())
+        if (!s_Scenes.Current && s_Scenes.StartScene.IsValid() && RequestStart(nullptr, std::nullopt))
             ApplySwitch();
     }
 

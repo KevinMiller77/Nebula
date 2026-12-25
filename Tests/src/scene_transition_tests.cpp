@@ -251,14 +251,14 @@ TEST_SUITE("Scene transition") {
         CHECK_FALSE(Actions::IsHeld(Str::Jump));
     }
 
-    TEST_CASE("Trying again and going to the start can have their own") {
+    TEST_CASE("Trying again and starting over can have their own") {
         Game game;
         Ref<HalfSecond> own = CreateRef<HalfSecond>();
         own->OutSeconds = 0.0f;
         own->InSeconds = 0.0f;
 
         for (bool isReload : { true, false }) {
-            bool isTaken = isReload ? Scenes::Reload(own) : Scenes::SwitchToStart(own);
+            bool isTaken = isReload ? Scenes::Reload(own) : Scenes::StartOver(own);
             CHECK(isTaken);
             Game::RunFrame();
             Game::RunFrame();

@@ -21,6 +21,7 @@ namespace Thane {
         std::string EntryPoint;
         Variables Values;
         Ref<SceneTransition> Transition;
+        bool NewPlaythrough = false;
     };
 
     class Scenes {
@@ -31,7 +32,7 @@ namespace Thane {
 
         static void SetTransition(const Ref<SceneTransition>& transition);
         static bool Switch(const std::string& name, const SwitchOptions& options = {});
-        static bool SwitchToStart(const Ref<SceneTransition>& transition = nullptr);
+        static bool StartOver(const Ref<SceneTransition>& transition = nullptr);
         static bool Reload(const Ref<SceneTransition>& transition = nullptr);
         static bool SwitchToSnapshot(const StorageSnapshot& snapshot, const Ref<SceneTransition>& transition = nullptr);
         static bool IsSwitching();

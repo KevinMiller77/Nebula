@@ -17,6 +17,10 @@ namespace Thane {
 
     StorageSnapshot::StorageSnapshot(Lifetime lifetime, const YAML::Node& data) : m_Lifetime(lifetime), m_Data(CreateRef<const YAML::Node>(YAML::Clone(data))) {}
 
+    StorageSnapshot StorageSnapshot::MakeEmpty(Lifetime lifetime) {
+        return StorageSnapshot(lifetime, YAML::Node(YAML::NodeType::Map));
+    }
+
     YAML::Node StorageSnapshot::Save() const {
         YAML::Node saved = YAML::Clone(*m_Data);
         saved[Str::Storage] = SaveValue(m_Lifetime);

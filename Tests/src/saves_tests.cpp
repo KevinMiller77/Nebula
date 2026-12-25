@@ -422,24 +422,68 @@ TEST_SUITE("Saves") {
         CHECK(game.Has("Points: 20"));
     }
 
-    TEST_CASE("Starting over leaves nothing of the old game") {
+    TEST_CASE("Starting over leaves nothing of the old game, also not what changes during a fade") {
+        for (const Ref<FadeTransition>& fade : { Ref<FadeTransition>(), Game::MakeFade() }) {
+            CAPTURE((bool)fade);
+            Game game;
+            SaveOnEntry autosave;
+            Game::SetPoints(10);
+            Game::GetPlace(Str::Cone) = 2.0f;
+            Storage::Get(Lifetime::Run).GetValues().Set(Str::Points, 7);
+            Scenes::Switch(Str::Garage);
+            Game::EndFrame();
+
+            Saves::Write(Str::Slot1);
+            CHECK(Scenes::StartOver(fade));
+            Game::EndFrame();
+            CHECK(game.Has("Points: 10"));
+
+            if (fade) {
+                Game::SetPoints(99);
+                Game::EndFrame(1.0f);
+            }
+
+            CHECK(Scenes::GetCurrentName() == Str::Track);
+            CHECK(Scenes::GetEntry().Reason == EntryReason::Start);
+            CHECK(Scenes::GetEntry().From.empty());
+            CHECK(Game::GetPoints() == 0);
+            CHECK(Game::GetPlace(Str::Cone) == 0.0f);
+            CHECK(Storage::Get(Lifetime::Run).GetValues().Get(Str::Points, 0) == 7);
+
+            Game::EndFrame();
+            CHECK_FALSE(game.Has("Points"));
+        }
+    }
+
+    TEST_CASE("Closing while the old game fades out keeps its save") {
         Game game;
-        SaveOnEntry autosave;
         Game::SetPoints(10);
-        Game::GetPlace(Str::Cone) = 2.0f;
         Saves::Write(Str::Slot1);
         Game::EndFrame();
 
-        Saves::Remove(Str::Slot1);
-        Storage::Reset(Lifetime::Playthrough);
-        Scenes::SwitchToStart();
+        CHECK(Scenes::StartOver(Game::MakeFade()));
         Game::EndFrame();
-        CHECK_FALSE(std::filesystem::exists(game.Folder / s_Slot1File));
+        Game::SetPoints(99);
+        Saves::Write(Str::Slot1);
+        Game::Close();
+        CHECK(game.Has("Points: 10"));
+    }
 
+    TEST_CASE("A switch can begin a new playthrough, as from a title") {
+        Game game;
+        Scenes::Switch(Str::Garage);
         Game::EndFrame();
+        Game::SetPoints(10);
+
+        CHECK(Scenes::Switch(Str::Track, { .Values = { { Str::Points, 3 } }, .Transition = Game::MakeFade(), .NewPlaythrough = true }));
+        Game::EndFrame();
+        CHECK(Game::GetPoints() == 10);
+
+        Game::EndFrame(1.0f);
         CHECK(Game::GetPoints() == 0);
-        CHECK(Game::GetPlace(Str::Cone) == 0.0f);
-        CHECK(!game.Has("Points"));
+        CHECK(Scenes::GetEntry().Reason == EntryReason::Switch);
+        CHECK(Scenes::GetEntry().From == Str::Garage);
+        CHECK(Scenes::GetEntry().Values.Get(Str::Points, 0) == 3);
     }
 
     TEST_CASE("A save without a scene enters the current one again, and what changes there is stored") {
