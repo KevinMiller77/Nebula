@@ -152,6 +152,7 @@ namespace Thane {
             if (pause >= 0.0f && (heard.ShortestPause < 0.0f || pause < heard.ShortestPause))
                 heard.ShortestPause = pause;
 
+            heard.Furthest = amount;
             heard.PressedAt = m_Clock;
             heard.Presses++;
             m_LastUse = use;
@@ -171,7 +172,7 @@ namespace Thane {
     void InputWatcher::AddMoment(const ActionEvent& event) {
         HeardAction& heard = m_Actions[event.Name];
         heard.LastAt = m_Clock;
-        if (Vec2f::Magnitude(event.Axis2D) > heard.Furthest.Magnitude())
+        if (event.Moment == ActionMoment::Started || Vec2f::Magnitude(event.Axis2D) > heard.Furthest.Magnitude())
             heard.Furthest = event.Axis2D;
 
         if (event.Moment == ActionMoment::Ongoing) {

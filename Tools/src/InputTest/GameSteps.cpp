@@ -154,9 +154,9 @@ namespace Thane {
         if (!loss)
             return StepOutcome::Waiting;
 
-        bool wasHeld = !story.empty();
+        bool wasHeld = !story.empty() && story.back() != ActionMoment::Stopped;
         if (!wasHeld)
-            step.Notes.push_back("The stick was let go too early, so canceling wasn't tested");
+            step.Notes.push_back("The stick was let go before the gamepad was gone, so canceling wasn't tested");
         else if (story.back() != ActionMoment::Canceled)
             step.Notes.push_back("The gamepad is gone, but the stick's action heard: " + InputSteps::DescribeMoments(story));
         if (!loss->WasInUse)

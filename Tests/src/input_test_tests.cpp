@@ -142,6 +142,32 @@ TEST_SUITE("InputTest") {
         CHECK(testing.GetLast().Outcome == StepOutcome::Failed);
     }
 
+    TEST_CASE("A push the wrong way first doesn't block the right one") {
+        Testing testing;
+        testing.StartGamepad(GamepadKind::PlayStation);
+
+        for (auto [title, input] : { std::pair("Push the DPad UP", GamepadCode::DPad), std::pair("Push the Left Stick UP", GamepadCode::LeftStick) }) {
+            testing.SkipTo(title);
+            for (Vec2f push : { Vec2f(1.0f, 0.0f), Vec2f(0.0f, 0.0f), Vec2f(0.0f, 1.0f), Vec2f(0.0f, 0.0f) })
+                testing.Played.MoveGamepad(input, push);
+
+            CHECK(testing.GetLast().Title == title);
+            CHECK(testing.GetLast().Outcome == StepOutcome::Worked);
+        }
+    }
+
+    TEST_CASE("A stick let go before the gamepad is gone is odd, but not a failure") {
+        Testing testing;
+        testing.StartGamepad(GamepadKind::PlayStation);
+        testing.SkipTo("Hold the LEFT STICK up");
+
+        testing.Played.MoveGamepad(GamepadCode::LeftStick, { 0.0f, 1.0f });
+        testing.Played.MoveGamepad(GamepadCode::LeftStick, { 0.0f, 0.0f });
+        testing.Played.Send(GamepadLostEvent(0));
+        testing.Played.Wait(0.1f);
+        CHECK(testing.GetLast().Outcome == StepOutcome::Odd);
+    }
+
     TEST_CASE("Losing a gamepad cancels what it held, and it may come back with another number") {
         Testing testing;
         testing.StartGamepad(GamepadKind::PlayStation);
