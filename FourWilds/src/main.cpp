@@ -6,8 +6,6 @@
 
 using namespace Thane;
 
-static constexpr char s_TitleFade[] = "Title.Fade";
-
 Str( Player );
 Str( Camera );
 Str( Edge   );
@@ -98,7 +96,7 @@ static ApplicationSpecification GameSpec() {
 class FourWildsApp : public Application {
 public:
     FourWildsApp() : Application(ProjectSettings::Load(FourWilds::ProjectFile), GameSpec()) {
-        ScriptTypes::Register<Title::Fade>(s_TitleFade);
+        RegisterTypes<Title::Fade>();
 
         PushLayer(CreateRef<GameLayer>());
     }

@@ -102,6 +102,7 @@
 #include <Scene/FadeTransition.h>
 #include <Scene/NativeScript.h>
 #include <Scene/ScriptTypes.h>
+#include <Scene/RegisterTypes.h>
 #include <Scene/Components.h>
 
 #include <ext/imgui/imgui.h>
