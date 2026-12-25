@@ -206,12 +206,15 @@ namespace Thane {
         }
     }
 
-    static void AddNames(const YAML::Node& entity, std::set<std::string>& names) {
+    static std::string FindSavedKey(const YAML::Node& entity) {
         const YAML::Node components = entity[Str::Components];
         const YAML::Node persistent = IsMissing(components) ? components : components[Str::Persistent];
-        if (!IsMissing(persistent) && persistent.IsMap())
-            names.insert(ReadText(persistent[Str::Name]));
 
+        return IsMissing(persistent) || !persistent.IsMap() ? "" : ReadText(persistent[Str::Name]);
+    }
+
+    static void AddNames(const YAML::Node& entity, std::set<std::string>& names) {
+        names.insert(FindSavedKey(entity));
         for (const YAML::Node& child : entity[Str::Children])
             AddNames(child, names);
     }
@@ -252,6 +255,21 @@ namespace Thane {
         return FindHomeOfChanges(remembered).value_or(remembered.BuiltHome) == remembered.BuiltHome;
     }
 
+    // What the scene builds can link to it, such as a camera. With the same handle, that link leads to the one that comes back
+    void RememberedEntities::KeepHandleFree(Remembered& removed) {
+        entt::entity handle = std::exchange(removed.Entity, Entity());
+        m_Seen.erase(handle);
+        m_Remembered.erase(handle);
+        m_BuiltByKey.erase(removed.Key);
+
+        m_FreeHandles[removed.Key] = m_Scene.m_Registry.create(handle);
+    }
+
+    Entity RememberedEntities::CreateReturned(const YAML::Node& saved) {
+        auto handle = m_FreeHandles.extract(FindSavedKey(saved));
+        return handle ? m_Scene.CreateEntityAt(handle.mapped(), "") : m_Scene.CreateEntity();
+    }
+
     void RememberedEntities::RemoveGone() {
         std::vector<Remembered*> built;
         for (size_t i = m_FirstNew; i < m_Entities.size(); i++) {
@@ -270,6 +288,8 @@ namespace Thane {
             remembered->WasRemovedOnReturn = true;
             m_UsedKeys.Remove(remembered->Key);
             m_Scene.RemoveEntity(remembered->Entity);
+            if (m_ReturningKeys.count(remembered->Key) > 0)
+                KeepHandleFree(*remembered);
         }
     }
 
@@ -285,20 +305,24 @@ namespace Thane {
 
     // What was removed goes first, so the names of what comes back are free. Those that come along are next, so they keep their names
     std::vector<Entity> RememberedEntities::RestoreEntities() {
-        FindNew();
-        TakeOutMoved();
-        RemoveGone();
-
         YAML::Node entities;
         for (Reach reach : { Reach::EveryScene, Reach::ThisScene }) {
             for (Lifetime lifetime : s_Lifetimes) {
-                for (const YAML::Node& entity : GetStored({ reach, lifetime }).Added)
+                for (const YAML::Node& entity : GetStored({ reach, lifetime }).Added) {
                     entities.push_back(entity);
+                    AddNames(entity, m_ReturningKeys);
+                }
             }
         }
 
+        FindNew();
+        TakeOutMoved();
+        RemoveGone();
+        m_ReturningKeys.clear();
+
+        auto create = [this](const YAML::Node& saved) { return CreateReturned(saved); };
         std::vector<Entity> arrived;
-        for (Entity returned : SceneSerializer::AddEntities(m_Scene, entities)) {
+        for (Entity returned : SceneSerializer::AddEntities(m_Scene, entities, create)) {
             m_ReturnedEntities.insert(returned);
             bool isArrival = !returned.GetParent() && returned.HasComponent<PersistentComponent>() && returned.GetComponent<PersistentComponent>().Reach == Reach::EveryScene;
             if (isArrival)
@@ -306,6 +330,9 @@ namespace Thane {
             if (isArrival || (returned.GetParent() && m_CameAlong.count(returned.GetParent()) > 0))
                 m_CameAlong.insert(returned);
         }
+
+        for (const auto& [key, unused] : std::exchange(m_FreeHandles, {}))
+            m_Scene.m_Registry.destroy(unused);
 
         GiveBackToNew();
 

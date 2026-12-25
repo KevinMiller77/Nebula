@@ -23,6 +23,7 @@ namespace {
     Str( Gate     );
     Str( Cave     );
     Str( Den      );
+    Str( Camp     );
 
     Str( Hero     );
     Str( Wolf     );
@@ -91,6 +92,17 @@ namespace {
         chest.AddComponent<PersistentComponent>();
     }
 
+    void BuildCamp(Scene& scene) {
+        AddFamily(scene);
+        Entity hero = scene.FindPersistent(Str::Hero), hat = hero.GetComponent<ChildrenComponent>().Children.front();
+
+        for (const auto& [name, target] : { std::pair("Camera", hero), std::pair("Lamp", hat) }) {
+            Entity watcher = scene.CreateEntity(name);
+            watcher.AddComponent<Follows>().Target = target;
+            watcher.AddComponent<PersistentComponent>();
+        }
+    }
+
     struct Game : EventListener<SceneEntered> {
         Game() {
             ComponentTypes::RegisterEngineTypes();
@@ -98,7 +110,7 @@ namespace {
             ComponentTypes::Register<Follows>(Str::Follows, SaveFollows, LoadFollows);
             RegisterType<EWolf>(Str::Wolf);
 
-            Scenes::Use({ { Str::Town, AddFamily }, { Str::Forest, [](Scene&) {} }, { Str::Clearing, BuildClearing }, { Str::Den, BuildDen } }, Scenes::GetID(Str::Town));
+            Scenes::Use({ { Str::Town, AddFamily }, { Str::Forest, [](Scene&) {} }, { Str::Clearing, BuildClearing }, { Str::Den, BuildDen }, { Str::Camp, BuildCamp } }, Scenes::GetID(Str::Town));
             Scenes::Start();
         }
 
@@ -289,6 +301,23 @@ TEST_SUITE("Arriving entities") {
         game.GoTo(Str::Town);
         CHECK(Game::CountEntities() == 4);
         CHECK(Game::GetHealth(Str::Hero) == 80);
+    }
+
+    TEST_CASE("What the scene builds still links to those that come back") {
+        Game game;
+        for (const char* scene : { Str::Camp, Str::Forest, Str::Camp }) {
+            game.GoTo(scene);
+            CHECK(Game::CountEntities() == (scene == Str::Forest ? 4 : 6));
+            CHECK(Game::GetHealth(Str::Wolf) == 30);
+            if (scene == Str::Forest)
+                continue;
+
+            CHECK(Game::Find("Camera").GetComponent<Follows>().Target == Game::Find(Str::Hero));
+            CHECK(Game::Find("Lamp").GetComponent<Follows>().Target == Game::Find(Str::Hat));
+            CHECK(Game::Find(Str::Hat).GetParent() == Game::Find(Str::Hero));
+        }
+
+        CHECK_FALSE(Storage::GetForScene(Str::Camp, Lifetime::Playthrough).Save()["Changed"]);
     }
 
     TEST_CASE("Without its component, nothing is kept about it any more") {

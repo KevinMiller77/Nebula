@@ -105,6 +105,7 @@ namespace Thane{
         std::vector<Entity> RememberEntities(const std::string& name);
         void StoreEntities();
 
+        Entity CreateEntityAt(entt::entity handle, const std::string& name);
         void DestroyEntityTree(Entity entity);
         void DestroyChildren(Entity parent);
 

@@ -165,14 +165,14 @@ namespace Thane {
         }
     }
 
-    static void CreateEntities(Scene& scene, const YAML::Node& data, Entity parent, std::vector<SavedEntity>& created, std::unordered_set<GUID>& ids) {
+    static void CreateEntities(Scene& scene, const YAML::Node& data, Entity parent, std::vector<SavedEntity>& created, std::unordered_set<GUID>& ids, const std::function<Entity(const YAML::Node&)>& create) {
         for (const YAML::Node& saved : data) {
             if (!saved.IsMap()) {
                 LOG_ERR("[Scene] An entity is broken, so it is left out\n");
                 continue;
             }
 
-            Entity entity = scene.CreateEntity();
+            Entity entity = create ? create(saved) : scene.CreateEntity();
             if (parent)
                 entity.SetParent(parent);
 
@@ -188,7 +188,7 @@ namespace Thane {
             }
 
             created.push_back({ entity, saved });
-            CreateEntities(scene, saved[Str::Children], entity, created, ids);
+            CreateEntities(scene, saved[Str::Children], entity, created, ids, create);
         }
     }
 
@@ -212,13 +212,13 @@ namespace Thane {
     }
 
     // Every entity exists before any component loads, so components can refer to other entities
-    std::vector<Entity> SceneSerializer::AddEntities(Scene& scene, const YAML::Node& entities) {
+    std::vector<Entity> SceneSerializer::AddEntities(Scene& scene, const YAML::Node& entities, const std::function<Entity(const YAML::Node&)>& create) {
         std::unordered_set<GUID> ids;
         for (entt::entity entity : scene.GetView<IdentityComponent>())
             ids.insert(Entity(entity, &scene).GetComponent<IdentityComponent>().ID);
 
         std::vector<SavedEntity> created;
-        CreateEntities(scene, entities, {}, created, ids);
+        CreateEntities(scene, entities, {}, created, ids, create);
 
         std::vector<Entity> added;
         for (const auto& [entity, saved] : created) {

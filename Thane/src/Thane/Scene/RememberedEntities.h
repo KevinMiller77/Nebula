@@ -73,7 +73,9 @@ namespace Thane {
         void FindNew();
         void TakeOutOfParent(Entity entity);
         void TakeOutMoved();
+        void KeepHandleFree(Remembered& removed);
         void RemoveGone();
+        Entity CreateReturned(const YAML::Node& saved);
 
         Storage& GetStorage(const StorageHome& home) const;
         StoredEntities& GetStored(const StorageHome& home) const { return *GetStorage(home).m_Entities; }
@@ -104,6 +106,9 @@ namespace Thane {
         std::map<entt::entity, BuiltEntity> m_BuiltEntities;
         std::set<entt::entity> m_ReturnedEntities;
         std::set<entt::entity> m_CameAlong;
+
+        std::set<std::string> m_ReturningKeys;
+        std::map<std::string, entt::entity> m_FreeHandles;
 
         bool m_HasNew = true;
         std::set<entt::entity> m_Seen;

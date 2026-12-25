@@ -46,7 +46,12 @@ namespace Thane {
 
     Entity Scene::CreateEntity(const std::string& name)
     {
-        Entity entity = Entity(m_Registry.create(), this);
+        return CreateEntityAt(m_Registry.create(), name);
+    }
+
+    Entity Scene::CreateEntityAt(entt::entity handle, const std::string& name)
+    {
+        Entity entity = Entity(handle, this);
 		entity.AddComponent<TransformComponent>();
 		entity.AddComponent<RootEntityComponent>();
 		entity.AddComponent<IdentityComponent>();
