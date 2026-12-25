@@ -341,7 +341,7 @@ namespace Thane {
 			// The view lists newest first; draw in creation order
 			for (auto it = view.rbegin(); it != view.rend(); ++it)
 			{
-				if (view.get<RootEntityComponent>(*it).ScreenOverlay != screenOverlay)
+				if (m_Registry.has<ScreenOverlayComponent>(*it) != screenOverlay)
 					continue;
 
 				Entity toSubmit { *it, this };

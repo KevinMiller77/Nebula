@@ -56,7 +56,7 @@ namespace Thane{
 		TransformComponent GetDrawnTransform() const;
 
 		template<typename T, typename... Args>
-		T& AddComponent(Args&&... args)
+		decltype(auto) AddComponent(Args&&... args)
 		{
 			return ParentScene->m_Registry.emplace<T>(EntityHandle, std::forward<Args>(args)...);
 		}

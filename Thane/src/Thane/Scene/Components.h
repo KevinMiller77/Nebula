@@ -253,13 +253,8 @@ namespace Thane{
 		ChildrenComponent(const ChildrenComponent&) = default;
 	};
 
-	struct RootEntityComponent
-	{
-		bool ScreenOverlay = false;
-		
-		RootEntityComponent() = default;
-		RootEntityComponent(const RootEntityComponent&) = default;
-	};
+	struct RootEntityComponent {};
+	struct ScreenOverlayComponent {};
 
 
 	struct AudioSourceComponent

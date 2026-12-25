@@ -17,16 +17,15 @@
 #include <Utils/TextYAML.h>
 
 namespace Thane {
-    Str( ClearColor    );
-    Str( PostEffects   );
-    Str( Entities      );
+    Str( ClearColor  );
+    Str( PostEffects );
+    Str( Entities    );
 
-    Str( Name          );
-    Str( Id            );
-    Str( ScreenOverlay );
+    Str( Name        );
+    Str( Id          );
 
-    Str( Components    );
-    Str( Children      );
+    Str( Components  );
+    Str( Children    );
 
     // Saved again as they were, so a scene can be edited without the game's code
     struct UnknownComponents {
@@ -60,8 +59,6 @@ namespace Thane {
         YAML::Node saved;
         saved[Str::Name] = entity.GetName();
         saved[Str::Id] = entity.GetComponent<IdentityComponent>().ID.ToString();
-        if (entity.HasComponent<RootEntityComponent>() && entity.GetComponent<RootEntityComponent>().ScreenOverlay)
-            saved[Str::ScreenOverlay] = true;
 
         YAML::Node components;
         for (const ComponentType& type : ComponentTypes::GetAll()) {
@@ -108,8 +105,6 @@ namespace Thane {
             Entity entity = scene.CreateEntity();
             if (parent)
                 entity.SetParent(parent);
-            else
-                entity.GetComponent<RootEntityComponent>().ScreenOverlay = saved[Str::ScreenOverlay].as<bool>(false);
 
             entity.SetName(ReadText(saved[Str::Name]));
 

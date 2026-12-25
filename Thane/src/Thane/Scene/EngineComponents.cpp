@@ -17,6 +17,7 @@ namespace Thane {
     Str( SpriteAnimator   );
     Str( TileMap          );
     Str( Text             );
+    Str( ScreenOverlay    );
     Str( Mesh             );
 
     Str( Collider2D       );
@@ -422,6 +423,7 @@ namespace Thane {
         Register<SpriteAnimatorComponent>(Str::SpriteAnimator, SaveSpriteAnimator, LoadSpriteAnimator);
         Register<TileMapComponent>(Str::TileMap, SaveTileMap, LoadTileMap);
         Register<TextComponent>(Str::Text, SaveText, LoadText);
+        Register<ScreenOverlayComponent>(Str::ScreenOverlay);
         Register<MeshComponent>(Str::Mesh, SaveMesh, LoadMesh);
 
         Register<ColliderComponent2D>(Str::Collider2D, SaveCollider, LoadCollider);

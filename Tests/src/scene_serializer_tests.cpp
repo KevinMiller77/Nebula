@@ -120,7 +120,7 @@ TEST_SUITE("SceneSerializer") {
         Entity bird = scene->CreateEntity("Bird");
         Entity rock = scene->CreateEntity("Rock");
         bird.SetParent(tree);
-        rock.GetComponent<RootEntityComponent>().ScreenOverlay = true;
+        rock.AddComponent<ScreenOverlayComponent>();
 
         auto& transform = bird.GetComponent<TransformComponent>();
         transform.Translation = { 1.0f, 2.0f, 3.0f };
@@ -139,7 +139,20 @@ TEST_SUITE("SceneSerializer") {
         CHECK(sameBird.GetComponent<TransformComponent>().Translation.Y == 2.0f);
         CHECK(sameBird.GetComponent<TransformComponent>().InheritScale);
         CHECK(sameBird.GetComponent<TransformComponent>().LineCoords[1].Z == 6.0f);
-        CHECK(Same(loaded, rock).GetComponent<RootEntityComponent>().ScreenOverlay);
+        CHECK(Same(loaded, rock).HasComponent<ScreenOverlayComponent>());
+    }
+
+    TEST_CASE("A screen overlay stays one after it had a parent") {
+        Ref<Scene> scene = NewScene();
+        Entity menu = scene->CreateEntity("Menu");
+        Entity title = scene->CreateEntity("Title");
+        title.AddComponent<ScreenOverlayComponent>();
+        title.SetParent(menu);
+
+        Ref<Scene> loaded = SaveAndLoad(scene);
+        Entity sameTitle = Same(loaded, title);
+        sameTitle.ClearParent();
+        CHECK(sameTitle.HasComponent<ScreenOverlayComponent>());
     }
 
     TEST_CASE("The clear color and post effects are saved") {

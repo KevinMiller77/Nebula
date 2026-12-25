@@ -193,7 +193,6 @@ Data:
           Enabled: true
     - Name: Title
       Id: 37e958a3-f452-4a4c-ab5d-c6960f1f0a0a
-      ScreenOverlay: true
       Components:
         Transform:
           Translation: [0, 0, 0]
@@ -212,11 +211,11 @@ Data:
           RichText: false
           SortLayer: 0
           Hidden: false
+        ScreenOverlay: ~
         Scripts:
           - Title.Fade
     - Name: Controls
       Id: e2e4ce47-7d50-464a-97f5-b0b0e012f2ae
-      ScreenOverlay: true
       Components:
         Transform:
           Translation: [32, 32, 0]
@@ -236,3 +235,4 @@ Data:
           PromptSize: 1.25
           SortLayer: 0
           Hidden: false
+        ScreenOverlay: ~
