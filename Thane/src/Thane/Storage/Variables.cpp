@@ -69,7 +69,7 @@ namespace Thane {
 
     // 3.0 and not 3, or it would come back as a whole number
     static YAML::Node SaveNumber(float number) {
-        std::string text = YAML::Node(number).Scalar();
+        std::string text = YAML::Node(TinyToZero(number)).Scalar();
         bool looksWhole = text.find_first_not_of(s_WholeNumber) == std::string::npos;
 
         return YAML::Node(looksWhole ? text + s_PointZero : text);

@@ -93,6 +93,17 @@ TEST_SUITE("Variables") {
         }
     }
 
+    TEST_CASE("A number too small to read back is saved as zero") {
+        float tiny = std::numeric_limits<float>::min() / 2.0f;
+        Variables loaded = SaveAndLoad({ { Str::Hours, tiny }, { Str::Offset, Vec2f(-tiny, tiny) }, { Str::Place, Vec3f(tiny, tiny, tiny) } });
+        CHECK(loaded.Get(Str::Hours, 5.0f) == 0.0f);
+        CHECK(loaded.Get(Str::Offset, Vec2f(1.0f, 1.0f)) == Vec2f(0.0f, 0.0f));
+        CHECK(loaded.Get(Str::Place, Vec3f(1.0f, 1.0f, 1.0f)) == Vec3f(0.0f, 0.0f, 0.0f));
+
+        float smallest = std::numeric_limits<float>::min();
+        CHECK(SaveAndLoad({ { Str::Hours, smallest } }).Get(Str::Hours, 0.0f) == smallest);
+    }
+
     TEST_CASE("A broken value is left out, and the others load") {
         ErrorLog log;
         Variables loaded = Variables::Load(YAML::Load("{Points: 12, Offset: [1, a], Place: [1], Title: {a: b}, Hours: ~}"));

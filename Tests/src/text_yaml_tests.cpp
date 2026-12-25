@@ -1,5 +1,8 @@
 #include <doctest/doctest.h>
 
+#include <limits>
+
+#include <Math/MathYAML.h>
 #include <Physics/Collider2D.h>
 #include <Utils/TextYAML.h>
 
@@ -28,6 +31,12 @@ TEST_SUITE("ReadText") {
 }
 
 TEST_SUITE("Numbers in files") {
+    TEST_CASE("A color that faded to almost nothing comes back as zero") {
+        float tiny = std::numeric_limits<float>::min() / 2.0f;
+        YAML::Node saved(Vec4f(tiny, tiny, tiny, tiny));
+        CHECK(YAML::Load(YAML::Dump(saved)).as<Vec4f>() == Vec4f(0.0f, 0.0f, 0.0f, 0.0f));
+    }
+
     TEST_CASE("A number is saved as people write it, and comes back exactly") {
         CHECK(YAML::Node(0.1f).Scalar() == "0.1");
         CHECK(YAML::Node(0.35f).Scalar() == "0.35");

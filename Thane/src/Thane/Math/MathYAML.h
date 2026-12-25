@@ -1,9 +1,17 @@
 #pragma once
 
+#include <cmath>
+
 #include <yaml-cpp/yaml.h>
 
 #include <Math/Math.h>
 #include <Math/Rect.h>
+
+namespace Thane {
+    inline float TinyToZero(float number) {
+        return std::fpclassify(number) == FP_SUBNORMAL ? 0.0f : number;
+    }
+}
 
 namespace YAML {
     template<>
@@ -33,8 +41,8 @@ namespace YAML {
         static Node encode(const Thane::Vec2f& value) {
             Node node;
             node.SetStyle(EmitterStyle::Flow);
-            node.push_back(value.X);
-            node.push_back(value.Y);
+            node.push_back(Thane::TinyToZero(value.X));
+            node.push_back(Thane::TinyToZero(value.Y));
 
             return node;
         }
@@ -55,9 +63,9 @@ namespace YAML {
         static Node encode(const Thane::Vec3f& value) {
             Node node;
             node.SetStyle(EmitterStyle::Flow);
-            node.push_back(value.X);
-            node.push_back(value.Y);
-            node.push_back(value.Z);
+            node.push_back(Thane::TinyToZero(value.X));
+            node.push_back(Thane::TinyToZero(value.Y));
+            node.push_back(Thane::TinyToZero(value.Z));
 
             return node;
         }
@@ -105,10 +113,10 @@ namespace YAML {
         static Node encode(const Thane::Vec4f& value) {
             Node node;
             node.SetStyle(EmitterStyle::Flow);
-            node.push_back(value.X);
-            node.push_back(value.Y);
-            node.push_back(value.Z);
-            node.push_back(value.W);
+            node.push_back(Thane::TinyToZero(value.X));
+            node.push_back(Thane::TinyToZero(value.Y));
+            node.push_back(Thane::TinyToZero(value.Z));
+            node.push_back(Thane::TinyToZero(value.W));
 
             return node;
         }
