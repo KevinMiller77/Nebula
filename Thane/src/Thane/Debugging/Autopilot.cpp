@@ -464,7 +464,7 @@ namespace Thane {
                     case EventType::MouseButtonPressed:
                     case EventType::MouseButtonReleased: {
                         bool pressed = event.GetEventType() == EventType::MouseButtonPressed;
-                        std::snprintf(line, sizeof(line), "%s %s %d\n", Str::mouse, pressed ? Str::down : Str::up, (int)((MouseButtonEvent&)event).getButton());
+                        std::snprintf(line, sizeof(line), "%s %s %d\n", Str::mouse, pressed ? Str::down : Str::up, (int)((MouseButtonEvent&)event).GetButton());
                         break;
                     }
                     case EventType::MouseMoved: {

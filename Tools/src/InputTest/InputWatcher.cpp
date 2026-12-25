@@ -77,10 +77,10 @@ namespace Thane {
                 break;
 
             case EventType::MouseButtonPressed:
-                Move(s_Mouse, static_cast<MouseButtonPressedEvent&>(event).getButton(), { 1.0f, 0.0f });
+                Move(s_Mouse, static_cast<MouseButtonPressedEvent&>(event).GetButton(), { 1.0f, 0.0f });
                 break;
             case EventType::MouseButtonReleased:
-                Move(s_Mouse, static_cast<MouseButtonReleasedEvent&>(event).getButton(), { 0.0f, 0.0f });
+                Move(s_Mouse, static_cast<MouseButtonReleasedEvent&>(event).GetButton(), { 0.0f, 0.0f });
                 break;
             case EventType::MouseScrolled:
                 if (float amount = static_cast<MouseScrolledEvent&>(event).GetYOffset(); amount != 0.0f) {

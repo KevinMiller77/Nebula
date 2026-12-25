@@ -37,13 +37,13 @@ namespace Thane{
     class MouseButtonEvent : public Event
     {
     protected:
-        MouseCode ButtonIQ;
+        MouseCode Button;
 
     public:
-        MouseButtonEvent(MouseCode buttonInQuestion)
-            :   ButtonIQ(buttonInQuestion) {}
+        MouseButtonEvent(MouseCode button)
+            :   Button(button) {}
 
-        inline MouseCode getButton() { return ButtonIQ; }
+        inline MouseCode GetButton() { return Button; }
         
         EVENT_CLASS_CATEGORY(EventCategoryMouse | EventCategoryMouseButton | EventCategoryInput)
     };

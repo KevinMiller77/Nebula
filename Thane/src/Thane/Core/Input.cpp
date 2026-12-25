@@ -61,11 +61,11 @@ namespace Thane {
 
         dispatcher.Dispatch<MouseButtonPressedEvent>([](MouseButtonPressedEvent& pressed) {
             if (!pressed.IsHandled())
-                InjectMouseButton(pressed.getButton(), true);
+                InjectMouseButton(pressed.GetButton(), true);
             return false;
         });
         dispatcher.Dispatch<MouseButtonReleasedEvent>([](MouseButtonReleasedEvent& released) {
-            InjectMouseButton(released.getButton(), false);
+            InjectMouseButton(released.GetButton(), false);
             return false;
         });
     }

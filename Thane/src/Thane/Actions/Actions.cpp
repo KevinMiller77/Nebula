@@ -473,7 +473,7 @@ namespace Thane {
                 ChangeInput((KeyCode)static_cast<KeyReleasedEvent&>(event).GetKeyCode(), false);
                 return;
             case EventType::MouseButtonReleased:
-                ChangeInput(static_cast<MouseButtonReleasedEvent&>(event).getButton(), false);
+                ChangeInput(static_cast<MouseButtonReleasedEvent&>(event).GetButton(), false);
                 return;
             case EventType::WindowLostFocus:
             case EventType::WindowFocus:
@@ -505,7 +505,7 @@ namespace Thane {
                     ChangeInput((KeyCode)press.GetKeyCode(), true);
                 break;
             case EventType::MouseButtonPressed:
-                ChangeInput(static_cast<MouseButtonPressedEvent&>(event).getButton(), true);
+                ChangeInput(static_cast<MouseButtonPressedEvent&>(event).GetButton(), true);
                 break;
             case EventType::MouseScrolled:
                 AddWheel(static_cast<MouseScrolledEvent&>(event).GetYOffset());
