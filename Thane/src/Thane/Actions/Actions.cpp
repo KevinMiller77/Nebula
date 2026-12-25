@@ -45,6 +45,10 @@ namespace Thane {
 
         std::map<GamepadCode, std::map<int, Vec2f>> GamepadInputs;
         std::set<std::pair<int, GamepadCode>> WaitingForRest;
+        std::set<std::pair<int, GamepadCode>> Pushed;
+
+        DeviceChanged InUse;
+        DeviceChanged NextInUse;
 
         float Wheel = 0.0f;
         float WheelNotches = 0.0f;
@@ -227,6 +231,18 @@ namespace Thane {
         return working;
     }
 
+    InputDevice Actions::GetDevice() {
+        return s_State.InUse.Device;
+    }
+
+    // Goes before all inputs of the frame, so it is right when an action's listener asks
+    static void ApplyDeviceInUse() {
+        DeviceChanged next = s_State.NextInUse;
+        DeviceChanged before = std::exchange(s_State.InUse, next);
+        if (before.Device != next.Device || before.Gamepad != next.Gamepad)
+            Events::Send(next);
+    }
+
     static void ChangeInput(const InputCode& input, bool isDown) {
         s_State.InputChanges.push_back([=] { s_State.Stack.SetInput(input, { isDown ? 1.0f : 0.0f, 0.0f }); });
     }
@@ -300,11 +316,24 @@ namespace Thane {
             LetGoOfEverything();
     }
 
+    // Only a new push counts. A stick that is held while the player types would change the device every frame
+    static void UseGamepadIfPushed(const GamepadInputEvent& event) {
+        std::pair<int, GamepadCode> source = { event.GetGamepad(), event.GetInput() };
+        bool wasPushed = s_State.Pushed.count(source) > 0;
+        bool isPushed = InputSettings::GetCurrent().GetDeadZone(event.GetInput()).RemoveFrom(event.GetValue(), wasPushed) != s_Rest;
+
+        if (!isPushed)
+            s_State.Pushed.erase(source);
+        else if (s_State.Pushed.insert(source).second && s_State.IsGamepadHeard)
+            s_State.NextInUse = { InputDevice::Gamepad, event.GetGamepad() };
+    }
+
     static void MoveGamepad(const GamepadInputEvent& event) {
         std::pair<int, GamepadCode> source = { event.GetGamepad(), event.GetInput() };
         std::set<std::pair<int, GamepadCode>>& waiting = s_State.WaitingForRest;
 
         RefreshIsGamepadHeard();
+        UseGamepadIfPushed(event);
 
         bool isIgnored = event.IsHandled() || !s_State.IsGamepadHeard;
         if (event.GetValue().Magnitude() < InputSettings::GetCurrent().GetDeadZone(event.GetInput()).MovesFrom)
@@ -357,7 +386,23 @@ namespace Thane {
             s_State.MouseMove += Vec2f(to.X - from.X, from.Y - to.Y);
     }
 
+    // Moving the mouse isn't enough, as a shaking desk does that too
+    static bool IsNewPress(const Event& event) {
+        if (event.GetEventType() == EventType::KeyPressed)
+            return static_cast<const KeyPressedEvent&>(event).GetRepeatCount() == 0;
+
+        if (event.GetEventType() == EventType::MouseScrolled) {
+            auto& scroll = static_cast<const MouseScrolledEvent&>(event);
+            return scroll.GetXOffset() != 0.0f || scroll.GetYOffset() != 0.0f;
+        }
+
+        return event.GetEventType() == EventType::MouseButtonPressed;
+    }
+
     void Actions::OnEvent(Event& event) {
+        if (IsNewPress(event))
+            s_State.NextInUse.Device = InputDevice::KeyboardAndMouse;
+
         switch (event.GetEventType()) {
             case EventType::KeyReleased:
                 ChangeInput((KeyCode)static_cast<KeyReleasedEvent&>(event).GetKeyCode(), false);
@@ -429,6 +474,8 @@ namespace Thane {
         RefreshIsGamepadHeard();
 
         s_State.FrameMoments.clear();
+        ApplyDeviceInUse();
+
         s_State.Stack.AddTime(ts);
 
         float wheel = std::exchange(s_State.Wheel, 0.0f);

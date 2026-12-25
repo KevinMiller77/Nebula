@@ -10,6 +10,7 @@
 #include <Utils/GUID.h>
 #include "ActionEvent.h"
 #include "ActionSet.h"
+#include "DeviceEvent.h"
 
 namespace Thane {
     class Actions {
@@ -39,6 +40,8 @@ namespace Thane {
         static float GetAxis(const std::string& name);
 
         static std::vector<ActionInput> GetInputs(const std::string& name);
+
+        static InputDevice GetDevice();
 
         static void SetFocus(bool hasFocus);
         static void SetMinimized(bool isMinimized);

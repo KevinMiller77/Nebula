@@ -63,6 +63,8 @@ namespace Thane{
 		DPadRight
 	};
 
+	enum class InputDevice { KeyboardAndMouse, Gamepad };
+
 	enum class GamepadKind { Xbox, PlayStation, Switch };
 
 	inline const EnumNames<GamepadKind> GamepadKindNames = {

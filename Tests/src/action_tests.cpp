@@ -685,6 +685,96 @@ TEST_SUITE("Actions") {
         CHECK(player.Update() == Moments { "Drive started", "Drive triggered" });
     }
 
+    TEST_CASE("The device used last is known, and a change is told before the action hears of it") {
+        Player player;
+        Actions::Push(MakeCar());
+        player.Update();
+        CHECK(Actions::GetDevice() == InputDevice::KeyboardAndMouse);
+
+        std::vector<int> gamepads;
+        Listener onChange = Events::Listen<DeviceChanged>([&](const DeviceChanged& change) {
+            CHECK(Actions::GetDevice() == change.Device);
+            CHECK(player.Heard.empty());
+            gamepads.push_back(change.Device == InputDevice::Gamepad ? change.Gamepad : -1);
+        });
+
+        player.Send<GamepadInputEvent>(3, GamepadCode::South, Vec2f(1.0f, 0.0f));
+        CHECK(player.Update() == Moments { "Jump started", "Jump triggered" });
+        CHECK(gamepads == std::vector<int> { 3 });
+
+        player.Press(KeyCode::Space);
+        player.Update();
+        CHECK(Actions::GetDevice() == InputDevice::KeyboardAndMouse);
+        CHECK(gamepads == std::vector<int> { 3, -1 });
+
+        player.Send<GamepadInputEvent>(3, GamepadCode::South, Vec2f(0.0f, 0.0f));
+        player.Release(KeyCode::Space);
+        player.Send<MouseMovedEvent>(Vec2f(5.0f, 5.0f));
+        player.Update();
+        CHECK(gamepads.size() == 2);
+
+        for (int gamepad : { 3, 4, 4 }) {
+            player.Send<GamepadInputEvent>(gamepad, GamepadCode::East, Vec2f(1.0f, 0.0f));
+            player.Send<GamepadInputEvent>(gamepad, GamepadCode::East, Vec2f(0.0f, 0.0f));
+            player.Update();
+        }
+        CHECK(gamepads == std::vector<int> { 3, -1, 3, 4 });
+
+        player.Send<KeyPressedEvent>((int)KeyCode::Space, 1);
+        player.Update();
+        CHECK(gamepads.size() == 4);
+
+        player.Send<MouseScrolledEvent>(0.0f, 0.0f);
+        player.Update();
+        CHECK(gamepads.size() == 4);
+
+        player.Send<MouseScrolledEvent>(0.0f, 1.0f);
+        player.Update();
+        CHECK(gamepads == std::vector<int> { 3, -1, 3, 4, -1 });
+
+        player.Send<GamepadInputEvent>(4, GamepadCode::East, Vec2f(1.0f, 0.0f));
+        player.Update();
+        player.Send<MouseButtonPressedEvent>(MouseCode::ButtonLeft);
+        player.Update();
+        CHECK(gamepads == std::vector<int> { 3, -1, 3, 4, -1, 4, -1 });
+    }
+
+    TEST_CASE("A stick counts as used when it is pushed, not while it is held or barely moves") {
+        Player player;
+        auto push = [&](float amount) {
+            player.Send<GamepadInputEvent>(0, GamepadCode::LeftStick, Vec2f(amount, 0.0f));
+            player.Update();
+            return Actions::GetDevice() == InputDevice::Gamepad;
+        };
+
+        CHECK_FALSE(push(0.14f));
+        CHECK(push(0.5f));
+
+        player.Press(KeyCode::Space);
+        CHECK_FALSE(push(0.6f));
+        CHECK_FALSE(push(0.12f));
+        CHECK_FALSE(push(0.6f));
+        CHECK_FALSE(push(0.0f));
+        CHECK(push(0.6f));
+    }
+
+    TEST_CASE("A gamepad that isn't heard doesn't change the device, and one that a layer takes does") {
+        Player player;
+        Actions::SetFocus(false);
+        player.Send<GamepadInputEvent>(0, GamepadCode::South, Vec2f(1.0f, 0.0f));
+        player.Update();
+        Actions::SetFocus(true);
+        player.Send<GamepadInputEvent>(0, GamepadCode::South, Vec2f(0.9f, 0.0f));
+        player.Update();
+        CHECK(Actions::GetDevice() == InputDevice::KeyboardAndMouse);
+
+        GamepadInputEvent taken(0, GamepadCode::East, Vec2f(1.0f, 0.0f));
+        taken.Handle();
+        Actions::OnEvent(taken);
+        player.Update();
+        CHECK(Actions::GetDevice() == InputDevice::Gamepad);
+    }
+
     TEST_CASE("The project's sets are on, and names in the others are known") {
         TempFolder folder;
         AssetTypes::RegisterEngineTypes();
