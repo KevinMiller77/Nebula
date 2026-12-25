@@ -16,9 +16,6 @@ Str( Edge   );
 Str( Sway   );
 Str( Time   );
 
-Str( Fade   );
-Str( Amount );
-
 static AABB2D GetMapBounds(Scene& scene) {
     Entity map(*scene.GetView<TileMapComponent>().begin(), &scene);
     Vec3f corner = map.GetWorldTransform().Translation;
@@ -47,7 +44,6 @@ public:
 
     void OnAttach() override {
         m_Sway = AssetManager::Load<Material>(Str::Sway);
-        m_Fade = AssetManager::Load<Material>(Str::Fade);
     }
 
     void OnEvent(const SceneEntered& entered) override {
@@ -60,16 +56,6 @@ public:
     void OnUpdate(float ts) override {
         m_Time += ts;
         m_Sway->Set(Str::Time, m_Time);
-
-        if (m_Fade) {
-            m_Fade->Set(Str::Amount, 1.0f - m_Time / FourWilds::FadeInSeconds);
-            if (m_Time >= FourWilds::FadeInSeconds) {
-                if (Scene* scene = Scenes::GetCurrent())
-                    scene->RemovePostEffect(m_Fade);
-
-                m_Fade = nullptr;
-            }
-        }
     }
 
     void OnPlatformEvent(Event& event) override {
@@ -83,8 +69,6 @@ public:
 
 private:
     Ref<Material> m_Sway;
-    Ref<Material> m_Fade;
-
     float m_Time = 0.0f;
 };
 
@@ -98,6 +82,8 @@ class FourWildsApp : public Application {
 public:
     FourWildsApp() : Application(ProjectSettings::Load(FourWilds::ProjectFile), GameSpec()) {
         RegisterTypes<Title::Fade>();
+
+        Scenes::SetTransition(CreateRef<FadeTransition>());
 
         PushLayer(CreateRef<GameLayer>());
     }

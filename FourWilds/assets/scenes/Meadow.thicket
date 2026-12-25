@@ -7,7 +7,6 @@ Data:
   ClearColor: [0.100000001, 0.140000001, 0.100000001, 1]
   PostEffects:
     - ad9900a1-7a41-447f-b718-74b13b3dc3f4
-    - 2f7178d1-4d07-4af9-b178-c5765382e5c6
   Entities:
     - Name: Map
       Id: f8d51a49-a1b5-447d-b087-bb968090e89e

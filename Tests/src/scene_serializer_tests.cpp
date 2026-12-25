@@ -185,6 +185,9 @@ TEST_SUITE("SceneSerializer") {
         CHECK(data["ClearColor"][1].as<float>() == 0.5f);
         CHECK(data["PostEffects"][0].as<std::string>() == fade->GetID().ToString());
         SaveAndLoad(scene);
+
+        scene->RemovePostEffect(fade);
+        CHECK_FALSE(Saved(scene)["PostEffects"]);
     }
 
     TEST_CASE("A sprite keeps its links and look") {

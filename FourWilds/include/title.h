@@ -5,7 +5,7 @@
 namespace Title {
     class Fade : public Thane::NativeScript {
     public:
-        static constexpr float HoldSeconds = 2.0f;
+        static constexpr float HoldSeconds = 3.5f;
         static constexpr float FadeSeconds = 1.5f;
 
         static constexpr float TopMargin = 120.0f;
