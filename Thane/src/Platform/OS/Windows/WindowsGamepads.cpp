@@ -65,7 +65,7 @@ namespace Thane {
         for (DWORD slot = 0; slot < XUSER_MAX_COUNT; slot++) {
             XINPUT_STATE state = {};
             if (m_ReadSlot(slot, &state) != ERROR_SUCCESS) {
-                m_Tracker.SendRelease((int)slot, send);
+                m_Tracker.SendLost((int)slot, send);
                 continue;
             }
 

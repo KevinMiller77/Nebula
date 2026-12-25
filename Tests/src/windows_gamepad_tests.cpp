@@ -19,12 +19,13 @@ namespace {
     struct FakeGamepads {
         SentInputs Update() {
             SentInputs sent;
-            Gamepads.SendInputs(CollectInto(sent));
+            Gamepads.SendInputs(CollectInto(sent, Lost));
             return sent;
         }
 
         std::map<DWORD, XINPUT_GAMEPAD> PluggedIn;
         DWORD AbsentError = ERROR_DEVICE_NOT_CONNECTED;
+        std::vector<int> Lost;
 
         WindowsGamepads Gamepads = WindowsGamepads([this](DWORD slot, XINPUT_STATE* state) -> DWORD {
             auto found = PluggedIn.find(slot);
@@ -119,6 +120,7 @@ TEST_SUITE("WindowsGamepads") {
         fakes.PluggedIn.erase(0);
         CHECK(fakes.Update() == SentInputs { { 0, GamepadCode::South, Rest } });
         CHECK(fakes.Update().empty());
+        CHECK(fakes.Lost == std::vector<int> { 0 });
 
         fakes.PluggedIn[0].wButtons = XINPUT_GAMEPAD_A;
         CHECK(fakes.Update() == SentInputs { { 0, GamepadCode::South, Pressed } });

@@ -15,11 +15,20 @@ namespace Thane {
         }
     }
 
-    void GamepadTracker::SendRelease(int gamepad, const EventCallbackFn& send) {
-        Amounts atRest = m_SentAmounts[gamepad];
+    // The loss goes first, so that nobody takes the releases after it for the player letting go
+    void GamepadTracker::SendLost(int gamepad, const EventCallbackFn& send) {
+        auto known = m_SentAmounts.find(gamepad);
+        if (known == m_SentAmounts.end())
+            return;
+
+        GamepadLostEvent event(gamepad);
+        send(event);
+
+        Amounts atRest = known->second;
         for (auto& [input, amount] : atRest)
             amount = Vec2f(0.0f, 0.0f);
 
         SendChanges(gamepad, atRest, send);
+        m_SentAmounts.erase(gamepad);
     }
 }

@@ -8,17 +8,18 @@ namespace {
     struct TrackedGamepads {
         SentInputs Change(int gamepad, const GamepadTracker::Amounts& amounts) {
             SentInputs sent;
-            Tracker.SendChanges(gamepad, amounts, CollectInto(sent));
+            Tracker.SendChanges(gamepad, amounts, CollectInto(sent, Lost));
             return sent;
         }
 
-        SentInputs Release(int gamepad) {
+        SentInputs Lose(int gamepad) {
             SentInputs sent;
-            Tracker.SendRelease(gamepad, CollectInto(sent));
+            Tracker.SendLost(gamepad, CollectInto(sent, Lost));
             return sent;
         }
 
         GamepadTracker Tracker;
+        std::vector<int> Lost;
     };
 
     const Vec2f Rest = { 0.0f, 0.0f };
@@ -46,7 +47,7 @@ TEST_SUITE("GamepadTracker") {
         gamepads.Change(0, { { GamepadCode::South, Pressed } });
 
         CHECK(gamepads.Change(1, { { GamepadCode::South, Pressed } }) == SentInputs { { 1, GamepadCode::South, Pressed } });
-        CHECK(gamepads.Release(0) == SentInputs { { 0, GamepadCode::South, Rest } });
+        CHECK(gamepads.Lose(0) == SentInputs { { 0, GamepadCode::South, Rest } });
         CHECK(gamepads.Change(1, { { GamepadCode::South, Pressed } }).empty());
     }
 
@@ -54,8 +55,9 @@ TEST_SUITE("GamepadTracker") {
         TrackedGamepads gamepads;
         gamepads.Change(0, { { GamepadCode::South, Pressed }, { GamepadCode::East, Rest }, { GamepadCode::LeftStick, { 0.5f, 0.25f } } });
 
-        CHECK(gamepads.Release(0) == SentInputs { { 0, GamepadCode::South, Rest }, { 0, GamepadCode::LeftStick, Rest } });
-        CHECK(gamepads.Release(0).empty());
+        CHECK(gamepads.Lose(0) == SentInputs { { 0, GamepadCode::South, Rest }, { 0, GamepadCode::LeftStick, Rest } });
+        CHECK(gamepads.Lose(0).empty());
+        CHECK(gamepads.Lost == std::vector<int> { 0 });
 
         CHECK(gamepads.Change(0, { { GamepadCode::South, Pressed } }) == SentInputs { { 0, GamepadCode::South, Pressed } });
     }
@@ -65,6 +67,24 @@ TEST_SUITE("GamepadTracker") {
         gamepads.Change(0, { { GamepadCode::South, Pressed } });
 
         CHECK(gamepads.Change(0, { { GamepadCode::East, Rest } }).empty());
-        CHECK(gamepads.Release(0) == SentInputs { { 0, GamepadCode::South, Rest } });
+        CHECK(gamepads.Lose(0) == SentInputs { { 0, GamepadCode::South, Rest } });
+    }
+
+    TEST_CASE("A gamepad is lost before it lets go, also when it holds nothing, but not when there was none") {
+        GamepadTracker tracker;
+        std::vector<EventType> types;
+        auto collect = [&](Event& event) { types.push_back(event.GetEventType()); };
+
+        tracker.SendLost(0, collect);
+        CHECK(types.empty());
+
+        tracker.SendChanges(0, { { GamepadCode::South, Rest } }, collect);
+        tracker.SendLost(0, collect);
+        CHECK(types == std::vector<EventType> { EventType::GamepadLost });
+
+        tracker.SendChanges(0, { { GamepadCode::South, Pressed } }, collect);
+        types.clear();
+        tracker.SendLost(0, collect);
+        CHECK(types == std::vector<EventType> { EventType::GamepadLost, EventType::GamepadInput });
     }
 }

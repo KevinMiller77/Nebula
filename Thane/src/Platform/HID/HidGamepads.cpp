@@ -78,6 +78,11 @@ namespace Thane {
 
             for (const GamepadTracker::Amounts& change : std::exchange(m_Gamepads[i].ButtonChanges, {}))
                 m_Tracker.SendChanges(number, change, send);
+
+            if (m_Gamepads[i].IsLost) {
+                m_Tracker.SendLost(number, send);
+                m_Gamepads[i] = {};
+            }
         }
     }
 
@@ -87,8 +92,11 @@ namespace Thane {
     }
 
     void HidGamepads::Release(Connection& connection) {
-        if (connection.Place && !IsReplacedByCable(connection))
+        bool isInUse = connection.Place && !IsReplacedByCable(connection);
+        if (isInUse && FindOtherConnection(connection))
             m_Gamepads[*connection.Place].LetGoOfEverything();
+        else if (isInUse)
+            m_Gamepads[*connection.Place].IsLost = true;
 
         connection.Place = std::nullopt;
     }
@@ -113,10 +121,11 @@ namespace Thane {
         return other ? *other->Place : FindFreePlace();
     }
 
+    // The place of a lost gamepad is free once its loss was sent
     size_t HidGamepads::FindFreePlace() {
         for (size_t place = 0; place < m_Gamepads.size(); place++) {
             auto isHere = [&](const auto& known) { return known.second.Place == place; };
-            if (std::none_of(m_Connections.begin(), m_Connections.end(), isHere))
+            if (!m_Gamepads[place].IsLost && std::none_of(m_Connections.begin(), m_Connections.end(), isHere))
                 return place;
         }
 

@@ -41,7 +41,8 @@ namespace {
             Gamepads.AddReport(Handle, HoldSwitchSouth(PackPlace(2500, 2000), PackPlace(2000, 2000)));
 
             SentInputs sent;
-            Gamepads.SendInputs(CollectInto(sent));
+            std::vector<int> lost;
+            Gamepads.SendInputs(CollectInto(sent, lost));
             REQUIRE_FALSE(sent.empty());
             return sent.front().Amount.X;
         }

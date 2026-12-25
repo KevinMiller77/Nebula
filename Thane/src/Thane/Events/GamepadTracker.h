@@ -13,7 +13,7 @@ namespace Thane {
         using EventCallbackFn = std::function<void(Event&)>;
 
         void SendChanges(int gamepad, const Amounts& amounts, const EventCallbackFn& send);
-        void SendRelease(int gamepad, const EventCallbackFn& send);
+        void SendLost(int gamepad, const EventCallbackFn& send);
 
     private:
         std::map<int, Amounts> m_SentAmounts;

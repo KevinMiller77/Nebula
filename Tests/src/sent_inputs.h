@@ -15,8 +15,13 @@ struct SentInput {
 
 using SentInputs = std::vector<SentInput>;
 
-inline Thane::GamepadTracker::EventCallbackFn CollectInto(SentInputs& sent) {
-    return [&sent](Thane::Event& event) {
+inline Thane::GamepadTracker::EventCallbackFn CollectInto(SentInputs& sent, std::vector<int>& lost) {
+    return [&](Thane::Event& event) {
+        if (event.GetEventType() == Thane::EventType::GamepadLost) {
+            lost.push_back(static_cast<Thane::GamepadLostEvent&>(event).GetGamepad());
+            return;
+        }
+
         auto& input = static_cast<Thane::GamepadInputEvent&>(event);
         sent.push_back({ input.GetGamepad(), input.GetInput(), input.GetValue() });
     };

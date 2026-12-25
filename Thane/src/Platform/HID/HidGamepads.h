@@ -42,6 +42,7 @@ namespace Thane {
         struct Gamepad {
             GamepadReport LastReport;
             std::vector<GamepadTracker::Amounts> ButtonChanges;
+            bool IsLost = false;
 
             void LetGoOfEverything();
         };

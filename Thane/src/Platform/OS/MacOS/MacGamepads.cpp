@@ -124,7 +124,7 @@ namespace Thane {
                 continue;
 
             ReleaseController(gamepad);
-            m_Tracker.SendRelease((int)i, send);
+            m_Tracker.SendLost((int)i, send);
         }
     }
 

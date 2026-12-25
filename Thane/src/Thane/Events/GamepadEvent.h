@@ -19,4 +19,17 @@ namespace Thane {
         GamepadCode m_Input;
         Vec2f m_Value;
     };
+
+    class GamepadLostEvent : public Event {
+    public:
+        explicit GamepadLostEvent(int gamepad) : m_Gamepad(gamepad) {}
+
+        int GetGamepad() const { return m_Gamepad; }
+
+        EVENT_CLASS_TYPE(GamepadLost)
+        EVENT_CLASS_CATEGORY(EventCategoryGamepad | EventCategoryInput)
+
+    private:
+        int m_Gamepad;
+    };
 }

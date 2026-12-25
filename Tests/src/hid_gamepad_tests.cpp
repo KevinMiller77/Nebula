@@ -30,7 +30,7 @@ namespace {
     struct PluggedIn {
         SentInputs Send() {
             SentInputs sent;
-            Gamepads.SendInputs(CollectInto(sent));
+            Gamepads.SendInputs(CollectInto(sent, Lost));
             return sent;
         }
 
@@ -46,6 +46,7 @@ namespace {
         }
 
         HidGamepads Gamepads = HidGamepads(4);
+        std::vector<int> Lost;
     };
 }
 
@@ -69,21 +70,23 @@ TEST_SUITE("HidGamepads") {
         CHECK(plugged.Send(pad, Second) == SentInputs { { 5, GamepadCode::LeftStick, Pressed }, { 5, GamepadCode::South, Pressed } });
 
         plugged.Gamepads.Remove(First);
-        CHECK(plugged.Send() == SentInputs { { 4, GamepadCode::LeftStick, Rest }, { 4, GamepadCode::South, Rest } });
+        CHECK(plugged.Send() == SentInputs { { 4, GamepadCode::South, Rest }, { 4, GamepadCode::LeftStick, Rest } });
         plugged.Gamepads.Remove(First);
         CHECK(plugged.Send().empty());
+        CHECK(plugged.Lost == std::vector<int> { 4 });
 
         CHECK(plugged.Send(pad, Third) == SentInputs { { 4, GamepadCode::LeftStick, Pressed }, { 4, GamepadCode::South, Pressed } });
     }
 
-    TEST_CASE("A tap is heard when the gamepad is gone and another takes its place in the same frame") {
+    TEST_CASE("A tap is heard when the gamepad is gone, and one that comes in the same frame gets another number") {
         PluggedIn plugged;
         plugged.Send({});
         plugged.Hear(HoldSouth(), First);
         plugged.Gamepads.Remove(First);
 
-        SentInputs tapThenPress = { { 4, GamepadCode::South, Pressed }, { 4, GamepadCode::South, Rest }, { 4, GamepadCode::South, Pressed } };
+        SentInputs tapThenPress = { { 4, GamepadCode::South, Pressed }, { 4, GamepadCode::South, Rest }, { 5, GamepadCode::South, Pressed } };
         CHECK(plugged.Send(HoldSouth(), Second) == tapThenPress);
+        CHECK(plugged.Lost == std::vector<int> { 4 });
     }
 
     TEST_CASE("A new gamepad takes the first free number") {
@@ -92,6 +95,7 @@ TEST_SUITE("HidGamepads") {
         plugged.Send({}, Second);
         plugged.Gamepads.Remove(First);
         plugged.Gamepads.Remove(Second);
+        plugged.Send();
         CHECK(plugged.Send(HoldSouth(), Third) == SentInputs { { 4, GamepadCode::South, Pressed } });
     }
 
@@ -141,6 +145,11 @@ TEST_SUITE("HidGamepads") {
         plugged.Gamepads.Remove(Second);
         CHECK(plugged.Send() == SentInputs { { 4, GamepadCode::South, Rest } });
         CHECK(plugged.Send(HoldSouth(), First) == SentInputs { { 4, GamepadCode::South, Pressed } });
+        CHECK(plugged.Lost.empty());
+
+        plugged.Gamepads.Remove(First);
+        plugged.Send();
+        CHECK(plugged.Lost == std::vector<int> { 4 });
     }
 
     TEST_CASE("A gamepad keeps its number and its buttons when only its Bluetooth goes") {
@@ -154,6 +163,7 @@ TEST_SUITE("HidGamepads") {
         plugged.Gamepads.Remove(Third);
         plugged.Gamepads.Remove(First);
         CHECK(plugged.Send(HoldSouth(), Second).empty());
+        CHECK(plugged.Lost == std::vector<int> { 4 });
         CHECK(plugged.Send({}, Second) == SentInputs { { 5, GamepadCode::South, Rest } });
     }
 
@@ -200,7 +210,8 @@ TEST_SUITE("HidGamepads") {
         plugged.Gamepads.LetGoOfSwitchedOff(1.0f, isConnected);
 
         CHECK(plugged.Send({}, Second) == SentInputs { { 4, GamepadCode::South, Rest } });
-        CHECK(plugged.Send(HoldSouth(), First) == SentInputs { { 5, GamepadCode::South, Pressed } });
+        CHECK(plugged.Lost == std::vector<int> { 4 });
+        CHECK(plugged.Send(HoldSouth(), First) == SentInputs { { 4, GamepadCode::South, Pressed } });
     }
 
     TEST_CASE("A gamepad on a cable keeps its buttons when its Bluetooth is quiet") {

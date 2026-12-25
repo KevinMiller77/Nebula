@@ -85,11 +85,13 @@ namespace {
 
         SentInputs SendWithoutEventLoop() {
             SentInputs sent;
-            m_Gamepads->SendInputs(CollectInto(sent));
+            m_Gamepads->SendInputs(CollectInto(sent, Lost));
             return sent;
         }
 
         void Close() { m_Gamepads = nullptr; }
+
+        std::vector<int> Lost;
 
     private:
         NS::AutoreleasePool* m_Pool = NS::AutoreleasePool::alloc()->init();
@@ -261,6 +263,7 @@ TEST_SUITE("MacGamepads") {
 
         s_PluggedIn = { second };
         CHECK(fakes.Update() == SentInputs { { 0, GamepadCode::South, Rest } });
+        CHECK(fakes.Lost == std::vector<int> { 0 });
 
         SetButton(second->extendedGamepad()->buttonB(), 1.0f);
         CHECK(fakes.Update() == SentInputs { { 1, GamepadCode::East, Pressed } });
