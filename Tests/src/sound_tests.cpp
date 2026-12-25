@@ -2,6 +2,7 @@
 
 #include <Asset/AssetFile.h>
 #include <Asset/AssetTypes.h>
+#include <Audio/AudioCore.h>
 #include <Audio/Sound.h>
 #include <Utils/FileIO.h>
 
@@ -33,5 +34,22 @@ TEST_SUITE("Sound") {
         TempFolder folder;
         REQUIRE(SaveFile(folder / "notes.txt", "not a sound"));
         CHECK_FALSE(Sound().Import(folder / "notes.txt"));
+    }
+
+    TEST_CASE("A sound that outlives the engine's sound is silent, and can still be asked to play") {
+        TempFolder folder;
+        REQUIRE(SaveFile(folder / "click.wav", s_Click));
+        Ref<Sound> sound = CreateRef<Sound>();
+        REQUIRE(sound->Import(folder / "click.wav"));
+
+        Audio::Init();
+        Ref<AudioSource> source = AudioSource::Create(sound, false, true, 0.0f);
+        source->Play();
+        CHECK(source->IsPlaying());
+
+        Audio::Shutdown();
+        CHECK_FALSE(source->IsPlaying());
+        source->Play();
+        CHECK_FALSE(source->IsPlaying());
     }
 }

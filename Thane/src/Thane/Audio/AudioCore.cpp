@@ -135,7 +135,7 @@ namespace Thane {
     }
 
     void AudioSource::Play() {
-        if (m_Voice)
+        if (m_Voice && s_Engine)
             ma_sound_start(m_Voice);
     }
 
@@ -148,6 +148,6 @@ namespace Thane {
     }
 
     bool AudioSource::IsPlaying() const {
-        return m_Voice && ma_sound_is_playing(m_Voice);
+        return m_Voice && s_Engine && ma_sound_is_playing(m_Voice);
     }
 }
