@@ -8,6 +8,7 @@
 #include <Xinput.h>
 #include <hidusage.h>
 #include <hidsdi.h>
+#include <bluetoothapis.h>
 
 #include <Utils/Logging.h>
 
@@ -77,6 +78,14 @@ namespace Thane {
         gamepads.Add(handle, device);
     }
 
+    static bool IsBluetoothConnected(uint64 address) {
+        BLUETOOTH_DEVICE_INFO info = {};
+        info.dwSize = sizeof(info);
+        info.Address.ullLong = address;
+
+        return BluetoothGetDeviceInfo(nullptr, &info) == ERROR_SUCCESS && info.fConnected;
+    }
+
     static std::vector<uint8> ReadInput(HRAWINPUT input) {
         UINT size = 0;
         GetRawInputData(input, RID_INPUT, nullptr, &size, sizeof(RAWINPUTHEADER));
@@ -124,6 +133,11 @@ namespace Thane {
     }
 
     void WindowsHidGamepads::SendInputs(const GamepadTracker::EventCallbackFn& send) {
+        auto now = std::chrono::steady_clock::now();
+        float passedSeconds = std::chrono::duration<float>(now - m_LastFrame).count();
+        m_LastFrame = now;
+
+        m_Gamepads.LetGoOfSwitchedOff(passedSeconds, IsBluetoothConnected);
         m_Gamepads.SendInputs(send);
     }
 }

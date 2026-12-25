@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <unordered_map>
 #include <vector>
 
@@ -20,6 +21,7 @@ namespace Thane {
         bool IsKnown(const void* handle) const;
         void Add(const void* handle, const HidDevice& device);
         void Remove(const void* handle);
+        void LetGoOfSwitchedOff(float passedSeconds, const std::function<bool(uint64 address)>& isConnected);
 
         void AddReport(const void* handle, const std::vector<uint8>& bytes);
         void SendInputs(const GamepadTracker::EventCallbackFn& send);
@@ -28,6 +30,9 @@ namespace Thane {
         struct Connection {
             HidDevice Device;
             std::optional<size_t> Place;
+
+            bool IsHeard = false;
+            float QuietSeconds = 0.0f;
         };
 
         struct Gamepad {
@@ -36,6 +41,8 @@ namespace Thane {
 
             void LetGoOfEverything();
         };
+
+        void Release(Connection& connection);
 
         const Connection* FindOtherConnection(const Connection& connection) const;
         bool IsReplacedByCable(const Connection& connection) const;

@@ -4,12 +4,14 @@
 #include <utility>
 
 namespace Thane {
+    static constexpr float s_SuspiciousQuietSeconds = 0.5f;
+
     bool HidGamepads::IsKnown(const void* handle) const {
         return m_Connections.count(handle) > 0;
     }
 
     void HidGamepads::Add(const void* handle, const HidDevice& device) {
-        m_Connections[handle] = { device, std::nullopt };
+        m_Connections[handle] = { device };
     }
 
     void HidGamepads::Remove(const void* handle) {
@@ -17,11 +19,28 @@ namespace Thane {
         if (found == m_Connections.end())
             return;
 
-        const Connection& connection = found->second;
-        if (connection.Place && !IsReplacedByCable(connection))
-            m_Gamepads[*connection.Place].LetGoOfEverything();
-
+        Release(found->second);
         m_Connections.erase(found);
+    }
+
+    // For a system that doesn't say when a Bluetooth gamepad is switched off. A gamepad that is on sends all the time
+    void HidGamepads::LetGoOfSwitchedOff(float passedSeconds, const std::function<bool(uint64 address)>& isConnected) {
+        for (auto& [handle, connection] : m_Connections) {
+            bool isHeard = std::exchange(connection.IsHeard, false);
+            bool canAsk = connection.Place && connection.Device.IsBluetooth && connection.Device.Address != 0;
+            if (isHeard || !canAsk || IsReplacedByCable(connection)) {
+                connection.QuietSeconds = 0.0f;
+                continue;
+            }
+
+            connection.QuietSeconds += passedSeconds;
+            if (connection.QuietSeconds < s_SuspiciousQuietSeconds)
+                continue;
+
+            connection.QuietSeconds = 0.0f;
+            if (!isConnected(connection.Device.Address))
+                Release(connection);
+        }
     }
 
     void HidGamepads::AddReport(const void* handle, const std::vector<uint8>& bytes) {
@@ -42,6 +61,7 @@ namespace Thane {
             gamepad.ButtonChanges.push_back(report->Buttons);
 
         gamepad.LastReport = *report;
+        connection.IsHeard = true;
     }
 
     void HidGamepads::SendInputs(const GamepadTracker::EventCallbackFn& send) {
@@ -57,6 +77,13 @@ namespace Thane {
     void HidGamepads::Gamepad::LetGoOfEverything() {
         LastReport.LetGoOfEverything();
         ButtonChanges.push_back(LastReport.Buttons);
+    }
+
+    void HidGamepads::Release(Connection& connection) {
+        if (connection.Place && !IsReplacedByCable(connection))
+            m_Gamepads[*connection.Place].LetGoOfEverything();
+
+        connection.Place = std::nullopt;
     }
 
     // A gamepad can be on a cable and on Bluetooth at once. Both have its address

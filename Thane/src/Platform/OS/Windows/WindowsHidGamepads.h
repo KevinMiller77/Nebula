@@ -1,5 +1,7 @@
 #pragma once
 
+#include <chrono>
+
 #include <Platform/HID/HidGamepads.h>
 
 namespace Thane {
@@ -13,5 +15,6 @@ namespace Thane {
 
     private:
         HidGamepads m_Gamepads;
+        std::chrono::steady_clock::time_point m_LastFrame = std::chrono::steady_clock::now();
     };
 }
