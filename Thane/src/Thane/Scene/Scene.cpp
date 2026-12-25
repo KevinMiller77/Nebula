@@ -751,6 +751,18 @@ namespace Thane {
 		m_MainCameraTransform = drawn.GetTransformation();
 	}
 
+	// A framebuffer keeps the color it was made with, so the post passes are made again
+	void Scene::SetClearColor(const Vec4f& color)
+	{
+		if (m_RenderPass->GetSpecification().ClearColor == color)
+			return;
+
+		m_RenderPass->GetSpecification().ClearColor = color;
+
+		m_PostPasses[0] = nullptr;
+		m_PostPasses[1] = nullptr;
+	}
+
 	void Scene::AddPostEffect(const AssetRef<Material>& effect)
 	{
 		m_PostEffects.push_back(effect);

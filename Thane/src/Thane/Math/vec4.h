@@ -61,6 +61,9 @@ namespace Thane{
         void operator*=(const Vec4& other)  { multiply(other); }
         void operator/=(const Vec4& other)  { divide(other); }
         
+        friend bool operator==(const Vec4<T>& left, const Vec4<T>& right)   { return left.X == right.X && left.Y == right.Y && left.Z == right.Z && left.W == right.W; }
+        friend bool operator!=(const Vec4<T>& left, const Vec4<T>& right)   { return !(left == right); }
+
         friend Vec4<T> operator+(Vec4<T> left, Vec4<T> right)   { return Vec4<T>(left.X + right.X, left.Y + right.Y, left.Z + right.Z, left.W + right.W); }
         friend Vec4<T> operator-(Vec4<T> left, Vec4<T> right)   { return Vec4<T>(left.X - right.X, left.Y - right.Y, left.Z - right.Z, left.W - right.W); }
         friend Vec4<T> operator*(Vec4<T> left, Vec4<T> right)   { return Vec4<T>(left.X * right.X, left.Y * right.Y, left.Z * right.Z, left.W * right.W); }

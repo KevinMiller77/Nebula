@@ -102,6 +102,11 @@ namespace Thane {
 
     static void CreateEntities(Scene& scene, const YAML::Node& data, Entity parent, std::vector<SavedEntity>& created, std::unordered_set<GUID>& ids) {
         for (const YAML::Node& saved : data) {
+            if (!saved.IsMap()) {
+                LOG_ERR("[Scene] An entity is broken, so it is left out\n");
+                continue;
+            }
+
             Entity entity = scene.CreateEntity();
             if (parent)
                 entity.SetParent(parent);
@@ -147,7 +152,7 @@ namespace Thane {
         Ref<Scene> scene = CreateRef<Scene>(spec);
 
         for (const YAML::Node& effect : data[Str::PostEffects])
-            scene->AddPostEffect(effect.as<AssetRef<Material>>());
+            scene->AddPostEffect(effect.as<AssetRef<Material>>(AssetRef<Material>()));
 
         // Every entity exists before any component loads, so components can refer to other entities
         std::vector<SavedEntity> created;

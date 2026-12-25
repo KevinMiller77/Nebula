@@ -4,10 +4,12 @@
 
 #include <Thane.h>
 #include <Core/ThaneCommon.h>
+#include <Math/MathYAML.h>
 
 using namespace Thane;
 
 namespace {
+    Str( ClearColor     );
     Str( Entities       );
     Str( Id             );
 
@@ -72,6 +74,20 @@ TEST_SUITE("SceneSerializer") {
         Ref<Scene> copy = SaveAndLoad(scene);
         CHECK_FALSE(Same(copy, tree).GetComponent<SpriteColliderComponent>().Enabled);
         CHECK_FALSE(Same(copy, tree).GetComponent<TileMapColliderComponent>().Enabled);
+    }
+
+    TEST_CASE("Broken entities and effects are left out, and the rest of the scene loads") {
+        NewScene();
+        Ref<Scene> scene = SceneSerializer::Deserialize(YAML::Load("{PostEffects: [[1]], Entities: [5, {Name: Tree, Components: {Transform: 3}, Children: [7]}]}"));
+
+        CHECK(scene->GetView<TransformComponent>().size() == 1);
+    }
+
+    TEST_CASE("The clear color of a scene can be set and is saved") {
+        Ref<Scene> scene = NewScene();
+        scene->SetClearColor({ 0.2f, 0.4f, 0.6f, 1.0f });
+
+        CHECK(Saved(SaveAndLoad(scene))[Str::ClearColor].as<Vec4f>() == Vec4f(0.2f, 0.4f, 0.6f, 1.0f));
     }
 
     TEST_CASE("A mover keeps its velocity") {

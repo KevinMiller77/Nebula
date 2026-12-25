@@ -77,6 +77,8 @@ namespace Thane{
 
         Ref<Framebuffer> GetFrameBuffer() { return m_RenderPass->GetSpecification().TargetFramebuffer; }
 
+        void SetClearColor(const Vec4f& color);
+
         void AddPostEffect(const AssetRef<Material>& effect);
         void RemovePostEffect(const Ref<Material>& effect);
 

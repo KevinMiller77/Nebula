@@ -18,6 +18,8 @@ namespace YAML {
             link = {};
             if (node.IsNull())
                 return true;
+            if (!node.IsScalar())
+                return false;
 
             Thane::GUID id = Thane::GUID::FromString(node.as<std::string>());
             if (id.IsValid())
