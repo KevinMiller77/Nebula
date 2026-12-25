@@ -12,6 +12,7 @@
 #include <Utils/FileIO.h>
 #include <Utils/Logging.h>
 #include <Utils/StringOps.h>
+#include <Utils/TextYAML.h>
 
 namespace Thane {
     Str( Project     );
@@ -23,7 +24,10 @@ namespace Thane {
     Str( WindowSize  );
     Str( Icon        );
 
-    Str( StartScene  );
+    Str( StartScene   );
+    Str( StartSave    );
+    Str( PlayerFolder );
+
     Str( ActionSets  );
     Str( Collision   );
     Str( Input       );
@@ -49,11 +53,12 @@ namespace Thane {
     Str( Keyboard    );
 
     static constexpr const char* s_ProjectKeys[] = {
-        Str::Project,     Str::Name,
-        Str::AssetFolder, Str::RawFolder,
-        Str::WindowSize,  Str::Icon,
-        Str::StartScene,  Str::ActionSets,
-        Str::Collision,   Str::Input
+        Str::Project,      Str::Name,
+        Str::AssetFolder,  Str::RawFolder,
+        Str::WindowSize,   Str::Icon,
+        Str::StartScene,   Str::StartSave,
+        Str::PlayerFolder, Str::ActionSets,
+        Str::Collision,    Str::Input
     };
 
     static const std::pair<const char*, CollisionAnswer> s_AnswerKeys[] = {
@@ -63,6 +68,7 @@ namespace Thane {
     };
 
     LogStr( BrokenID,     "this isn't an ID" );
+    LogStr( BrokenName,   "this must be one name" );
     LogStr( BrokenTag,    "this collision tag can't be used" );
     LogStr( BrokenAnswer, "this pair of collision tags already has another answer" );
     LogStr( UnknownWord,  " isn't known here. Did you mean " );
@@ -81,6 +87,13 @@ namespace Thane {
             throw YAML::RepresentationException(node.Mark(), LogStr::BrokenID);
 
         return id;
+    }
+
+    static std::string ReadTextOrThrow(const YAML::Node& node) {
+        if (!IsMissing(node) && !node.IsScalar())
+            throw YAML::RepresentationException(node.Mark(), LogStr::BrokenName);
+
+        return ReadText(node);
     }
 
     static YAML::Node SaveCollision(const CollisionTags& tags) {
@@ -299,6 +312,11 @@ namespace Thane {
         if (StartScene.IsValid())
             root[Str::StartScene] = StartScene.ToString();
 
+        if (!StartSave.empty())
+            root[Str::StartSave] = StartSave;
+        if (!PlayerFolder.empty())
+            root[Str::PlayerFolder] = PlayerFolder;
+
         for (const GUID& set : ActionSets)
             root[Str::ActionSets].push_back(set.ToString());
 
@@ -345,6 +363,9 @@ namespace Thane {
             project.Icon = ReadID(root[Str::Icon]);
 
             project.StartScene = ReadID(root[Str::StartScene]);
+            project.StartSave = ReadTextOrThrow(root[Str::StartSave]);
+            project.PlayerFolder = ReadTextOrThrow(root[Str::PlayerFolder]);
+
             for (const YAML::Node& set : root[Str::ActionSets])
                 project.ActionSets.push_back(ReadID(set));
 

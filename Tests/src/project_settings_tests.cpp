@@ -15,6 +15,7 @@ namespace {
     constexpr char s_File[]            = "Camp.thane";
     constexpr char s_Assets[]          = "content";
     constexpr char s_Raw[]             = "my art";
+    constexpr char s_Save[]            = "Slot 1";
 
     const std::string s_InputStart     = "Project: 1\nName: Camp\nAssetFolder: assets\nRawFolder: raw\nInput:\n";
     const std::string s_CollisionStart = "Project: 1\nName: Camp\nAssetFolder: assets\nRawFolder: raw\nCollision:\n";
@@ -36,6 +37,8 @@ TEST_SUITE("ProjectSettings") {
         camp.WindowSize = { 640, 360 };
         camp.Icon = Thane::GUID::Generate();
         camp.StartScene = Thane::GUID::Generate();
+        camp.StartSave = s_Save;
+        camp.PlayerFolder = Str::Camp;
         camp.ActionSets = { Thane::GUID::Generate(), Thane::GUID::Generate() };
         REQUIRE(camp.Save(folder / s_File));
 
@@ -48,10 +51,12 @@ TEST_SUITE("ProjectSettings") {
         CHECK(loaded.WindowSize.Y == 360);
         CHECK(loaded.Icon == camp.Icon);
         CHECK(loaded.StartScene == camp.StartScene);
+        CHECK(loaded.StartSave == camp.StartSave);
+        CHECK(loaded.PlayerFolder == camp.PlayerFolder);
         CHECK(loaded.ActionSets == camp.ActionSets);
     }
 
-    TEST_CASE("The window, icon and start scene can be left out") {
+    TEST_CASE("The window, icon, start scene and saves can be left out") {
         TempFolder folder;
         REQUIRE(SaveFile(folder / s_File, "Project: 1\nName: Camp\nAssetFolder: assets\nRawFolder: raw\n"));
 
@@ -60,6 +65,8 @@ TEST_SUITE("ProjectSettings") {
         CHECK(loaded.WindowSize.X == ProjectSettings().WindowSize.X);
         CHECK_FALSE(loaded.Icon.IsValid());
         CHECK_FALSE(loaded.StartScene.IsValid());
+        CHECK(loaded.StartSave.empty());
+        CHECK(loaded.PlayerFolder.empty());
     }
 
     TEST_CASE("A broken project file gives a project without a folder") {
@@ -72,6 +79,21 @@ TEST_SUITE("ProjectSettings") {
         CHECK(LoadedFolder(folder, "Project: 1\nName: [unfinished\n").empty());
         CHECK(LoadedFolder(folder, "Project: 99\nName: Camp\nAssetFolder: assets\nRawFolder: raw\n").empty());
         CHECK(LoadedFolder(folder, "Project: 1\nName: Camp\nAssetFolder: assets\nRawFolder: raw\nIcon: tree\n").empty());
+    }
+
+    TEST_CASE("A list where one name belongs is an error with its line") {
+        TempFolder folder;
+        const std::string camp = "Project: 1\nName: Camp\nAssetFolder: assets\nRawFolder: raw\n";
+        REQUIRE_FALSE(LoadedFolder(folder, camp + "StartSave:\nPlayerFolder:\n").empty());
+
+        ErrorLog log;
+        CHECK(LoadedFolder(folder, camp + "StartSave: [Slot1]\n").empty());
+        REQUIRE(log.Errors.size() == 1);
+        CHECK(log.Errors.front().find("line 5") != std::string::npos);
+
+        CHECK(LoadedFolder(folder, camp + "StartSave: Slot1\nPlayerFolder: { Camp: 1 }\n").empty());
+        REQUIRE(log.Errors.size() == 2);
+        CHECK(log.Errors.back().find("line 6") != std::string::npos);
     }
 
     TEST_CASE("Collision tags and their answers come back from the file") {

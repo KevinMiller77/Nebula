@@ -76,6 +76,7 @@ namespace Thane {
 
         ProjectSettings project;
         project.Name = name;
+        project.PlayerFolder = target;
         project.RawFolder = s_RawFolder;
 
         Ref<ActionSet> actions = MakeFirstActionSet();

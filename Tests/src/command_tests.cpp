@@ -115,6 +115,7 @@ TEST_SUITE("Commands") {
 
         ProjectSettings project = ProjectSettings::Load(folder / "LostLake.thane");
         CHECK(project.Name == "Lost Lake");
+        CHECK(project.PlayerFolder == "LostLake");
 
         Ref<ActionSet> world = AssetFile::Load<ActionSet>(folder / "assets/input/World.thebble");
         REQUIRE(world);

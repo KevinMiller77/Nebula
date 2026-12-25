@@ -27,6 +27,9 @@ namespace Thane {
         std::vector<SceneFunction> Scenes;
         GUID StartScene;
 
+        std::string StartSave;
+        std::string PlayerFolder;
+
         std::vector<GUID> ActionSets;
 
         CollisionTags Collision;
