@@ -16,6 +16,7 @@
 #include <Audio/AudioCore.h>
 
 #include <Utils/GUID.h>
+#include <Utils/UsedNames.h>
 #include "CameraFollowComponent2D.h"
 #include "CameraShake.h"
 #include "NativeScript.h"
@@ -253,6 +254,7 @@ namespace Thane{
 	struct ChildrenComponent
 	{
 		std::vector<Entity> Children;
+		UsedNames Names;
 
 		ChildrenComponent() = default;
 		ChildrenComponent(const ChildrenComponent&) = default;

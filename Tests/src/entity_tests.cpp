@@ -133,6 +133,31 @@ TEST_SUITE("Entity") {
         CHECK(sword.GetName() == "Sword1");
     }
 
+    TEST_CASE("A name is free once its entity is removed, renamed, or has another parent") {
+        Ref<Scene> scene = CreateRef<Scene>(RenderPassSpecification());
+        Entity knight = scene->CreateEntity("Knight");
+        Entity sword = scene->CreateEntity("Sword");
+        sword.SetParent(knight);
+        CHECK(scene->CreateEntity("Sword").GetName() == "Sword");
+
+        Entity shield = scene->CreateEntity("Shield");
+        shield.SetParent(knight);
+        shield.SetName("Sword");
+        CHECK(shield.GetName() == "Sword1");
+
+        sword.SetName("Bow");
+        shield.SetName("Sword");
+        CHECK(shield.GetName() == "Sword");
+
+        scene->RemoveEntity(sword);
+        shield.SetName("Bow");
+        CHECK(shield.GetName() == "Bow");
+
+        scene->RemoveEntity(knight);
+        CHECK(scene->CreateEntity("Knight").GetName() == "Knight");
+        CHECK(scene->CreateEntity("Bow").GetName() == "Bow");
+    }
+
     TEST_CASE("An entity knows which class made it") {
         Ref<Scene> scene = CreateRef<Scene>(RenderPassSpecification());
         Entity knight = scene->CreateEntity<Knight>("Knight");

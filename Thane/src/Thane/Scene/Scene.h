@@ -15,6 +15,7 @@
 
 #include <Asset/AssetRef.h>
 #include <Core/Ref.h>
+#include <Utils/UsedNames.h>
 
 
 namespace Thane{
@@ -136,6 +137,7 @@ namespace Thane{
         std::vector<QueuedDraw> m_DrawQueue;
 
         entt::registry m_Registry;
+        UsedNames m_RootNames;
         Scope<PhysicsWorld2D> m_Physics;
 
         bool m_Playing = false;

@@ -304,7 +304,7 @@ namespace Thane {
 		if (!entity.IsValid())
 			return;
 
-		entity.LeaveParent();
+		entity.LeaveSiblings();
 		m_Registry.destroy(entity);
 	}
 

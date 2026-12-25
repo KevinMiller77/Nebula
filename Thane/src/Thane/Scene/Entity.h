@@ -93,7 +93,9 @@ namespace Thane{
 			return !(*this == other);
 		}
 	private:
-		void LeaveParent();
+		UsedNames& GetSiblingNames() const;
+		void TakeFreeName(const std::string& wanted);
+		void LeaveSiblings();
 
 		friend class Scene;
 

@@ -64,28 +64,30 @@ namespace Thane{
 		return GetComponent<IdentityComponent>().Name;
 	}
 
+	UsedNames& Entity::GetSiblingNames() const
+	{
+		Entity parent = GetParent();
+		return parent ? parent.GetComponent<ChildrenComponent>().Names : ParentScene->m_RootNames;
+	}
+
+	void Entity::TakeFreeName(const std::string& wanted)
+	{
+		UsedNames& names = GetSiblingNames();
+		std::string free = names.FindFree(wanted, s_DefaultName);
+
+		names.Add(free);
+		GetComponent<IdentityComponent>().Name = free;
+	}
+
 	void Entity::SetName(const std::string& name)
 	{
-		UsedNames used;
-		auto avoid = [&](Entity sibling) {
-			if (sibling != *this && sibling.IsValid())
-				used.Add(sibling.GetName());
-		};
-
-		if (Entity parent = GetParent()) {
-			for (Entity child : parent.GetComponent<ChildrenComponent>().Children)
-				avoid(child);
-		} else {
-			for (entt::entity root : ParentScene->GetView<RootEntityComponent>())
-				avoid({ root, ParentScene });
-		}
-
-		GetComponent<IdentityComponent>().Name = used.FindFree(name, s_DefaultName);
+		GetSiblingNames().Remove(GetName());
+		TakeFreeName(name);
 	}
 
 	void Entity::SetParent(Entity parent)
 	{
-		LeaveParent();
+		LeaveSiblings();
 
 		if (HasComponent<RootEntityComponent>())
 			RemoveComponent<RootEntityComponent>();
@@ -94,21 +96,23 @@ namespace Thane{
 		children.push_back(*this);
 		AddComponent<ParentComponent>(parent);
 
-		SetName(GetName());
+		TakeFreeName(GetName());
 	}
 
 	void Entity::ClearParent()
 	{
-		LeaveParent();
+		LeaveSiblings();
 
 		if (!HasComponent<RootEntityComponent>())
 			AddComponent<RootEntityComponent>();
 
-		SetName(GetName());
+		TakeFreeName(GetName());
 	}
 
-	void Entity::LeaveParent()
+	void Entity::LeaveSiblings()
 	{
+		GetSiblingNames().Remove(GetName());
+
 		if (Entity parent = GetParent()) {
 			auto& children = parent.GetComponent<ChildrenComponent>().Children;
 			children.erase(std::remove(children.begin(), children.end(), *this), children.end());
