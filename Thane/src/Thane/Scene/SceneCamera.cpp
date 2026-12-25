@@ -35,6 +35,15 @@ namespace Thane {
 		RecalculateProjection();
 	}
 
+	// In world units. The view of a perspective camera has no fixed size, so it gives zero.
+	Vec2f SceneCamera::GetViewSize() const
+	{
+		if (CamProjectionType == ProjectionType::Perspective)
+			return {};
+
+		return { OrthographicSize * (HasFixedAspectRatio ? FixedAspectRatio : AspectRatio), OrthographicSize };
+	}
+
 	void SceneCamera::RecalculateProjection()
 	{
 		if (CamProjectionType == ProjectionType::Perspective)
@@ -43,13 +52,9 @@ namespace Thane {
 		}
 		else
 		{
-			float AR = HasFixedAspectRatio ? FixedAspectRatio : AspectRatio;
-			float orthoLeft = -OrthographicSize * 0.5f * AR;
-			float orthoRight = OrthographicSize * 0.5f * AR;
-			float orthoBottom = OrthographicSize * 0.5f;
-			float orthoTop = -OrthographicSize * 0.5f;
+			Vec2f half = GetViewSize() * 0.5f;
 
-			m_Projection = Mat4f::orthographic(orthoLeft, orthoRight, orthoBottom, orthoTop, OrthographicNear, OrthographicFar);
+			m_Projection = Mat4f::orthographic(-half.X, half.X, half.Y, -half.Y, OrthographicNear, OrthographicFar);
 		}
 		
 	}

@@ -22,6 +22,7 @@ namespace Thane{
     class Material;
     class PhysicsWorld2D;
     class NativeScript;
+    struct CameraComponent;
 
     
     class Scene
@@ -109,6 +110,8 @@ namespace Thane{
         void StartNewSounds();
 
         void MatchWindowSize();
+        void FitToViewport(CameraComponent& camera);
+        void UpdateCameras(float ts);
         void UpdateMainCamera();
 
         float SpriteSortY(Entity entity, const Mat4f& modelMat);

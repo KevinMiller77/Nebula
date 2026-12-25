@@ -24,6 +24,8 @@ namespace Thane {
         virtual const Mat4f& GetViewMatrix() const override { return ViewMatrix; };
         virtual const Mat4f GetViewProjection() const override { return ViewMatrix * m_Projection; }
 
+		Vec2f GetViewSize() const;
+
 		float GetPerspectiveVerticalFOV() const { return PerspectiveFOV; }
 		void SetPerspectiveVerticalFOV(float verticalFov) { PerspectiveFOV = verticalFov; RecalculateProjection(); }
 		float GetPerspectiveNearClip() const { return PerspectiveNear; }

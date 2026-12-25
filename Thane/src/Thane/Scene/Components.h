@@ -16,6 +16,7 @@
 #include <Audio/AudioCore.h>
 
 #include <Utils/GUID.h>
+#include "CameraFollowComponent2D.h"
 #include "NativeScript.h"
 #include "ScriptTypes.h"
 #include "SceneCamera.h"

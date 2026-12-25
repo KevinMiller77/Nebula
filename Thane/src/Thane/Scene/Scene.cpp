@@ -651,6 +651,8 @@ namespace Thane {
 
 		UpdateScriptsAndAnimators(ts);
 
+		UpdateCameras(ts);
+
 		// Update audio
 		{
 			THN_PROFILE_SCOPE("Update audio");
@@ -690,6 +692,26 @@ namespace Thane {
 		RenderPostEffects();
     }
 
+	void Scene::FitToViewport(CameraComponent& camera)
+	{
+		if (!camera.FixedAspectRatio)
+			camera.Camera.SetViewportSize(m_ViewportWidth, m_ViewportHeight);
+	}
+
+	// After the scripts, or a camera would show where its target was in the last frame
+	void Scene::UpdateCameras(float ts)
+	{
+		auto cameras = m_Registry.view<CameraComponent>();
+		for (auto entity : cameras)
+		{
+			CameraComponent& camera = cameras.get<CameraComponent>(entity);
+			FitToViewport(camera);
+
+			if (auto* follow = m_Registry.try_get<CameraFollowComponent2D>(entity))
+				follow->MoveCamera({ entity, this }, camera.Camera.GetViewSize(), ts);
+		}
+	}
+
 	void Scene::UpdateMainCamera()
 	{
 		auto cameras = m_Registry.view<CameraComponent>();
@@ -705,11 +727,6 @@ namespace Thane {
 
 		if (!m_Registry.valid(m_MainCamera) || !m_Registry.has<CameraComponent>(m_MainCamera))
 			return;
-
-		// The camera may be newer than the last resize
-		auto& main = m_Registry.get<CameraComponent>(m_MainCamera);
-		if (!main.FixedAspectRatio)
-			main.Camera.SetViewportSize(m_ViewportWidth, m_ViewportHeight);
 
 		m_MainCameraTransform = Entity{ m_MainCamera, this }.GetDrawnTransform().GetTransformation();
 	}
@@ -829,13 +846,7 @@ namespace Thane {
 		// Resize our non-FixedAspectRatio cameras
 		auto view = m_Registry.view<CameraComponent>();
 		for (auto entity : view)
-		{
-			auto& cameraComponent = view.get<CameraComponent>(entity);
-			if (!cameraComponent.FixedAspectRatio)
-			{
-				cameraComponent.Camera.SetViewportSize(width, height);
-			}
-		}
+			FitToViewport(view.get<CameraComponent>(entity));
     }
 
 	bool Scene::IsPrimaryCamera(Entity cameraEntity)
