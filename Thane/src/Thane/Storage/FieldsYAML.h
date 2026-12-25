@@ -5,6 +5,7 @@
 #include <concepts>
 #include <exception>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 
@@ -12,7 +13,10 @@
 
 #include <Asset/AssetRefYAML.h>
 #include <Math/MathYAML.h>
+#include <Utils/EnumNames.h>
 #include <Utils/Fields.h>
+#include <Utils/Logging.h>
+#include <Utils/TypeName.h>
 
 namespace Thane {
     template<typename Owner>
@@ -67,7 +71,92 @@ namespace Thane {
     constexpr bool IsByteNumber = std::integral<T> && !std::is_same_v<T, bool> && sizeof(T) == 1;
 
     template<typename T>
+    concept IsNamedEnum = std::is_enum_v<T> && !HasConverter<T>;
+
+    template<typename T>
     constexpr bool AlwaysFalse = false;
+
+    template<typename T>
+    YAML::Node SaveValue(const T& value);
+    template<typename T>
+    void LoadValue(const YAML::Node& saved, T& value);
+
+    inline std::string s_LoadedField;
+
+    class LoadedFieldScope {
+    public:
+        LoadedFieldScope(std::string_view type, std::string_view field) : m_Outer(s_LoadedField) {
+            if (s_LoadedField.empty())
+                s_LoadedField = type;
+
+            s_LoadedField += "." + std::string(field);
+        }
+
+        ~LoadedFieldScope() { s_LoadedField = m_Outer; }
+
+    private:
+        std::string m_Outer;
+    };
+
+    void WarnAboutUnknownValue(const YAML::Node& saved, std::string_view type);
+
+    template<typename T>
+    YAML::Node SaveEnum(T value) {
+        const EnumNames<T>& names = GetEnumNames<T>();
+        if (auto found = names.find(value); found != names.end())
+            return SaveValue(found->second);
+
+        YAML::Node number = SaveValue(static_cast<std::underlying_type_t<T>>(value));
+
+        static bool s_IsWarned = false;
+        if (!std::exchange(s_IsWarned, true))
+            LOG_WRN("[Storage] %s has no name for %s, so the number is saved. ListEnumNames can give it one\n", std::string(GetCompilerTypeName<T>()).c_str(), number.Scalar().c_str());
+
+        return number;
+    }
+
+    template<typename T>
+    bool LoadEnum(const YAML::Node& saved, T& value) {
+        std::string name;
+        LoadValue(saved, name);
+        if (FindByName(GetEnumNames<T>(), name, value))
+            return true;
+
+        using Number = std::conditional_t<std::is_signed_v<std::underlying_type_t<T>>, int64_t, uint64_t>;
+        Number number = 0;
+        if (YAML::convert<Number>::decode(saved, number) && static_cast<Number>(static_cast<T>(number)) == number) {
+            value = static_cast<T>(number);
+            return true;
+        }
+
+        WarnAboutUnknownValue(saved, GetCompilerTypeName<T>());
+        return false;
+    }
+
+    template<typename T>
+    bool LoadItem(const YAML::Node& saved, T& item) {
+        if constexpr (IsNamedEnum<T>) {
+            return LoadEnum(saved, item);
+        } else if constexpr (IsPairType<T>) {
+            if (!saved.IsSequence() || saved.size() != 2)
+                throw YAML::TypedBadConversion<T>(saved.Mark());
+
+            bool isFirstKnown = LoadItem(saved[0], item.first);
+            return LoadItem(saved[1], item.second) && isFirstKnown;
+        } else if constexpr (IsArrayType<T>) {
+            if (!saved.IsSequence())
+                throw YAML::TypedBadConversion<T>(saved.Mark());
+
+            bool isKnown = true;
+            for (size_t i = 0; i < std::min(item.size(), saved.size()); i++)
+                isKnown &= LoadItem(saved[i], item[i]);
+
+            return isKnown;
+        } else {
+            LoadValue(saved, item);
+            return true;
+        }
+    }
 
     template<typename T>
     YAML::Node SaveValue(const T& value) {
@@ -91,6 +180,8 @@ namespace Thane {
             saved = TinyToZero(value);
         } else if constexpr (HasConverter<T>) {
             saved = YAML::convert<T>::encode(value);
+        } else if constexpr (IsNamedEnum<T>) {
+            saved = SaveEnum(value);
         } else if constexpr (HasFields<T>) {
             static_assert(!HasBrokenSave<T>(), "Save and Load of this type don't fit. They are void Save(YAML::Node& data) const and void Load(const YAML::Node& data), both public and in the type itself");
 
@@ -120,8 +211,9 @@ namespace Thane {
             value.clear();
             for (const auto& entry : saved) {
                 typename T::key_type key {};
-                LoadValue(entry.first, key);
-                LoadValue(entry.second, value[key]);
+                typename T::mapped_type item {};
+                if (LoadItem(entry.first, key) && LoadItem(entry.second, item))
+                    value[key] = std::move(item);
             }
         } else if constexpr (IsListType<T>) {
             if (!saved.IsSequence())
@@ -130,21 +222,11 @@ namespace Thane {
             value.clear();
             for (const YAML::Node& entry : saved) {
                 typename T::value_type item {};
-                LoadValue(entry, item);
-                value.push_back(std::move(item));
+                if (LoadItem(entry, item))
+                    value.push_back(std::move(item));
             }
-        } else if constexpr (IsArrayType<T>) {
-            if (!saved.IsSequence())
-                throw YAML::TypedBadConversion<T>(saved.Mark());
-
-            for (size_t i = 0; i < std::min(value.size(), saved.size()); i++)
-                LoadValue(saved[i], value[i]);
-        } else if constexpr (IsPairType<T>) {
-            if (!saved.IsSequence() || saved.size() != 2)
-                throw YAML::TypedBadConversion<T>(saved.Mark());
-
-            LoadValue(saved[0], value.first);
-            LoadValue(saved[1], value.second);
+        } else if constexpr (IsArrayType<T> || IsPairType<T>) {
+            LoadItem(saved, value);
         } else if constexpr (IsByteNumber<T>) {
             int number = 0;
             LoadValue(saved, number);
@@ -155,6 +237,8 @@ namespace Thane {
         } else if constexpr (HasConverter<T>) {
             if (!YAML::convert<T>::decode(saved, value))
                 throw YAML::TypedBadConversion<T>(saved.Mark());
+        } else if constexpr (IsNamedEnum<T>) {
+            LoadEnum(saved, value);
         } else if constexpr (HasFields<T>) {
             if (!saved.IsMap())
                 throw YAML::TypedBadConversion<T>(saved.Mark());
@@ -164,6 +248,7 @@ namespace Thane {
                 if (!data)
                     return;
 
+                LoadedFieldScope scope(GetCompilerTypeName<T>(), name);
                 try {
                     LoadValue(data, field);
                 } catch (const YAML::Exception& error) {

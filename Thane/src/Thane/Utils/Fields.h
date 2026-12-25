@@ -7,6 +7,8 @@
 #include <type_traits>
 #include <utility>
 
+#include <Utils/TypeName.h>
+
 #define Fields(...) \
     friend struct ::Thane::FieldAccess; \
     auto GetListedFields() { return std::tie(__VA_ARGS__); } \
@@ -130,25 +132,9 @@ namespace Thane {
 #endif
         }
 
-        consteval bool IsNameLetter(char letter) {
-            return (letter >= '0' && letter <= '9') || (letter >= 'A' && letter <= 'Z') || (letter >= 'a' && letter <= 'z') || letter == '_' || (unsigned char)letter >= 0x80;
-        }
-
         template<typename T, size_t Index>
         consteval std::string_view GetFieldName() {
-            std::string_view text = GetFieldText<FieldAddress { &std::get<Index>(TakeApart(s_Example<T>.Value)) }>();
-            if (size_t arguments = text.rfind(">("); arguments != std::string_view::npos)
-                text = text.substr(0, arguments);
-
-            size_t end = text.size();
-            while (!IsNameLetter(text[end - 1]))
-                end--;
-
-            size_t start = end;
-            while (IsNameLetter(text[start - 1]))
-                start--;
-
-            return text.substr(start, end - start);
+            return FindLastName(GetFieldText<FieldAddress { &std::get<Index>(TakeApart(s_Example<T>.Value)) }>());
         }
     }
 

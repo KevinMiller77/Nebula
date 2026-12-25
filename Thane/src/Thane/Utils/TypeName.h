@@ -15,6 +15,25 @@ namespace Thane {
         constexpr char UnnamedMSVC[]  = "`anonymous-namespace'";
     }
 
+    constexpr bool IsNameLetter(char letter) {
+        return (letter >= '0' && letter <= '9') || (letter >= 'A' && letter <= 'Z') || (letter >= 'a' && letter <= 'z') || letter == '_' || (unsigned char)letter >= 0x80;
+    }
+
+    constexpr std::string_view FindLastName(std::string_view text) {
+        if (size_t arguments = text.rfind(">("); arguments != std::string_view::npos)
+            text = text.substr(0, arguments);
+
+        size_t end = text.size();
+        while (!IsNameLetter(text[end - 1]))
+            end--;
+
+        size_t start = end;
+        while (IsNameLetter(text[start - 1]))
+            start--;
+
+        return text.substr(start, end - start);
+    }
+
     template<typename T>
     consteval std::string_view GetTypeText() {
 #ifdef _MSC_VER
