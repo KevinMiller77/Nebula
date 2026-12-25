@@ -12,6 +12,8 @@
 #include <Utils/GUID.h>
 
 namespace Thane {
+    struct SceneSource;
+
     class Scenes {
     public:
         static void Use(const std::vector<SceneFunction>& functions, const GUID& startScene);
@@ -43,5 +45,6 @@ namespace Thane {
         friend class AppStates;
 
         static void SetPaused(bool isPaused);
+        static void EnterScene(const SceneSource& source, const SceneEntry& entry);
     };
 }

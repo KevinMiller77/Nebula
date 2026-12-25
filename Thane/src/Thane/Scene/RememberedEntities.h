@@ -19,6 +19,7 @@ namespace Thane {
     class RememberedEntities {
     public:
         RememberedEntities(Scene& scene, const std::string& sceneName, bool hasFixedIDs);
+        ~RememberedEntities();
 
         RememberedEntities(const RememberedEntities&) = delete;
         RememberedEntities& operator=(const RememberedEntities&) = delete;

@@ -40,6 +40,10 @@ namespace Thane {
         scene.m_Registry.on_construct<PersistentComponent>().connect<&RememberedEntities::OnAdded>(*this);
     }
 
+    RememberedEntities::~RememberedEntities() {
+        m_Scene.m_Registry.on_construct<PersistentComponent>().disconnect<&RememberedEntities::OnAdded>(*this);
+    }
+
     StoredEntities& RememberedEntities::GetStored(Lifetime lifetime) const {
         return *Storage::GetForScene(m_SceneName, lifetime).m_Entities;
     }

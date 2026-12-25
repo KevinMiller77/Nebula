@@ -135,7 +135,7 @@ namespace Thane {
     }
 
     // The old scene is deleted last, so assets that both use stay loaded
-    static void EnterScene(const SceneSource& source, const SceneEntry& entry) {
+    void Scenes::EnterScene(const SceneSource& source, const SceneEntry& entry) {
         s_Scenes.IsSwitching = true;
 
         Ref<Scene> old = s_Scenes.Current;

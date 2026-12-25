@@ -53,9 +53,6 @@ namespace Thane{
         void SetPaused(bool isPaused);
         bool IsPaused() const { return m_IsPaused; }
 
-        void RememberEntities(const std::string& name, bool hasFixedIDs);
-        void StoreEntities();
-
         void OnFixedUpdateRuntime(float dt);
         void OnUpdateRuntime(float ts);
         void OnDrawRuntime();
@@ -103,6 +100,9 @@ namespace Thane{
             QueuedKind Kind;
             int TileLayer;
         };
+
+        void RememberEntities(const std::string& name, bool hasFixedIDs);
+        void StoreEntities();
 
         void DestroyEntityTree(Entity entity);
         void DestroyChildren(Entity parent);
@@ -173,6 +173,7 @@ namespace Thane{
         friend struct NativeScriptComponent;
         friend class PhysicsWorld2D;
         friend class RememberedEntities;
+        friend class Scenes;
         friend class SceneSerializer;
         friend class NativeScript;
     };
