@@ -7,7 +7,7 @@ namespace FollowCamera {
         Thane::Entity Target;
     };
 
-    class Follow : public Thane::ScriptableEntity {
+    class Follow : public Thane::NativeScript {
     protected:
         void OnUpdate(float ts) override;
     };

@@ -3,7 +3,7 @@
 #include <fourwilds_common.h>
 
 namespace Title {
-    class Fade : public Thane::ScriptableEntity {
+    class Fade : public Thane::NativeScript {
     public:
         static constexpr float HoldSeconds = 2.0f;
         static constexpr float FadeSeconds = 1.5f;

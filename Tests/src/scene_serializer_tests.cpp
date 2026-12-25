@@ -288,8 +288,8 @@ TEST_SUITE("SceneSerializer") {
     }
 
     TEST_CASE("Scripts are saved by name, even unknown ones") {
-        class Walk : public ScriptableEntity {};
-        class Unnamed : public ScriptableEntity {};
+        class Walk : public NativeScript {};
+        class Unnamed : public NativeScript {};
         ScriptTypes::Register<Walk>("Walk");
 
         Ref<Scene> scene = NewScene();

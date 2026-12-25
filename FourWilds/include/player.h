@@ -11,7 +11,7 @@ namespace Player {
     };
 
     // Script components
-    class Movement : public Thane::ScriptableEntity {
+    class Movement : public Thane::NativeScript {
     protected:
         void OnUpdate(float ts) override;
 
@@ -19,12 +19,12 @@ namespace Player {
         float m_WalkSpeed = 3.5f;
     };
 
-    class Animation : public Thane::ScriptableEntity {
+    class Animation : public Thane::NativeScript {
     protected:
         void OnUpdate(float ts) override;
     };
 
-    class Footsteps : public Thane::ScriptableEntity {
+    class Footsteps : public Thane::NativeScript {
     protected:
         void OnNotify(const std::string& name) override;
 
@@ -32,7 +32,7 @@ namespace Player {
         uint32_t m_Steps = 0;
     };
 
-    class Attack : public Thane::ScriptableEntity, public Thane::TriggeredListener<Str::Attack> {
+    class Attack : public Thane::NativeScript, public Thane::TriggeredListener<Str::Attack> {
     protected:
         void OnEvent(const Thane::Triggered<Str::Attack>& action) override;
     };

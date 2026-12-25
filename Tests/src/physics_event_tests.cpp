@@ -20,7 +20,7 @@ namespace {
     std::vector<Contact2D> s_Contacts;
     std::function<void(Entity own, const Contact2D& contact)> s_OnBegin;
 
-    class ContactListener : public ScriptableEntity {
+    class ContactListener : public NativeScript {
     protected:
         void OnContactBegin(const Contact2D& contact) override { Hear(ContactBegin, contact); }
         void OnContactEnd(const Contact2D& contact) override { Hear(ContactEnd, contact); }

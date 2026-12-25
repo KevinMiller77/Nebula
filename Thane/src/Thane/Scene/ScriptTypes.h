@@ -4,16 +4,16 @@
 #include <type_traits>
 #include <typeinfo>
 
-#include "Scriptable.h"
+#include "NativeScript.h"
 
 namespace Thane {
     class ScriptTypes {
     public:
-        using CreateScript = ScriptableEntity* (*)();
+        using CreateScript = NativeScript* (*)();
 
         template<typename T>
-        static ScriptableEntity* Create() {
-            ScriptableEntity* script = new T();
+        static NativeScript* Create() {
+            NativeScript* script = new T();
             script->m_HasUpdate = HasUpdate<T>();
             script->m_HasFixedUpdate = HasFixedUpdate<T>();
 
@@ -34,7 +34,7 @@ namespace Thane {
         static constexpr bool HasFixedUpdate() { return OverridesFixedUpdate<T>(0); }
 
     private:
-        using UpdateMethod = void (ScriptableEntity::*)(float);
+        using UpdateMethod = void (NativeScript::*)(float);
 
         // The second of each pair is picked when T has its own, but hides it
         template<typename T>

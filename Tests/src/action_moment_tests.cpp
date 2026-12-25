@@ -15,7 +15,7 @@ namespace {
 
     std::vector<std::string> s_Heard;
 
-    class Fighter : public ScriptableEntity, public EventListener<Triggered<Str::Attack, Str::Move>, Started<Str::Shoot>, Stopped<Str::Shoot>> {
+    class Fighter : public NativeScript, public EventListener<Triggered<Str::Attack, Str::Move>, Started<Str::Shoot>, Stopped<Str::Shoot>> {
         void OnEvent(const Triggered<Str::Attack, Str::Move>& action) override { s_Heard.push_back(action.Is(Str::Attack) ? "swing" : "walk"); }
         void OnEvent(const Started<Str::Shoot>& action) override { s_Heard.push_back("draw"); }
         void OnEvent(const Stopped<Str::Shoot>& action) override { s_Heard.push_back("fire"); }
@@ -30,7 +30,7 @@ namespace {
     using EveryMoment = EventListener<Started<Str::Shoot>, Ongoing<Str::Shoot>, Triggered<Str::Shoot>, Stopped<Str::Shoot>, Canceled<Str::Shoot>>;
     static_assert(std::is_base_of_v<EveryMoment, ActionListener<Str::Shoot>>);
 
-    class Archer : public ScriptableEntity,
+    class Archer : public NativeScript,
                    public StartedListener<Str::Shoot>,
                    public OngoingListener<Str::Shoot>,
                    public TriggeredListener<Str::Attack, Str::Shoot>,
@@ -44,14 +44,14 @@ namespace {
         void OnEvent(const Canceled<Str::Shoot>& action) override { s_Heard.push_back("put away"); }
     };
 
-    class Bow : public ScriptableEntity, public ActionListener<Str::Shoot>, public ActionListener<Str::Attack, Str::Move> {
+    class Bow : public NativeScript, public ActionListener<Str::Shoot>, public ActionListener<Str::Attack, Str::Move> {
         void OnEvent(const Started<Str::Shoot>& action) override { s_Heard.push_back("draw"); }
         void OnEvent(const Stopped<Str::Shoot>& action) override { s_Heard.push_back("fire"); }
 
         void OnEvent(const Triggered<Str::Attack, Str::Move>& action) override { s_Heard.push_back(action.Is(Str::Attack) ? "swing" : "walk"); }
     };
 
-    class Sword : public ScriptableEntity {
+    class Sword : public NativeScript {
         void OnCreate() override {
             Listen(Str::Attack, ActionMoment::Triggered, &Sword::Swing);
             Listen(Str::Attack, ActionMoment::Stopped, [](const ActionEvent& action) { s_Heard.push_back("rest " + std::to_string((int)action.HeldTime)); });

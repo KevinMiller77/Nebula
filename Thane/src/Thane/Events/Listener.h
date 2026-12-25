@@ -30,6 +30,6 @@ namespace Thane {
         bool m_StopsWhenDestroyed = true;
 
         friend class Events;
-        friend class ScriptableEntity;
+        friend class NativeScript;
     };
 }

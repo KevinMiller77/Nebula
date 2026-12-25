@@ -21,7 +21,7 @@ namespace {
     int s_Deleted = 0;
     std::function<void(Entity own, const std::string& name)> s_OnNotify;
 
-    class NotifyListener : public ScriptableEntity {
+    class NotifyListener : public NativeScript {
     public:
         ~NotifyListener() override { s_Deleted++; }
 
@@ -44,12 +44,12 @@ namespace {
         void OnCreate() override { StopUpdates(); }
     };
 
-    class CreateListener : public ScriptableEntity {
+    class CreateListener : public NativeScript {
     protected:
         void OnCreate() override { s_Heard.push_back("created " + GetEntity().GetName()); }
     };
 
-    class Spawner : public ScriptableEntity {
+    class Spawner : public NativeScript {
     public:
         static inline std::function<void()> Spawn;
 

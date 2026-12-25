@@ -21,7 +21,7 @@ namespace Thane{
     class Entity;
     class Material;
     class PhysicsWorld2D;
-    class ScriptableEntity;
+    class NativeScript;
 
     
     class Scene
@@ -79,7 +79,7 @@ namespace Thane{
         void RemovePostEffect(const Ref<Material>& effect);
 
     private:
-        using ScriptsByStart = std::map<uint64_t, ScriptableEntity*>;
+        using ScriptsByStart = std::map<uint64_t, NativeScript*>;
 
         enum class QueuedKind { Sprite, TileLayer, Text };
 
@@ -96,11 +96,11 @@ namespace Thane{
 
         void DestroyEntityTree(Entity entity);
 
-        std::vector<ScriptableEntity*> GetRunningScripts(Entity entity);
+        std::vector<NativeScript*> GetRunningScripts(Entity entity);
         void StartNewScripts();
-        void RunScripts(const std::vector<ScriptableEntity*>& scripts, const std::function<void(ScriptableEntity&)>& run);
-        void UpdateScripts(const ScriptsByStart& scripts, const std::function<void(ScriptableEntity&)>& update);
-        void ListUpdates(ScriptableEntity& script);
+        void RunScripts(const std::vector<NativeScript*>& scripts, const std::function<void(NativeScript&)>& run);
+        void UpdateScripts(const ScriptsByStart& scripts, const std::function<void(NativeScript&)>& update);
+        void ListUpdates(NativeScript& script);
         void EndScripts();
         void DestroyScripts(entt::entity entity);
         void OnScriptsAdded(entt::registry& registry, entt::entity entity);
@@ -140,7 +140,7 @@ namespace Thane{
 
         uint32_t m_ScriptDepth = 0;
         // Kept until no script is running, because one may have removed itself
-        std::vector<Scope<ScriptableEntity>> m_DestroyedScripts;
+        std::vector<Scope<NativeScript>> m_DestroyedScripts;
 
         uint32_t m_ViewportWidth = 0;
         uint32_t m_ViewportHeight = 0;
@@ -157,6 +157,6 @@ namespace Thane{
         friend struct NativeScriptComponent;
         friend class PhysicsWorld2D;
         friend class SceneSerializer;
-        friend class ScriptableEntity;
+        friend class NativeScript;
     };
 }

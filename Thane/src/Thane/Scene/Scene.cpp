@@ -108,9 +108,9 @@ namespace Thane {
 		});
 	}
 
-	std::vector<ScriptableEntity*> Scene::GetRunningScripts(Entity entity)
+	std::vector<NativeScript*> Scene::GetRunningScripts(Entity entity)
 	{
-		std::vector<ScriptableEntity*> running;
+		std::vector<NativeScript*> running;
 		if (!entity.HasComponent<NativeScriptComponent>())
 			return running;
 
@@ -131,7 +131,7 @@ namespace Thane {
 
 		m_HasNewScripts = false;
 
-		std::vector<ScriptableEntity*> created;
+		std::vector<NativeScript*> created;
 		m_Registry.view<NativeScriptComponent>().each([&](auto entity, auto& nsc)
 		{
 			for (NativeScriptComponent::Slot& slot : nsc.Scripts)
@@ -152,17 +152,17 @@ namespace Thane {
 		});
 
 		// Every script exists before any OnCreate, so they can find each other there
-		RunScripts(created, [](ScriptableEntity& script)
+		RunScripts(created, [](NativeScript& script)
 		{
 			script.OnCreate();
 			script.m_IsCreated = true;
 		});
 	}
 
-	void Scene::RunScripts(const std::vector<ScriptableEntity*>& scripts, const std::function<void(ScriptableEntity&)>& run)
+	void Scene::RunScripts(const std::vector<NativeScript*>& scripts, const std::function<void(NativeScript&)>& run)
 	{
 		m_ScriptDepth++;
-		for (ScriptableEntity* script : scripts)
+		for (NativeScript* script : scripts)
 		{
 			if (!script->m_IsRemoved)
 				run(*script);
@@ -170,7 +170,7 @@ namespace Thane {
 		EndScripts();
 	}
 
-	void Scene::UpdateScripts(const ScriptsByStart& scripts, const std::function<void(ScriptableEntity&)>& update)
+	void Scene::UpdateScripts(const ScriptsByStart& scripts, const std::function<void(NativeScript&)>& update)
 	{
 		m_ScriptDepth++;
 
@@ -187,7 +187,7 @@ namespace Thane {
 		EndScripts();
 	}
 
-	void Scene::ListUpdates(ScriptableEntity& script)
+	void Scene::ListUpdates(NativeScript& script)
 	{
 		bool updates = script.m_IsUpdating && !script.m_IsRemoved;
 
@@ -214,7 +214,7 @@ namespace Thane {
 	void Scene::DestroyScripts(entt::entity entity)
 	{
 		// The slots stay filled until the end, so scripts can still find each other in OnDestroy
-		RunScripts(GetRunningScripts({ entity, this }), [this](ScriptableEntity& script)
+		RunScripts(GetRunningScripts({ entity, this }), [this](NativeScript& script)
 		{
 			m_DestroyedScripts.emplace_back(&script);
 			script.m_IsRemoved = true;
@@ -583,7 +583,7 @@ namespace Thane {
 		for (const auto& [entity, names] : reached)
 		{
 			for (const std::string& name : names)
-				RunScripts(GetRunningScripts(entity), [&name](ScriptableEntity& script) { script.OnNotify(name); });
+				RunScripts(GetRunningScripts(entity), [&name](NativeScript& script) { script.OnNotify(name); });
 		}
 	}
 
@@ -610,7 +610,7 @@ namespace Thane {
 		THN_PROFILE_FUNCTION();
 
 		StartNewScripts();
-		UpdateScripts(m_ScriptsWithFixedUpdate, [dt](ScriptableEntity& script) { script.OnFixedUpdate(dt); });
+		UpdateScripts(m_ScriptsWithFixedUpdate, [dt](NativeScript& script) { script.OnFixedUpdate(dt); });
 
 		// Entities made in this step hear their first events
 		StartNewScripts();
@@ -626,7 +626,7 @@ namespace Thane {
 
 			// Added since the last frame, such as in a physics step: they get this OnUpdate
 			StartNewScripts();
-			UpdateScripts(m_ScriptsWithUpdate, [ts](ScriptableEntity& script) { script.OnUpdate(ts); });
+			UpdateScripts(m_ScriptsWithUpdate, [ts](NativeScript& script) { script.OnUpdate(ts); });
 
 			// Added in OnUpdate: they hear the notifies of their first animation frame
 			StartNewScripts();

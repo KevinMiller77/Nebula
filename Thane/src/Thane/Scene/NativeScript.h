@@ -13,10 +13,10 @@
 
 namespace Thane {
 
-	class ScriptableEntity
+	class NativeScript
 	{
 	public:
-		virtual ~ScriptableEntity() {}
+		virtual ~NativeScript() {}
 
 		Entity GetEntity() const { return AttachedEntity; }
 		Scene* GetScene() const { return AttachedEntity.GetScene(); }

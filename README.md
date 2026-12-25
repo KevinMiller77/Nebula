@@ -88,7 +88,7 @@ This opens a window with a square you can move with A and D. Save it as `MyGame/
 
 using namespace Thane;
 
-class Mover : public ScriptableEntity {
+class Mover : public NativeScript {
 protected:
     void OnUpdate(float ts) override {
         auto& transform = GetComponent<TransformComponent>();

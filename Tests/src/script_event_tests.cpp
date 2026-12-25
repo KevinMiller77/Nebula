@@ -19,7 +19,7 @@ namespace {
     Counts s_Counts;
     Entity s_Target;
 
-    class Fighter : public ScriptableEntity {
+    class Fighter : public NativeScript {
     public:
         ~Fighter() override { s_Counts.Deleted++; }
 
@@ -42,7 +42,7 @@ namespace {
         void OnHit(const Hit& hit) override { s_Counts.Heard += 10 * hit.Damage; }
     };
 
-    class WithFunctions : public ScriptableEntity {
+    class WithFunctions : public NativeScript {
     protected:
         void OnCreate() override {
             Listen([this](const Hit& hit) { m_Damage += hit.Damage; });
@@ -66,7 +66,7 @@ namespace {
         int m_Hits = 0;
     };
 
-    class Quiet : public ScriptableEntity {
+    class Quiet : public NativeScript {
     protected:
         void OnCreate() override { Listen(&Quiet::OnHit); }
         void OnDestroy() override { Events::Send(Hit()); }

@@ -60,7 +60,7 @@ namespace Thane {
         };
 
         using ShapePair = std::pair<uint32_t, uint32_t>;
-        using ContactEvent = void (ScriptableEntity::*)(const Contact2D&);
+        using ContactEvent = void (NativeScript::*)(const Contact2D&);
         using TouchMap = std::map<ShapePair, Touch>;
 
         void MoveMovers(float dt);
@@ -77,7 +77,7 @@ namespace Thane {
         void SendBegins(const std::vector<ShapePair>& begun);
         void SendBegin(Entity owner, Entity part, ContactEvent event, const Contact2D& contact);
         void SendEnd(Entity owner, Entity part, ContactEvent event, const Contact2D& contact);
-        void RunScripts(Entity owner, Entity part, const std::function<void(ScriptableEntity&)>& run);
+        void RunScripts(Entity owner, Entity part, const std::function<void(NativeScript&)>& run);
 
         std::vector<Hit2D> CastPieces(const std::vector<ConvexShape2D>& pieces, const Vec2f& motion, const QueryFilter2D& filter);
         std::vector<const PlacedShape2D*> FindMatching(const AABB2D& area, const QueryFilter2D& filter);

@@ -325,7 +325,7 @@ namespace Thane {
             if (m_Touches.count(pair) > 0)
                 continue;
 
-            auto event = touch.Answer == CollisionAnswer::Block ? &ScriptableEntity::OnContactEnd : &ScriptableEntity::OnOverlapEnd;
+            auto event = touch.Answer == CollisionAnswer::Block ? &NativeScript::OnContactEnd : &NativeScript::OnOverlapEnd;
             if (touch.FirstHeard)
                 SendEnd(touch.ForSecond.Other, touch.ForSecond.OtherPart, event, touch.ForFirst);
             if (touch.SecondHeard)
@@ -340,7 +340,7 @@ namespace Thane {
                 continue;
 
             Touch touch = found->second;
-            auto event = touch.Answer == CollisionAnswer::Block ? &ScriptableEntity::OnContactBegin : &ScriptableEntity::OnOverlapBegin;
+            auto event = touch.Answer == CollisionAnswer::Block ? &NativeScript::OnContactBegin : &NativeScript::OnOverlapBegin;
 
             touch.FirstHeard = touch.ForFirst.OtherPart.IsValid();
             SendBegin(touch.ForSecond.Other, touch.ForSecond.OtherPart, event, touch.ForFirst);
@@ -355,17 +355,17 @@ namespace Thane {
     }
 
     void PhysicsWorld2D::SendBegin(Entity owner, Entity part, ContactEvent event, const Contact2D& contact) {
-        RunScripts(owner, part, [&](ScriptableEntity& script) {
+        RunScripts(owner, part, [&](NativeScript& script) {
             if (contact.OtherPart.IsValid())
                 (script.*event)(contact);
         });
     }
 
     void PhysicsWorld2D::SendEnd(Entity owner, Entity part, ContactEvent event, const Contact2D& contact) {
-        RunScripts(owner, part, [&](ScriptableEntity& script) { (script.*event)(GetEndContact(contact)); });
+        RunScripts(owner, part, [&](NativeScript& script) { (script.*event)(GetEndContact(contact)); });
     }
 
-    void PhysicsWorld2D::RunScripts(Entity owner, Entity part, const std::function<void(ScriptableEntity&)>& run) {
+    void PhysicsWorld2D::RunScripts(Entity owner, Entity part, const std::function<void(NativeScript&)>& run) {
         m_Scene.RunScripts(m_Scene.GetRunningScripts(part), run);
         if (owner != part)
             m_Scene.RunScripts(m_Scene.GetRunningScripts(owner), run);

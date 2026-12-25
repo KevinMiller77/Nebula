@@ -14,7 +14,7 @@ namespace {
     std::string s_Heard;
     Entity s_Target;
 
-    class Door : public ScriptableEntity, public EventListener<Knock, Opened> {
+    class Door : public NativeScript, public EventListener<Knock, Opened> {
     protected:
         void OnCreate() override { Events::Send(Knock()); }
 
@@ -36,7 +36,7 @@ namespace {
         void OnEvent(const Rung&) override { s_Heard += "rung "; }
     };
 
-    class Answers : public ScriptableEntity, public EventListener<Knock> {
+    class Answers : public NativeScript, public EventListener<Knock> {
     protected:
         void OnEvent(const Knock&) override {
             Events::Send(Opened());

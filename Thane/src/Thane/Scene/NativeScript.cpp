@@ -1,18 +1,18 @@
-#include "Scriptable.h"
+#include "NativeScript.h"
 
 #include <algorithm>
 
 #include "Scene.h"
 
 namespace Thane {
-    void ScriptableEntity::SetUpdating(bool updating) {
+    void NativeScript::SetUpdating(bool updating) {
         m_IsUpdating = updating;
 
         if (Scene* scene = GetScene())
             scene->ListUpdates(*this);
     }
 
-    Listener ScriptableEntity::KeepListener(Listener listener) {
+    Listener NativeScript::KeepListener(Listener listener) {
         auto stopped = std::remove_if(m_Listeners.begin(), m_Listeners.end(), [](const Listener& kept) { return !kept.IsListening(); });
         m_Listeners.erase(stopped, m_Listeners.end());
 
@@ -22,8 +22,8 @@ namespace Thane {
         return handle;
     }
 
-    void ScriptableEntity::RunSafely(const std::function<void()>& run) {
+    void NativeScript::RunSafely(const std::function<void()>& run) {
         if (Scene* scene = GetScene())
-            scene->RunScripts({ this }, [&](ScriptableEntity&) { run(); });
+            scene->RunScripts({ this }, [&](NativeScript&) { run(); });
     }
 }

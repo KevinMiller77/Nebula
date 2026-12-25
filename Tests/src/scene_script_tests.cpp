@@ -14,7 +14,7 @@ namespace {
 
     Counts s_Counts;
 
-    class Counter : public ScriptableEntity {
+    class Counter : public NativeScript {
     public:
         ~Counter() override { s_Counts.Deleted++; }
 
@@ -28,7 +28,7 @@ namespace {
         }
     };
 
-    class Spawner : public ScriptableEntity {
+    class Spawner : public NativeScript {
     protected:
         void OnFixedUpdate(float dt) override {
             for (int i = 0; i < 100; i++)
@@ -38,7 +38,7 @@ namespace {
 
     Entity s_Target;
 
-    class Remover : public ScriptableEntity {
+    class Remover : public NativeScript {
     protected:
         void OnFixedUpdate(float dt) override {
             GetScene()->RemoveEntity(s_Target);
@@ -58,7 +58,7 @@ namespace {
         return CreateRef<Scene>(RenderPassSpecification());
     }
 
-    class SelfRemover : public ScriptableEntity {
+    class SelfRemover : public NativeScript {
     protected:
         void OnFixedUpdate(float dt) override {
             GetScene()->RemoveEntity(GetEntity());

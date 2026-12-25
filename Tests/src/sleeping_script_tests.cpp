@@ -9,18 +9,18 @@ namespace {
 
     std::string s_Called;
 
-    class Nothing : public ScriptableEntity {};
+    class Nothing : public NativeScript {};
 
-    class PrivateUpdate : public ScriptableEntity {
+    class PrivateUpdate : public NativeScript {
         void OnUpdate(float) override {}
     };
 
-    class ProtectedStep : public ScriptableEntity {
+    class ProtectedStep : public NativeScript {
     protected:
         void OnFixedUpdate(float) override { s_Called += "step "; }
     };
 
-    class PublicBoth : public ScriptableEntity {
+    class PublicBoth : public NativeScript {
     public:
         void OnUpdate(float) override {}
         void OnFixedUpdate(float) override {}
@@ -29,7 +29,7 @@ namespace {
     class Child : public ProtectedStep {};
     class ChildOfNothing : public Nothing {};
 
-    class Letter : public ScriptableEntity {
+    class Letter : public NativeScript {
     public:
         char Name = '?';
 
@@ -40,7 +40,7 @@ namespace {
     struct Wake {};
     struct Rest {};
 
-    class Sleeper : public ScriptableEntity {
+    class Sleeper : public NativeScript {
     protected:
         void OnCreate() override {
             StopUpdates();
@@ -65,7 +65,7 @@ namespace {
         }
     };
 
-    class StopsWhenMade : public ScriptableEntity {
+    class StopsWhenMade : public NativeScript {
     public:
         StopsWhenMade() { StopUpdates(); }
 
@@ -73,7 +73,7 @@ namespace {
         void OnFixedUpdate(float) override { s_Called += "step "; }
     };
 
-    class SendsRest : public ScriptableEntity {
+    class SendsRest : public NativeScript {
     protected:
         void OnFixedUpdate(float) override { Events::Send(Rest()); }
     };

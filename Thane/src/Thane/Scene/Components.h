@@ -16,7 +16,7 @@
 #include <Audio/AudioCore.h>
 
 #include <Utils/GUID.h>
-#include "Scriptable.h"
+#include "NativeScript.h"
 #include "ScriptTypes.h"
 #include "SceneCamera.h"
 namespace Thane{
@@ -168,7 +168,7 @@ namespace Thane{
 	{
 		struct Slot
 		{
-			ScriptableEntity* Instance = nullptr;
+			NativeScript* Instance = nullptr;
 			ScriptTypes::CreateScript InstantiateScript = nullptr;
 			std::string Name;
 		};
@@ -240,7 +240,7 @@ namespace Thane{
 	};
 
 	template<typename T>
-	T* ScriptableEntity::GetScript()
+	T* NativeScript::GetScript()
 	{
 		return GetComponent<NativeScriptComponent>().Get<T>();
 	}

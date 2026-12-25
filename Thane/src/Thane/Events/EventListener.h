@@ -3,7 +3,7 @@
 #include "Events.h"
 
 namespace Thane {
-    class ScriptableEntity;
+    class NativeScript;
 
     // A script hears after its OnCreate, anything else from when it is made
     class LifelongListener {
@@ -18,7 +18,7 @@ namespace Thane {
         void Hear(const std::function<void()>& run);
 
     private:
-        ScriptableEntity* m_Script = nullptr;
+        NativeScript* m_Script = nullptr;
 
         friend class Scene;
     };

@@ -1,6 +1,6 @@
 #include "EventListener.h"
 
-#include <Scene/Scriptable.h>
+#include <Scene/NativeScript.h>
 
 namespace Thane {
     void LifelongListener::Hear(const std::function<void()>& run) {
