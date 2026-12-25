@@ -41,6 +41,9 @@ namespace Thane{
 			return HasComponent<EntityClassComponent>() && GetComponent<EntityClassComponent>().Class == entt::type_info<T>::id();
 		}
 
+		template<typename T>
+		T* GetScript() const;
+
 		void SetParent(Entity parent);
 		void ClearParent();
 		Entity GetParent() const;
@@ -66,7 +69,7 @@ namespace Thane{
 		template<typename T>
 		bool HasComponent() const
 		{
-			if (!ParentScene->m_Registry.valid(EntityHandle))
+			if (!IsValid())
 			{
 				return false;
 			}

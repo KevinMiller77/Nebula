@@ -121,7 +121,7 @@ TEST_SUITE("Script events") {
         Entity removed = Add<Fighter>(scene);
         scene->OnPlay();
 
-        early.GetComponent<NativeScriptComponent>().Get<Fighter>()->Handle.Stop();
+        early.GetScript<Fighter>()->Handle.Stop();
         Events::Send(Hit());
         CHECK(s_Counts.Heard == 1);
 

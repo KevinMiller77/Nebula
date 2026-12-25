@@ -91,6 +91,23 @@ TEST_SUITE("Scene scripts") {
         CHECK(other.IsValid());
     }
 
+    TEST_CASE("An entity gives its script, or null") {
+        Ref<Scene> scene = NewScene();
+        Entity entity = scene->CreateEntity("Counter");
+        CHECK_FALSE(Entity().GetScript<Counter>());
+        CHECK_FALSE(entity.GetScript<Counter>());
+
+        entity.AddComponent<NativeScriptComponent>().Bind<Counter>();
+        CHECK_FALSE(entity.GetScript<Counter>());
+
+        scene->OnPlay();
+        CHECK(entity.GetScript<Counter>());
+        CHECK_FALSE(entity.GetScript<Spawner>());
+
+        scene->RemoveEntity(entity);
+        CHECK_FALSE(entity.GetScript<Counter>());
+    }
+
     TEST_CASE("A script runs from play to stop") {
         Ref<Scene> scene = NewScene();
         AddScripted<Counter>(scene);

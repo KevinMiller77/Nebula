@@ -87,7 +87,7 @@ namespace {
         Entity entity = scene->CreateEntity("Letter");
         entity.AddComponent<NativeScriptComponent>().Bind<Letter>();
         scene->OnFixedUpdateRuntime(Step);
-        entity.GetComponent<NativeScriptComponent>().Get<Letter>()->Name = name;
+        entity.GetScript<Letter>()->Name = name;
         return entity;
     }
 }

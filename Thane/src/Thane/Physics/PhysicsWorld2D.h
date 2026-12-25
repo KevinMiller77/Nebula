@@ -97,7 +97,7 @@ namespace Thane {
         template<typename T>
         static bool HasScriptOrComponent(Entity entity) {
             if constexpr (std::is_polymorphic_v<T>)
-                return entity.HasComponent<NativeScriptComponent>() && entity.GetComponent<NativeScriptComponent>().Get<T>();
+                return entity.GetScript<T>() != nullptr;
             else
                 return entity.HasComponent<T>();
         }

@@ -385,6 +385,6 @@ TEST_SUITE("SceneSerializer") {
 
         Ref<Scene> loaded = SaveAndLoad(scene);
         loaded->OnPlay();
-        CHECK(Same(loaded, player).GetComponent<NativeScriptComponent>().Get<Walk>());
+        CHECK(Same(loaded, player).GetScript<Walk>());
     }
 }

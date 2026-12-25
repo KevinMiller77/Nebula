@@ -252,9 +252,15 @@ namespace Thane{
 	};
 
 	template<typename T>
+	T* Entity::GetScript() const
+	{
+		return HasComponent<NativeScriptComponent>() ? GetComponent<NativeScriptComponent>().Get<T>() : nullptr;
+	}
+
+	template<typename T>
 	T* NativeScript::GetScript()
 	{
-		return GetComponent<NativeScriptComponent>().Get<T>();
+		return AttachedEntity.GetScript<T>();
 	}
 
 	struct ChildrenComponent
