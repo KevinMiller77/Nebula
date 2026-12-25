@@ -60,10 +60,26 @@ namespace {
         }
     };
 
+    class FakeTexture : public Texture2D {
+    public:
+        uint32_t GetWidth() const override { return 1; }
+        uint32_t GetHeight() const override { return 1; }
+        std::string GetPath() override { return {}; }
+        void* GetRendererID() const override { return nullptr; }
+        Mat42f GetTexCoords() const override { return {}; }
+
+        void SetData(const void*, uint32_t) override {}
+        void Bind(uint32_t) const override {}
+
+        bool operator==(const Texture& other) const override { return this == &other; }
+
+        Ref<Texture2D> GetSubTexture(int, int, int, int) override { return nullptr; }
+    };
+
     Ref<Flipbook> CreateBook(uint32_t frames) {
         Ref<Flipbook> book = CreateRef<Flipbook>();
         for (uint32_t i = 0; i < frames; i++)
-            book->AddFrame(CreateRef<Sprite>());
+            book->AddFrame(CreateRef<FakeTexture>());
 
         return book;
     }
@@ -181,7 +197,7 @@ TEST_SUITE("Animation notifies") {
         s_OnNotify = [&](Entity, const std::string&) { arrow = stage.Add<CreateListener>("arrow", {}); };
 
         CHECK(stage.Update(Tick * 0.5f) == Heard { "hero Swing", "created arrow" });
-        CHECK(arrow.GetComponent<SpriteRendererComponent>().Sprite.Get() == GetAnimator(arrow)->GetSprite());
+        CHECK(arrow.GetComponent<SpriteRendererComponent>().Texture == GetAnimator(arrow)->GetTexture());
     }
 
     TEST_CASE("An animation started in a notify shows at once and is heard in the next update") {
@@ -194,7 +210,7 @@ TEST_SUITE("Animation notifies") {
         };
 
         CHECK(stage.Update(Tick * 0.5f) == Heard { "hero First" });
-        CHECK(hero.GetComponent<SpriteRendererComponent>().Sprite.Get() == swing->GetFlipbook(0.0f)->GetSprite(0));
+        CHECK(hero.GetComponent<SpriteRendererComponent>().Texture == swing->GetFlipbook(0.0f)->GetTexture(0));
         CHECK(stage.Update(Tick * 0.5f) == Heard { "hero Swing" });
     }
 
