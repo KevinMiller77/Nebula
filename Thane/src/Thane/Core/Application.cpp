@@ -1,6 +1,8 @@
 #include "Application.h"
 
+#include <algorithm>
 #include <deque>
+#include <utility>
 
 #include <Actions/Actions.h>
 #include <Asset/AssetManager.h>
@@ -15,6 +17,7 @@
 #include <Debugging/Instrumentor.h>
 #include <Graphics/Renderer.h>
 #include <Scene/ComponentTypes.h>
+#include <Scene/Scenes.h>
 #include <Utils/FileIO.h>
 
 namespace Thane {
@@ -85,6 +88,7 @@ namespace Thane {
 
         AssetManager::Open(project.Folder, project.RawFolder, project.AssetFolder);
         Actions::Use(project.ActionSets);
+        Scenes::Use(project.Scenes, project.StartScene);
 
         if (project.Icon.IsValid())
             window->SetIcon(AssetManager::Load<TextureAsset>(project.Icon)->GetFile());
@@ -94,6 +98,7 @@ namespace Thane {
     {
 		THN_PROFILE_FUNCTION();
         EngLayerStack.Clear();
+        Scenes::Shutdown();
         imGuiLayer = nullptr;
         Actions::Reset();
 
@@ -146,6 +151,7 @@ namespace Thane {
             }
 
             OnAppFixedUpdate(m_Spec.FixedStep);
+            Scenes::OnFixedUpdate(m_Spec.FixedStep);
 
             Actions::EndStep();
             m_FixedAccumulator -= m_Spec.FixedStep;
@@ -157,6 +163,8 @@ namespace Thane {
         THN_PROFILE_FUNCTION();
 
         uint32 newUpdate = ups.FrameKeep();
+        Scenes::OnUpdate(ts);
+
         {
             THN_PROFILE_SCOPE("Layer updates");
             for (Ref<Layer> layer : EngLayerStack)
@@ -276,9 +284,19 @@ namespace Thane {
         return total > 0.0f ? frameTimes.size() / total : 0.0f;
     }
 
+    // Loading takes time that scripts and physics shouldn't see, or everything jumps in the new scene
+    void Application::SwitchScene()
+    {
+        Timer spent;
+        Scenes::ApplySwitch();
+        m_SwitchSeconds = (float)spent.GetTimePassed();
+    }
+
     void Application::Run()
     {
         THN_PROFILE_FUNCTION();
+        Scenes::Start();
+
         while (running)
         {
             {
@@ -288,6 +306,8 @@ namespace Thane {
                 float avg = FPSTick(ts);
                 fpsNumber = avg;
                 upsNumber = avg;
+
+                ts = std::max(ts - std::exchange(m_SwitchSeconds, 0.0f), 0.0f);
 
                 Actions::SetMinimized(window->IsMinimized());
                 if (!window->IsMinimized())
@@ -300,6 +320,7 @@ namespace Thane {
                         Renderer2D::BeginFrame();
                         OnFixedUpdate(ts);
                         OnUpdate(ts);
+                        Scenes::Draw();
                     }
                     if (imGuiLayer)
                     {
@@ -312,6 +333,9 @@ namespace Thane {
                         RendererConfig::BeginMainPass(false, {});
                         RendererConfig::Commit();
                     }
+
+                    if (running)
+                        SwitchScene();
                 }
 
                 {
@@ -321,7 +345,8 @@ namespace Thane {
             }
         }
 
-        // While the app is still whole, because layers may use it
+        // While the app is still whole, because layers and scripts may use it
         EngLayerStack.Clear();
+        Scenes::Shutdown();
     }
 }

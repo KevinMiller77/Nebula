@@ -40,29 +40,22 @@ static void AddMapEdge(Scene& scene, const AABB2D& bounds) {
     edge.Add({ CollisionShape2D::Box({ start.X, inside.Max.Y }, { size.X, Thickness }), CollisionTags::Solid });
 }
 
-class GameLayer : public Layer {
+class GameLayer : public Layer, public EventListener<SceneEntered> {
 public:
     GameLayer() : Layer("GameLayer") {}
 
+    using Layer::OnEvent;
+
     void OnAttach() override {
-        m_Scene = AssetManager::Load<SceneAsset>(Application::Get()->GetProject().StartScene)->CreateScene();
         m_Sway = AssetManager::Load<Material>(Str::Sway);
         m_Fade = AssetManager::Load<Material>(Str::Fade);
-
-        Player::EPlayer player = m_Scene->CreateEntity<Player::EPlayer>(Str::Player);
-        AABB2D bounds = GetMapBounds(*m_Scene);
-        m_Scene->CreateEntity<FollowCamera::ECamera>(Str::Camera, player, bounds);
-        AddMapEdge(*m_Scene, bounds);
-
-        m_Scene->OnPlay();
     }
 
-    void OnDetach() override {
-        m_Scene->OnStop();
-    }
-
-    void OnFixedUpdate(float dt) override {
-        m_Scene->OnFixedUpdateRuntime(dt);
+    void OnEvent(const SceneEntered& entered) override {
+        Player::EPlayer player = entered.Scene.CreateEntity<Player::EPlayer>(Str::Player);
+        AABB2D bounds = GetMapBounds(entered.Scene);
+        entered.Scene.CreateEntity<FollowCamera::ECamera>(Str::Camera, player, bounds);
+        AddMapEdge(entered.Scene, bounds);
     }
 
     void OnUpdate(float ts) override {
@@ -72,13 +65,12 @@ public:
         if (m_Fade) {
             m_Fade->Set(Str::Amount, 1.0f - m_Time / FourWilds::FadeInSeconds);
             if (m_Time >= FourWilds::FadeInSeconds) {
-                m_Scene->RemovePostEffect(m_Fade);
+                if (Scene* scene = Scenes::GetCurrent())
+                    scene->RemovePostEffect(m_Fade);
+
                 m_Fade = nullptr;
             }
         }
-
-        m_Scene->OnUpdateRuntime(ts);
-        m_Scene->OnDrawRuntime();
     }
 
     void OnEvent(Event& event) override {
@@ -91,8 +83,6 @@ public:
     }
 
 private:
-    Ref<Scene> m_Scene;
-
     Ref<Material> m_Sway;
     Ref<Material> m_Fade;
 

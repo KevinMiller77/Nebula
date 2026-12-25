@@ -7,6 +7,7 @@
 #include <Core/InputSettings.h>
 #include <Math/Math.h>
 #include <Physics/CollisionTags.h>
+#include <Scene/SceneFunction.h>
 #include <Utils/GUID.h>
 
 namespace Thane {
@@ -23,6 +24,7 @@ namespace Thane {
         Vec2i WindowSize = { 1280, 720 };
         GUID Icon;
 
+        std::vector<SceneFunction> Scenes;
         GUID StartScene;
 
         std::vector<GUID> ActionSets;

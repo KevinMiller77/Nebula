@@ -15,6 +15,7 @@ namespace {
     constexpr char s_TreeID[]    = "11111111-1111-4111-8111-111111111111";
     constexpr char s_ShaderID[]  = "22222222-2222-4222-8222-222222222222";
     constexpr char s_MissingID[] = "33333333-3333-4333-8333-333333333333";
+    constexpr char s_SceneID[]   = "44444444-4444-4444-8444-444444444444";
 
     struct Camp {
         Camp() {
@@ -27,6 +28,11 @@ namespace {
 
         void Add(const std::string& name, const std::string& type, const std::string& id, const std::string& data) {
             REQUIRE(SaveFile(Folder / ("assets/" + name), "Thebble: 1\nType: " + type + "\nId: " + id + "\nCodeName: " + name + "\nTypeVersion: 1\nData:\n" + data));
+        }
+
+        void AddStartScene() {
+            Add("Start.thicket", "Scene", s_SceneID, "  Entities: []\n");
+            Settings.StartScene = Thane::GUID::FromString(s_SceneID);
         }
 
         void AddWind(const std::string& values) {
@@ -158,8 +164,18 @@ TEST_SUITE("ProjectCheck") {
         CHECK(camp.Check() == 0);
     }
 
+    TEST_CASE("No start scene is a warning, because the game may set it in code") {
+        Camp camp;
+        CHECK(camp.Check() == 0);
+        CHECK(camp.CountWarnings() == 1);
+
+        camp.AddStartScene();
+        CHECK(camp.CountWarnings() == 0);
+    }
+
     TEST_CASE("A prompt is only a warning when the game may make its actions in code") {
         Camp camp;
+        camp.AddStartScene();
         camp.Add("Town.thicket", "Scene", s_ShaderID, "  Entities:\n    - Components:\n        Text: {Text: \"{Interact}\", RichText: true}\n");
         CHECK(camp.Check() == 0);
         CHECK(camp.CountWarnings() == 1);
@@ -201,6 +217,7 @@ TEST_SUITE("ProjectCheck") {
 
     TEST_CASE("An action no gamepad can reach is a warning and not a problem") {
         Camp camp;
+        camp.AddStartScene();
         camp.Add("World.thebble", "ActionSet", s_TreeID, "  Actions:\n    - {Name: Pause, Inputs: [Key.Escape]}\n");
         CHECK(camp.CountWarnings() == 1);
         CHECK(camp.Check() == 0);

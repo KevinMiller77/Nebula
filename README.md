@@ -98,35 +98,19 @@ protected:
     }
 };
 
-class GameLayer : public Layer {
-public:
-    void OnAttach() override {
-        m_Scene = CreateRef<Scene>(RenderPassSpecification());
+void BuildField(Scene& scene) {
+    Entity camera = scene.CreateEntity("Camera");
+    camera.AddComponent<CameraComponent>().Camera.SetOrthographicSize(10.0f);
 
-        Entity camera = m_Scene->CreateEntity("Camera");
-        camera.AddComponent<CameraComponent>().Camera.SetOrthographicSize(10.0f);
-
-        Entity player = m_Scene->CreateEntity("Player");
-        player.AddComponent<SpriteRendererComponent>().Color = { 0.9f, 0.4f, 0.2f, 1.0f };
-        player.AddComponent<NativeScriptComponent>().Bind<Mover>();
-
-        m_Scene->OnPlay();
-    }
-
-    void OnDetach() override { m_Scene->OnStop(); }
-    void OnUpdate(float ts) override {
-        m_Scene->OnUpdateRuntime(ts);
-        m_Scene->OnDrawRuntime();
-    }
-
-private:
-    Ref<Scene> m_Scene;
-};
+    Entity player = scene.CreateEntity("Player");
+    player.AddComponent<SpriteRendererComponent>().Color = { 0.9f, 0.4f, 0.2f, 1.0f };
+    player.AddComponent<NativeScriptComponent>().Bind<Mover>();
+}
 
 class MyGame : public Application {
 public:
     MyGame() : Application(WindowInfo("My Game", 1280, 720)) {
-        PushLayer(CreateRef<GameLayer>());
+        Scenes::Use({ { "Field", BuildField } }, Scenes::GetID("Field"));
     }
 };
 

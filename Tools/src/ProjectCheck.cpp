@@ -254,6 +254,9 @@ namespace Thane {
 
         CheckProjectLink(LogStr::ProjectIcon, project.Icon, TextureAsset::TypeName, registry);
         CheckProjectLink(LogStr::ProjectScene, project.StartScene, SceneAsset::TypeName, registry);
+        if (!project.StartScene.IsValid())
+            LOG_WRN("[Check] The project has no start scene. That is fine if the game sets it in code\n");
+
         for (const GUID& set : project.ActionSets)
             CheckProjectLink(LogStr::ProjectSet, set, ActionSet::TypeName, registry);
 

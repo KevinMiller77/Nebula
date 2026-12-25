@@ -2,44 +2,32 @@
 
 using namespace Thane;
 
+Str( First  );
+
+Str( Camera );
+Str( Title  );
+
 namespace Art {
     const AssetHandle<FontAsset> Font = { "Main", EngineAssets::Path("fonts/Roboto-Medium.ttf") };
 }
 
-class GameLayer : public Layer {
-public:
-    GameLayer() : Layer("GameLayer") {}
+static void BuildFirst(Scene& scene) {
+    CameraComponent& camera = scene.CreateEntity(Str::Camera).AddComponent<CameraComponent>();
+    camera.Camera.SetProjectionType(SceneCamera::ProjectionType::Orthographic);
+    camera.Camera.SetOrthographic(10.0f, -1.0f, 1.0f);
 
-    void OnAttach() override {
-        m_Scene = CreateRef<Scene>(RenderPassSpecification());
+    TextComponent& title = scene.CreateEntity(Str::Title).AddComponent<TextComponent>(Application::Get()->GetProject().Name);
+    title.Font = Art::Font.Load();
+    title.Align = TextAlign::Center;
+}
 
-        CameraComponent& camera = m_Scene->CreateEntity("Camera").AddComponent<CameraComponent>();
-        camera.Camera.SetProjectionType(SceneCamera::ProjectionType::Orthographic);
-        camera.Camera.SetOrthographic(10.0f, -1.0f, 1.0f);
+static ProjectSettings GameProject() {
+    ProjectSettings project = ProjectSettings::Load(PROJECT_FILE);
+    project.Scenes = { { Str::First, BuildFirst } };
+    project.StartScene = Scenes::GetID(Str::First);
 
-        TextComponent& title = m_Scene->CreateEntity("Title").AddComponent<TextComponent>(Application::Get()->GetProject().Name);
-        title.Font = Art::Font.Load();
-        title.Align = TextAlign::Center;
-
-        m_Scene->OnPlay();
-    }
-
-    void OnDetach() override {
-        m_Scene->OnStop();
-    }
-
-    void OnFixedUpdate(float dt) override {
-        m_Scene->OnFixedUpdateRuntime(dt);
-    }
-
-    void OnUpdate(float ts) override {
-        m_Scene->OnUpdateRuntime(ts);
-        m_Scene->OnDrawRuntime();
-    }
-
-private:
-    Ref<Scene> m_Scene;
-};
+    return project;
+}
 
 static ApplicationSpecification GameSpec() {
     ApplicationSpecification spec;
@@ -49,9 +37,7 @@ static ApplicationSpecification GameSpec() {
 
 class Game : public Application {
 public:
-    Game() : Application(ProjectSettings::Load(PROJECT_FILE), GameSpec()) {
-        PushLayer(CreateRef<GameLayer>());
-    }
+    Game() : Application(GameProject(), GameSpec()) {}
 };
 
 Application* CreateApplication() {
