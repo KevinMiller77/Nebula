@@ -28,6 +28,7 @@ project "nfd"
   -- system build filters
   filter "system:windows"
     language "C++"
+    cppdialect "C++20"
     files {"nfd/src/nfd_win.cpp"}
     links { "user32" }
   

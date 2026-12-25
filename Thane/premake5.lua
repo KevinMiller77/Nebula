@@ -102,7 +102,7 @@ local MacFrameworks = {
 project "ThaneEngine"
     kind "StaticLib"
     language "C++"
-    cppdialect "C++17"
+    cppdialect "C++20"
     staticruntime "on"
 
     targetdir (ThaneRoot .. "/bin/" .. outputdir .. "/%{prj.name}")
@@ -129,6 +129,7 @@ project "ThaneEngine"
     end
 
     filter "system:macosx"
+        buildoptions { "-fno-char8_t" }
         files {
             "ext/imgui/backends/imgui_impl_osx.mm",
             "ext/imgui/backends/imgui_impl_metal.mm",
@@ -143,6 +144,7 @@ project "ThaneEngine"
 
     filter "system:windows"
         defines { "NOMINMAX" }
+        buildoptions { "/Zc:char8_t-" }
         files { "ext/imgui/backends/imgui_impl_win32.cpp" }
         removefiles {
             "src/Platform/Graphics/Metal/**",
@@ -151,6 +153,7 @@ project "ThaneEngine"
         }
 
     filter "system:linux"
+        buildoptions { "-fno-char8_t" }
         removefiles {
             "src/Platform/Graphics/Metal/**",
             "src/Platform/OS/MacOS/**",
@@ -172,7 +175,7 @@ project "ThaneEngine"
 -- Call inside an app project: adds the engine's include dirs, links and build settings.
 function ThaneApp()
     language "C++"
-    cppdialect "C++17"
+    cppdialect "C++20"
     staticruntime "on"
 
     defines { "YAML_CPP_STATIC_DEFINE" }
@@ -185,15 +188,17 @@ function ThaneApp()
     end
 
     filter "system:macosx"
-        buildoptions { "-stdlib=libc++" }
+        buildoptions { "-stdlib=libc++", "-fno-char8_t" }
         links (MacFrameworks)
         links { "pthread" }
 
     filter "system:windows"
         defines { "_CRT_SECURE_NO_WARNINGS", "NOMINMAX" }
+        buildoptions { "/Zc:char8_t-" }
         links { "opengl32", "dwmapi", "user32", "gdi32", "shell32", "ole32", "uuid", "xinput", "hid", "bthprops", "winusb", "cfgmgr32" }
 
     filter "system:linux"
+        buildoptions { "-fno-char8_t" }
         links { "X11", "GL", "GLU", "dl", "pthread" }
 
     filter "configurations:Debug"

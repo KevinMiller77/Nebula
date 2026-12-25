@@ -31,7 +31,7 @@ namespace Thane{
         }
         ~Mat4() = default;
 
-        static Mat4 orthographic(float left, float right, float top, float bottom, float near, float far)
+        static Mat4 orthographic(float left, float right, float top, float bottom, float nearClip, float farClip)
         {
             Mat4<float> result(1.0f);
 
@@ -39,23 +39,23 @@ namespace Thane{
 
             result.elements[1 + 1 * 4] = 2.0f / (top - bottom);
 
-            result.elements[2 + 2 * 4] = -2.0f / (far - near);
+            result.elements[2 + 2 * 4] = -2.0f / (farClip - nearClip);
 
             result.elements[3 + 0 * 4] = (-1.0f * (left + right)) / (right - left);
             result.elements[3 + 1 * 4] = (-1.0f * (bottom + top)) / (top - bottom);
-            result.elements[3 + 2 * 4] = (-1.0f * (far + near)) / (far - near);
+            result.elements[3 + 2 * 4] = (-1.0f * (farClip + nearClip)) / (farClip - nearClip);
 
             return result;
         }
-        static Mat4 perspective(float fov, float aspectRatio, float near, float far)
+        static Mat4 perspective(float fov, float aspectRatio, float nearClip, float farClip)
         {
             Mat4<float> result(0.0f);
 
             float q = (float) (1.0f / tan(0.5f * DEG_TO_RAD(fov)));
             float a = (float) (q / aspectRatio);
 
-            float b = -1.0f * (far + near) / (far - near);
-            float c = (-2.0f * near * far) / (far - near);
+            float b = -1.0f * (farClip + nearClip) / (farClip - nearClip);
+            float c = (-2.0f * nearClip * farClip) / (farClip - nearClip);
 
             result.elements[0 + 0 * 4] = a;
             result.elements[1 + 1 * 4] = q;

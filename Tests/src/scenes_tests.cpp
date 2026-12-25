@@ -172,7 +172,7 @@ TEST_SUITE("Scenes") {
 
     TEST_CASE("A scene from a file is entered by name, and starts by its ID or its name") {
         Game game(Str::Cave);
-        GUID id = game.AddCave()->GetID();
+        Thane::GUID id = game.AddCave()->GetID();
         Scenes::Start();
         CHECK(Scenes::GetCurrentName() == Str::Cave);
 

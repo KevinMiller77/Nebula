@@ -1,7 +1,7 @@
 project "glad"
     kind "StaticLib"
     language "C++"
-    cppdialect "C++17"
+    cppdialect "C++20"
     staticruntime "on"
     
     location("../../build/%{prj.name}")

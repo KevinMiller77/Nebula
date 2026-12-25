@@ -1,7 +1,7 @@
 project "spirv-tools-opt"
 	kind "StaticLib"
 	language "C++"
-	cppdialect "C++17"
+	cppdialect "C++20"
     staticruntime("On")
 
     location("../../build/%{prj.name}")

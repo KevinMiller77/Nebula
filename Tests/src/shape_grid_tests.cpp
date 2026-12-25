@@ -15,12 +15,12 @@ namespace {
     }
 
     void CheckFindsAll(const ShapeGrid2D& grid, const std::map<uint32_t, AABB2D>& shapes, const AABB2D& area) {
-        std::vector<uint32_t> near = grid.FindNear(area);
-        CHECK(std::is_sorted(near.begin(), near.end()));
+        std::vector<uint32_t> found = grid.FindNear(area);
+        CHECK(std::is_sorted(found.begin(), found.end()));
 
         for (const auto& [id, bounds] : shapes) {
             if (bounds.Overlaps(area))
-                REQUIRE(std::binary_search(near.begin(), near.end(), id));
+                REQUIRE(std::binary_search(found.begin(), found.end(), id));
         }
     }
 }
@@ -62,11 +62,11 @@ TEST_SUITE("ShapeGrid2D") {
 
     TEST_CASE("Places too far away to count still work") {
         ShapeGrid2D grid;
-        AABB2D far = { { 1e20f, -1e20f }, { 1e20f, -1e20f } };
-        grid.Insert(1, far);
-        CHECK(grid.FindNear(far).size() == 1);
+        AABB2D farAway = { { 1e20f, -1e20f }, { 1e20f, -1e20f } };
+        grid.Insert(1, farAway);
+        CHECK(grid.FindNear(farAway).size() == 1);
 
-        grid.Remove(1, far);
-        CHECK(grid.FindNear(far).empty());
+        grid.Remove(1, farAway);
+        CHECK(grid.FindNear(farAway).empty());
     }
 }

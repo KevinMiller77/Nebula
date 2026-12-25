@@ -4,7 +4,7 @@
 
 <h1 align="center">Thane</h1>
 
-<p align="center">A 2D and 3D game engine in C++17, for macOS (Metal) and Windows (OpenGL).</p>
+<p align="center">A 2D and 3D game engine in C++20, for macOS (Metal) and Windows (OpenGL).</p>
 
 <p align="center">
   <a href="https://github.com/KevinMiller77/Thane/actions/workflows/build.yml"><img src="https://github.com/KevinMiller77/Thane/actions/workflows/build.yml/badge.svg?branch=master" alt="Build status"></a>
