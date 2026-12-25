@@ -19,6 +19,8 @@ namespace Thane {
 
         bool (*Has)(Entity entity);
         void (*Add)(Entity entity);
+        void (*Reset)(Entity entity);
+        void (*Remove)(Entity entity);
 
         SaveComponent Save;
         LoadComponent Load;
@@ -28,7 +30,7 @@ namespace Thane {
     public:
         template<typename T>
         static void Register(const std::string& name, ComponentType::SaveComponent save = nullptr, ComponentType::LoadComponent load = nullptr) {
-            Register({ name, entt::type_info<T>::id(), &Has<T>, &Add<T>, save, load });
+            Register({ name, entt::type_info<T>::id(), &Has<T>, &Add<T>, &Reset<T>, &Remove<T>, save, load });
         }
 
         static void RegisterEngineTypes();
@@ -47,6 +49,18 @@ namespace Thane {
         static void Add(Entity entity) {
             if (!entity.HasComponent<T>())
                 entity.AddComponent<T>();
+        }
+
+        template<typename T>
+        static void Reset(Entity entity) {
+            Remove<T>(entity);
+            entity.AddComponent<T>();
+        }
+
+        template<typename T>
+        static void Remove(Entity entity) {
+            if (entity.HasComponent<T>())
+                entity.RemoveComponent<T>();
         }
     };
 }

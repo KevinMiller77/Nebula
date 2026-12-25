@@ -310,8 +310,11 @@ namespace Thane {
     }
 
     static void LoadCollider(Entity entity, const YAML::Node& data) {
-        for (const YAML::Node& saved : data)
-            entity.GetComponent<ColliderComponent2D>().Add(saved.as<Collider2D>());
+        ColliderComponent2D loaded;
+        for (const Collider2D& collider : data.as<std::vector<Collider2D>>())
+            loaded.Add(collider);
+
+        entity.GetComponent<ColliderComponent2D>() = loaded;
     }
 
     static void SaveSpriteCollider(Entity entity, YAML::Node& data) {

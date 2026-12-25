@@ -52,6 +52,9 @@ namespace YAML {
     }
 
     bool convert<std::vector<Collider2D>>::decode(const Node& node, std::vector<Collider2D>& colliders) {
+        if (!node.IsSequence())
+            return node.IsNull();
+
         for (const Node& saved : node)
             Collider2D::AddTo(colliders, saved.as<Collider2D>());
 
