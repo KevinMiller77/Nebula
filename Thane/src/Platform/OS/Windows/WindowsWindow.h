@@ -11,6 +11,7 @@
 #include <Graphics/GraphicsContext.h>
 #include <Core/ThaneCommon.h>
 #include "WindowsGamepads.h"
+#include "WindowsHidGamepads.h"
 
 namespace Thane{
 
@@ -101,6 +102,7 @@ namespace Thane{
 
         Ref<GraphicsContext> m_Context;
         WindowsGamepads m_Gamepads;
+        WindowsHidGamepads m_HidGamepads;
         float frameTime = 0.0f;
     };
 }

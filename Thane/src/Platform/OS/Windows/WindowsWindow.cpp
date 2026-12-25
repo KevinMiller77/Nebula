@@ -32,6 +32,7 @@ namespace Thane{
     #ifdef THN_PLATFORM_WINDOWS
     WindowsData WindowsWindow::data = WindowsData();
     Ref<WindowsWindow> winRef;
+    static WindowsHidGamepads* s_HidGamepads = nullptr;
 
     static DWORD WindowedStyle() {
         if (WindowsWindow::data.resizable)
@@ -197,6 +198,12 @@ namespace Thane{
                 winRef->data.EventCallback(event);
                 break;
             }
+            case WM_INPUT:
+            case WM_INPUT_DEVICE_CHANGE: {
+                if (s_HidGamepads)
+                    s_HidGamepads->OnMessage(msg, wParam, lParam);
+                return DefWindowProc(hWnd, msg, wParam, lParam);
+            }
             default: 
                 return DefWindowProc(hWnd, msg, wParam, lParam); 
         }
@@ -223,6 +230,7 @@ namespace Thane{
 
     WindowsWindow::~WindowsWindow()
     {
+        s_HidGamepads = nullptr;
         ShutDown();
     }
 
@@ -295,6 +303,9 @@ namespace Thane{
             LOG_ERR("[Windows] Could not create window\n");
             exit(1);
         }
+
+        s_HidGamepads = &m_HidGamepads;
+        m_HidGamepads.Listen(s_WindowHandle);
 
         m_Context = GraphicsContext::Create(s_WindowHandle);
         m_Context->Init();
@@ -490,7 +501,7 @@ namespace Thane{
 
         if (minimized)
         {
-            MsgWaitForMultipleObjects(0, nullptr, FALSE, 100, QS_ALLINPUT);
+            MsgWaitForMultipleObjects(0, nullptr, FALSE, 100, QS_ALLINPUT & ~QS_RAWINPUT);
         }
 
         MSG msg;
@@ -499,6 +510,7 @@ namespace Thane{
             DispatchMessage(&msg);
         }
         m_Gamepads.SendInputs(data.EventCallback);
+        m_HidGamepads.SendInputs(data.EventCallback);
 
         m_Context->SwapBuffers();
 
