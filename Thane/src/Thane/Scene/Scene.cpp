@@ -16,6 +16,7 @@
 #include <Physics/PhysicsWorld2D.h>
 #include <Scene/Components.h>
 #include <Scene/Entity.h>
+#include <Scene/RememberedEntities.h>
 
 namespace Thane {
 	static TransformComponent WorldTransform(Entity entity, const Mat4f& modelMat)
@@ -127,6 +128,18 @@ namespace Thane {
 		});
 	}
 
+	void Scene::RememberEntities(const std::string& name, bool hasFixedIDs)
+	{
+		m_Remembered = CreateScope<RememberedEntities>(*this, name, hasFixedIDs);
+		m_Remembered->GiveBackToNew();
+	}
+
+	void Scene::StoreEntities()
+	{
+		if (m_Remembered)
+			m_Remembered->Store();
+	}
+
 	std::vector<NativeScript*> Scene::GetRunningScripts(Entity entity)
 	{
 		std::vector<NativeScript*> running;
@@ -145,7 +158,13 @@ namespace Thane {
 	// Bind only notes which script an entity gets. This makes the ones that don't exist yet and calls their OnCreate.
 	void Scene::StartNewScripts()
 	{
-		if (!m_Playing || !m_HasNewScripts)
+		if (!m_Playing)
+			return;
+
+		if (m_Remembered)
+			m_Remembered->GiveBackToNew();
+
+		if (!m_HasNewScripts)
 			return;
 
 		m_HasNewScripts = false;

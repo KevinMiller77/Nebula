@@ -23,6 +23,7 @@ namespace Thane{
     class Material;
     class PhysicsWorld2D;
     class NativeScript;
+    class RememberedEntities;
     struct CameraComponent;
 
     
@@ -51,6 +52,9 @@ namespace Thane{
 
         void SetPaused(bool isPaused);
         bool IsPaused() const { return m_IsPaused; }
+
+        void RememberEntities(const std::string& name, bool hasFixedIDs);
+        void StoreEntities();
 
         void OnFixedUpdateRuntime(float dt);
         void OnUpdateRuntime(float ts);
@@ -140,6 +144,7 @@ namespace Thane{
         entt::registry m_Registry;
         UsedNames m_RootNames;
         Scope<PhysicsWorld2D> m_Physics;
+        Scope<RememberedEntities> m_Remembered;
 
         bool m_Playing = false;
         bool m_IsPaused = false;
@@ -167,6 +172,7 @@ namespace Thane{
         friend class Entity;
         friend struct NativeScriptComponent;
         friend class PhysicsWorld2D;
+        friend class RememberedEntities;
         friend class SceneSerializer;
         friend class NativeScript;
     };

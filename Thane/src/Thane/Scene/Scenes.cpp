@@ -141,6 +141,7 @@ namespace Thane {
         Ref<Scene> old = s_Scenes.Current;
         if (old) {
             Events::Send(SceneLeaving { *old });
+            old->StoreEntities();
             old->OnStop();
         }
 
@@ -150,6 +151,7 @@ namespace Thane {
         s_Scenes.EntryPointWarnings.clear();
         if (source.Build)
             source.Build(*s_Scenes.Current);
+        s_Scenes.Current->RememberEntities(source.Name, source.File != nullptr);
 
         s_Scenes.IsSwitching = false;
 
