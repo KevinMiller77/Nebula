@@ -1,0 +1,293 @@
+#include <doctest/doctest.h>
+
+#include <functional>
+#include <map>
+
+#include <yaml-cpp/yaml.h>
+
+#include <Core/ThaneCommon.h>
+#include <Events/EventListener.h>
+#include <Scene/ComponentTypes.h>
+#include <Scene/Components.h>
+#include <Scene/RegisterTypes.h>
+#include <Scene/Scenes.h>
+#include <Storage/Storage.h>
+#include <Utils/TextYAML.h>
+
+using namespace Thane;
+
+namespace {
+    Str( Town    );
+    Str( Forest  );
+    Str( Den     );
+
+    Str( Hero    );
+    Str( Wolf    );
+    Str( Owl     );
+    Str( Hat     );
+    Str( Chest   );
+
+    Str( Health  );
+    Str( Follows );
+    Str( Target  );
+
+    struct Health { int Now = 100; };
+    struct Follows { Entity Target; };
+
+    struct EWolf : Entity {
+        explicit EWolf(Entity entity) : Entity(entity) {}
+    };
+
+    void SaveFollows(Entity entity, YAML::Node& data) {
+        if (entity.GetComponent<Follows>().Target.IsValid())
+            data[Str::Target] = entity.GetComponent<Follows>().Target.GetComponent<IdentityComponent>().ID.ToString();
+    }
+
+    void LoadFollows(Entity entity, const YAML::Node& data) {
+        if (data[Str::Target])
+            entity.GetComponent<Follows>().Target = entity.GetScene()->FindEntity(Thane::GUID::FromString(ReadText(data[Str::Target])));
+    }
+
+    void AddFamily(Scene& scene) {
+        Entity hero = scene.CreateEntity(Str::Hero);
+        hero.AddComponent<Health>().Now = 80;
+        hero.AddComponent<PersistentComponent>(Str::Hero, Reach::EveryScene);
+
+        Entity hat = scene.CreateEntity(Str::Hat);
+        hat.AddComponent<PersistentComponent>();
+        hat.SetParent(hero);
+
+        Entity wolf = scene.CreateEntity<EWolf>(Str::Wolf), owl = scene.CreateEntity(Str::Owl);
+        for (Entity pet : { wolf, owl }) {
+            pet.AddComponent<Health>().Now = pet == wolf ? 30 : 12;
+            pet.AddComponent<Follows>().Target = hero;
+            pet.AddComponent<PersistentComponent>(pet.GetName(), Reach::EveryScene);
+        }
+    }
+
+    void BuildDen(Scene& scene) {
+        for (const char* name : { Str::Wolf, Str::Owl }) {
+            Entity pet = scene.CreateEntity(name);
+            pet.AddComponent<Health>().Now = 1;
+            pet.AddComponent<PersistentComponent>(name, Reach::EveryScene, name == Str::Wolf ? Lifetime::Playthrough : Lifetime::Profile);
+        }
+
+        Entity chest = scene.CreateEntity(Str::Chest);
+        chest.AddComponent<Health>();
+        chest.AddComponent<PersistentComponent>();
+    }
+
+    struct Game : EventListener<SceneEntered> {
+        Game() {
+            ComponentTypes::RegisterEngineTypes();
+            ComponentTypes::Register<Health>(Str::Health);
+            ComponentTypes::Register<Follows>(Str::Follows, SaveFollows, LoadFollows);
+            RegisterType<EWolf>(Str::Wolf);
+
+            Scenes::Use({ { Str::Town, AddFamily }, { Str::Forest, [](Scene&) {} }, { Str::Den, BuildDen } }, Scenes::GetID(Str::Town));
+            Scenes::Start();
+        }
+
+        ~Game() {
+            Scenes::Shutdown();
+            Storage::Shutdown();
+        }
+
+        void OnEvent(const SceneEntered& entered) override {
+            Arrived.clear();
+            for (Entity entity : entered.Arrived)
+                Arrived.push_back(entity.GetName());
+        }
+
+        void GoTo(const std::string& scene) {
+            REQUIRE(Scenes::Switch(scene));
+            Scenes::ApplySwitch();
+        }
+
+        static Entity Find(const std::string& name) { return Scenes::GetCurrent()->FindPersistent(name); }
+        static int GetHealth(const std::string& name) { return Find(name).GetComponent<Health>().Now; }
+        static size_t CountEntities() { return Scenes::GetCurrent()->GetView<TransformComponent>().size(); }
+
+        std::vector<std::string> Arrived;
+    };
+
+    using Names = std::vector<std::string>;
+}
+
+TEST_SUITE("Arriving entities") {
+    TEST_CASE("A hero and two pets go through a switch, as the same entities") {
+        Game game;
+        CHECK(game.Arrived.empty());
+        CHECK(Game::CountEntities() == 4);
+        Game::Find(Str::Wolf).GetComponent<Health>().Now = 25;
+        Thane::GUID heroID = Game::Find(Str::Hero).GetComponent<IdentityComponent>().ID;
+
+        for (const char* scene : { Str::Forest, Str::Town, Str::Town, Str::Forest }) {
+            game.GoTo(scene);
+            CHECK(game.Arrived == Names { Str::Hero, Str::Wolf, Str::Owl });
+            CHECK(Game::CountEntities() == 4);
+            CHECK(Game::GetHealth(Str::Hero) == 80);
+            CHECK(Game::GetHealth(Str::Wolf) == 25);
+            CHECK(Game::GetHealth(Str::Owl) == 12);
+
+            Entity hero = Game::Find(Str::Hero);
+            CHECK(hero.GetComponent<IdentityComponent>().ID == heroID);
+            CHECK(hero.GetComponent<ChildrenComponent>().Children.size() == 1);
+            CHECK(Game::Find(Str::Wolf).GetComponent<Follows>().Target == hero);
+            CHECK(Game::Find(Str::Wolf).Is<EWolf>());
+            CHECK(Game::Find(Str::Owl).GetComponent<Follows>().Target == hero);
+        }
+    }
+
+    TEST_CASE("One that waits is found again, and nowhere else") {
+        Game game;
+        game.GoTo(Str::Forest);
+        Game::Find(Str::Wolf).GetComponent<PersistentComponent>().Reach = Reach::ThisScene;
+        Game::Find(Str::Wolf).GetComponent<Health>().Now = 7;
+
+        game.GoTo(Str::Town);
+        CHECK(game.Arrived == Names { Str::Hero, Str::Owl });
+        CHECK_FALSE(Game::Find(Str::Wolf));
+
+        game.GoTo(Str::Forest);
+        CHECK(game.Arrived == Names { Str::Hero, Str::Owl });
+        CHECK(Game::GetHealth(Str::Wolf) == 7);
+        CHECK(Game::Find(Str::Wolf).GetComponent<Follows>().Target == Game::Find(Str::Hero));
+
+        Game::Find(Str::Wolf).GetComponent<PersistentComponent>().Reach = Reach::EveryScene;
+        game.GoTo(Str::Town);
+        CHECK(Game::GetHealth(Str::Wolf) == 7);
+        CHECK(Game::CountEntities() == 4);
+    }
+
+    TEST_CASE("A scene that builds someone who came along doesn't get a second one") {
+        for (bool isCarried : { false, true }) {
+            CAPTURE(isCarried);
+            Game game;
+            if (isCarried)
+                Game::Find(Str::Owl).SetParent(Game::Find(Str::Wolf));
+
+            game.GoTo(Str::Den);
+            CHECK(Game::CountEntities() == 5);
+            CHECK(Game::GetHealth(Str::Wolf) == 30);
+            CHECK(Game::GetHealth(Str::Owl) == 12);
+        }
+
+        Game game;
+        Scenes::GetCurrent()->RemoveEntity(Game::Find(Str::Owl));
+        game.GoTo(Str::Den);
+        CHECK_FALSE(Game::Find(Str::Owl));
+    }
+
+    TEST_CASE("What was carried and is put down stays there, and is built nowhere else") {
+        Game game;
+        Game::Find(Str::Owl).GetComponent<PersistentComponent>().Reach = Reach::ThisScene;
+        Game::Find(Str::Owl).SetParent(Game::Find(Str::Hero));
+        game.GoTo(Str::Forest);
+        Game::Find(Str::Owl).ClearParent();
+
+        for (const char* scene : { Str::Town, Str::Den }) {
+            game.GoTo(scene);
+            CHECK_FALSE(Game::Find(Str::Owl));
+        }
+
+        game.GoTo(Str::Forest);
+        CHECK(Game::Find(Str::Owl));
+    }
+
+    TEST_CASE("What the hero leaves behind is still there when the hero has moved on") {
+        Game game;
+        Game::Find(Str::Hat).ClearParent();
+        Game::Find(Str::Hat).GetComponent<TransformComponent>().Translation.X = 3.0f;
+
+        game.GoTo(Str::Forest);
+        CHECK_FALSE(Game::Find(Str::Hat));
+        game.GoTo(Str::Town);
+        CHECK(Game::CountEntities() == 4);
+        CHECK(Game::Find(Str::Hat).GetComponent<TransformComponent>().Translation.X == 3.0f);
+        CHECK_FALSE(Game::Find(Str::Hat).GetParent());
+    }
+
+    TEST_CASE("Those that come along keep their names, and what is there gets a number") {
+        Game game;
+        game.GoTo(Str::Forest);
+        Entity other = Scenes::GetCurrent()->CreateEntity("OtherWolf");
+        other.AddComponent<Health>().Now = 1;
+        other.AddComponent<PersistentComponent>("Sword");
+
+        game.GoTo(Str::Town);
+        Entity sword = Scenes::GetCurrent()->CreateEntity("Sword");
+        sword.AddComponent<Health>().Now = 2;
+        sword.AddComponent<PersistentComponent>("Sword", Reach::EveryScene);
+
+        game.GoTo(Str::Forest);
+        CHECK(Game::GetHealth("Sword") == 2);
+        CHECK(Game::GetHealth("Sword1") == 1);
+    }
+
+    TEST_CASE("Resetting only what goes from scene to scene builds it again") {
+        Game game;
+        game.GoTo(Str::Forest);
+        Storage::Get(Lifetime::Playthrough).Reset();
+        game.GoTo(Str::Town);
+        CHECK(Game::CountEntities() == 4);
+        CHECK(Game::GetHealth(Str::Hero) == 80);
+    }
+
+    TEST_CASE("One that is gone is gone in every scene, until a new playthrough") {
+        Game game;
+        game.GoTo(Str::Forest);
+        Scenes::GetCurrent()->RemoveEntity(Game::Find(Str::Owl));
+
+        for (const char* scene : { Str::Town, Str::Forest, Str::Town }) {
+            game.GoTo(scene);
+            CHECK_FALSE(Game::Find(Str::Owl));
+            CHECK(Game::Find(Str::Wolf));
+        }
+
+        Storage::Reset(Lifetime::Playthrough);
+        game.GoTo(Str::Town);
+        CHECK(game.Arrived.empty());
+        CHECK(Game::GetHealth(Str::Owl) == 12);
+        CHECK(Game::CountEntities() == 4);
+    }
+
+    TEST_CASE("A child can come along alone, from where it stood in the world") {
+        Game game;
+        Entity cart = Scenes::GetCurrent()->CreateEntity("Cart");
+        cart.GetComponent<TransformComponent>().Translation.X = 10.0f;
+        Game::Find(Str::Wolf).GetComponent<TransformComponent>().Translation.X = 2.0f;
+        Game::Find(Str::Wolf).SetParent(cart);
+
+        game.GoTo(Str::Forest);
+        CHECK_FALSE(Game::Find(Str::Wolf).GetParent());
+        CHECK(Game::Find(Str::Wolf).GetComponent<TransformComponent>().Translation.X == 12.0f);
+    }
+
+    TEST_CASE("What a pet carries comes with it, whatever it says itself") {
+        Game game;
+        Game::Find(Str::Owl).SetParent(Game::Find(Str::Wolf));
+        Game::Find(Str::Owl).GetComponent<PersistentComponent>().Reach = Reach::ThisScene;
+
+        for (const char* scene : { Str::Forest, Str::Town }) {
+            game.GoTo(scene);
+            CHECK(game.Arrived == Names { Str::Hero, Str::Wolf });
+            CHECK(Game::Find(Str::Owl).GetParent() == Game::Find(Str::Wolf));
+            CHECK(Game::CountEntities() == 4);
+        }
+    }
+
+    TEST_CASE("Those that come along are written as YAML and read back") {
+        Game game;
+        game.GoTo(Str::Forest);
+        Storage& storage = Storage::Get(Lifetime::Playthrough);
+        YAML::Node saved = YAML::Load(YAML::Dump(storage.Save()));
+        CHECK(saved["Added"].size() == 3);
+
+        Game::Find(Str::Hero).GetComponent<Health>().Now = 1;
+        REQUIRE(storage.Load(saved));
+        game.GoTo(Str::Town);
+        CHECK(Game::GetHealth(Str::Hero) == 80);
+        CHECK(Game::Find(Str::Wolf).GetComponent<Follows>().Target == Game::Find(Str::Hero));
+    }
+}
