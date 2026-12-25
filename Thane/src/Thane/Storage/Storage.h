@@ -9,6 +9,7 @@
 
 #include <Core/Ref.h>
 #include <Storage/FieldsYAML.h>
+#include <Storage/SavedNames.h>
 #include <Storage/Variables.h>
 #include <Utils/TypeName.h>
 
@@ -38,6 +39,7 @@ namespace Thane {
         T& GetPart() {
             Part& part = m_Parts[entt::type_info<T>::id()];
             if (!part.Object) {
+                SavedNames::Add<T>();
                 part = Part::MakePart<T>();
                 LoadUnclaimedData(part);
             }

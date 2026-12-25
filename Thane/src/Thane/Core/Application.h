@@ -117,5 +117,6 @@ namespace Thane{
         void DrawAll();
         void ChangeStates();
         void SwitchSceneAndStates();
+        void UpdateSavedNames();
     };
 }

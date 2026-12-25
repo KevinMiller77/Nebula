@@ -16,6 +16,7 @@ scripts/.cache/
 *.gitignore
 *.make
 *.yaml
+!SavedNames.yaml
 *.frag
 *.vert
 compile_commands.json

@@ -61,6 +61,17 @@ namespace Thane {
     }
 
     template<typename T>
+    consteval bool IsNameSameEverywhere() {
+        std::string_view name = GetCompilerTypeName<T>();
+        for (std::string_view part : { "<", CompilerWords::UnnamedClang, CompilerWords::UnnamedMSVC }) {
+            if (name.find(part) != std::string_view::npos)
+                return false;
+        }
+
+        return true;
+    }
+
+    template<typename T>
     std::string GetTypeName() {
         static_assert(GetCompilerTypeName<T>().find('<') == std::string_view::npos, "Compilers write the name of a template differently. Use a struct of its own instead");
 

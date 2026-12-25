@@ -19,6 +19,7 @@
 #include <Graphics/Renderer.h>
 #include <Scene/ComponentTypes.h>
 #include <Scene/Scenes.h>
+#include <Storage/SavedNames.h>
 #include <Storage/Storage.h>
 #include <Utils/FileIO.h>
 
@@ -329,6 +330,15 @@ namespace Thane {
         m_SwitchSeconds = (float)spent.GetTimePassed();
     }
 
+    // Only the game dev's own runs, because the file is part of the project
+    void Application::UpdateSavedNames()
+    {
+#ifdef THN_DEBUG
+        if (!m_Project.Folder.empty())
+            SavedNames::UpdateFile(m_Project.Folder / SavedNames::FileName);
+#endif
+    }
+
     void Application::Run()
     {
         THN_PROFILE_FUNCTION();
@@ -374,6 +384,8 @@ namespace Thane {
 
                     if (running)
                         SwitchSceneAndStates();
+
+                    UpdateSavedNames();
                 }
 
                 {

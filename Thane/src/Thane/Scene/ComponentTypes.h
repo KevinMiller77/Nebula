@@ -6,6 +6,7 @@
 #include <vector>
 
 #include <Storage/FieldsYAML.h>
+#include <Storage/SavedNames.h>
 
 #include "Entity.h"
 
@@ -29,7 +30,10 @@ namespace Thane {
     class ComponentTypes {
     public:
         template<typename T>
-        static void Register(const std::string& name) { Register<T>(name, &SaveFields<T>, &LoadFields<T>); }
+        static void Register(const std::string& name) {
+            SavedNames::Add<T>();
+            Register<T>(name, &SaveFields<T>, &LoadFields<T>);
+        }
 
         template<typename T>
         static void Register(const std::string& name, ComponentType::SaveComponent save, ComponentType::LoadComponent load) {

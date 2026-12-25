@@ -227,6 +227,19 @@ namespace Thane {
     }
 
     template<HasFields T, typename Visit>
+    void VisitSavedTypes(Visit&& visit) {
+        using FieldTypes = decltype(GetFields(std::declval<T&>()));
+
+        [&]<size_t... Index>(std::index_sequence<Index...>) {
+            auto visitOne = [&]<size_t Place>() {
+                if constexpr (!HasName(FieldAccess::GetUnsavedNames<T>(), FindFieldNames<T>()[Place]))
+                    visit.template operator()<std::remove_cvref_t<std::tuple_element_t<Place, FieldTypes>>>();
+            };
+            (visitOne.template operator()<Index>(), ...);
+        }(std::make_index_sequence<FieldCount<T>>());
+    }
+
+    template<HasFields T, typename Visit>
     void VisitSavedFields(T& object, Visit&& visit) {
         using Struct = std::remove_const_t<T>;
         static_assert(!FieldAccess::OnlyBaseListsFields<Struct>(), "Only a base of this class lists its fields. List them here with Fields( ... ), with those of the base");
