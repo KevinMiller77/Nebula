@@ -85,9 +85,6 @@ namespace Thane {
         for (const auto& [name, data] : dataByName)
             saved[Str::Parts][name] = YAML::Clone(data);
 
-        for (const auto& [name, data] : dataByName)
-            saved[Str::Parts][name] = YAML::Clone(data);
-
         m_Entities->Save(saved);
         return saved;
     }
