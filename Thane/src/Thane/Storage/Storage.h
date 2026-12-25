@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <map>
 #include <string>
 #include <utility>
@@ -12,6 +13,8 @@
 #include <Utils/TypeName.h>
 
 namespace Thane {
+    struct StoredEntities;
+
     enum class Reach { ThisScene, EveryScene };
 
     enum class Lifetime { Run, Playthrough, Profile };
@@ -23,6 +26,8 @@ namespace Thane {
 
         static void Reset(Lifetime lifetime);
         static void Shutdown();
+
+        ~Storage();
 
         Storage(const Storage&) = delete;
         Storage& operator=(const Storage&) = delete;
@@ -67,14 +72,18 @@ namespace Thane {
             void (*Load)(void* object, const YAML::Node& data) = nullptr;
         };
 
-        Storage() = default;
+        Storage();
 
         void LoadUnclaimedData(Part& part);
 
         Variables m_Values;
         std::map<entt::id_type, Part> m_Parts;
         std::map<std::string, YAML::Node> m_UnclaimedData;
+        Scope<StoredEntities> m_Entities;
+
+        uint32_t m_ResetCount = 0;
 
         friend struct LifetimeStorages;
+        friend class RememberedEntities;
     };
 }

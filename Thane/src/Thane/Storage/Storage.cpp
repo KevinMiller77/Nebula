@@ -1,7 +1,9 @@
 #include "Storage.h"
 
 #include <Core/ThaneCommon.h>
+#include <Storage/StoredEntities.h>
 #include <Utils/Logging.h>
+#include <Utils/TextYAML.h>
 
 namespace Thane {
     Str( Values );
@@ -22,9 +24,9 @@ namespace Thane {
 
     static std::map<Lifetime, LifetimeStorages> s_Storages;
 
-    static bool IsMapOrNothing(const YAML::Node& node) {
-        return !node || node.IsNull() || node.IsMap();
-    }
+    Storage::Storage() : m_Entities(CreateScope<StoredEntities>()) {}
+
+    Storage::~Storage() = default;
 
     Storage& Storage::Get(Lifetime lifetime) {
         return s_Storages[lifetime].EveryScene;
@@ -64,6 +66,9 @@ namespace Thane {
     void Storage::Reset() {
         m_Values = {};
         m_UnclaimedData.clear();
+        *m_Entities = {};
+        m_ResetCount++;
+
         for (auto& [type, part] : m_Parts)
             part.Reset(part.Object.get());
     }
@@ -80,6 +85,10 @@ namespace Thane {
         for (const auto& [name, data] : dataByName)
             saved[Str::Parts][name] = YAML::Clone(data);
 
+        for (const auto& [name, data] : dataByName)
+            saved[Str::Parts][name] = YAML::Clone(data);
+
+        m_Entities->Save(saved);
         return saved;
     }
 
@@ -87,7 +96,8 @@ namespace Thane {
     bool Storage::Load(const YAML::Node& saved) {
         const YAML::Node values = saved.IsMap() ? saved[Str::Values] : YAML::Node();
         const YAML::Node parts = saved.IsMap() ? saved[Str::Parts] : YAML::Node();
-        if (!saved.IsMap() || !IsMapOrNothing(values) || !IsMapOrNothing(parts)) {
+        bool isReadable = saved.IsMap() && (IsMissing(values) || values.IsMap()) && (IsMissing(parts) || parts.IsMap()) && StoredEntities::IsReadable(saved);
+        if (!isReadable) {
             LOG_ERR("[Storage] The saved data is broken, so it isn't loaded\n");
             return false;
         }
@@ -101,6 +111,8 @@ namespace Thane {
 
         for (auto& [type, part] : m_Parts)
             LoadUnclaimedData(part);
+
+        *m_Entities = StoredEntities::Load(saved);
 
         return true;
     }

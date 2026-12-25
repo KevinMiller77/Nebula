@@ -1,0 +1,18 @@
+#pragma once
+
+#include <map>
+#include <set>
+#include <string>
+
+#include <yaml-cpp/yaml.h>
+
+namespace Thane {
+    struct StoredEntities {
+        std::map<std::string, YAML::Node> Changed;
+        std::set<std::string> Removed;
+
+        void Save(YAML::Node& data) const;
+        static bool IsReadable(const YAML::Node& data);
+        static StoredEntities Load(const YAML::Node& data);
+    };
+}

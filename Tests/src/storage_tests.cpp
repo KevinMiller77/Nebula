@@ -34,10 +34,15 @@ using namespace StorageTests;
 
 namespace {
     Str( Temple );
+    Str( Door   );
     Str( Beach  );
 
     Str( Points );
     Str( Parts  );
+
+    Str( Changed );
+    Str( Values  );
+    Str( Opened  );
 
     struct EmptyStorage {
         ~EmptyStorage() { Storage::Shutdown(); }
@@ -114,7 +119,7 @@ TEST_SUITE("Storage") {
         CHECK(storage.Save().size() == 0);
 
         REQUIRE(storage.Load(saved));
-        REQUIRE(storage.Load(YAML::Load("{ Values: , Parts: }")));
+        REQUIRE(storage.Load(YAML::Load("{ Values: , Parts: , Changed: , Removed: }")));
         CHECK(storage.Save().size() == 0);
 
         REQUIRE(storage.Load(saved));
@@ -163,6 +168,22 @@ TEST_SUITE("Storage") {
         CHECK(YAML::Dump(storage.Save()) == YAML::Dump(saved));
     }
 
+    TEST_CASE("What is stored about entities comes back from YAML, and a reset drops it") {
+        EmptyStorage empty;
+        Storage& storage = Storage::GetForScene(Str::Temple, Lifetime::Playthrough);
+        YAML::Node saved = YAML::Load("Changed:\n  Door:\n    Values:\n      Opened: true\nRemoved:\n  - Coin\n  - Key");
+        REQUIRE(storage.Load(saved));
+        const std::string text = YAML::Dump(saved);
+        CHECK(YAML::Dump(WriteAndRead(storage.Save())) == text);
+
+        saved[Str::Changed][Str::Door][Str::Values][Str::Opened] = false;
+        storage.Save()[Str::Changed][Str::Door][Str::Values][Str::Opened] = false;
+        CHECK(YAML::Dump(storage.Save()) == text);
+
+        storage.Reset();
+        CHECK(storage.Save().size() == 0);
+    }
+
     TEST_CASE("A part this version doesn't know is saved again") {
         EmptyStorage empty;
         Storage& storage = Storage::Get(Lifetime::Playthrough);
@@ -179,7 +200,7 @@ TEST_SUITE("Storage") {
         CHECK(storage.GetPart<Garage>().Cars.empty());
         CHECK(errors.Errors.size() == 1);
 
-        for (const char* broken : { "[]", "Values: 5", "Parts: [1]" })
+        for (const char* broken : { "[]", "Values: 5", "Parts: [1]", "Changed: [1]", "Removed: Coin", "Changed: { [Door]: {} }", "Removed: [Key, [Coin]]", "Removed: [~]" })
             CHECK_FALSE(storage.Load(YAML::Load(broken)));
         CHECK(storage.GetValues().Get(Str::Points, 0) == 2);
     }
