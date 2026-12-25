@@ -18,8 +18,6 @@
 #include <vector>
 #include <map>
 
-int main();
-
 namespace Thane{
     struct ApplicationSpecification
     {
@@ -57,7 +55,6 @@ namespace Thane{
         Application* childInstance;
         LayerStack EngLayerStack;
 
-        void Run();
         void OnFixedUpdate(float ts);
         bool OnWindowClose(WindowCloseEvent& e);
         bool OnWindowResize(WindowResizeEvent& e);
@@ -72,6 +69,8 @@ namespace Thane{
         inline Ref<ImGuiLayer> GetImGuiLayer() { return Get()->imGuiLayer; }
         inline Ref<Window> GetWindow() { return window; }
         const ProjectSettings& GetProject() const { return m_Project; }
+
+        void Run();
 
         //60 times a second
         void OnUpdate(float ts);
@@ -113,6 +112,5 @@ namespace Thane{
 
         void ProcessEvent(Event& e);
         void ReleaseInput();
-        friend int ::main();
     };
 }
