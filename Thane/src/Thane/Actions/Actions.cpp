@@ -71,6 +71,16 @@ namespace Thane {
             LOG_ERR("[Actions] Can't turn a set on or off that is null\n");
     }
 
+    static std::vector<Ref<ActionSet>> LeaveOutNullSets(std::vector<Ref<ActionSet>> sets) {
+        auto firstNull = std::remove(sets.begin(), sets.end(), nullptr);
+        if (firstNull != sets.end())
+            LOG_ERR("[Actions] A group has a set that is null, so it is left out\n");
+
+        sets.erase(firstNull, sets.end());
+
+        return sets;
+    }
+
     void Actions::Push(const Ref<ActionSet>& set) {
         AddKnownNames(set);
         ChangeSets(set != nullptr, [=] { s_State.Stack.Push(set); });
@@ -83,6 +93,20 @@ namespace Thane {
     void Actions::Swap(const Ref<ActionSet>& from, const Ref<ActionSet>& to) {
         AddKnownNames(to);
         ChangeSets(from && to, [=] { s_State.Stack.Swap(from, to); });
+    }
+
+    void Actions::AddGroup(const void* owner, ActionBlocks blocks, const std::vector<Ref<ActionSet>>& sets) {
+        std::for_each(sets.begin(), sets.end(), AddKnownNames);
+        s_State.SetChanges.push_back([=, sets = LeaveOutNullSets(sets)] { s_State.Stack.AddGroup(owner, blocks, sets); });
+    }
+
+    void Actions::RemoveGroup(const void* owner) {
+        s_State.SetChanges.push_back([=] { s_State.Stack.RemoveGroup(owner); });
+    }
+
+    void Actions::ReplaceGroup(const void* from, const void* to, ActionBlocks blocks, const std::vector<Ref<ActionSet>>& sets) {
+        std::for_each(sets.begin(), sets.end(), AddKnownNames);
+        s_State.SetChanges.push_back([=, sets = LeaveOutNullSets(sets)] { s_State.Stack.ReplaceGroup(from, to, blocks, sets); });
     }
 
     void Actions::Block(const void* owner) {

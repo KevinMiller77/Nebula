@@ -33,12 +33,13 @@ namespace Thane {
     void ActionStack::Push(const Ref<ActionSet>& set) {
         m_LastChange = LogStr::SetChange;
 
+        const void* owner = m_GroupsFromBottom.back().Owner;
         size_t index = FindSet(set);
-        if (index < m_SetsFromBottom.size()) {
+        if (index < m_SetsFromBottom.size() && m_SetsFromBottom[index].Owner == owner) {
             LOG_WRN("[Actions] The set %s is already on. It moves to the top\n", set->GetCodeName().c_str());
             std::rotate(m_SetsFromBottom.begin() + index, m_SetsFromBottom.begin() + index + 1, m_SetsFromBottom.end());
         } else {
-            m_SetsFromBottom.push_back(Activate(set));
+            InsertSets(m_SetsFromBottom.size(), owner, { set });
         }
 
         ReleaseHiddenButtons();
@@ -63,13 +64,74 @@ namespace Thane {
         m_LastChange = LogStr::SetChange;
 
         size_t index = FindSet(from);
-        if (index == m_SetsFromBottom.size() || FindSet(to) < m_SetsFromBottom.size()) {
+        size_t other = FindSet(to);
+        bool isOtherOn = other < m_SetsFromBottom.size() && index < m_SetsFromBottom.size() && m_SetsFromBottom[other].Owner == m_SetsFromBottom[index].Owner;
+        if (index == m_SetsFromBottom.size() || isOtherOn) {
             LOG_ERR("[Actions] Can't swap %s for %s. The first must be on, and the second off\n", from->GetCodeName().c_str(), to->GetCodeName().c_str());
             return;
         }
 
+        const void* owner = m_SetsFromBottom[index].Owner;
         Cancel(m_SetsFromBottom[index]);
-        m_SetsFromBottom[index] = Activate(to);
+        m_SetsFromBottom.erase(m_SetsFromBottom.begin() + index);
+        InsertSets(index, owner, { to });
+
+        ReleaseHiddenButtons();
+        RefreshValues(ActionMoment::Canceled);
+    }
+
+    void ActionStack::InsertSets(size_t index, const void* owner, const std::vector<Ref<ActionSet>>& sets) {
+        for (const Ref<ActionSet>& set : sets) {
+            ActiveSet active = Activate(set);
+            active.Owner = owner;
+            m_SetsFromBottom.insert(m_SetsFromBottom.begin() + index++, active);
+        }
+    }
+
+    // Returns the place where they were
+    size_t ActionStack::RemoveSetsOf(const void* owner) {
+        size_t lowerGroups = FindGroup(owner);
+        auto first = std::find_if(m_SetsFromBottom.begin(), m_SetsFromBottom.end(), [&](const ActiveSet& set) { return FindGroup(set.Owner) >= lowerGroups; });
+        auto last = std::find_if(first, m_SetsFromBottom.end(), [&](const ActiveSet& set) { return set.Owner != owner; });
+        for (auto set = first; set != last; ++set)
+            Cancel(*set);
+
+        return m_SetsFromBottom.erase(first, last) - m_SetsFromBottom.begin();
+    }
+
+    void ActionStack::AddGroup(const void* owner, ActionBlocks blocks, const std::vector<Ref<ActionSet>>& sets) {
+        m_LastChange = LogStr::SetChange;
+
+        m_GroupsFromBottom.push_back({ owner, blocks });
+        InsertSets(m_SetsFromBottom.size(), owner, sets);
+
+        ReleaseHiddenButtons();
+        RefreshValues(ActionMoment::Canceled);
+    }
+
+    void ActionStack::RemoveGroup(const void* owner) {
+        size_t group = FindGroup(owner);
+        if (group == m_GroupsFromBottom.size())
+            return;
+
+        m_LastChange = LogStr::SetChange;
+
+        RemoveSetsOf(owner);
+        m_GroupsFromBottom.erase(m_GroupsFromBottom.begin() + group);
+        RefreshValues(ActionMoment::Canceled);
+    }
+
+    void ActionStack::ReplaceGroup(const void* from, const void* to, ActionBlocks blocks, const std::vector<Ref<ActionSet>>& sets) {
+        size_t group = FindGroup(from);
+        if (group == m_GroupsFromBottom.size())
+            return;
+
+        m_LastChange = LogStr::SetChange;
+
+        size_t index = RemoveSetsOf(from);
+        m_GroupsFromBottom[group] = { to, blocks };
+        InsertSets(index, to, sets);
+
         ReleaseHiddenButtons();
         RefreshValues(ActionMoment::Canceled);
     }
@@ -236,13 +298,29 @@ namespace Thane {
         return active;
     }
 
+    // The highest one, because two groups can have the same set
     size_t ActionStack::FindSet(const Ref<ActionSet>& set) const {
-        auto found = std::find_if(m_SetsFromBottom.begin(), m_SetsFromBottom.end(), [&](const ActiveSet& active) { return active.Set == set; });
-        return found - m_SetsFromBottom.begin();
+        auto found = std::find_if(m_SetsFromBottom.rbegin(), m_SetsFromBottom.rend(), [&](const ActiveSet& active) { return active.Set == set; });
+        return found != m_SetsFromBottom.rend() ? m_SetsFromBottom.rend() - found - 1 : m_SetsFromBottom.size();
+    }
+
+    size_t ActionStack::FindGroup(const void* owner) const {
+        auto found = std::find_if(m_GroupsFromBottom.begin(), m_GroupsFromBottom.end(), [&](const SetGroup& group) { return group.Owner == owner; });
+        return found - m_GroupsFromBottom.begin();
+    }
+
+    bool ActionStack::IsInputHiddenByGroup(const void* owner, const InputCode& input) const {
+        return std::any_of(m_GroupsFromBottom.begin() + FindGroup(owner) + 1, m_GroupsFromBottom.end(), [&](const SetGroup& above) {
+            return above.Blocks == ActionBlocks::Everything || (above.Blocks == ActionBlocks::SameInputs &&
+                   std::any_of(m_SetsFromBottom.begin(), m_SetsFromBottom.end(), [&](const ActiveSet& set) { return set.Owner == above.Owner && set.Uses.count(input) > 0; }));
+        });
     }
 
     bool ActionStack::IsInputHidden(size_t set, const InputCode& input) const {
-        return !m_Blockers.empty() || std::any_of(m_SetsFromBottom.begin() + set + 1, m_SetsFromBottom.end(), [&](const ActiveSet& above) {
+        if (!m_Blockers.empty() || IsInputHiddenByGroup(m_SetsFromBottom[set].Owner, input))
+            return true;
+
+        return std::any_of(m_SetsFromBottom.begin() + set + 1, m_SetsFromBottom.end(), [&](const ActiveSet& above) {
             ActionBlocks blocks = above.Set->GetBlocks();
             return blocks == ActionBlocks::Everything || (blocks == ActionBlocks::SameInputs && above.Uses.count(input) > 0);
         });

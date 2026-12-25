@@ -35,6 +35,10 @@ namespace Thane {
         void Pop(const Ref<ActionSet>& set);
         void Swap(const Ref<ActionSet>& from, const Ref<ActionSet>& to);
 
+        void AddGroup(const void* owner, ActionBlocks blocks, const std::vector<Ref<ActionSet>>& sets);
+        void RemoveGroup(const void* owner);
+        void ReplaceGroup(const void* from, const void* to, ActionBlocks blocks, const std::vector<Ref<ActionSet>>& sets);
+
         void Block(const void* owner);
         void Unblock(const void* owner);
 
@@ -58,10 +62,23 @@ namespace Thane {
 
             std::vector<ActiveAction> Actions;
             std::set<InputCode> Uses;
+
+            const void* Owner = nullptr;
+        };
+
+        struct SetGroup {
+            const void* Owner = nullptr;
+            ActionBlocks Blocks = ActionBlocks::Nothing;
         };
 
         static ActiveSet Activate(const Ref<ActionSet>& set);
         size_t FindSet(const Ref<ActionSet>& set) const;
+        size_t FindGroup(const void* owner) const;
+
+        void InsertSets(size_t index, const void* owner, const std::vector<Ref<ActionSet>>& sets);
+        size_t RemoveSetsOf(const void* owner);
+
+        bool IsInputHiddenByGroup(const void* owner, const InputCode& input) const;
 
         bool IsInputHidden(size_t set, const InputCode& input) const;
         bool IsActionHidden(size_t set, const std::string& name) const;
@@ -87,6 +104,7 @@ namespace Thane {
         Vec2f CombineInputs(size_t set, const Action& action) const;
 
         std::vector<ActiveSet> m_SetsFromBottom;
+        std::vector<SetGroup> m_GroupsFromBottom = { SetGroup() };
         std::set<const void*> m_Blockers;
 
         std::map<InputCode, Vec2f> m_HeldInputs;
