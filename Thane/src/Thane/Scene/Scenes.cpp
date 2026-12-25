@@ -5,6 +5,7 @@
 #include <set>
 #include <utility>
 
+#include <Actions/Actions.h>
 #include <Asset/AssetManager.h>
 #include <Events/Events.h>
 #include <Scene/Components.h>
@@ -31,6 +32,18 @@ namespace Thane {
     struct WantedSwitch {
         std::string Name;
         SceneEntry Entry;
+        Ref<SceneTransition> Transition;
+    };
+
+    enum class TransitionStep { None, Covering, Uncovering };
+
+    struct RunningTransition {
+        TransitionStep Step = TransitionStep::None;
+        Ref<SceneTransition> Transition;
+        float Covered = 0.0f;
+
+        SceneSource NextScene;
+        SceneEntry NextEntry;
     };
 
     struct ScenesState {
@@ -42,7 +55,9 @@ namespace Thane {
         SceneEntry Entry;
         std::set<std::string> EntryPointWarnings;
 
+        Ref<SceneTransition> UsualTransition;
         std::optional<WantedSwitch> Wanted;
+        RunningTransition Running;
         bool IsSwitching = false;
     };
 
@@ -149,7 +164,7 @@ namespace Thane {
     }
 
     // Counts at the end of the frame. False if it is refused
-    static bool RequestSwitch(const std::string& name, const SceneEntry& entry) {
+    static bool RequestSwitch(const std::string& name, const SceneEntry& entry, const Ref<SceneTransition>& transition = nullptr) {
         if (!SceneExists(name)) {
             std::string closest = FindClosest(name, GetSceneNames());
             std::string hint = closest.empty() ? "" : LogStr::Closest + closest;
@@ -157,18 +172,22 @@ namespace Thane {
             return false;
         }
 
-        if (s_Scenes.IsSwitching || s_Scenes.Wanted) {
+        if (s_Scenes.IsSwitching || s_Scenes.Wanted || s_Scenes.Running.Step != TransitionStep::None) {
             LOG_WRN("[Scene] The switch to %s is ignored, because another one is on its way\n", name.c_str());
             return false;
         }
 
-        s_Scenes.Wanted = { name, entry };
+        s_Scenes.Wanted = { name, entry, transition ? transition : s_Scenes.UsualTransition };
 
         return true;
     }
 
-    bool Scenes::Switch(const std::string& name, const std::string& entryPoint, const Variables& values) {
-        return RequestSwitch(name, { EntryReason::Switch, s_Scenes.CurrentName, entryPoint, values });
+    void Scenes::SetTransition(const Ref<SceneTransition>& transition) {
+        s_Scenes.UsualTransition = transition;
+    }
+
+    bool Scenes::Switch(const std::string& name, const std::string& entryPoint, const Variables& values, const Ref<SceneTransition>& transition) {
+        return RequestSwitch(name, { EntryReason::Switch, s_Scenes.CurrentName, entryPoint, values }, transition);
     }
 
     bool Scenes::SwitchToStart() {
@@ -252,13 +271,46 @@ namespace Thane {
         ApplySwitch();
     }
 
+    static bool SceneRuns() {
+        const RunningTransition& running = s_Scenes.Running;
+        bool isStopped = (running.Step == TransitionStep::Covering && !running.Transition->OldSceneRuns) ||
+                         (running.Step == TransitionStep::Uncovering && !running.Transition->NewSceneRuns);
+
+        return s_Scenes.Current && !isStopped;
+    }
+
+    static void MoveTransition(float ts) {
+        RunningTransition& running = s_Scenes.Running;
+        if (running.Step == TransitionStep::None)
+            return;
+
+        bool isCovering = running.Step == TransitionStep::Covering;
+        float seconds = isCovering ? running.Transition->OutSeconds : running.Transition->InSeconds;
+        float change = seconds > 0.0f ? ts / seconds : 1.0f;
+
+        running.Covered = std::clamp(running.Covered + (isCovering ? change : -change), 0.0f, 1.0f);
+    }
+
+    static void StartTransition(const WantedSwitch& wanted, const SceneSource& source) {
+        s_Scenes.Running = { TransitionStep::Covering, wanted.Transition, 0.0f, source, wanted.Entry };
+        if (wanted.Transition->BlocksActions)
+            Actions::Block(&s_Scenes);
+    }
+
+    static void EndTransition() {
+        s_Scenes.Running = {};
+        Actions::Unblock(&s_Scenes);
+    }
+
     void Scenes::OnFixedUpdate(float dt) {
-        if (s_Scenes.Current)
+        if (SceneRuns())
             s_Scenes.Current->OnFixedUpdateRuntime(dt);
     }
 
     void Scenes::OnUpdate(float ts) {
-        if (s_Scenes.Current)
+        MoveTransition(ts);
+
+        if (SceneRuns())
             s_Scenes.Current->OnUpdateRuntime(ts);
     }
 
@@ -267,18 +319,36 @@ namespace Thane {
             s_Scenes.Current->OnDrawRuntime();
     }
 
+    // Runs after the frame is drawn, so the picture was fully covered once before the scene is swapped
     void Scenes::ApplySwitch() {
+        RunningTransition& running = s_Scenes.Running;
+        if (running.Step == TransitionStep::Covering && running.Covered >= 1.0f) {
+            EnterScene(running.NextScene, running.NextEntry);
+            running.Step = TransitionStep::Uncovering;
+        } else if (running.Step == TransitionStep::Uncovering && running.Covered <= 0.0f) {
+            EndTransition();
+        }
+
         std::optional<WantedSwitch> wanted = std::exchange(s_Scenes.Wanted, std::nullopt);
         if (!wanted)
             return;
 
-        if (std::optional<SceneSource> source = LoadSceneSource(wanted->Name))
+        std::optional<SceneSource> source = LoadSceneSource(wanted->Name);
+        if (source && wanted->Transition && s_Scenes.Current)
+            StartTransition(*wanted, *source);
+        else if (source) {
+            Actions::Block(&s_Scenes);
             EnterScene(*source, wanted->Entry);
+            Actions::Unblock(&s_Scenes);
+        }
     }
 
     void Scenes::Shutdown() {
         if (s_Scenes.Current)
             s_Scenes.Current->OnStop();
+
+        if (s_Scenes.Running.Step != TransitionStep::None)
+            EndTransition();
 
         s_Scenes = {};
     }

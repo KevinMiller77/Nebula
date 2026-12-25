@@ -3,10 +3,12 @@
 #include <string>
 #include <vector>
 
+#include <Core/Ref.h>
 #include <Scene/Entity.h>
 #include <Scene/SceneEntry.h>
 #include <Scene/SceneEvents.h>
 #include <Scene/SceneFunction.h>
+#include <Scene/SceneTransition.h>
 #include <Utils/GUID.h>
 
 namespace Thane {
@@ -15,7 +17,8 @@ namespace Thane {
         static void Use(const std::vector<SceneFunction>& functions, const GUID& startScene);
         static GUID GetID(const std::string& name);
 
-        static bool Switch(const std::string& name, const std::string& entryPoint = "", const Variables& values = {});
+        static void SetTransition(const Ref<SceneTransition>& transition);
+        static bool Switch(const std::string& name, const std::string& entryPoint = "", const Variables& values = {}, const Ref<SceneTransition>& transition = nullptr);
         static bool SwitchToStart();
         static bool Reload();
 
