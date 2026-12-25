@@ -21,6 +21,8 @@ namespace Demo {
     static constexpr float ReadSeconds = 3.0f;
     static constexpr uint32_t FrameInFade = 10;
 
+    static const Words EndOfFade = { Titles::Moments, "The last fade has to end first.", "" };
+
     static const Vec2f FirstPlace = { 13.0f, 9.0f };
     static const Vec2f SecondPlace = { 6.0f, 3.2f };
 
@@ -204,6 +206,7 @@ namespace Demo {
         }, [](float ts) { return Scenes::GetCurrentName() == Str::Field && !Scenes::IsSwitching(); }, ReadSeconds });
         Check({ Titles::Moments, "The save says Cave, although we are in the field now.", "" }, ReadSeconds, "Save and leave: room that is left", [] { return ReadSave(Str::Demo).find("Scene: Cave") != std::string::npos; });
 
+        WaitForFade(EndOfFade);
         m_Steps.push_back({ { Titles::Moments, "Save in the middle of a fade. It must wait for the new room.", "Scenes::Switch( \"Cave\" );  ...  Saves::Write( \"Demo\" );" }, [this] {
             Scenes::Switch(Str::Cave);
             m_Round = 0;
@@ -250,6 +253,7 @@ namespace Demo {
         }, [this](float ts) { return HasLoaded(); } });
         Check({ Titles::Moments, "Nothing changed.", "" }, ReadSeconds, "Save and load in one moment", [this] { return IsSame(m_Before, DescribeKeptThings()); });
 
+        WaitForFade(EndOfFade);
         m_Steps.push_back({ { Titles::Moments, "Everything is wrecked while the load is already fading.", "Saves::Load( \"Demo\" );  ...  WreckScene();" }, [this] {
             m_Round = 0;
             AskToLoad(Str::Demo);

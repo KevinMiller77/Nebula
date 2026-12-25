@@ -65,6 +65,7 @@ namespace Demo {
         void WriteManyThings();
         void WriteRestarts();
 
+        void WaitForFade(const Words& words);
         void Say(const Words& words, float seconds);
         void Do(const Words& words, float seconds, const std::function<void()>& begin);
         void Walk(const Words& words, const Thane::Vec2f& target, float seconds = 0.0f);
@@ -114,6 +115,7 @@ namespace Demo {
         std::map<std::string, bool> m_Saves;
         int m_Loads = 0;
         uint32_t m_Round = 0;
+        float m_FadeWait = 0.0f;
         bool m_IsFriendStill = false;
 
         std::map<entt::entity, Label> m_Labels;

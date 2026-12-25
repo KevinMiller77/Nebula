@@ -282,8 +282,9 @@ namespace Thane {
         return (s_Scenes.Wanted && s_Scenes.Wanted->Snapshot) || (isCovering && s_Scenes.Running.NextSnapshot);
     }
 
+    // Until the new scene is there. While it is uncovered, the next switch can begin
     bool Scenes::IsSwitching() {
-        return s_Scenes.IsSwitching || s_Scenes.Wanted || s_Scenes.Running.Step != TransitionStep::None;
+        return s_Scenes.IsSwitching || s_Scenes.Wanted || s_Scenes.Running.Step == TransitionStep::Covering;
     }
 
     Scene* Scenes::GetCurrent() {
@@ -350,9 +351,10 @@ namespace Thane {
             ApplySwitch();
     }
 
+    // A scene that switches as it is entered is never seen, so nothing is uncovered then
     static void MoveTransition(float ts) {
         RunningTransition& running = s_Scenes.Running;
-        if (running.Step == TransitionStep::None)
+        if (running.Step == TransitionStep::None || s_Scenes.Wanted)
             return;
 
         bool isCovering = running.Step == TransitionStep::Covering;
@@ -362,11 +364,16 @@ namespace Thane {
         running.Covered = std::clamp(running.Covered + (isCovering ? change : -change), 0.0f, 1.0f);
     }
 
+    // The first scene begins covered. A transition that is still uncovering is covered again from where it is
     static void StartTransition(const WantedSwitch& wanted, const SceneSource& source) {
-        s_Scenes.Running = { TransitionStep::Covering, wanted.Transition, 0.0f, source, wanted.Entry, wanted.Snapshot };
+        float covered = s_Scenes.Current ? s_Scenes.Running.Covered : 1.0f;
+        s_Scenes.Running = { TransitionStep::Covering, wanted.Transition, covered, source, wanted.Entry, wanted.Snapshot };
         PauseCurrentScene();
+
         if (wanted.Transition->BlocksActions)
             Actions::Block(&s_Scenes);
+        else
+            Actions::Unblock(&s_Scenes);
     }
 
     static void EndTransition() {
@@ -407,27 +414,28 @@ namespace Thane {
             Renderer2D::DrawOnScreen([&](const Vec2f& screenSize) { running.Transition->Draw(running.Covered, screenSize); });
     }
 
+    void Scenes::EnterWithoutTransition(const WantedSwitch& wanted, const SceneSource& source) {
+        s_Scenes.Running = {};
+        Actions::Block(&s_Scenes);
+        EnterScene(source, wanted.Entry, wanted.Snapshot);
+        Actions::Unblock(&s_Scenes);
+    }
+
     // Runs after the frame is drawn, so the picture was fully covered once before the scene is swapped
     void Scenes::ApplySwitch() {
+        std::optional<WantedSwitch> wanted = std::exchange(s_Scenes.Wanted, std::nullopt);
+        std::optional<SceneSource> source = wanted ? LoadSceneSource(wanted->Name) : std::nullopt;
+        if (source && wanted->Transition)
+            StartTransition(*wanted, *source);
+        else if (source)
+            EnterWithoutTransition(*wanted, *source);
+
         RunningTransition& running = s_Scenes.Running;
         if (running.Step == TransitionStep::Covering && running.Covered >= 1.0f) {
             running.Step = TransitionStep::Uncovering;
             EnterScene(running.NextScene, running.NextEntry, running.NextSnapshot);
         } else if (running.Step == TransitionStep::Uncovering && running.Covered <= 0.0f) {
             EndTransition();
-        }
-
-        std::optional<WantedSwitch> wanted = std::exchange(s_Scenes.Wanted, std::nullopt);
-        if (!wanted)
-            return;
-
-        std::optional<SceneSource> source = LoadSceneSource(wanted->Name);
-        if (source && wanted->Transition && s_Scenes.Current)
-            StartTransition(*wanted, *source);
-        else if (source) {
-            Actions::Block(&s_Scenes);
-            EnterScene(*source, wanted->Entry, wanted->Snapshot);
-            Actions::Unblock(&s_Scenes);
         }
     }
 

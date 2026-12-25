@@ -343,6 +343,20 @@ TEST_SUITE("Saves") {
         CHECK(game.Has("Scene: Garage"));
     }
 
+    TEST_CASE("A save while the new scene is uncovered doesn't wait, also with another switch after it") {
+        Game game;
+        Scenes::Switch(Str::Garage, { .Transition = Game::MakeFade() });
+        Game::EndFrame();
+        Game::EndFrame(1.0f);
+        Game::EndFrame(0.5f);
+
+        Saves::Write(Str::Slot1);
+        CHECK(Scenes::Switch(Str::Track));
+        Game::EndFrame();
+        CHECK(game.Has("Scene: Garage"));
+        CHECK(Scenes::GetCurrentName() == Str::Track);
+    }
+
     TEST_CASE("Who hears that a save is finished can ask for the next one") {
         Game game;
         SaveAgain again;

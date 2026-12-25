@@ -15,6 +15,7 @@
 namespace Thane {
     class StorageSnapshot;
     struct SceneSource;
+    struct WantedSwitch;
 
     struct SwitchOptions {
         std::string EntryPoint;
@@ -65,6 +66,7 @@ namespace Thane {
         static bool ReloadWithSnapshot(const StorageSnapshot& snapshot, const Ref<SceneTransition>& transition);
         static bool IsWaitingForSnapshot();
 
+        static void EnterWithoutTransition(const WantedSwitch& wanted, const SceneSource& source);
         static void EnterScene(const SceneSource& source, const SceneEntry& entry, const std::optional<StorageSnapshot>& snapshot);
     };
 }

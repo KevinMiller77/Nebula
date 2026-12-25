@@ -53,6 +53,10 @@ namespace Demo {
         Scenes::SetTransition(fade);
     }
 
+    void Director::WaitForFade(const Words& words) {
+        m_Steps.push_back({ words, [this] { m_FadeWait = FadeSeconds; }, [this](float ts) { return (m_FadeWait -= ts) < 0.0f; } });
+    }
+
     void Director::Say(const Words& words, float seconds) {
         m_Steps.push_back({ words, nullptr, nullptr, seconds });
     }
