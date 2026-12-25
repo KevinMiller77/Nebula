@@ -252,8 +252,8 @@ Thane's own physics and collision engine, with no outside library.
 | 103 | Scripts sleep when they have nothing to do each frame | Done |
 | 104 | When an action counts: hold, tap, double tap, repeat, toggle | Done |
 | 105 | Animation notifies on scripts | Done |
-| 200 | Camera | Planned |
-| 300 | Find the nearest entity | Planned |
+| 200 | Camera | Done |
+| 300 | Find the nearest entity | Done |
 
 **E5.M4 Scenes and state**
 
