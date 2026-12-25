@@ -15,6 +15,8 @@ namespace Thane {
     struct GamepadReport {
         GamepadTracker::Amounts Sticks;
         GamepadTracker::Amounts Buttons;
+
+        void LetGoOfEverything();
     };
 
     std::optional<GamepadReport> ReadPlayStationReport(const HidProduct& product, const std::vector<uint8>& bytes);

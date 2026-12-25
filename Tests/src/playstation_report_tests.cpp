@@ -103,7 +103,20 @@ TEST_SUITE("PlayStationReport") {
         PlayStationPad pad;
         for (int dualSense : { 0x0CE6, 0x0DF2 })
             CHECK(ReadPlayStationReport({ 0x054C, dualSense }, pad.DualSenseBluetooth()));
-        for (int dualShock : { 0x05C4, 0x09CC })
+        for (int dualShock : { 0x05C4, 0x09CC, 0x0BA0 })
             CHECK(ReadPlayStationReport({ 0x054C, dualShock }, pad.DualShockBluetooth()));
+    }
+
+    TEST_CASE("Sony's USB adapter holds nothing while no gamepad is connected to it") {
+        Bytes empty(64, 0);
+        empty[0] = 0x01;
+        empty[31] = 0x04;
+
+        std::optional<GamepadReport> report = ReadPlayStationReport({ 0x054C, 0x0BA0 }, empty);
+        REQUIRE(report);
+        for (const GamepadTracker::Amounts& amounts : { report->Sticks, report->Buttons }) {
+            for (const auto& [input, amount] : amounts)
+                CHECK(amount == Rest);
+        }
     }
 }

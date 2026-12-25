@@ -5,10 +5,14 @@
 namespace Thane {
     static constexpr int s_Sony = 0x054C;
     static constexpr int s_DualSenses[] = { 0x0CE6, 0x0DF2 };
-    static constexpr int s_DualShocks[] = { 0x05C4, 0x09CC };
+    static constexpr int s_DualShocks[] = { 0x05C4, 0x09CC, 0x0BA0 };
+    static constexpr int s_DualShockAdapter = 0x0BA0;
 
     static constexpr size_t s_CableSize = 64;
     static constexpr size_t s_BluetoothSizes[] = { 10, 78 };
+
+    static constexpr size_t s_AdapterState = 31;
+    static constexpr uint8 s_IsAdapterEmpty = 0x04;
 
     struct ReportLayout {
         size_t Sticks;
@@ -79,6 +83,21 @@ namespace Thane {
         return direction < std::size(s_Directions) ? s_Directions[direction] : Vec2f(0.0f, 0.0f);
     }
 
+    // Sony's USB adapter for a DualShock 4 also sends reports while no gamepad is connected to it
+    static bool IsEmptyAdapter(const HidProduct& product, const std::vector<uint8>& bytes) {
+        return product.Product == s_DualShockAdapter && bytes.size() > s_AdapterState && (bytes[s_AdapterState] & s_IsAdapterEmpty);
+    }
+
+    static void LetGo(GamepadTracker::Amounts& amounts) {
+        for (auto& [input, amount] : amounts)
+            amount = Vec2f(0.0f, 0.0f);
+    }
+
+    void GamepadReport::LetGoOfEverything() {
+        LetGo(Sticks);
+        LetGo(Buttons);
+    }
+
     std::optional<GamepadReport> ReadPlayStationReport(const HidProduct& product, const std::vector<uint8>& bytes) {
         std::optional<ReportLayout> layout = FindLayout(product, bytes);
         if (!layout || bytes.size() < std::max(layout->Triggers + 2, layout->Buttons + 3))
@@ -98,6 +117,9 @@ namespace Thane {
 
         for (const ReportButton& button : s_Buttons)
             report.Buttons[button.Input] = { (float)((buttons[button.Byte] >> button.Bit) & 1), 0.0f };
+
+        if (IsEmptyAdapter(product, bytes))
+            report.LetGoOfEverything();
 
         return report;
     }
