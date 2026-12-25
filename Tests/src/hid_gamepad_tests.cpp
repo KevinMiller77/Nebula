@@ -6,6 +6,7 @@
 
 #include "playstation_pad.h"
 #include "sent_inputs.h"
+#include "switch_pad.h"
 
 using namespace Thane;
 
@@ -24,17 +25,6 @@ namespace {
         PlayStationPad pad;
         pad.Buttons[0] |= 0x20;
         return pad;
-    }
-
-    const HidProduct Switch2Pro = { 0x057E, 0x2069 };
-
-    Bytes HoldSwitchSouth(int leftStickX, int rightStickX) {
-        Bytes bytes = { 0x09, 0x00, 0x00, 0x01, 0x00, 0x00 };
-        for (auto [x, y] : { std::pair(leftStickX, 0x700), std::pair(rightStickX, 0x900) })
-            bytes.insert(bytes.end(), { (uint8)x, (uint8)(x >> 8), (uint8)(y >> 4) });
-
-        bytes.resize(64);
-        return bytes;
     }
 
     struct PluggedIn {
@@ -115,13 +105,13 @@ TEST_SUITE("HidGamepads") {
 
     TEST_CASE("A Switch 2 Pro is read with its own stick ranges, beside a PlayStation gamepad") {
         HidDevice switchPro = { Switch2Pro };
-        switchPro.Ranges.Left = { { 0x700, 0x700 }, { 0x400, 0x400 }, { 0x200, 0x200 } };
-        switchPro.Ranges.Right = { { 0x900, 0x900 }, { 0x200, 0x200 }, { 0x400, 0x400 } };
+        switchPro.Ranges.Left = { { 2000, 2000 }, { 500, 500 }, { 1000, 1000 } };
+        switchPro.Ranges.Right = { { 2200, 2200 }, { 500, 500 }, { 1000, 1000 } };
 
         PluggedIn plugged;
         plugged.Send({}, First);
         plugged.Gamepads.Add(Second, switchPro);
-        plugged.Gamepads.AddReport(Second, HoldSwitchSouth(0x600, 0xA00));
+        plugged.Gamepads.AddReport(Second, HoldSwitchSouth(PackPlace(1500, 2000), PackPlace(2450, 2200)));
 
         CHECK(plugged.Send() == SentInputs { { 5, GamepadCode::LeftStick, { -0.5f, 0.0f } }, { 5, GamepadCode::RightStick, { 0.5f, 0.0f } }, { 5, GamepadCode::South, Pressed } });
     }

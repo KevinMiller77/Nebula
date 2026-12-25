@@ -3,16 +3,11 @@
 #include <algorithm>
 #include <cmath>
 
-#include <Platform/HID/SwitchReport.h>
+#include "switch_pad.h"
 
 using namespace Thane;
 
 namespace {
-    const HidProduct SwitchPro = { 0x057E, 0x2009 };
-    const HidProduct Switch2Pro = { 0x057E, 0x2069 };
-
-    using Bytes = std::vector<uint8>;
-
     const Bytes AtRest = { 0x09, 0x00, 0x0F, 0x00, 0x00, 0x00, 0xFB, 0x47, 0x8B, 0x7D, 0x88, 0x84, 0x30 };
     const Bytes LeftStickRange = { 0xF7, 0x27, 0x89, 0x39, 0x06, 0x5F, 0x5E, 0x66, 0x63 };
     const Bytes RightStickRange = { 0x63, 0x38, 0x83, 0xF0, 0x15, 0x66, 0x6F, 0x56, 0x66 };
@@ -27,10 +22,6 @@ namespace {
         bytes.resize(64);
         std::copy(changes.begin(), changes.end(), bytes.begin() + start);
         return bytes;
-    }
-
-    Bytes PackPlace(int x, int y) {
-        return { (uint8)x, (uint8)(x >> 8 | (y & 0x0F) << 4), (uint8)(y >> 4) };
     }
 
     const StickRanges KnownRanges = { ReadStickRange(LeftStickRange, 0), ReadStickRange(RightStickRange, 0) };

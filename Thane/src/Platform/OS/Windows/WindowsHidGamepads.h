@@ -1,11 +1,9 @@
 #pragma once
 
 #include <chrono>
-#include <future>
-#include <optional>
-#include <unordered_map>
 
 #include <Platform/HID/HidGamepads.h>
+#include <Platform/HID/SwitchStarter.h>
 
 namespace Thane {
     class WindowsHidGamepads {
@@ -17,16 +15,10 @@ namespace Thane {
         void SendInputs(const GamepadTracker::EventCallbackFn& send);
 
     private:
-        struct SwitchStart {
-            std::future<std::optional<StickRanges>> Answer;
-            float SecondsToNextTry = 0.0f;
-        };
-
         void AddReports(int64 input);
-        void FinishSwitchStarts(float passedSeconds);
 
         HidGamepads m_Gamepads;
-        std::unordered_map<void*, SwitchStart> m_SwitchStarts;
+        SwitchStarter m_Starter;
         std::chrono::steady_clock::time_point m_LastFrame = std::chrono::steady_clock::now();
     };
 }
