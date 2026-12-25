@@ -25,6 +25,12 @@ namespace {
         return (id)NS::Array::array((const NS::Object* const*)s_PluggedIn.data(), s_PluggedIn.size());
     }
 
+    GC::ButtonInput* s_Touchpad = nullptr;
+
+    NS::Dictionary* GetButtonsWithTouchpad(id, SEL) {
+        return NS::Dictionary::dictionary(s_Touchpad, GCInputDualShockTouchpadButton);
+    }
+
     GC::Controller* MakeController(const char* kind) {
         auto make = (GC::Controller* (*)(Class, SEL))objc_msgSend;
         return make(objc_getClass("GCController"), sel_registerName(kind));
@@ -54,15 +60,20 @@ namespace {
         return ((id (*)(const void*, SEL))objc_msgSend)(input, sel_registerName("valueChangedHandler"));
     }
 
+    class SwappedMethod {
+    public:
+        SwappedMethod(Method method, IMP replacement) : m_Method(method), m_Original(method_setImplementation(method, replacement)) {}
+        ~SwappedMethod() { method_setImplementation(m_Method, m_Original); }
+
+    private:
+        Method m_Method;
+        IMP m_Original;
+    };
+
     class FakeGamepads {
     public:
-        FakeGamepads() {
-            m_Controllers = class_getClassMethod(objc_getClass("GCController"), sel_registerName("controllers"));
-            m_Original = method_setImplementation(m_Controllers, (IMP)GetPluggedIn);
-        }
-
         ~FakeGamepads() {
-            method_setImplementation(m_Controllers, m_Original);
+            Close();
             s_PluggedIn.clear();
             m_Pool->release();
         }
@@ -82,8 +93,7 @@ namespace {
 
     private:
         NS::AutoreleasePool* m_Pool = NS::AutoreleasePool::alloc()->init();
-        Method m_Controllers;
-        IMP m_Original;
+        SwappedMethod m_Controllers = { class_getClassMethod(objc_getClass("GCController"), sel_registerName("controllers")), (IMP)GetPluggedIn };
         Scope<MacGamepads> m_Gamepads = CreateScope<MacGamepads>();
     };
 
@@ -124,6 +134,22 @@ TEST_SUITE("MacGamepads") {
             SetDirection(pad, 0.0f, 0.0f);
             CHECK(fakes.Update() == SentInputs { { 0, input, Rest } });
         }
+    }
+
+    TEST_CASE("The press of a touchpad is heard, on a gamepad that has one") {
+        SwappedMethod buttons(class_getInstanceMethod(objc_getClass("GCExtendedGamepad"), sel_registerName("buttons")), (IMP)GetButtonsWithTouchpad);
+        FakeGamepads fakes;
+        GC::Controller* controller = MakeGamepad();
+        s_Touchpad = MakeGamepad()->extendedGamepad()->buttonA();
+        s_PluggedIn = { controller };
+        fakes.Update();
+
+        SetButton(s_Touchpad, 1.0f);
+        SetButton(s_Touchpad, 0.0f);
+        CHECK(fakes.Update() == SentInputs { { 0, GamepadCode::TouchpadPress, Pressed }, { 0, GamepadCode::TouchpadPress, Rest } });
+
+        fakes.Close();
+        CHECK(!HasHandler(s_Touchpad));
     }
 
     TEST_CASE("Taps between two frames are heard, in their order") {

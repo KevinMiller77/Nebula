@@ -3,6 +3,8 @@
 #include <Foundation/Foundation.hpp>
 #include <AppKit/AppKitPrivate.hpp>
 
+_NS_EXTERN NS::String* const GCInputDualShockTouchpadButton;
+
 namespace GC::Private::Class {
     _APPKIT_PRIVATE_DEF_CLS( GCController );
 }
@@ -14,6 +16,7 @@ namespace GC::Private::Selector {
     _APPKIT_PRIVATE_DEF_SEL( dpad, "dpad" );
     _APPKIT_PRIVATE_DEF_SEL( leftThumbstick, "leftThumbstick" );
     _APPKIT_PRIVATE_DEF_SEL( rightThumbstick, "rightThumbstick" );
+    _APPKIT_PRIVATE_DEF_SEL( buttons, "buttons" );
     _APPKIT_PRIVATE_DEF_SEL( buttonA, "buttonA" );
     _APPKIT_PRIVATE_DEF_SEL( buttonB, "buttonB" );
     _APPKIT_PRIVATE_DEF_SEL( buttonX, "buttonX" );
@@ -60,6 +63,7 @@ namespace GC {
         DirectionPad* dpad() const;
         DirectionPad* leftThumbstick() const;
         DirectionPad* rightThumbstick() const;
+        NS::Dictionary* buttons() const;
         ButtonInput* buttonA() const;
         ButtonInput* buttonB() const;
         ButtonInput* buttonX() const;
@@ -104,6 +108,10 @@ _NS_INLINE GC::DirectionPad* GC::ExtendedGamepad::leftThumbstick() const {
 
 _NS_INLINE GC::DirectionPad* GC::ExtendedGamepad::rightThumbstick() const {
     return _OBJ_C_SEND( GC::DirectionPad*, this, rightThumbstick );
+}
+
+_NS_INLINE NS::Dictionary* GC::ExtendedGamepad::buttons() const {
+    return _OBJ_C_SEND( NS::Dictionary*, this, buttons );
 }
 
 _NS_INLINE GC::ButtonInput* GC::ExtendedGamepad::buttonA() const {

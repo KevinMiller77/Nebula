@@ -78,7 +78,7 @@ TEST_SUITE("Engine prompts") {
         }
     }
 
-    TEST_CASE("Every gamepad input has a picture of its own on each gamepad") {
+    TEST_CASE("Every input a gamepad has gets a picture of its own") {
         ErrorLog log;
 
         for (const std::string kind : { "Xbox", "PlayStation", "Switch" }) {
@@ -89,7 +89,11 @@ TEST_SUITE("Engine prompts") {
                 CAPTURE(kind + name);
 
                 std::optional<Recti> region = set->GetRegion(input);
-                REQUIRE(region);
+                bool isMissing = input == GamepadCode::TouchpadPress && kind != "PlayStation";
+                REQUIRE(region.has_value() != isMissing);
+                if (isMissing)
+                    continue;
+
                 CHECK(std::find(seen.begin(), seen.end(), *region) == seen.end());
                 seen.push_back(*region);
             }

@@ -57,7 +57,7 @@ namespace Thane {
         THN_NAME(GamepadCode, South), THN_NAME(GamepadCode, East), THN_NAME(GamepadCode, West), THN_NAME(GamepadCode, North),
         THN_NAME(GamepadCode, Start), THN_NAME(GamepadCode, Select),
         THN_NAME(GamepadCode, LeftShoulder), THN_NAME(GamepadCode, RightShoulder),
-        THN_NAME(GamepadCode, LeftStickPress), THN_NAME(GamepadCode, RightStickPress),
+        THN_NAME(GamepadCode, LeftStickPress), THN_NAME(GamepadCode, RightStickPress), THN_NAME(GamepadCode, TouchpadPress),
         THN_NAME(GamepadCode, DPad), THN_NAME(GamepadCode, LeftStick), THN_NAME(GamepadCode, RightStick),
         THN_NAME(GamepadCode, LeftTrigger), THN_NAME(GamepadCode, RightTrigger),
         THN_NAME(GamepadCode, LeftStickX), THN_NAME(GamepadCode, LeftStickY),

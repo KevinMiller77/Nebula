@@ -43,6 +43,7 @@ namespace Thane{
 		RightShoulder,
 		LeftStickPress,
 		RightStickPress,
+		TouchpadPress,
 
 		DPad,
 		LeftStick,

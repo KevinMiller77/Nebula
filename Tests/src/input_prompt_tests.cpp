@@ -109,6 +109,8 @@ TEST_SUITE("InputPrompts") {
 
         InputPrompts::SetGamepadKind(GamepadKind::PlayStation);
         CHECK(InputPrompts::GetText(GamepadCode::South) == "Cross");
+        CHECK(InputPrompts::GetText(GamepadCode::TouchpadPress) == "Touchpad");
+        CHECK(InputPrompts::GetPictureSize(GamepadCode::TouchpadPress));
         InputPrompts::SetGamepadKind(GamepadKind::Xbox);
     }
 

@@ -13,7 +13,8 @@ namespace Thane {
             { GamepadCode::LeftShoulder, gamepad->leftShoulder() }, { GamepadCode::RightShoulder, gamepad->rightShoulder() },
             { GamepadCode::LeftTrigger, gamepad->leftTrigger() }, { GamepadCode::RightTrigger, gamepad->rightTrigger() },
             { GamepadCode::Start, gamepad->buttonMenu() }, { GamepadCode::Select, gamepad->buttonOptions() },
-            { GamepadCode::LeftStickPress, gamepad->leftThumbstickButton() }, { GamepadCode::RightStickPress, gamepad->rightThumbstickButton() }
+            { GamepadCode::LeftStickPress, gamepad->leftThumbstickButton() }, { GamepadCode::RightStickPress, gamepad->rightThumbstickButton() },
+            { GamepadCode::TouchpadPress, gamepad->buttons()->object<GC::ButtonInput>(GCInputDualShockTouchpadButton) }
         };
 
         for (auto button = buttons.begin(); button != buttons.end();)

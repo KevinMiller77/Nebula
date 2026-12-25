@@ -49,7 +49,8 @@ namespace Thane {
             { GamepadCode::South, "Cross" }, { GamepadCode::East, "Circle" }, { GamepadCode::West, "Square" }, { GamepadCode::North, "Triangle" },
             { GamepadCode::Start, "Options" }, { GamepadCode::Select, "Create" },
             { GamepadCode::LeftShoulder, "L1" }, { GamepadCode::RightShoulder, "R1" }, { GamepadCode::LeftTrigger, "L2" }, { GamepadCode::RightTrigger, "R2" },
-            { GamepadCode::LeftStickPress, "L3" }, { GamepadCode::RightStickPress, "R3" }
+            { GamepadCode::LeftStickPress, "L3" }, { GamepadCode::RightStickPress, "R3" },
+            { GamepadCode::TouchpadPress, "Touchpad" }
         } },
         { GamepadKind::Switch, {
             { GamepadCode::South, "B" }, { GamepadCode::East, "A" }, { GamepadCode::West, "Y" }, { GamepadCode::North, "X" },

@@ -8,10 +8,10 @@ Data:
   CellSize: 128
   Cells:
     Pad.DPad: [8, 1]
-    Pad.DPadDown: [0, 2]
-    Pad.DPadLeft: [1, 2]
-    Pad.DPadRight: [2, 2]
-    Pad.DPadUp: [9, 1]
+    Pad.DPadDown: [1, 2]
+    Pad.DPadLeft: [2, 2]
+    Pad.DPadRight: [3, 2]
+    Pad.DPadUp: [0, 2]
     Pad.East: [1, 0]
     Pad.LeftShoulder: [6, 0]
     Pad.LeftStick: [2, 1]
@@ -29,4 +29,5 @@ Data:
     Pad.Select: [5, 0]
     Pad.South: [0, 0]
     Pad.Start: [4, 0]
+    Pad.TouchpadPress: [9, 1]
     Pad.West: [2, 0]
