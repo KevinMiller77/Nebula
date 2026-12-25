@@ -47,6 +47,7 @@
 #include <Events/MouseEvent.h>
 #include <Events/WindowEvent.h>
 
+#include <Storage/Storage.h>
 #include <Storage/Variables.h>
 
 #include <Utils/Timer.h>

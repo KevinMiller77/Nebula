@@ -19,6 +19,7 @@
 #include <Graphics/Renderer.h>
 #include <Scene/ComponentTypes.h>
 #include <Scene/Scenes.h>
+#include <Storage/Storage.h>
 #include <Utils/FileIO.h>
 
 namespace Thane {
@@ -101,6 +102,7 @@ namespace Thane {
         EngLayerStack.Clear();
         AppStates::Shutdown();
         Scenes::Shutdown();
+        Storage::Shutdown();
         imGuiLayer = nullptr;
         Actions::Reset();
 
@@ -384,5 +386,6 @@ namespace Thane {
         EngLayerStack.Clear();
         AppStates::Shutdown();
         Scenes::Shutdown();
+        Storage::Shutdown();
     }
 }

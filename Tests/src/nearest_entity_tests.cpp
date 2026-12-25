@@ -24,7 +24,7 @@ namespace {
         int Gold = 0;
     };
 
-    const CollisionShape2D Reach = CollisionShape2D::Circle({ 0.0f, 0.0f }, 3.0f);
+    const CollisionShape2D InReach = CollisionShape2D::Circle({ 0.0f, 0.0f }, 3.0f);
     const CollisionShape2D Block = CollisionShape2D::Box({ -0.5f, -0.5f }, { 1.0f, 1.0f });
 
     struct Room {
@@ -48,8 +48,8 @@ namespace {
             return entity;
         }
 
-        Entity FindNearest(const QueryFilter2D& filter = { Str::Interact }) { return World->GetPhysics().FindNearest<Interactable>(Reach, {}, filter); }
-        std::vector<Entity> FindAll() { return World->GetPhysics().FindAll<Interactable>(Reach, {}, { Str::Interact }); }
+        Entity FindNearest(const QueryFilter2D& filter = { Str::Interact }) { return World->GetPhysics().FindNearest<Interactable>(InReach, {}, filter); }
+        std::vector<Entity> FindAll() { return World->GetPhysics().FindAll<Interactable>(InReach, {}, { Str::Interact }); }
     };
 
     struct InteractTag {
@@ -86,7 +86,7 @@ TEST_SUITE("Nearest entity") {
         Entity bag = room.Add({ 2.0f, 0.0f });
         bag.AddComponent<Loot>();
 
-        CHECK(room.World->GetPhysics().FindNearest<Loot>(Reach, {}, { Str::Interact }) == bag);
+        CHECK(room.World->GetPhysics().FindNearest<Loot>(InReach, {}, { Str::Interact }) == bag);
     }
 
     TEST_CASE_FIXTURE(InteractTag, "Nothing in reach, or not started yet") {
@@ -98,7 +98,7 @@ TEST_SUITE("Nearest entity") {
 
         room.World->OnPlay();
         CHECK(room.FindNearest().IsValid());
-        CHECK_FALSE(room.World->GetPhysics().FindNearest<Interactable>(Reach, { 20.0f, 0.0f }, { Str::Interact }).IsValid());
+        CHECK_FALSE(room.World->GetPhysics().FindNearest<Interactable>(InReach, { 20.0f, 0.0f }, { Str::Interact }).IsValid());
     }
 
     TEST_CASE_FIXTURE(InteractTag, "Distance is to the edge, and to the middle when inside of both") {

@@ -1,0 +1,80 @@
+#pragma once
+
+#include <map>
+#include <string>
+#include <utility>
+
+#include <entt/entt.hpp>
+
+#include <Core/Ref.h>
+#include <Storage/FieldsYAML.h>
+#include <Storage/Variables.h>
+#include <Utils/TypeName.h>
+
+namespace Thane {
+    enum class Reach { ThisScene, EveryScene };
+
+    enum class Lifetime { Run, Playthrough, Profile };
+
+    class Storage {
+    public:
+        static Storage& Get(Lifetime lifetime);
+        static Storage& GetForScene(const std::string& scene, Lifetime lifetime);
+
+        static void Reset(Lifetime lifetime);
+        static void Shutdown();
+
+        Storage(const Storage&) = delete;
+        Storage& operator=(const Storage&) = delete;
+
+        Variables& GetValues() { return m_Values; }
+
+        template<typename T>
+        T& GetPart() {
+            Part& part = m_Parts[entt::type_info<T>::id()];
+            if (!part.Object) {
+                part = Part::MakePart<T>();
+                LoadUnclaimedData(part);
+            }
+
+            return *static_cast<T*>(part.Object.get());
+        }
+
+        void Reset();
+
+        YAML::Node Save() const;
+        bool Load(const YAML::Node& saved);
+
+    private:
+        struct Part {
+            template<typename T>
+            static Part MakePart() {
+                return { GetTypeName<T>(), CreateRef<T>(),
+                         [](void* object) { *static_cast<T*>(object) = T(); },
+                         [](const void* object) { return SaveValue(*static_cast<const T*>(object)); },
+                         [](void* object, const YAML::Node& data) {
+                             T loaded {};
+                             LoadValue(data, loaded);
+                             *static_cast<T*>(object) = std::move(loaded);
+                         } };
+            }
+
+            std::string Name;
+            Ref<void> Object;
+
+            void (*Reset)(void* object) = nullptr;
+            YAML::Node (*Save)(const void* object) = nullptr;
+            void (*Load)(void* object, const YAML::Node& data) = nullptr;
+        };
+
+        Storage() = default;
+
+        void LoadUnclaimedData(Part& part);
+
+        Variables m_Values;
+        std::map<entt::id_type, Part> m_Parts;
+        std::map<std::string, YAML::Node> m_UnclaimedData;
+
+        friend struct LifetimeStorages;
+    };
+}
