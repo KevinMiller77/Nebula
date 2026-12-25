@@ -1,23 +1,37 @@
 #pragma once
 #include <Core/Ref.h>
 
+#include <condition_variable>
+#include <mutex>
+#include <optional>
+#include <thread>
+
 #include <miniaudio.h>
 
 namespace Thane {
     class SoundOutput {
     public:
         explicit SoundOutput(const ma_context_config& config, const ma_backend* backend = nullptr);
+        ~SoundOutput();
 
         SoundOutput(const SoundOutput&) = delete;
         SoundOutput& operator=(const SoundOutput&) = delete;
 
         ma_engine* GetEngine() const { return m_Engine.get(); }
-        bool IsSilent() const { return m_IsSilent; }
+        bool IsSilent() const { return !m_DeviceID; }
+
+        void MoveToDefaultDevice();
+        void FollowDefaultDevice();
 
     private:
-        void OpenDefaultDevice();
+        bool FindDefaultDevice(std::optional<ma_device_id>& id) const;
+        bool IsMovedBySystem() const;
 
-        ma_result OpenDevice(ma_context& context);
+        bool IsPlaying() const;
+        bool IsPlayingOn(const std::optional<ma_device_id>& id) const;
+
+        ma_result OpenDevice(ma_context& context, const ma_device_id* id);
+        void GoSilent();
         ma_result CreateEngine(const ma_device& device);
 
         Ref<ma_context> m_SystemContext;
@@ -25,7 +39,12 @@ namespace Thane {
 
         Ref<ma_engine> m_Engine;
         Ref<ma_device> m_Device;
+        std::optional<ma_device_id> m_DeviceID;
+        ma_result m_LastResult = MA_SUCCESS;
 
-        bool m_IsSilent = false;
+        std::thread m_Thread;
+        std::mutex m_Mutex;
+        std::condition_variable m_Wake;
+        bool m_IsStopping = false;
     };
 }

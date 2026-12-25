@@ -13,6 +13,7 @@ namespace Thane {
             return;
 
         s_Output = new SoundOutput(ma_context_config_init());
+        s_Output->FollowDefaultDevice();
         s_Engine = s_Output->GetEngine();
     }
 
