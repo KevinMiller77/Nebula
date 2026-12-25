@@ -42,6 +42,15 @@ namespace Thane {
     Str( Projection       );
     Str( FixedAspectRatio );
 
+    Str( CameraFollow2D   );
+    Str( Target           );
+    Str( DeadZone         );
+    Str( Smoothing        );
+    Str( Bounds           );
+    Str( JumpDistance     );
+    Str( Min              );
+    Str( Max              );
+
     Str( PerspectiveFOV   );
     Str( PerspectiveNear  );
     Str( PerspectiveFar   );
@@ -206,6 +215,36 @@ namespace Thane {
         SceneCamera::ProjectionType projection = SceneCamera::ProjectionType::Orthographic;
         ReadName(data, Str::Projection, s_ProjectionNames, projection);
         camera.SetProjectionType(projection);
+    }
+
+    static void SaveCameraFollow(Entity entity, YAML::Node& data) {
+        const auto& follow = entity.GetComponent<CameraFollowComponent2D>();
+
+        if (follow.Target.IsValid())
+            data[Str::Target] = follow.Target.GetComponent<IdentityComponent>().ID.ToString();
+
+        data[Str::DeadZone] = follow.DeadZone;
+        data[Str::Smoothing] = follow.Smoothing;
+        data[Str::JumpDistance] = follow.JumpDistance;
+
+        if (follow.Bounds) {
+            data[Str::Bounds][Str::Min] = follow.Bounds->Min;
+            data[Str::Bounds][Str::Max] = follow.Bounds->Max;
+        }
+    }
+
+    static void LoadCameraFollow(Entity entity, const YAML::Node& data) {
+        auto& follow = entity.GetComponent<CameraFollowComponent2D>();
+
+        if (data[Str::Target])
+            follow.Target = entity.GetScene()->FindEntity(GUID::FromString(data[Str::Target].as<std::string>()));
+
+        Read(data, Str::DeadZone, follow.DeadZone);
+        Read(data, Str::Smoothing, follow.Smoothing);
+        Read(data, Str::JumpDistance, follow.JumpDistance);
+
+        if (const YAML::Node bounds = data[Str::Bounds])
+            follow.Bounds = AABB2D { bounds[Str::Min].as<Vec2f>(), bounds[Str::Max].as<Vec2f>() };
     }
 
     static void SaveSpriteRenderer(Entity entity, YAML::Node& data) {
@@ -418,6 +457,7 @@ namespace Thane {
     void ComponentTypes::RegisterEngineTypes() {
         Register<TransformComponent>(Str::Transform, SaveTransform, LoadTransform);
         Register<CameraComponent>(Str::Camera, SaveCamera, LoadCamera);
+        Register<CameraFollowComponent2D>(Str::CameraFollow2D, SaveCameraFollow, LoadCameraFollow);
 
         Register<SpriteRendererComponent>(Str::SpriteRenderer, SaveSpriteRenderer, LoadSpriteRenderer);
         Register<SpriteAnimatorComponent>(Str::SpriteAnimator, SaveSpriteAnimator, LoadSpriteAnimator);

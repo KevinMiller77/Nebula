@@ -209,6 +209,33 @@ TEST_SUITE("SceneSerializer") {
         CHECK_FALSE(Same(loaded, close).GetComponent<CameraComponent>().Camera.WantsMainCamera());
     }
 
+    TEST_CASE("A camera keeps what it follows, and how") {
+        Ref<Scene> scene = NewScene();
+        Entity hero = scene->CreateEntity("Hero");
+        Entity eye = scene->CreateEntity("Eye");
+        Entity fixed = scene->CreateEntity("Fixed");
+        fixed.AddComponent<CameraFollowComponent2D>();
+
+        auto& follow = eye.AddComponent<CameraFollowComponent2D>(hero);
+        follow.DeadZone = { 1.0f, 0.5f };
+        follow.Smoothing = 0.2f;
+        follow.JumpDistance = 2.0f;
+        follow.Bounds = AABB2D { { -4.0f, -3.0f }, { 4.0f, 3.0f } };
+
+        Ref<Scene> loaded = SaveAndLoad(scene);
+        const auto& same = Same(loaded, eye).GetComponent<CameraFollowComponent2D>();
+        CHECK(same.Target == Same(loaded, hero));
+        CHECK(same.DeadZone == Vec2f(1.0f, 0.5f));
+        CHECK(same.Smoothing == 0.2f);
+        CHECK(same.JumpDistance == 2.0f);
+        REQUIRE(same.Bounds);
+        CHECK(same.Bounds->Min == Vec2f(-4.0f, -3.0f));
+        CHECK(same.Bounds->Max == Vec2f(4.0f, 3.0f));
+
+        CHECK_FALSE(Same(loaded, fixed).GetComponent<CameraFollowComponent2D>().Target.IsValid());
+        CHECK_FALSE(Same(loaded, fixed).GetComponent<CameraFollowComponent2D>().Bounds);
+    }
+
     TEST_CASE("Sounds and meshes are saved as links") {
         Ref<Scene> scene = NewScene();
         Entity entity = scene->CreateEntity("Birds");
