@@ -7,6 +7,7 @@
 #include <Utils/TypeName.h>
 
 #include "ComponentTypes.h"
+#include "EntityTypes.h"
 #include "ScriptTypes.h"
 
 namespace Thane {
@@ -16,6 +17,8 @@ namespace Thane {
 
         if constexpr (std::is_base_of_v<NativeScript, T>)
             ScriptTypes::Register<T>(name);
+        else if constexpr (std::is_base_of_v<Entity, T>)
+            EntityTypes::Register<T>(name);
         else
             ComponentTypes::Register<T>(name);
     }

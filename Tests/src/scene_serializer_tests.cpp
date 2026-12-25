@@ -6,6 +6,8 @@
 #include <Core/ThaneCommon.h>
 #include <Math/MathYAML.h>
 
+#include "error_log.h"
+
 using namespace Thane;
 
 namespace {
@@ -345,6 +347,26 @@ TEST_SUITE("SceneSerializer") {
         CHECK(loadedText.Align == TextAlign::Center);
         CHECK(loadedText.Size == 24.0f);
         CHECK(loadedText.PromptSize == 1.5f);
+    }
+
+    TEST_CASE("An entity keeps its type if that has a name") {
+        struct Fox : Entity { explicit Fox(Entity entity) : Entity(entity) {} };
+        struct Owl : Entity { explicit Owl(Entity entity) : Entity(entity) {} };
+        EntityTypes::Register<Fox>("Fox");
+
+        Ref<Scene> scene = NewScene();
+        Entity fox = scene->CreateEntity<Fox>("Fox"), owl = scene->CreateEntity<Owl>("Owl");
+        ErrorLog log;
+        EntityTypes::Register<Owl>("Fox");
+        CHECK(log.Errors.size() == 1);
+
+        Ref<Scene> loaded = SaveAndLoad(scene);
+        CHECK(Same(loaded, fox).Is<Fox>());
+        CHECK_FALSE(Same(loaded, owl).Is<Owl>());
+
+        YAML::Node data = YAML::Load("Entities: [{Name: Bear, Type: Bear}]");
+        CHECK(Saved(SceneSerializer::Deserialize(data))["Entities"][0]["Type"].as<std::string>() == "Bear");
+        CHECK(log.Errors.size() == 2);
     }
 
     TEST_CASE("Scripts are saved by name, even unknown ones") {

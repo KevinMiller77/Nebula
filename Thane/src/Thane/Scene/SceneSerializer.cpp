@@ -13,6 +13,7 @@
 #include <Math/MathYAML.h>
 #include <Scene/Components.h>
 #include <Scene/ComponentTypes.h>
+#include <Scene/EntityTypes.h>
 #include <Utils/Logging.h>
 #include <Utils/TextYAML.h>
 
@@ -23,6 +24,7 @@ namespace Thane {
 
     Str( Name        );
     Str( Id          );
+    Str( Type        );
 
     Str( Components  );
     Str( Children    );
@@ -33,6 +35,7 @@ namespace Thane {
 
     // Saved again as they were, so a scene can be edited without the game's code
     struct UnknownComponents {
+        std::string EntityType;
         std::map<std::string, YAML::Node> DataByName;
     };
 
@@ -60,10 +63,44 @@ namespace Thane {
             LOG_WRN("[Scene] %s has %zu components that aren't registered, so they aren't saved\n", entity.GetName().c_str(), missing);
     }
 
+    static UnknownComponents& GetUnknown(Entity entity) {
+        if (!entity.HasComponent<UnknownComponents>())
+            entity.AddComponent<UnknownComponents>();
+
+        return entity.GetComponent<UnknownComponents>();
+    }
+
+    static void SaveType(Entity entity, YAML::Node& saved) {
+        if (entity.HasComponent<UnknownComponents>() && !GetUnknown(entity).EntityType.empty())
+            saved[Str::Type] = GetUnknown(entity).EntityType;
+        if (!entity.HasComponent<EntityClassComponent>())
+            return;
+
+        std::string name = EntityTypes::GetName(entity.GetComponent<EntityClassComponent>().Class);
+        if (name.empty())
+            LOG_WRN("[Scene] The type of %s isn't registered, so it is saved as a plain entity. Call RegisterTypes with it at the start\n", entity.GetName().c_str());
+        else
+            saved[Str::Type] = name;
+    }
+
+    static void LoadType(Entity entity, const std::string& name) {
+        if (name.empty())
+            return;
+
+        if (entt::id_type type = EntityTypes::Find(name)) {
+            entity.AddComponent<EntityClassComponent>(type);
+            return;
+        }
+
+        LOG_ERR("[Scene] The type %s of %s isn't registered, so it is a plain entity\n", name.c_str(), entity.GetName().c_str());
+        GetUnknown(entity).EntityType = name;
+    }
+
     YAML::Node SceneSerializer::SaveEntity(Entity entity, const EntityFilter* filter) {
         YAML::Node saved;
         saved[Str::Name] = entity.GetName();
         saved[Str::Id] = entity.GetComponent<IdentityComponent>().ID.ToString();
+        SaveType(entity, saved);
 
         YAML::Node components;
         for (const ComponentType& type : ComponentTypes::GetAll()) {
@@ -140,6 +177,7 @@ namespace Thane {
                 entity.SetParent(parent);
 
             entity.SetName(ReadText(saved[Str::Name]));
+            LoadType(entity, ReadText(saved[Str::Type]));
 
             GUID id = GUID::FromString(ReadText(saved[Str::Id]));
             if (id.IsValid() && ids.insert(id).second) {
@@ -158,9 +196,7 @@ namespace Thane {
         const ComponentType* type = ComponentTypes::Find(name);
         if (!type) {
             LOG_ERR("[Scene] The component %s on %s isn't registered, so it does nothing\n", name.c_str(), entity.GetName().c_str());
-            if (!entity.HasComponent<UnknownComponents>())
-                entity.AddComponent<UnknownComponents>();
-            entity.GetComponent<UnknownComponents>().DataByName[name] = YAML::Clone(data);
+            GetUnknown(entity).DataByName[name] = YAML::Clone(data);
             return;
         }
 

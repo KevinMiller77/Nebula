@@ -16,6 +16,10 @@ namespace Dungeon {
     class Swing : public NativeScript {};
     class Bite : public NativeScript {};
 
+    struct EGuard : Entity {
+        explicit EGuard(Entity entity) : Entity(entity) {}
+    };
+
     class Riddle : public Asset {
     public:
         static constexpr char TypeName[] = "Riddle";
@@ -32,11 +36,12 @@ namespace {
 }
 
 TEST_SUITE("Registering types") {
-    TEST_CASE("One call takes scripts, components and assets, by the names of their types") {
-        RegisterTypes<Dungeon::Swing, Dungeon::Health, Dungeon::Riddle>();
+    TEST_CASE("One call takes scripts, components, entity types and assets, by the names of their types") {
+        RegisterTypes<Dungeon::Swing, Dungeon::Health, Dungeon::EGuard, Dungeon::Riddle>();
 
         CHECK(ScriptTypes::Find("Dungeon.Swing"));
         CHECK(ComponentTypes::Find("Dungeon.Health"));
+        CHECK(EntityTypes::Find("Dungeon.EGuard") != 0);
         CHECK(AssetTypes::Create(Dungeon::Riddle::TypeName));
     }
 

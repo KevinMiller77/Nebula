@@ -90,6 +90,7 @@
 #include <Animation/AnimInstance.h>
 
 #include <Scene/ComponentTypes.h>
+#include <Scene/EntityTypes.h>
 #include <Scene/PersistentComponent.h>
 #include <Scene/Scene.h>
 #include <Scene/SceneAsset.h>
