@@ -31,7 +31,6 @@ namespace Thane {
     Str( Scripts          );
 
     Str( EntryPoint       );
-    Str( IsDefault        );
     Str( Persistent       );
 
     Str( Translation      );
@@ -78,8 +77,6 @@ namespace Thane {
     Str( YSort            );
     Str( SortOffset       );
 
-    Str( Velocity         );
-
     Str( StateMachine     );
     Str( PlayRate         );
     Str( Facing           );
@@ -101,8 +98,6 @@ namespace Thane {
     Str( Spatial          );
     Str( Gain             );
     Str( Pitch            );
-
-    Str( Enabled          );
 
     Str( Perspective      );
     Str( Orthographic     );
@@ -297,14 +292,6 @@ namespace Thane {
         Read(data, Str::SortOffset, sprite.SortOffset);
     }
 
-    static void SaveMesh(Entity entity, YAML::Node& data) {
-        WriteLink(data, Str::Mesh, entity.GetComponent<MeshComponent>().Mesh);
-    }
-
-    static void LoadMesh(Entity entity, const YAML::Node& data) {
-        Read(data, Str::Mesh, entity.GetComponent<MeshComponent>().Mesh);
-    }
-
     static void SaveCollider(Entity entity, YAML::Node& data) {
         data = entity.GetComponent<ColliderComponent2D>().GetColliders();
     }
@@ -315,30 +302,6 @@ namespace Thane {
             loaded.Add(collider);
 
         entity.GetComponent<ColliderComponent2D>() = loaded;
-    }
-
-    static void SaveSpriteCollider(Entity entity, YAML::Node& data) {
-        data[Str::Enabled] = entity.GetComponent<SpriteColliderComponent>().Enabled;
-    }
-
-    static void LoadSpriteCollider(Entity entity, const YAML::Node& data) {
-        Read(data, Str::Enabled, entity.GetComponent<SpriteColliderComponent>().Enabled);
-    }
-
-    static void SaveTileMapCollider(Entity entity, YAML::Node& data) {
-        data[Str::Enabled] = entity.GetComponent<TileMapColliderComponent>().Enabled;
-    }
-
-    static void LoadTileMapCollider(Entity entity, const YAML::Node& data) {
-        Read(data, Str::Enabled, entity.GetComponent<TileMapColliderComponent>().Enabled);
-    }
-
-    static void SaveMover(Entity entity, YAML::Node& data) {
-        data[Str::Velocity] = entity.GetComponent<MoverComponent2D>().Velocity;
-    }
-
-    static void LoadMover(Entity entity, const YAML::Node& data) {
-        Read(data, Str::Velocity, entity.GetComponent<MoverComponent2D>().Velocity);
     }
 
     static void SaveSoundPlayer(Entity entity, YAML::Node& data) {
@@ -467,14 +430,6 @@ namespace Thane {
         }
     }
 
-    static void SaveEntryPoint(Entity entity, YAML::Node& data) {
-        data[Str::IsDefault] = entity.GetComponent<EntryPointComponent>().IsDefault;
-    }
-
-    static void LoadEntryPoint(Entity entity, const YAML::Node& data) {
-        Read(data, Str::IsDefault, entity.GetComponent<EntryPointComponent>().IsDefault);
-    }
-
     static void SavePersistent(Entity entity, YAML::Node& data) {
         entity.GetComponent<PersistentComponent>().Save(data);
     }
@@ -493,17 +448,17 @@ namespace Thane {
         Register<TileMapComponent>(Str::TileMap, SaveTileMap, LoadTileMap);
         Register<TextComponent>(Str::Text, SaveText, LoadText);
         Register<ScreenOverlayComponent>(Str::ScreenOverlay);
-        Register<MeshComponent>(Str::Mesh, SaveMesh, LoadMesh);
+        Register<MeshComponent>(Str::Mesh);
 
         Register<ColliderComponent2D>(Str::Collider2D, SaveCollider, LoadCollider);
-        Register<SpriteColliderComponent>(Str::SpriteCollider, SaveSpriteCollider, LoadSpriteCollider);
-        Register<TileMapColliderComponent>(Str::TileMapCollider, SaveTileMapCollider, LoadTileMapCollider);
-        Register<MoverComponent2D>(Str::Mover2D, SaveMover, LoadMover);
+        Register<SpriteColliderComponent>(Str::SpriteCollider);
+        Register<TileMapColliderComponent>(Str::TileMapCollider);
+        Register<MoverComponent2D>(Str::Mover2D);
 
         Register<SoundPlayerComponent>(Str::SoundPlayer, SaveSoundPlayer, LoadSoundPlayer);
         Register<AudioListenerComponent>(Str::AudioListener, SaveAudioListener, LoadAudioListener);
 
-        Register<EntryPointComponent>(Str::EntryPoint, SaveEntryPoint, LoadEntryPoint);
+        Register<EntryPointComponent>(Str::EntryPoint);
         Register<PersistentComponent>(Str::Persistent, SavePersistent, LoadPersistent);
 
         Register<NativeScriptComponent>(Str::Scripts, SaveScripts, LoadScripts);

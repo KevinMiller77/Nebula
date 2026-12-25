@@ -6,7 +6,33 @@
 
 using namespace Thane;
 
+namespace ComponentTypeTests {
+    struct Lock {
+        int Keys = 1;
+        std::vector<std::string> Openers;
+    };
+
+    class Hinge {
+    public:
+        explicit Hinge(float angle = 0.0f) : m_Angle(angle) {}
+        float GetAngle() const { return m_Angle; }
+
+    private:
+        float m_Angle;
+
+        Fields( m_Angle );
+    };
+
+    struct Cursed {};
+}
+
+using namespace ComponentTypeTests;
+
 namespace {
+    Str( Lock       );
+    Str( Hinge      );
+    Str( Cursed     );
+
     Str( Door       );
     Str( Frame      );
     Str( Handle     );
@@ -67,6 +93,53 @@ TEST_SUITE("ComponentTypes") {
         door.GetComponent<NativeScriptComponent>().Bind<Counter>();
         scene.OnFixedUpdateRuntime(0.1f);
         CHECK(s_Created == 2);
+    }
+
+    TEST_CASE("A component of a game is saved and loaded by its fields") {
+        ComponentTypes::Register<Lock>(Str::Lock);
+        ComponentTypes::Register<Hinge>(Str::Hinge);
+        Scene scene { RenderPassSpecification() };
+        Entity door = scene.CreateEntity(Str::Door);
+        Lock& lock = door.AddComponent<Lock>();
+        lock = { 3, { "Hero" } };
+        door.AddComponent<Hinge>(0.5f);
+
+        YAML::Node savedLock, savedHinge;
+        ComponentTypes::Find(Str::Lock)->Save(door, savedLock);
+        ComponentTypes::Find(Str::Hinge)->Save(door, savedHinge);
+
+        lock = {};
+        door.GetComponent<Hinge>() = Hinge();
+        ComponentTypes::Find(Str::Lock)->Load(door, savedLock);
+        ComponentTypes::Find(Str::Hinge)->Load(door, savedHinge);
+        CHECK(lock.Keys == 3);
+        CHECK(lock.Openers == std::vector<std::string> { "Hero" });
+        CHECK(door.GetComponent<Hinge>().GetAngle() == 0.5f);
+    }
+
+    TEST_CASE("A broken component stays as it is, and nothing in the file is fine") {
+        ComponentTypes::Register<Lock>(Str::Lock);
+        Scene scene { RenderPassSpecification() };
+        Entity door = scene.CreateEntity(Str::Door);
+        Lock& lock = door.AddComponent<Lock>();
+
+        CHECK_THROWS_AS(ComponentTypes::Find(Str::Lock)->Load(door, YAML::Load("{ Keys: 5, Openers: 7 }")), YAML::Exception);
+        CHECK(lock.Keys == 1);
+        ComponentTypes::Find(Str::Lock)->Load(door, YAML::Load("~"));
+        CHECK(lock.Keys == 1);
+    }
+
+    TEST_CASE("A component without fields is only noted") {
+        ComponentTypes::Register<Cursed>(Str::Cursed);
+        Scene scene { RenderPassSpecification() };
+        Entity door = scene.CreateEntity(Str::Door);
+        door.AddComponent<Cursed>();
+
+        YAML::Node saved;
+        ComponentTypes::Find(Str::Cursed)->Save(door, saved);
+        CHECK(saved.IsNull());
+        ComponentTypes::Find(Str::Cursed)->Load(door, saved);
+        CHECK(door.HasComponent<Cursed>());
     }
 
     TEST_CASE("Loading colliders again replaces them, and broken ones leave them as they are") {

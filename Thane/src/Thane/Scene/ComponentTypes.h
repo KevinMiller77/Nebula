@@ -1,13 +1,13 @@
 #pragma once
 
 #include <string>
+#include <type_traits>
+#include <utility>
 #include <vector>
 
-#include "Entity.h"
+#include <Storage/FieldsYAML.h>
 
-namespace YAML {
-    class Node;
-}
+#include "Entity.h"
 
 namespace Thane {
     struct ComponentType {
@@ -29,7 +29,10 @@ namespace Thane {
     class ComponentTypes {
     public:
         template<typename T>
-        static void Register(const std::string& name, ComponentType::SaveComponent save = nullptr, ComponentType::LoadComponent load = nullptr) {
+        static void Register(const std::string& name) { Register<T>(name, &SaveFields<T>, &LoadFields<T>); }
+
+        template<typename T>
+        static void Register(const std::string& name, ComponentType::SaveComponent save, ComponentType::LoadComponent load) {
             Register({ name, entt::type_info<T>::id(), &Has<T>, &Add<T>, &Reset<T>, &Remove<T>, save, load });
         }
 
@@ -41,6 +44,24 @@ namespace Thane {
 
     private:
         static void Register(const ComponentType& type);
+
+        template<typename T>
+        static void SaveFields(Entity entity, YAML::Node& data) {
+            if constexpr (!std::is_empty_v<T>)
+                data = SaveValue(entity.GetComponent<T>());
+        }
+
+        template<typename T>
+        static void LoadFields(Entity entity, const YAML::Node& data) {
+            if constexpr (!std::is_empty_v<T>) {
+                if (data.IsNull())
+                    return;
+
+                T loaded = entity.GetComponent<T>();
+                LoadValue(data, loaded);
+                entity.GetComponent<T>() = std::move(loaded);
+            }
+        }
 
         template<typename T>
         static bool Has(Entity entity) { return entity.HasComponent<T>(); }

@@ -15,6 +15,7 @@
 #include <Physics/TileMapColliderComponent.h>
 #include <Audio/AudioCore.h>
 
+#include <Utils/Fields.h>
 #include <Utils/GUID.h>
 #include <Utils/UsedNames.h>
 #include "CameraFollowComponent2D.h"
@@ -155,6 +156,8 @@ namespace Thane{
 
 		MeshComponent() = default;
 		MeshComponent(const MeshComponent&) = default;
+
+		Fields( Mesh );
 	};
 
 	struct CameraComponent
@@ -278,6 +281,8 @@ namespace Thane{
 		EntryPointComponent(const EntryPointComponent&) = default;
 		EntryPointComponent(bool isDefault)
 			: IsDefault(isDefault) {}
+
+		Fields( IsDefault );
 	};
 
 	struct SoundPlayerComponent
