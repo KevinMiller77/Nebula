@@ -13,10 +13,13 @@
 #include <Platform/HID/PlayStationReport.h>
 #include <Utils/Logging.h>
 
+#include "WindowsSwitchUsb.h"
+
 namespace Thane {
     static constexpr const wchar_t* s_BluetoothService = L"{00001124-";
     static constexpr size_t s_MaxSerialLength = 127;
     static constexpr size_t s_CableFeatureSize = 64;
+    static constexpr float s_SwitchRetrySeconds = 1.0f;
 
     static HidProduct FindProduct(HANDLE device) {
         RID_DEVICE_INFO info = {};
@@ -98,8 +101,35 @@ namespace Thane {
         return bytes;
     }
 
-    static void AddReports(HidGamepads& gamepads, HRAWINPUT input) {
-        std::vector<uint8> bytes = ReadInput(input);
+    static std::future<std::optional<StickRanges>> StartSwitchInBackground(HANDLE handle) {
+        return std::async(std::launch::async, StartSwitch2ProOnCable, FindPath(handle));
+    }
+
+    WindowsHidGamepads::WindowsHidGamepads() : m_Gamepads(XUSER_MAX_COUNT) {}
+
+    void WindowsHidGamepads::Listen(void* window) {
+        RAWINPUTDEVICE gamepads = { HID_USAGE_PAGE_GENERIC, HID_USAGE_GENERIC_GAMEPAD, RIDEV_INPUTSINK | RIDEV_DEVNOTIFY, (HWND)window };
+        if (!RegisterRawInputDevices(&gamepads, 1, sizeof(gamepads)))
+            LOG_ERR("[Gamepads] Can't listen to PlayStation and Nintendo gamepads, error %lu\n", GetLastError());
+    }
+
+    void WindowsHidGamepads::OnMessage(unsigned int message, uint64 wParam, int64 lParam) {
+        if (message == WM_INPUT)
+            AddReports(lParam);
+        if (message != WM_INPUT_DEVICE_CHANGE)
+            return;
+
+        HANDLE handle = (HANDLE)lParam;
+        if (wParam == GIDC_REMOVAL) {
+            m_SwitchStarts.erase(handle);
+            m_Gamepads.Remove(handle);
+        } else if (IsSwitch2Pro(FindProduct(handle)) && !m_SwitchStarts.count(handle)) {
+            m_SwitchStarts[handle].Answer = StartSwitchInBackground(handle);
+        }
+    }
+
+    void WindowsHidGamepads::AddReports(int64 input) {
+        std::vector<uint8> bytes = ReadInput((HRAWINPUT)input);
         if (bytes.empty())
             return;
 
@@ -108,29 +138,43 @@ namespace Thane {
             return;
 
         HANDLE handle = raw.header.hDevice;
-        if (!gamepads.IsKnown(handle))
-            AddDevice(gamepads, handle);
+        if (!m_Gamepads.IsKnown(handle) && !m_SwitchStarts.count(handle))
+            AddDevice(m_Gamepads, handle);
 
         const RAWHID& reports = raw.data.hid;
         for (DWORD i = 0; i < reports.dwCount; i++) {
             const BYTE* report = reports.bRawData + i * reports.dwSizeHid;
-            gamepads.AddReport(handle, std::vector<uint8>(report, report + reports.dwSizeHid));
+            m_Gamepads.AddReport(handle, std::vector<uint8>(report, report + reports.dwSizeHid));
         }
     }
 
-    WindowsHidGamepads::WindowsHidGamepads() : m_Gamepads(XUSER_MAX_COUNT) {}
+    // Another program, such as Steam, can keep us from starting it. Then it is read with the usual ranges, and we go on trying
+    void WindowsHidGamepads::FinishSwitchStarts(float passedSeconds) {
+        for (auto start = m_SwitchStarts.begin(); start != m_SwitchStarts.end();) {
+            auto& [handle, attempt] = *start;
 
-    void WindowsHidGamepads::Listen(void* window) {
-        RAWINPUTDEVICE gamepads = { HID_USAGE_PAGE_GENERIC, HID_USAGE_GENERIC_GAMEPAD, RIDEV_INPUTSINK | RIDEV_DEVNOTIFY, (HWND)window };
-        if (!RegisterRawInputDevices(&gamepads, 1, sizeof(gamepads)))
-            LOG_ERR("[Gamepads] Can't listen to PlayStation gamepads, error %lu\n", GetLastError());
-    }
+            if (!attempt.Answer.valid()) {
+                attempt.SecondsToNextTry -= passedSeconds;
+                if (attempt.SecondsToNextTry <= 0.0f)
+                    attempt.Answer = StartSwitchInBackground(handle);
+            } else if (attempt.Answer.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+                std::optional<StickRanges> ranges = attempt.Answer.get();
+                bool isNew = !m_Gamepads.IsKnown(handle);
+                if (!ranges && isNew)
+                    LOG_ERR("[Gamepads] Can't start a Switch 2 Pro. Another program may be using it\n");
+                if (ranges || isNew)
+                    m_Gamepads.Add(handle, { FindProduct(handle), 0, false, ranges.value_or(StickRanges()) });
 
-    void WindowsHidGamepads::OnMessage(unsigned int message, uint64 wParam, int64 lParam) {
-        if (message == WM_INPUT)
-            AddReports(m_Gamepads, (HRAWINPUT)lParam);
-        else if (message == WM_INPUT_DEVICE_CHANGE && wParam == GIDC_REMOVAL)
-            m_Gamepads.Remove((HANDLE)lParam);
+                if (ranges) {
+                    start = m_SwitchStarts.erase(start);
+                    continue;
+                }
+
+                attempt.SecondsToNextTry = s_SwitchRetrySeconds;
+            }
+
+            ++start;
+        }
     }
 
     void WindowsHidGamepads::SendInputs(const GamepadTracker::EventCallbackFn& send) {
@@ -138,6 +182,7 @@ namespace Thane {
         float passedSeconds = std::chrono::duration<float>(now - m_LastFrame).count();
         m_LastFrame = now;
 
+        FinishSwitchStarts(passedSeconds);
         m_Gamepads.LetGoOfSwitchedOff(passedSeconds, IsBluetoothConnected);
         m_Gamepads.SendInputs(send);
     }
