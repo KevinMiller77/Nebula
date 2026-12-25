@@ -255,7 +255,6 @@ namespace Thane{
 
 	struct RootEntityComponent
 	{
-		bool VisibleOutsideRenderer = true;
 		bool ScreenOverlay = false;
 		
 		RootEntityComponent() = default;

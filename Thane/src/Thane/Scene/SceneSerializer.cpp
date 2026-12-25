@@ -99,10 +99,8 @@ namespace Thane {
 
         // The view lists newest first, and entities draw in creation order
         auto roots = scene.m_Registry.view<RootEntityComponent>();
-        for (auto root = roots.rbegin(); root != roots.rend(); ++root) {
-            if (roots.get<RootEntityComponent>(*root).VisibleOutsideRenderer)
-                data[Str::Entities].push_back(SaveEntity({ *root, &scene }));
-        }
+        for (auto root = roots.rbegin(); root != roots.rend(); ++root)
+            data[Str::Entities].push_back(SaveEntity({ *root, &scene }));
     }
 
     static void CreateEntities(Scene& scene, const YAML::Node& data, Entity parent, std::vector<SavedEntity>& created, std::unordered_set<GUID>& ids) {
