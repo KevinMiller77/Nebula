@@ -16,6 +16,7 @@
 #include <Foundation/NSNotificationCenter.hpp>
 #include <Platform/Graphics/Metal/MetalContext.h>
 #include <Platform/OS/MacOS/MacGamepads.h>
+#include <Platform/OS/MacOS/MacHidGamepads.h>
 
 namespace Thane{
 
@@ -119,6 +120,7 @@ namespace Thane{
 
         Ref<GraphicsContext> m_Context;
         Scope<MacGamepads> m_Gamepads;
+        Scope<MacHidGamepads> m_HidGamepads;
 
         float m_FrameTime = 0.0f;
 

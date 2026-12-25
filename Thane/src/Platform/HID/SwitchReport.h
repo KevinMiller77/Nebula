@@ -8,6 +8,8 @@
 #include "GamepadReport.h"
 
 namespace Thane {
+    inline constexpr HidProduct Switch2ProProduct = { 0x057E, 0x2069 };
+
     struct StickRange {
         Vec2f Middle = { 2048.0f, 2048.0f };
         Vec2f ReachAbove = { 1600.0f, 1600.0f };

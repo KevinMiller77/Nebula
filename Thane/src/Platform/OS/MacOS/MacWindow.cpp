@@ -417,6 +417,7 @@ namespace Thane {
 
         CreateWindow_Int();
         m_Gamepads = CreateScope<MacGamepads>();
+        m_HidGamepads = CreateScope<MacHidGamepads>();
 
         if (!info.Decorated)
             SetDecorated(false);
@@ -536,6 +537,7 @@ namespace Thane {
         }
 
         m_Gamepads->SendInputs(m_Data.EventCallback);
+        m_HidGamepads->SendInputs(m_Data.EventCallback);
 
         // Fill in with your window update code
         m_Context->SwapBuffers();

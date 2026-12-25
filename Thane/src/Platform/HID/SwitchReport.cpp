@@ -4,7 +4,6 @@
 
 namespace Thane {
     static constexpr int s_Nintendo = 0x057E;
-    static constexpr int s_Switch2Pro = 0x2069;
 
     static constexpr size_t s_ButtonsStart = 3;
     static constexpr size_t s_LeftStickStart = 6;
@@ -38,7 +37,7 @@ namespace Thane {
         { GamepadCode::LeftStickPress, 1, 3 }, { GamepadCode::RightStickPress, 1, 2 }
     } };
 
-    static const SwitchLayout s_Switch2ProLayout = { s_Switch2Pro, 0x09, 64, { 1, 3, 1, 0, 2 }, {
+    static const SwitchLayout s_Switch2ProLayout = { Switch2ProProduct.Product, 0x09, 64, { 1, 3, 1, 0, 2 }, {
         { GamepadCode::South, 0, 0 }, { GamepadCode::East, 0, 1 }, { GamepadCode::West, 0, 2 }, { GamepadCode::North, 0, 3 },
         { GamepadCode::LeftShoulder, 1, 4 }, { GamepadCode::RightShoulder, 0, 4 },
         { GamepadCode::LeftTrigger, 1, 5 }, { GamepadCode::RightTrigger, 0, 5 },
@@ -84,7 +83,7 @@ namespace Thane {
     }
 
     bool IsSwitch2Pro(const HidProduct& product) {
-        return product.Vendor == s_Nintendo && product.Product == s_Switch2Pro;
+        return product.Vendor == Switch2ProProduct.Vendor && product.Product == Switch2ProProduct.Product;
     }
 
     // Where the gamepad's own stick rests and how far it goes. A range that can't be right gives the usual one

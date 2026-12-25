@@ -92,6 +92,7 @@ local MacFrameworks = {
     "QuartzCore.framework",
     "CoreGraphics.framework",
     "GameController.framework",
+    "IOKit.framework",
     "Carbon.framework",
     "CoreFoundation.framework",
     "CoreAudio.framework",
