@@ -47,6 +47,7 @@
 #include <Events/MouseEvent.h>
 #include <Events/WindowEvent.h>
 
+#include <Storage/Saves.h>
 #include <Storage/Storage.h>
 #include <Storage/StorageSnapshot.h>
 #include <Storage/Variables.h>

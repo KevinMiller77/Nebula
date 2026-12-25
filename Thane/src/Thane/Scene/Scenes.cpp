@@ -130,6 +130,10 @@ namespace Thane {
         return std::nullopt;
     }
 
+    bool Scenes::CanLoad(const std::string& name) {
+        return LoadSceneSource(name).has_value();
+    }
+
     // The next scenes begin paused too, and a transition can stop the one it covers or uncovers
     static void PauseCurrentScene() {
         const RunningTransition& running = s_Scenes.Running;
@@ -262,6 +266,20 @@ namespace Thane {
         }
 
         return RequestSwitch(stored->Name, stored->Entry, transition, snapshot);
+    }
+
+    // For a snapshot that holds no scene
+    bool Scenes::ReloadWithSnapshot(const StorageSnapshot& snapshot, const Ref<SceneTransition>& transition) {
+        SceneEntry entry = s_Scenes.Entry;
+        entry.Reason = EntryReason::Load;
+
+        return RequestSwitch(s_Scenes.CurrentName, entry, transition, snapshot);
+    }
+
+    // Until the scenes are swapped, storage still holds the game that is left
+    bool Scenes::IsWaitingForSnapshot() {
+        bool isCovering = s_Scenes.Running.Step == TransitionStep::Covering;
+        return (s_Scenes.Wanted && s_Scenes.Wanted->Snapshot) || (isCovering && s_Scenes.Running.NextSnapshot);
     }
 
     bool Scenes::IsSwitching() {

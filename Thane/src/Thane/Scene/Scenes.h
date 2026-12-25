@@ -49,10 +49,16 @@ namespace Thane {
 
     private:
         friend class AppStates;
+        friend class Saves;
         friend class Storage;
 
         static void SetPaused(bool isPaused);
         static void StoreCurrent();
+
+        static bool CanLoad(const std::string& name);
+        static bool ReloadWithSnapshot(const StorageSnapshot& snapshot, const Ref<SceneTransition>& transition);
+        static bool IsWaitingForSnapshot();
+
         static void EnterScene(const SceneSource& source, const SceneEntry& entry, const std::optional<StorageSnapshot>& snapshot);
     };
 }
