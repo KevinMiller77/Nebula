@@ -10,6 +10,7 @@
 #include <hidsdi.h>
 #include <bluetoothapis.h>
 
+#include <Platform/HID/PlayStationReport.h>
 #include <Utils/Logging.h>
 
 namespace Thane {

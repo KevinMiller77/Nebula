@@ -1,10 +1,11 @@
 #pragma once
 
 #include <functional>
+#include <optional>
 #include <unordered_map>
 #include <vector>
 
-#include "PlayStationReport.h"
+#include "GamepadReport.h"
 
 namespace Thane {
     struct HidDevice {

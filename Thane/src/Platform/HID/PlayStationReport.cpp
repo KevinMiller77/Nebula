@@ -30,13 +30,7 @@ namespace Thane {
     static constexpr ReportLayout s_DualSenseCable = { 1, 5, 8 };
     static constexpr ReportLayout s_DualSenseBluetooth = { 2, 6, 9 };
 
-    struct ReportButton {
-        GamepadCode Input;
-        size_t Byte;
-        int Bit;
-    };
-
-    static constexpr ReportButton s_Buttons[] = {
+    static const std::vector<ReportButton> s_Buttons = {
         { GamepadCode::West, 0, 4 }, { GamepadCode::South, 0, 5 }, { GamepadCode::East, 0, 6 }, { GamepadCode::North, 0, 7 },
         { GamepadCode::LeftShoulder, 1, 0 }, { GamepadCode::RightShoulder, 1, 1 },
         { GamepadCode::Select, 1, 4 }, { GamepadCode::Start, 1, 5 },
@@ -93,16 +87,6 @@ namespace Thane {
         return product.Product == s_DualShockAdapter && bytes.size() > s_AdapterState && (bytes[s_AdapterState] & s_IsAdapterEmpty);
     }
 
-    static void LetGo(GamepadTracker::Amounts& amounts) {
-        for (auto& [input, amount] : amounts)
-            amount = Vec2f(0.0f, 0.0f);
-    }
-
-    void GamepadReport::LetGoOfEverything() {
-        LetGo(Sticks);
-        LetGo(Buttons);
-    }
-
     // The report that holds the gamepad's own Bluetooth address. Sony's adapter has none, as its gamepad can change
     std::optional<uint8> FindAddressReport(const HidProduct& product) {
         if (product.Vendor != s_Sony || product.Product == s_DualShockAdapter)
@@ -148,8 +132,7 @@ namespace Thane {
             { GamepadCode::RightTrigger, ReadTrigger(triggers[1]) }
         };
 
-        for (const ReportButton& button : s_Buttons)
-            report.Buttons[button.Input] = { (float)((buttons[button.Byte] >> button.Bit) & 1), 0.0f };
+        report.ReadButtons(buttons, s_Buttons);
 
         if (IsEmptyAdapter(product, bytes))
             report.LetGoOfEverything();

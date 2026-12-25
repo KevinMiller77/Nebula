@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <utility>
 
+#include "PlayStationReport.h"
+
 namespace Thane {
     static constexpr float s_SuspiciousQuietSeconds = 0.5f;
 
