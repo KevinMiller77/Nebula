@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -12,17 +13,21 @@
 #include <Utils/GUID.h>
 
 namespace Thane {
+    class StorageSnapshot;
     struct SceneSource;
 
     class Scenes {
     public:
         static void Use(const std::vector<SceneFunction>& functions, const GUID& startScene);
         static GUID GetID(const std::string& name);
+        static bool Exists(const std::string& name);
 
         static void SetTransition(const Ref<SceneTransition>& transition);
         static bool Switch(const std::string& name, const std::string& entryPoint = "", const Variables& values = {}, const Ref<SceneTransition>& transition = nullptr);
         static bool SwitchToStart(const Ref<SceneTransition>& transition = nullptr);
         static bool Reload(const Ref<SceneTransition>& transition = nullptr);
+        static bool SwitchToSnapshot(const StorageSnapshot& snapshot, const Ref<SceneTransition>& transition = nullptr);
+        static bool IsSwitching();
 
         static Scene* GetCurrent();
         static const std::string& GetCurrentName();
@@ -48,6 +53,6 @@ namespace Thane {
 
         static void SetPaused(bool isPaused);
         static void StoreCurrent();
-        static void EnterScene(const SceneSource& source, const SceneEntry& entry);
+        static void EnterScene(const SceneSource& source, const SceneEntry& entry, const std::optional<StorageSnapshot>& snapshot);
     };
 }

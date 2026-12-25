@@ -12,6 +12,9 @@
 #include <Scene/Components.h>
 #include <Scene/Scene.h>
 #include <Scene/SceneAsset.h>
+#include <Storage/Storage.h>
+#include <Storage/StorageSnapshot.h>
+#include <Storage/StoredScene.h>
 #include <Utils/Logging.h>
 #include <Utils/StringOps.h>
 
@@ -34,6 +37,7 @@ namespace Thane {
         std::string Name;
         SceneEntry Entry;
         Ref<SceneTransition> Transition;
+        std::optional<StorageSnapshot> Snapshot;
     };
 
     enum class TransitionStep { None, Covering, Uncovering };
@@ -45,6 +49,7 @@ namespace Thane {
 
         SceneSource NextScene;
         SceneEntry NextEntry;
+        std::optional<StorageSnapshot> NextSnapshot;
     };
 
     struct ScenesState {
@@ -104,7 +109,7 @@ namespace Thane {
         return "";
     }
 
-    static bool SceneExists(const std::string& name) {
+    bool Scenes::Exists(const std::string& name) {
         return FindSceneFunction(name) || AssetManager::Exists<SceneAsset>(name);
     }
 
@@ -148,8 +153,8 @@ namespace Thane {
             entity.GetComponent<TransformComponent>().Translation = entryPoint.GetWorldTransform().Translation;
     }
 
-    // The old scene is deleted last, so assets that both use stay loaded
-    void Scenes::EnterScene(const SceneSource& source, const SceneEntry& entry) {
+    // The old scene is deleted last, so assets that both use stay loaded. A snapshot is restored once the old scene can't change storage any more
+    void Scenes::EnterScene(const SceneSource& source, const SceneEntry& entry, const std::optional<StorageSnapshot>& snapshot) {
         s_Scenes.IsSwitching = true;
 
         Ref<Scene> old = s_Scenes.Current;
@@ -158,6 +163,9 @@ namespace Thane {
             old->StoreEntities();
             old->OnStop();
         }
+
+        if (snapshot)
+            Storage::Restore(*snapshot);
 
         s_Scenes.Current = source.File ? source.File->CreateScene() : CreateRef<Scene>(RenderPassSpecification());
         s_Scenes.CurrentName = source.Name;
@@ -182,7 +190,7 @@ namespace Thane {
         for (const SceneFunction& function : functions) {
             if (function.Name.empty() || !function.Build)
                 LOG_ERR("[Scene] The scene \"%s\" needs a name and a function, so it is ignored\n", function.Name.c_str());
-            else if (SceneExists(function.Name))
+            else if (Exists(function.Name))
                 LOG_ERR("[Scene] Two scenes are called %s. The second function with that name, or the one beside a file, is ignored\n", function.Name.c_str());
             else
                 s_Scenes.Functions.push_back(function);
@@ -194,20 +202,20 @@ namespace Thane {
     }
 
     // Counts at the end of the frame. False if it is refused
-    static bool RequestSwitch(const std::string& name, const SceneEntry& entry, const Ref<SceneTransition>& transition = nullptr) {
-        if (!SceneExists(name)) {
+    static bool RequestSwitch(const std::string& name, const SceneEntry& entry, const Ref<SceneTransition>& transition, const std::optional<StorageSnapshot>& snapshot = std::nullopt) {
+        if (!Scenes::Exists(name)) {
             std::string closest = FindClosest(name, GetSceneNames());
             std::string hint = closest.empty() ? "" : LogStr::Closest + closest;
             LOG_ERR("[Scene] There is no scene called %s%s\n", name.c_str(), hint.c_str());
             return false;
         }
 
-        if (s_Scenes.IsSwitching || s_Scenes.Wanted || s_Scenes.Running.Step != TransitionStep::None) {
+        if (Scenes::IsSwitching()) {
             LOG_WRN("[Scene] The switch to %s is ignored, because another one is on its way\n", name.c_str());
             return false;
         }
 
-        s_Scenes.Wanted = { name, entry, transition ? transition : s_Scenes.UsualTransition };
+        s_Scenes.Wanted = { name, entry, transition ? transition : s_Scenes.UsualTransition, snapshot };
 
         return true;
     }
@@ -244,6 +252,20 @@ namespace Thane {
 
     void Scenes::SetPlacesArrivals(bool placesArrivals) {
         s_Scenes.PlacesArrivals = placesArrivals;
+    }
+
+    bool Scenes::SwitchToSnapshot(const StorageSnapshot& snapshot, const Ref<SceneTransition>& transition) {
+        std::optional<StoredScene> stored = snapshot.GetScene();
+        if (!stored) {
+            LOG_ERR("[Scene] The snapshot holds no scene. Take one of the playthrough while a scene is on\n");
+            return false;
+        }
+
+        return RequestSwitch(stored->Name, stored->Entry, transition, snapshot);
+    }
+
+    bool Scenes::IsSwitching() {
+        return s_Scenes.IsSwitching || s_Scenes.Wanted || s_Scenes.Running.Step != TransitionStep::None;
     }
 
     Scene* Scenes::GetCurrent() {
@@ -304,10 +326,10 @@ namespace Thane {
     }
 
     void Scenes::Start() {
-        if (s_Scenes.StartScene.IsValid() && !s_Scenes.Wanted)
-            SwitchToStart();
-
         ApplySwitch();
+
+        if (!s_Scenes.Current && s_Scenes.StartScene.IsValid() && SwitchToStart())
+            ApplySwitch();
     }
 
     static void MoveTransition(float ts) {
@@ -323,7 +345,7 @@ namespace Thane {
     }
 
     static void StartTransition(const WantedSwitch& wanted, const SceneSource& source) {
-        s_Scenes.Running = { TransitionStep::Covering, wanted.Transition, 0.0f, source, wanted.Entry };
+        s_Scenes.Running = { TransitionStep::Covering, wanted.Transition, 0.0f, source, wanted.Entry, wanted.Snapshot };
         PauseCurrentScene();
         if (wanted.Transition->BlocksActions)
             Actions::Block(&s_Scenes);
@@ -372,7 +394,7 @@ namespace Thane {
         RunningTransition& running = s_Scenes.Running;
         if (running.Step == TransitionStep::Covering && running.Covered >= 1.0f) {
             running.Step = TransitionStep::Uncovering;
-            EnterScene(running.NextScene, running.NextEntry);
+            EnterScene(running.NextScene, running.NextEntry, running.NextSnapshot);
         } else if (running.Step == TransitionStep::Uncovering && running.Covered <= 0.0f) {
             EndTransition();
         }
@@ -386,7 +408,7 @@ namespace Thane {
             StartTransition(*wanted, *source);
         else if (source) {
             Actions::Block(&s_Scenes);
-            EnterScene(*source, wanted->Entry);
+            EnterScene(*source, wanted->Entry, wanted->Snapshot);
             Actions::Unblock(&s_Scenes);
         }
     }

@@ -10,12 +10,15 @@ namespace YAML {
 }
 
 namespace Thane {
+    struct StoredScene;
+
     class StorageSnapshot {
     public:
         static std::optional<StorageSnapshot> Load(const YAML::Node& saved);
         YAML::Node Save() const;
 
         Lifetime GetLifetime() const { return m_Lifetime; }
+        std::optional<StoredScene> GetScene() const;
 
     private:
         StorageSnapshot(Lifetime lifetime, const YAML::Node& data);

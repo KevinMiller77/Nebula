@@ -6,6 +6,7 @@
 
 #include <Core/ThaneCommon.h>
 #include <Storage/FieldsYAML.h>
+#include <Storage/StoredScene.h>
 #include <Utils/Logging.h>
 #include <Utils/TextYAML.h>
 
@@ -22,6 +23,11 @@ namespace Thane {
         saved[Str::Storage] = SaveValue(m_Lifetime);
 
         return saved;
+    }
+
+    std::optional<StoredScene> StorageSnapshot::GetScene() const {
+        const YAML::Node entry = (*m_Data)[Str::Entry];
+        return IsMissing(entry) ? std::nullopt : std::optional(StoredScene::Load(entry));
     }
 
     static bool IsMapOrMissing(const YAML::Node& saved) {

@@ -208,6 +208,19 @@ TEST_SUITE("Scenes") {
         CHECK(Scenes::Switch(Str::House));
     }
 
+    TEST_CASE("A game that begins in a scene with a broken file begins in the start scene instead") {
+        Game game;
+        game.AddCave();
+        REQUIRE(SaveFile(game.Folder / "assets" / s_CaveFile, "just words"));
+        CHECK(Scenes::Switch(Str::Cave));
+
+        ErrorLog log;
+        Scenes::Start();
+        CHECK_FALSE(log.Errors.empty());
+        CHECK(Scenes::GetCurrentName() == Str::Town);
+        CHECK(Scenes::GetEntry().Reason == EntryReason::Start);
+    }
+
     TEST_CASE("Two scenes with one name, or a scene without a function, are errors at the start") {
         Game game;
         game.AddCave();
