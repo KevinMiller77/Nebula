@@ -19,8 +19,8 @@ namespace Thane {
 
         static void SetTransition(const Ref<SceneTransition>& transition);
         static bool Switch(const std::string& name, const std::string& entryPoint = "", const Variables& values = {}, const Ref<SceneTransition>& transition = nullptr);
-        static bool SwitchToStart();
-        static bool Reload();
+        static bool SwitchToStart(const Ref<SceneTransition>& transition = nullptr);
+        static bool Reload(const Ref<SceneTransition>& transition = nullptr);
 
         static Scene* GetCurrent();
         static const std::string& GetCurrentName();

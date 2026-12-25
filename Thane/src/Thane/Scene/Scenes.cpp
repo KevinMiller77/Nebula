@@ -203,17 +203,17 @@ namespace Thane {
         return RequestSwitch(name, { EntryReason::Switch, s_Scenes.CurrentName, entryPoint, values }, transition);
     }
 
-    bool Scenes::SwitchToStart() {
+    bool Scenes::SwitchToStart(const Ref<SceneTransition>& transition) {
         std::string name = FindSceneName(s_Scenes.StartScene);
         if (name.empty()) {
             LOG_ERR("[Scene] The project's start scene isn't there\n");
             return false;
         }
 
-        return RequestSwitch(name, { EntryReason::Start, s_Scenes.CurrentName });
+        return RequestSwitch(name, { EntryReason::Start, s_Scenes.CurrentName }, transition);
     }
 
-    bool Scenes::Reload() {
+    bool Scenes::Reload(const Ref<SceneTransition>& transition) {
         if (!s_Scenes.Current) {
             LOG_ERR("[Scene] There is no scene to reload\n");
             return false;
@@ -222,7 +222,7 @@ namespace Thane {
         SceneEntry entry = s_Scenes.Entry;
         entry.Reason = EntryReason::Reload;
 
-        return RequestSwitch(s_Scenes.CurrentName, entry);
+        return RequestSwitch(s_Scenes.CurrentName, entry, transition);
     }
 
     Scene* Scenes::GetCurrent() {

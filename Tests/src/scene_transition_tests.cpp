@@ -147,6 +147,36 @@ TEST_SUITE("Scene transition") {
         CHECK_FALSE(Actions::IsHeld(Str::Jump));
     }
 
+    TEST_CASE("Without a transition, a held button has to be pressed again too") {
+        Game game;
+        Scenes::SetTransition(nullptr);
+        Game::HoldKey(KeyCode::Space);
+        CHECK(Scenes::Switch(Str::House));
+        Game::RunFrame();
+        CHECK(Actions::IsHeld(Str::Jump));
+
+        Game::RunFrame();
+        CHECK_FALSE(Actions::IsHeld(Str::Jump));
+    }
+
+    TEST_CASE("Trying again and going to the start can have their own") {
+        Game game;
+        Ref<HalfSecond> own = CreateRef<HalfSecond>();
+        own->OutSeconds = 0.0f;
+        own->InSeconds = 0.0f;
+
+        for (bool isReload : { true, false }) {
+            bool isTaken = isReload ? Scenes::Reload(own) : Scenes::SwitchToStart(own);
+            CHECK(isTaken);
+            Game::RunFrame();
+            Game::RunFrame();
+
+            EntryReason reason = isReload ? EntryReason::Reload : EntryReason::Start;
+            CHECK(Scenes::GetEntry().Reason == reason);
+            Game::RunFrame();
+        }
+    }
+
     TEST_CASE("A transition can leave the actions on") {
         Game game;
         game.Transition->BlocksActions = false;
