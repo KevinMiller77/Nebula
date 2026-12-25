@@ -5,6 +5,7 @@
 #include <Platform/Graphics/Metal/MetalRendererAPI.h>
 
 #include <Metal/Metal.hpp>
+#include <deque>
 #include <utility>
 #include <vector>
 #include <Platform/OS/MacOS/MacImGuiLayer.h>
@@ -75,6 +76,8 @@ namespace Thane {
         // Bound every frame
         MTL::RenderPipelineState* m_RenderPipelineState = nullptr;
         MTL::RenderPassDescriptor* m_RenderPassDescriptor = nullptr;
+
+        std::deque<MTL::CommandBuffer*> m_UnfinishedFrames;
 
         // Created every frame
         MTL::RenderCommandEncoder* m_RenderCommandEncoder = nullptr;

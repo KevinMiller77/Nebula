@@ -45,6 +45,7 @@ namespace Thane {
         static uint32_t GetRenderPassSampleCount();
         static MTL::RenderPassDescriptor* GetCurrentRenderPass();
         static bool IsEncoding();
+        static void WaitForOldestFrame(size_t framesAtOnce);
 
         static void CreateIntResolvePipeline();
         static void QueueIntResolve(MTL::Texture* multisampled, MTL::Texture* resolved);

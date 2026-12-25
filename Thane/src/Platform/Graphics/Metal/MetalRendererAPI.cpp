@@ -268,7 +268,7 @@ namespace Thane {
         if (!s_Context->m_PendingIntResolves.empty())
             EncodeIntResolves();
 
-        bool presented = false;
+        size_t drawableCount = 0;
         {
             THN_PROFILE_SCOPE("MetalRendererAPI::Commit::PresentDrawable");
             if (s_Context->m_RenderPassDescriptor == s_Context->m_MainRenderPassDescriptor) {
@@ -278,7 +278,7 @@ namespace Thane {
                         EncodeFrameCapture(drawable->texture());
 
                     s_Context->m_CommandBuffer->presentDrawable(drawable);
-                    presented = true;
+                    drawableCount = drawable->layer()->maximumDrawableCount();
                 }
             }
         }
@@ -290,9 +290,23 @@ namespace Thane {
         }
 
         // MTKView only releases currentDrawable in draw()
-        if (presented) {
+        if (drawableCount > 0) {
             s_Context->m_MainView->draw();
             s_Context->m_MainPassFresh = true;
+            WaitForOldestFrame(drawableCount);
+        }
+    }
+
+    // Without this, a graphics card that is too slow gets ever more frames to draw, and shows each one later.
+    void MetalRendererAPI::WaitForOldestFrame(size_t framesAtOnce) {
+        THN_PROFILE_FUNCTION();
+        std::deque<MTL::CommandBuffer*>& frames = s_Context->m_UnfinishedFrames;
+        frames.push_back(s_Context->m_CommandBuffer->retain());
+
+        while (frames.size() >= framesAtOnce) {
+            frames.front()->waitUntilCompleted();
+            frames.front()->release();
+            frames.pop_front();
         }
     }
 

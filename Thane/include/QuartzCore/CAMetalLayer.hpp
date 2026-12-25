@@ -11,6 +11,7 @@ namespace CA {
         bool displaySyncEnabled() const;
         void setDisplaySyncEnabled(bool enabled);
         void setOpaque(bool opaque);
+        NS::UInteger maximumDrawableCount() const;
     };
 }
 
@@ -27,4 +28,9 @@ _CA_INLINE void CA::MetalLayer::setDisplaySyncEnabled(bool enabled)
 _CA_INLINE void CA::MetalLayer::setOpaque(bool opaque)
 {
     NS::Object::sendMessage<void>(this, _CA_PRIVATE_SEL(setOpaque_), opaque);
+}
+
+_CA_INLINE NS::UInteger CA::MetalLayer::maximumDrawableCount() const
+{
+    return NS::Object::sendMessage<NS::UInteger>(this, _CA_PRIVATE_SEL(maximumDrawableCount));
 }

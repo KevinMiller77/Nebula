@@ -101,6 +101,8 @@ namespace Private
             "layer");
         _CA_PRIVATE_DEF_SEL(displaySyncEnabled,
             "displaySyncEnabled");
+        _CA_PRIVATE_DEF_SEL(maximumDrawableCount,
+            "maximumDrawableCount");
         _CA_PRIVATE_DEF_SEL(setDisplaySyncEnabled_,
             "setDisplaySyncEnabled:");
         _CA_PRIVATE_DEF_SEL(setOpaque_,
