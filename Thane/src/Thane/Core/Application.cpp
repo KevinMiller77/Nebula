@@ -9,6 +9,7 @@
 #include <Asset/AssetTypes.h>
 #include <Asset/TextureAsset.h>
 #include <Audio/AudioCore.h>
+#include <Core/AppStates.h>
 #include <Core/EngineAssets.h>
 #include <Core/Input.h>
 #include <Core/VFS.h>
@@ -98,6 +99,7 @@ namespace Thane {
     {
 		THN_PROFILE_FUNCTION();
         EngLayerStack.Clear();
+        AppStates::Shutdown();
         Scenes::Shutdown();
         imGuiLayer = nullptr;
         Actions::Reset();
@@ -152,6 +154,7 @@ namespace Thane {
 
             OnAppFixedUpdate(m_Spec.FixedStep);
             Scenes::OnFixedUpdate(m_Spec.FixedStep);
+            AppStates::OnFixedUpdate(m_Spec.FixedStep);
 
             Actions::EndStep();
             m_FixedAccumulator -= m_Spec.FixedStep;
@@ -164,6 +167,7 @@ namespace Thane {
 
         uint32 newUpdate = ups.FrameKeep();
         Scenes::OnUpdate(ts);
+        AppStates::OnUpdate(ts);
 
         {
             THN_PROFILE_SCOPE("Layer updates");
@@ -239,6 +243,7 @@ namespace Thane {
             }
         }
 
+        AppStates::OnEvent(e);
         Actions::OnEvent(e);
     }
 
@@ -284,11 +289,40 @@ namespace Thane {
         return total > 0.0f ? frameTimes.size() / total : 0.0f;
     }
 
+    void Application::DrawAll()
+    {
+        if (AppStates::HidesScene())
+        {
+            RendererConfig::BeginMainPass(true, { 0.0f, 0.0f, 0.0f, 1.0f });
+            RendererConfig::EndMainPass();
+        }
+        else
+        {
+            Scenes::Draw();
+        }
+
+        AppStates::Draw();
+        Scenes::DrawTransition();
+    }
+
+    // After a pause the scene goes on at the same time between two physics steps, or everything would jump
+    void Application::ChangeStates()
+    {
+        bool wasPaused = Scenes::IsPaused();
+        AppStates::ApplyChanges();
+
+        if (Scenes::IsPaused() && !wasPaused)
+            m_PausedAccumulator = m_FixedAccumulator;
+        else if (!Scenes::IsPaused() && wasPaused)
+            m_FixedAccumulator = m_PausedAccumulator;
+    }
+
     // Loading takes time that scripts and physics shouldn't see, or everything jumps in the new scene
-    void Application::SwitchScene()
+    void Application::SwitchSceneAndStates()
     {
         Timer spent;
         Scenes::ApplySwitch();
+        ChangeStates();
         m_SwitchSeconds = (float)spent.GetTimePassed();
     }
 
@@ -296,6 +330,7 @@ namespace Thane {
     {
         THN_PROFILE_FUNCTION();
         Scenes::Start();
+        ChangeStates();
 
         while (running)
         {
@@ -320,8 +355,7 @@ namespace Thane {
                         Renderer2D::BeginFrame();
                         OnFixedUpdate(ts);
                         OnUpdate(ts);
-                        Scenes::Draw();
-                        Scenes::DrawTransition();
+                        DrawAll();
                     }
                     if (imGuiLayer)
                     {
@@ -336,7 +370,7 @@ namespace Thane {
                     }
 
                     if (running)
-                        SwitchScene();
+                        SwitchSceneAndStates();
                 }
 
                 {
@@ -348,6 +382,7 @@ namespace Thane {
 
         // While the app is still whole, because layers and scripts may use it
         EngLayerStack.Clear();
+        AppStates::Shutdown();
         Scenes::Shutdown();
     }
 }

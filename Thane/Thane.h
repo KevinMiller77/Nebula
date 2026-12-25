@@ -24,6 +24,8 @@
 #include <Core/PlatformInfo.h>
 #include <Core/FileDialog.h>
 #include <Core/Layer.h>
+#include <Core/AppState.h>
+#include <Core/AppStates.h>
 #include <Core/Application.h>
 #include <Core/Window.h>
 #include <Core/InputSettings.h>
