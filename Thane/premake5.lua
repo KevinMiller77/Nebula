@@ -144,7 +144,7 @@ project "ThaneEngine"
 
     filter "system:windows"
         defines { "NOMINMAX" }
-        buildoptions { "/Zc:char8_t-" }
+        buildoptions { "/Zc:char8_t-", "/utf-8" }
         files { "ext/imgui/backends/imgui_impl_win32.cpp" }
         removefiles {
             "src/Platform/Graphics/Metal/**",
@@ -194,7 +194,7 @@ function ThaneApp()
 
     filter "system:windows"
         defines { "_CRT_SECURE_NO_WARNINGS", "NOMINMAX" }
-        buildoptions { "/Zc:char8_t-" }
+        buildoptions { "/Zc:char8_t-", "/utf-8" }
         links { "opengl32", "dwmapi", "user32", "gdi32", "shell32", "ole32", "uuid", "xinput", "hid", "bthprops", "winusb", "cfgmgr32" }
 
     filter "system:linux"
