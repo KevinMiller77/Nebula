@@ -73,7 +73,7 @@ namespace Thane {
         RefreshValues(ActionMoment::Canceled);
     }
 
-    void ActionStack::SetInput(const InputCode& input, Vec2f value) {
+    void ActionStack::SetInput(const InputCode& input, Vec2f value, ActionMoment endedAs) {
         m_LastChange = input.GetName();
 
         if (value != s_Zero)
@@ -89,7 +89,7 @@ namespace Thane {
         else if (wasPressed && !isPressed)
             LetGo(input);
 
-        RefreshValues(ActionMoment::Stopped);
+        RefreshValues(endedAs);
     }
 
     void ActionStack::ReplaceLastAmount(const InputCode& input, Vec2f amount) {
@@ -122,14 +122,15 @@ namespace Thane {
         }
 
         RefreshValues(ActionMoment::Canceled);
-        CancelUnheldFromKeysAndMouse();
+        CancelUnheldFrom(InputDevice::KeyboardAndMouse);
     }
 
     // A Toggle, or a DoubleTap that waits for its second press
-    void ActionStack::CancelUnheldFromKeysAndMouse() {
+    void ActionStack::CancelUnheldFrom(InputDevice device) {
         for (ActiveSet& set : m_SetsFromBottom) {
             for (ActiveAction& action : set.Actions) {
-                if (action.Value == s_Zero && action.PressedBy != InputCode::DeviceKind::Gamepad)
+                bool isFromGamepad = action.PressedBy == InputCode::DeviceKind::Gamepad;
+                if (action.Value == s_Zero && isFromGamepad == (device == InputDevice::Gamepad))
                     End(action, ActionMoment::Canceled);
             }
         }

@@ -243,6 +243,17 @@ namespace Thane {
             Events::Send(next);
     }
 
+    static void SendMoments() {
+        for (const ActionEvent& moment : s_State.Stack.TakeMoments()) {
+            if (moment.Moment != ActionMoment::Ongoing) {
+                s_State.FrameMoments.insert({ moment.Name, moment.Moment });
+                s_State.StepMoments.insert({ moment.Name, moment.Moment });
+            }
+
+            Events::Send(moment);
+        }
+    }
+
     static void ChangeInput(const InputCode& input, bool isDown) {
         s_State.InputChanges.push_back([=] { s_State.Stack.SetInput(input, { isDown ? 1.0f : 0.0f, 0.0f }); });
     }
@@ -348,6 +359,39 @@ namespace Thane {
         ChangeGamepadInput(event.GetGamepad(), event.GetInput(), isAtRest ? s_Rest : event.GetValue());
     }
 
+    static void EraseGamepad(std::set<std::pair<int, GamepadCode>>& inputs, int gamepad) {
+        for (auto input = inputs.begin(); input != inputs.end();)
+            input = input->first == gamepad ? inputs.erase(input) : std::next(input);
+    }
+
+    // What another gamepad holds goes on. The game hears of the loss once the actions are canceled
+    static void LoseGamepad(int gamepad) {
+        EraseGamepad(s_State.WaitingForRest, gamepad);
+        EraseGamepad(s_State.Pushed, gamepad);
+
+        std::map<GamepadCode, Vec2f> changes;
+        for (auto& [input, byGamepad] : s_State.GamepadInputs) {
+            if (byGamepad.erase(gamepad) > 0)
+                changes[input] = FindStrongest(byGamepad);
+        }
+
+        DeviceChanged& next = s_State.NextInUse;
+        bool wasInUse = next.Device == InputDevice::Gamepad && next.Gamepad == gamepad;
+        if (wasInUse)
+            next.Device = InputDevice::KeyboardAndMouse;
+
+        s_State.InputChanges.push_back([=] {
+            for (const auto& [input, amount] : changes)
+                s_State.Stack.SetInput(input, amount, ActionMoment::Canceled);
+
+            if (wasInUse)
+                s_State.Stack.CancelUnheldFrom(InputDevice::Gamepad);
+
+            SendMoments();
+            Events::Send(DeviceLost { gamepad, wasInUse });
+        });
+    }
+
     static void AddWheel(float amount) {
         s_State.Wheel += amount;
 
@@ -421,6 +465,9 @@ namespace Thane {
             case EventType::GamepadInput:
                 MoveGamepad(static_cast<GamepadInputEvent&>(event));
                 return;
+            case EventType::GamepadLost:
+                LoseGamepad(static_cast<GamepadLostEvent&>(event).GetGamepad());
+                return;
             default:
                 break;
         }
@@ -441,17 +488,6 @@ namespace Thane {
                 break;
             default:
                 break;
-        }
-    }
-
-    static void SendMoments() {
-        for (const ActionEvent& moment : s_State.Stack.TakeMoments()) {
-            if (moment.Moment != ActionMoment::Ongoing) {
-                s_State.FrameMoments.insert({ moment.Name, moment.Moment });
-                s_State.StepMoments.insert({ moment.Name, moment.Moment });
-            }
-
-            Events::Send(moment);
         }
     }
 

@@ -54,7 +54,7 @@ namespace Thane {
 
         enum class Op {
             Frames, Wait,
-            KeyDown, KeyUp, MouseMove, MouseDown, MouseUp, Scroll, Pad, Focus,
+            KeyDown, KeyUp, MouseMove, MouseDown, MouseUp, Scroll, Pad, PadLost, Focus,
             Resize, Fullscreen, Maximize,
             Capture, Quit, Seed
         };
@@ -126,6 +126,11 @@ namespace Thane {
             std::string action, target;
             in >> action >> target;
             action = ToLowercase(action);
+
+            if (action == Str::lost) {
+                out.push_back({ Op::PadLost, std::atoi(target.c_str()) });
+                return true;
+            }
 
             int code = 0;
             if (!ParseGamepadInput(target, code))
@@ -322,6 +327,11 @@ namespace Thane {
                     app->InjectEvent(event);
                     break;
                 }
+                case Op::PadLost: {
+                    GamepadLostEvent event(command.Code);
+                    app->InjectEvent(event);
+                    break;
+                }
                 case Op::Focus:      Actions::SetFocus(command.Code == 1); break;
                 case Op::Resize:     window->SetWindowSize((uint32)command.A, (uint32)command.B); break;
                 case Op::Fullscreen: window->ToggleFullscreen(); break;
@@ -457,6 +467,9 @@ namespace Thane {
                         std::snprintf(line, sizeof(line), "%s %s %s %.9g %.9g %d\n", Str::pad, Str::move, name.c_str(), input.GetValue().X, input.GetValue().Y, input.GetGamepad());
                         break;
                     }
+                    case EventType::GamepadLost:
+                        std::snprintf(line, sizeof(line), "%s %s %d\n", Str::pad, Str::lost, ((GamepadLostEvent&)event).GetGamepad());
+                        break;
                     case EventType::WindowLostFocus:
                     case EventType::WindowFocus: {
                         if (Input::IsScripted())

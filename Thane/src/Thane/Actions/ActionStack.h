@@ -35,10 +35,11 @@ namespace Thane {
         void Pop(const Ref<ActionSet>& set);
         void Swap(const Ref<ActionSet>& from, const Ref<ActionSet>& to);
 
-        void SetInput(const InputCode& input, Vec2f value);
+        void SetInput(const InputCode& input, Vec2f value, ActionMoment endedAs = ActionMoment::Stopped);
         void ReplaceLastAmount(const InputCode& input, Vec2f amount);
         void ReleaseInputs();
         void ReleaseKeysAndMouse();
+        void CancelUnheldFrom(InputDevice device);
 
         void AddTime(float ts);
         bool CountNextByTime();
@@ -66,7 +67,6 @@ namespace Thane {
         void Press(const InputCode& input);
         void LetGo(const InputCode& input);
         void ReleaseHiddenButtons();
-        void CancelUnheldFromKeysAndMouse();
         void RefreshValues(ActionMoment endedAs);
         void Cancel(ActiveSet& set);
 

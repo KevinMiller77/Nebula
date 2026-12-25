@@ -775,6 +775,99 @@ TEST_SUITE("Actions") {
         CHECK(Actions::GetDevice() == InputDevice::Gamepad);
     }
 
+    TEST_CASE("A lost gamepad cancels what it held, then tells the game") {
+        Player player;
+        Actions::Push(MakeCar());
+        player.Update();
+
+        int losses = 0;
+        Listener onLoss = Events::Listen<DeviceLost>([&](const DeviceLost& loss) {
+            CHECK(player.Heard == Moments { "Jump canceled", "Drive canceled" });
+            CHECK(loss.Gamepad == 2);
+            CHECK(loss.WasInUse);
+            CHECK(Actions::GetDevice() == InputDevice::KeyboardAndMouse);
+            losses++;
+        });
+
+        player.Send<GamepadInputEvent>(2, GamepadCode::South, Vec2f(1.0f, 0.0f));
+        player.Send<GamepadInputEvent>(2, GamepadCode::LeftStick, Vec2f(1.0f, 0.0f));
+        player.Update();
+
+        player.Send<GamepadLostEvent>(2);
+        player.Send<GamepadInputEvent>(2, GamepadCode::South, Vec2f(0.0f, 0.0f));
+        player.Send<GamepadInputEvent>(2, GamepadCode::LeftStick, Vec2f(0.0f, 0.0f));
+        CHECK(player.Update() == Moments { "Jump canceled", "Drive canceled" });
+        CHECK(losses == 1);
+
+        player.Send<GamepadInputEvent>(2, GamepadCode::South, Vec2f(1.0f, 0.0f));
+        CHECK(player.Update() == Moments { "Jump started", "Jump triggered" });
+    }
+
+    TEST_CASE("Losing a gamepad nobody plays on changes nothing for the other one") {
+        Player player;
+        Actions::Push(MakeCar());
+        player.World->Add({ "Sprint", { GamepadCode::North }, ActionWhen::Toggle() });
+        player.World->Add({ "Crouch", { KeyCode::C }, ActionWhen::Toggle() });
+        Actions::Pop(player.World);
+        Actions::Push(player.World);
+        player.Update();
+
+        std::vector<bool> wasInUse;
+        Listener onLoss = Events::Listen<DeviceLost>([&](const DeviceLost& loss) { wasInUse.push_back(loss.WasInUse); });
+
+        player.Press(KeyCode::C);
+        player.Release(KeyCode::C);
+        for (int gamepad : { 1, 0 })
+            player.Send<GamepadInputEvent>(gamepad, GamepadCode::South, Vec2f(1.0f, 0.0f));
+        player.Send<GamepadInputEvent>(0, GamepadCode::North, Vec2f(1.0f, 0.0f));
+        player.Send<GamepadInputEvent>(0, GamepadCode::North, Vec2f(0.0f, 0.0f));
+        player.Update();
+
+        player.Send<GamepadLostEvent>(1);
+        CHECK(player.Update().empty());
+        CHECK(Actions::IsHeld("Jump"));
+        CHECK(Actions::IsHeld("Sprint"));
+
+        player.Send<GamepadLostEvent>(0);
+        CHECK(player.Update() == Moments { "Jump canceled", "Sprint canceled" });
+        CHECK(wasInUse == std::vector<bool> { false, true });
+        CHECK(Actions::IsHeld("Crouch"));
+    }
+
+    TEST_CASE("A gamepad that comes back starts anew, whatever the lost one held") {
+        Player player;
+        Actions::Push(MakeCar());
+        Actions::SetFocus(false);
+        player.Send<GamepadInputEvent>(0, GamepadCode::South, Vec2f(1.0f, 0.0f));
+        Actions::SetFocus(true);
+        player.Update();
+
+        player.Send<GamepadLostEvent>(0);
+        player.Send<GamepadInputEvent>(0, GamepadCode::South, Vec2f(1.0f, 0.0f));
+        CHECK(player.Update() == Moments { "Jump started", "Jump triggered" });
+        CHECK(Actions::GetDevice() == InputDevice::Gamepad);
+    }
+
+    TEST_CASE("A key goes on when the gamepad is lost, and the game hears it wasn't in use") {
+        Player player;
+        player.World->Add({ "Jump", { KeyCode::E, GamepadCode::South } });
+        Actions::Pop(player.World);
+        Actions::Push(player.World);
+        player.Update();
+
+        bool wasInUse = true;
+        Listener onLoss = Events::Listen<DeviceLost>([&](const DeviceLost& loss) { wasInUse = loss.WasInUse; });
+
+        player.Send<GamepadInputEvent>(0, GamepadCode::South, Vec2f(1.0f, 0.0f));
+        player.Press(KeyCode::E);
+        player.Update();
+
+        player.Send<GamepadLostEvent>(0);
+        CHECK(player.Update().empty());
+        CHECK(Actions::IsHeld("Jump"));
+        CHECK_FALSE(wasInUse);
+    }
+
     TEST_CASE("The project's sets are on, and names in the others are known") {
         TempFolder folder;
         AssetTypes::RegisterEngineTypes();
