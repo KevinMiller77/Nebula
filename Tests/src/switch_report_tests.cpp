@@ -151,6 +151,12 @@ TEST_SUITE("SwitchReport") {
         }
     }
 
+    TEST_CASE("A short report asks for a start") {
+        CHECK(IsShortSwitchReport({ 0x3F, 0x00 }));
+        CHECK_FALSE(IsShortSwitchReport({ 0x30, 0x00 }));
+        CHECK_FALSE(IsShortSwitchReport({}));
+    }
+
     TEST_CASE("Other gamepads and other reports are left alone") {
         Bytes tooShort = MakeReport();
         tooShort.pop_back();

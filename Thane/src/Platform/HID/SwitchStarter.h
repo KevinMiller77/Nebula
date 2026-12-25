@@ -12,7 +12,7 @@ namespace Thane {
     public:
         using StartFn = std::function<std::optional<StickRanges>()>;
 
-        void Begin(const void* handle, const HidProduct& product, const StartFn& start);
+        void Begin(const void* handle, const HidDevice& device, const StartFn& start);
         void Cancel(const void* handle);
         bool IsStarting(const void* handle) const;
 
@@ -20,7 +20,7 @@ namespace Thane {
 
     private:
         struct Attempt {
-            HidProduct Product;
+            HidDevice Device;
             StartFn Start;
 
             std::future<std::optional<StickRanges>> Answer;

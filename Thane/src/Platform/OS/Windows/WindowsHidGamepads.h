@@ -16,6 +16,7 @@ namespace Thane {
 
     private:
         void AddReports(int64 input);
+        void BeginSwitchStart(void* handle);
 
         HidGamepads m_Gamepads;
         SwitchStarter m_Starter;

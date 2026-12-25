@@ -13,6 +13,7 @@
 #include <Platform/HID/PlayStationReport.h>
 #include <Utils/Logging.h>
 
+#include "WindowsSwitchHid.h"
 #include "WindowsSwitchUsb.h"
 
 namespace Thane {
@@ -40,6 +41,10 @@ namespace Thane {
             return {};
 
         return path;
+    }
+
+    static bool IsBluetoothPath(const std::wstring& path) {
+        return path.find(s_BluetoothService) != std::wstring::npos;
     }
 
     static uint64 ReadBluetoothAddress(HANDLE file) {
@@ -70,7 +75,7 @@ namespace Thane {
             return;
 
         std::wstring path = FindPath(handle);
-        device.IsBluetooth = path.find(s_BluetoothService) != std::wstring::npos;
+        device.IsBluetooth = IsBluetoothPath(path);
 
         if (std::optional<uint8> addressReport = FindAddressReport(device.Product)) {
             device.Address = ReadAddress(path, device.IsBluetooth, *addressReport);
@@ -118,9 +123,26 @@ namespace Thane {
         if (wParam == GIDC_REMOVAL) {
             m_Starter.Cancel(handle);
             m_Gamepads.Remove(handle);
-        } else if (HidProduct product = FindProduct(handle); IsSwitch2Pro(product)) {
-            m_Starter.Begin(handle, product, [path = FindPath(handle)] { return StartSwitch2ProOnCable(path); });
+        } else {
+            BeginSwitchStart(handle);
         }
+    }
+
+    void WindowsHidGamepads::BeginSwitchStart(void* handle) {
+        HidDevice device;
+        device.Product = FindProduct(handle);
+
+        std::wstring path = FindPath(handle);
+        if (IsSwitch2Pro(device.Product))
+            m_Starter.Begin(handle, device, [path] { return StartSwitch2ProOnCable(path); });
+        if (!IsSwitchPro(device.Product) || m_Starter.IsStarting(handle))
+            return;
+
+        device.IsBluetooth = IsBluetoothPath(path);
+        if (device.IsBluetooth)
+            device.Address = ReadAddress(path, true, 0);
+
+        m_Starter.Begin(handle, device, [path, isBluetooth = device.IsBluetooth] { return StartSwitchProOverHid(path, isBluetooth); });
     }
 
     void WindowsHidGamepads::AddReports(int64 input) {
@@ -139,7 +161,11 @@ namespace Thane {
         const RAWHID& reports = raw.data.hid;
         for (DWORD i = 0; i < reports.dwCount; i++) {
             const BYTE* report = reports.bRawData + i * reports.dwSizeHid;
-            m_Gamepads.AddReport(handle, std::vector<uint8>(report, report + reports.dwSizeHid));
+            std::vector<uint8> reportBytes(report, report + reports.dwSizeHid);
+            if (IsShortSwitchReport(reportBytes))
+                BeginSwitchStart(handle);
+
+            m_Gamepads.AddReport(handle, reportBytes);
         }
     }
 

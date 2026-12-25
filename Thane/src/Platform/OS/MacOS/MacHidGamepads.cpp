@@ -67,7 +67,7 @@ namespace Thane {
         buffer.resize(s_ReportSize);
         IOHIDDeviceRegisterInputReportCallback(device, buffer.data(), (CFIndex)buffer.size(), OnReport, &self.m_Gamepads);
 
-        self.m_Starter.Begin(device, Switch2ProProduct, [id = FindDeviceId(device)] { return StartSwitch2ProOnCable(id); });
+        self.m_Starter.Begin(device, { Switch2ProProduct }, [id = FindDeviceId(device)] { return StartSwitch2ProOnCable(id); });
     }
 
     void MacHidGamepads::OnUnplugged(void* gamepads, int, void*, IOHIDDeviceRef device) {

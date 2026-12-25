@@ -7,9 +7,9 @@
 namespace Thane {
     static constexpr float s_RetrySeconds = 1.0f;
 
-    void SwitchStarter::Begin(const void* handle, const HidProduct& product, const StartFn& start) {
+    void SwitchStarter::Begin(const void* handle, const HidDevice& device, const StartFn& start) {
         if (!IsStarting(handle))
-            m_Attempts[handle] = { product, start, std::async(std::launch::async, start) };
+            m_Attempts[handle] = { device, start, std::async(std::launch::async, start) };
     }
 
     void SwitchStarter::Cancel(const void* handle) {
@@ -38,7 +38,8 @@ namespace Thane {
 
             std::optional<StickRanges> ranges = attempt.Answer.get();
             if (ranges) {
-                gamepads.Add(handle, { attempt.Product, 0, false, *ranges });
+                attempt.Device.Ranges = *ranges;
+                gamepads.Add(handle, attempt.Device);
                 m_Attempts.erase(current);
                 continue;
             }
@@ -46,7 +47,7 @@ namespace Thane {
             attempt.SecondsToNextTry = s_RetrySeconds;
             if (!gamepads.IsKnown(handle)) {
                 LOG_ERR("[Gamepads] Can't start a Switch gamepad. Another program may be using it\n");
-                gamepads.Add(handle, { attempt.Product });
+                gamepads.Add(handle, attempt.Device);
             }
         }
     }

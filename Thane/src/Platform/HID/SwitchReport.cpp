@@ -3,7 +3,7 @@
 #include <algorithm>
 
 namespace Thane {
-    static constexpr int s_Nintendo = 0x057E;
+    static constexpr uint8 s_ShortReport = 0x3F;
 
     static constexpr size_t s_ButtonsStart = 3;
     static constexpr size_t s_LeftStickStart = 6;
@@ -29,7 +29,7 @@ namespace Thane {
         std::vector<ReportButton> Buttons;
     };
 
-    static const SwitchLayout s_SwitchProLayout = { 0x2009, 0x30, 12, { 2, 1, 2, 0, 3 }, {
+    static const SwitchLayout s_SwitchProLayout = { SwitchProProduct.Product, 0x30, 12, { 2, 1, 2, 0, 3 }, {
         { GamepadCode::West, 0, 0 }, { GamepadCode::North, 0, 1 }, { GamepadCode::South, 0, 2 }, { GamepadCode::East, 0, 3 },
         { GamepadCode::LeftShoulder, 2, 6 }, { GamepadCode::RightShoulder, 0, 6 },
         { GamepadCode::LeftTrigger, 2, 7 }, { GamepadCode::RightTrigger, 0, 7 },
@@ -47,7 +47,7 @@ namespace Thane {
 
     static const SwitchLayout* FindLayout(const HidProduct& product, const std::vector<uint8>& bytes) {
         for (const SwitchLayout* layout : { &s_SwitchProLayout, &s_Switch2ProLayout }) {
-            bool isProduct = product.Vendor == s_Nintendo && product.Product == layout->Product;
+            bool isProduct = product.Vendor == SwitchProProduct.Vendor && product.Product == layout->Product;
             if (isProduct && bytes.size() >= layout->SmallestSize && bytes.front() == layout->Report)
                 return layout;
         }
@@ -82,8 +82,17 @@ namespace Thane {
         return reachAbove > 0.0f && reachBelow > 0.0f && middle + reachAbove <= s_HighestPlace && middle - reachBelow >= 0.0f;
     }
 
+    bool IsSwitchPro(const HidProduct& product) {
+        return product.Vendor == SwitchProProduct.Vendor && product.Product == SwitchProProduct.Product;
+    }
+
     bool IsSwitch2Pro(const HidProduct& product) {
         return product.Vendor == Switch2ProProduct.Vendor && product.Product == Switch2ProProduct.Product;
+    }
+
+    // A Switch Pro on Bluetooth sends these until it is started, and again after it was off
+    bool IsShortSwitchReport(const std::vector<uint8>& bytes) {
+        return !bytes.empty() && bytes.front() == s_ShortReport;
     }
 
     // Where the gamepad's own stick rests and how far it goes. A range that can't be right gives the usual one

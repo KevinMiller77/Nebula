@@ -6,6 +6,7 @@
 
 #include <Platform/HID/SwitchStarter.h>
 
+#include "error_log.h"
 #include "sent_inputs.h"
 #include "switch_pad.h"
 
@@ -18,7 +19,7 @@ namespace {
 
     struct Starting {
         void Begin() {
-            Starter.Begin(Handle, Switch2Pro, [this]() -> std::optional<StickRanges> {
+            Starter.Begin(Handle, { Switch2Pro }, [this]() -> std::optional<StickRanges> {
                 Tries++;
                 return CanStart ? std::optional(StickRanges { HalfRange, HalfRange }) : std::nullopt;
             });
@@ -79,6 +80,21 @@ TEST_SUITE("SwitchStarter") {
         REQUIRE(starting.WaitUntil([&] { return !starting.Starter.IsStarting(Handle); }));
         CHECK(starting.Tries == 2);
         CHECK(starting.ReadLeftStick() == 0.5f);
+    }
+
+    TEST_CASE("Trying again and again is an error only once") {
+        ErrorLog log;
+        Starting starting;
+        starting.CanStart = false;
+        starting.Begin();
+
+        for (int i = 0; i < 2000 && starting.Tries < 4; i++) {
+            starting.Starter.AddStarted(starting.Gamepads, 1.1f);
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+
+        CHECK(starting.Tries == 4);
+        CHECK(log.Errors.size() == 1);
     }
 
     TEST_CASE("A gamepad that is unplugged while it starts is never added") {
