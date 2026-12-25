@@ -8,7 +8,7 @@
 #include <Core/ThaneCommon.h>
 #include <Math/MathYAML.h>
 #include <Utils/TextYAML.h>
-#include <Utils/UniqueName.h>
+#include <Utils/UsedNames.h>
 
 namespace Thane {
     static constexpr int s_MaxSide = 16384;

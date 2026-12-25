@@ -1,17 +1,17 @@
 #include "LayerStack.h"
 
-#include <Utils/UniqueName.h>
+#include <Utils/UsedNames.h>
 
 namespace Thane {
     static constexpr char s_DefaultLayerName[] = "Layer";
 
     void LayerStack::MakeNameUnique(Layer& layer) const
     {
-        UniqueName unique(layer.GetName(), s_DefaultLayerName);
+        UsedNames used;
         for (const Ref<Layer>& other : layers)
-            unique.Avoid(other->GetName());
+            used.Add(other->GetName());
 
-        layer.SetName(unique.Get());
+        layer.SetName(used.FindFree(layer.GetName(), s_DefaultLayerName));
     }
 
     LayerStack::~LayerStack()

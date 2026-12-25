@@ -5,7 +5,7 @@
 #include <Asset/AssetRefYAML.h>
 #include <Core/ThaneCommon.h>
 #include <Utils/Logging.h>
-#include <Utils/UniqueName.h>
+#include <Utils/UsedNames.h>
 
 namespace Thane {
     static constexpr char s_DefaultSequenceName[] = "Sequence";
@@ -13,14 +13,15 @@ namespace Thane {
     Str( Sequences );
 
     std::string AnimSet::AddSequence(const std::string& name, const Ref<AnimSequence>& sequence) {
-        UniqueName unique(name, s_DefaultSequenceName);
-        for (const auto& [taken, other] : m_Sequences)
-            unique.Avoid(taken);
+        UsedNames used;
+        for (const auto& [usedName, other] : m_Sequences)
+            used.Add(usedName);
 
-        m_Sequences[unique.Get()] = sequence;
+        std::string free = used.FindFree(name, s_DefaultSequenceName);
+        m_Sequences[free] = sequence;
         MarkDirty();
 
-        return unique.Get();
+        return free;
     }
 
     Ref<AnimSequence> AnimSet::AddSequence(const std::string& name, uint32_t directionCount) {

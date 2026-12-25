@@ -4,7 +4,7 @@
 
 #include <Core/ThaneCommon.h>
 #include <Utils/TextYAML.h>
-#include <Utils/UniqueName.h>
+#include <Utils/UsedNames.h>
 
 namespace Thane {
     Str( Name    );

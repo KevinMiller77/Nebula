@@ -3,7 +3,7 @@
 #include "Components.h"
 
 #include <Physics/PhysicsWorld2D.h>
-#include <Utils/UniqueName.h>
+#include <Utils/UsedNames.h>
 
 #include <algorithm>
 
@@ -66,10 +66,10 @@ namespace Thane{
 
 	void Entity::SetName(const std::string& name)
 	{
-		UniqueName unique(name, s_DefaultName);
+		UsedNames used;
 		auto avoid = [&](Entity sibling) {
 			if (sibling != *this && sibling.IsValid())
-				unique.Avoid(sibling.GetName());
+				used.Add(sibling.GetName());
 		};
 
 		if (Entity parent = GetParent()) {
@@ -80,7 +80,7 @@ namespace Thane{
 				avoid({ root, ParentScene });
 		}
 
-		GetComponent<IdentityComponent>().Name = unique.Get();
+		GetComponent<IdentityComponent>().Name = used.FindFree(name, s_DefaultName);
 	}
 
 	void Entity::SetParent(Entity parent)

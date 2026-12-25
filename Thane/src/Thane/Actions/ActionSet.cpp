@@ -9,7 +9,7 @@
 #include <Utils/Logging.h>
 #include <Utils/StringOps.h>
 #include <Utils/TextYAML.h>
-#include <Utils/UniqueName.h>
+#include <Utils/UsedNames.h>
 
 namespace Thane {
     static constexpr char s_DefaultName[] = "Action";

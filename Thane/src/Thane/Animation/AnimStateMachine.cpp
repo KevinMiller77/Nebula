@@ -6,7 +6,7 @@
 #include <Core/ThaneCommon.h>
 #include <Utils/EnumNames.h>
 #include <Utils/Logging.h>
-#include <Utils/UniqueName.h>
+#include <Utils/UsedNames.h>
 
 namespace Thane {
     static constexpr char s_AnyStateName[]     = "*";

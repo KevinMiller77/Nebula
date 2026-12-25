@@ -3,7 +3,7 @@
 #include <fstream>
 
 #include <Core/ThaneCommon.h>
-#include <Utils/UniqueName.h>
+#include <Utils/UsedNames.h>
 
 namespace Thane {
     namespace Importer {
@@ -376,12 +376,12 @@ namespace Thane {
                     return;
                 }
                 else {
-                    UniqueName unique(name, s_DefaultNodeName);
+                    UsedNames used;
                     for (const Ref<iMeshNode>& node : outMeshScene->mMeshes)
-                        unique.Avoid(node->mName);
+                        used.Add(node->mName);
 
                     currentSubNodeRef = CreateRef<iMeshNode>();
-                    currentSubNodeRef->mName = unique.Get();
+                    currentSubNodeRef->mName = used.FindFree(name, s_DefaultNodeName);
 
                     NodeOpen = true;
                 }

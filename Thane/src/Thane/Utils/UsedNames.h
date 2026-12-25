@@ -5,6 +5,7 @@
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
+#include <vector>
 
 namespace Thane {
     class UsedNames {
@@ -24,4 +25,13 @@ namespace Thane {
         std::unordered_set<std::string> m_Names;
         std::unordered_map<std::string, NumberRanges> m_NumbersByBase;
     };
+
+    template<typename T>
+    std::string GetUniqueName(const std::string& wanted, const std::string& fallback, const std::vector<T>& others) {
+        UsedNames used;
+        for (const T& other : others)
+            used.Add(other.Name);
+
+        return used.FindFree(wanted, fallback);
+    }
 }

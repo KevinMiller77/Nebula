@@ -8,7 +8,7 @@
 #include <Graphics/Renderer2D.h>
 #include <Scene/Scenes.h>
 #include <Utils/Logging.h>
-#include <Utils/UniqueName.h>
+#include <Utils/UsedNames.h>
 
 namespace Thane {
     Str( AppState );
@@ -32,11 +32,11 @@ namespace Thane {
     }
 
     static void MakeStateNameUnique(AppState& state) {
-        UniqueName unique(state.GetName(), Str::AppState);
+        UsedNames used;
         for (const Ref<AppState>& other : s_AppStates.FromBottom)
-            unique.Avoid(other->GetName());
+            used.Add(other->GetName());
 
-        state.SetName(unique.Get());
+        state.SetName(used.FindFree(state.GetName(), Str::AppState));
     }
 
     static void AddState(const Ref<AppState>& state) {
