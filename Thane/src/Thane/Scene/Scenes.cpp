@@ -7,7 +7,10 @@
 
 #include <Actions/Actions.h>
 #include <Asset/AssetManager.h>
+#include <Core/Application.h>
 #include <Events/Events.h>
+#include <Graphics/Renderer2D.h>
+#include <Graphics/RendererConfig.h>
 #include <Scene/Components.h>
 #include <Scene/Scene.h>
 #include <Scene/SceneAsset.h>
@@ -314,9 +317,24 @@ namespace Thane {
             s_Scenes.Current->OnUpdateRuntime(ts);
     }
 
+    // In window points from the bottom left, over everything the scene drew
+    static void DrawTransition(SceneTransition& transition, float covered) {
+        const Ref<Window> window = Application::Get()->GetWindow();
+        Vec2f screenSize = { (float)window->GetWidth(), (float)window->GetHeight() };
+
+        RendererConfig::BeginMainPass(false, {});
+        Renderer2D::BeginScene(Mat4f::orthographic(0.0f, screenSize.X, screenSize.Y, 0.0f, -1.0f, 1.0f), false);
+        transition.Draw(covered, screenSize);
+        Renderer2D::EndScene();
+        RendererConfig::EndMainPass();
+    }
+
     void Scenes::Draw() {
         if (s_Scenes.Current)
             s_Scenes.Current->OnDrawRuntime();
+
+        if (s_Scenes.Running.Step != TransitionStep::None)
+            DrawTransition(*s_Scenes.Running.Transition, s_Scenes.Running.Covered);
     }
 
     // Runs after the frame is drawn, so the picture was fully covered once before the scene is swapped

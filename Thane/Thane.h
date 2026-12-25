@@ -95,6 +95,7 @@
 #include <Scene/Scenes.h>
 #include <Scene/SceneSerializer.h>
 #include <Scene/SceneTransition.h>
+#include <Scene/FadeTransition.h>
 #include <Scene/NativeScript.h>
 #include <Scene/ScriptTypes.h>
 #include <Scene/Components.h>
