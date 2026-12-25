@@ -136,6 +136,7 @@ namespace Thane {
         {
             layer->OnImGuiRender();
         }  
+        AppStates::OnImGuiRender();
         imGuiLayer->End();
     }
 

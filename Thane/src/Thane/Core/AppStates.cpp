@@ -152,6 +152,11 @@ namespace Thane {
             (*state)->OnEvent(event);
     }
 
+    void AppStates::OnImGuiRender() {
+        for (const Ref<AppState>& state : s_AppStates.FromBottom)
+            state->OnImGuiRender();
+    }
+
     void AppStates::Draw() {
         for (const Ref<AppState>& state : GetStatesFrom(&AppState::HidesBelow))
             Renderer2D::DrawOnScreen([&](const Vec2f& screenSize) { state->OnDraw(screenSize); });

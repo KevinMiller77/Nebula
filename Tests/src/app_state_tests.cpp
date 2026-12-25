@@ -39,6 +39,7 @@ namespace {
         void OnDetach() override { s_Log.push_back("-" + GetName()); }
         void OnUpdate(float ts) override { s_Log.push_back(GetName()); }
         void OnFixedUpdate(float dt) override { s_Log.push_back("=" + GetName()); }
+        void OnImGuiRender() override { s_Log.push_back("#" + GetName()); }
 
         void OnEvent(Event& event) override {
             s_Log.push_back("?" + GetName());
@@ -138,6 +139,10 @@ TEST_SUITE("App states") {
         s_Log.clear();
         AppStates::OnFixedUpdate(s_Frame);
         CHECK(s_Log == Heard { "=Menu", "=Talking" });
+
+        s_Log.clear();
+        AppStates::OnImGuiRender();
+        CHECK(s_Log == Heard { "#Exploring", "#Menu", "#Talking" });
     }
 
     TEST_CASE("The scene is hidden as long as a state hides what is below") {

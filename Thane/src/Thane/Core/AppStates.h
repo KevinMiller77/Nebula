@@ -29,6 +29,7 @@ namespace Thane {
         static void OnFixedUpdate(float dt);
         static void OnUpdate(float ts);
         static void OnEvent(Event& event);
+        static void OnImGuiRender();
         static void Draw();
 
         static void ApplyChanges();
