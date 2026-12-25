@@ -20,6 +20,7 @@ namespace {
     struct FakeSpeakers {
         std::atomic<int> Default = Screen;
         bool CanOpen = true;
+        bool CanList = true;
         bool CanStart = true;
 
         std::vector<int> Opened;
@@ -38,6 +39,9 @@ namespace {
     }
 
     ma_result ListSpeakers(ma_context* context, ma_enum_devices_callback_proc found, void* userData) {
+        if (!SpeakersOf(context).CanList)
+            return MA_ERROR;
+
         for (int speaker : { Screen, Gamepad }) {
             ma_device_info info = {};
             info.id.custom.i = speaker;
@@ -195,6 +199,29 @@ TEST_SUITE("SoundOutput") {
         speakers.CanOpen = false;
         output->MoveToDefaultDevice();
         CHECK(log.Errors.size() == 2);
+    }
+
+    TEST_CASE("A device that keeps failing is tried less often") {
+        FakeSpeakers speakers;
+        Scope<SoundOutput> output = PlayOn(speakers);
+
+        speakers.Default = Gamepad;
+        speakers.CanOpen = false;
+        for (int i = 0; i < 100; i++)
+            output->MoveToDefaultDevice();
+
+        CHECK(speakers.Opened.size() == 11);
+    }
+
+    TEST_CASE("Sound stays on its device when the devices can't be listed") {
+        FakeSpeakers speakers;
+        Scope<SoundOutput> output = PlayOn(speakers);
+
+        speakers.CanList = false;
+        output->MoveToDefaultDevice();
+
+        CHECK_FALSE(output->IsSilent());
+        CHECK(speakers.Opened == std::vector<int>{ Screen });
     }
 
     TEST_CASE("A sound goes on in silence when its device is gone") {

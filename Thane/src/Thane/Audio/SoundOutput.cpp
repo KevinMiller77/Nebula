@@ -1,5 +1,6 @@
 #include "SoundOutput.h"
 
+#include <algorithm>
 #include <chrono>
 
 #include <Utils/Logging.h>
@@ -7,6 +8,7 @@
 namespace Thane {
     namespace {
         constexpr std::chrono::milliseconds s_TimeBetweenLooks(500);
+        constexpr int s_MostLooksToSkip = 15;
 
         bool MovesSoundItself(const ma_context& context) {
             return context.backend == ma_backend_coreaudio;
@@ -93,7 +95,7 @@ namespace Thane {
         std::optional<ma_device_id> id;
         bool isListed = FindDefaultDevice(id);
 
-        if (m_Device && (!isListed || IsPlayingOn(id)))
+        if (m_Device && (!isListed || IsPlayingOn(id) || SkipsLook(id)))
             return;
 
         ma_result result = id ? OpenDevice(*m_SystemContext, &*id) : MA_NO_DEVICE;
@@ -106,7 +108,7 @@ namespace Thane {
         if (result != MA_SUCCESS && result != m_LastResult)
             LOG_ERR("[Audio] Couldn't play on the sound device: %s\n", ma_result_description(result));
 
-        m_LastResult = result;
+        RememberResult(id, result);
     }
 
     bool SoundOutput::FindDefaultDevice(std::optional<ma_device_id>& id) const {
@@ -134,6 +136,22 @@ namespace Thane {
 
     bool SoundOutput::IsPlayingOn(const std::optional<ma_device_id>& id) const {
         return IsPlaying() && IsSameDevice(id, m_DeviceID);
+    }
+
+    bool SoundOutput::SkipsLook(const std::optional<ma_device_id>& id) {
+        return IsPlaying() && IsSameDevice(id, m_FailedID) && m_LooksToSkip-- > 0;
+    }
+
+    // Every failed try leaks a little inside miniaudio, so the same device is tried less and less often
+    void SoundOutput::RememberResult(const std::optional<ma_device_id>& id, ma_result result) {
+        bool hasFailed = result != MA_SUCCESS;
+        bool hasFailedBefore = m_LastResult != MA_SUCCESS && IsSameDevice(id, m_FailedID);
+
+        m_LastSkip = hasFailed && hasFailedBefore ? std::min(m_LastSkip * 2 + 1, s_MostLooksToSkip) : 0;
+        m_LooksToSkip = m_LastSkip;
+
+        m_FailedID = hasFailed ? id : std::nullopt;
+        m_LastResult = result;
     }
 
     ma_result SoundOutput::OpenDevice(ma_context& context, const ma_device_id* id) {

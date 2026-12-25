@@ -30,6 +30,9 @@ namespace Thane {
         bool IsPlaying() const;
         bool IsPlayingOn(const std::optional<ma_device_id>& id) const;
 
+        bool SkipsLook(const std::optional<ma_device_id>& id);
+        void RememberResult(const std::optional<ma_device_id>& id, ma_result result);
+
         ma_result OpenDevice(ma_context& context, const ma_device_id* id);
         void GoSilent();
         ma_result CreateEngine(const ma_device& device);
@@ -40,7 +43,11 @@ namespace Thane {
         Ref<ma_engine> m_Engine;
         Ref<ma_device> m_Device;
         std::optional<ma_device_id> m_DeviceID;
+
+        std::optional<ma_device_id> m_FailedID;
         ma_result m_LastResult = MA_SUCCESS;
+        int m_LooksToSkip = 0;
+        int m_LastSkip = 0;
 
         std::thread m_Thread;
         std::mutex m_Mutex;
