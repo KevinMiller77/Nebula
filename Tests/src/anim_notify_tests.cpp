@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <utility>
 
 #include <Thane.h>
 
@@ -46,6 +47,17 @@ namespace {
     class CreateListener : public ScriptableEntity {
     protected:
         void OnCreate() override { s_Heard.push_back("created " + GetEntity().GetName()); }
+    };
+
+    class Spawner : public ScriptableEntity {
+    public:
+        static inline std::function<void()> Spawn;
+
+    protected:
+        void OnUpdate(float) override {
+            if (Spawn)
+                std::exchange(Spawn, nullptr)();
+        }
     };
 
     Ref<Flipbook> CreateBook(uint32_t frames) {
@@ -125,6 +137,14 @@ TEST_SUITE("Animation notifies") {
 
         CHECK(stage.Update(Tick * 0.5f) == Heard { "hero First" });
         CHECK(stage.Update(Tick * 4.0f) == Heard { "hero Step", "hero Swing", "hero First" });
+    }
+
+    TEST_CASE("An entity made in OnUpdate hears its first frame") {
+        Stage stage;
+        stage.Add<Spawner>("bow", {});
+        Spawner::Spawn = [&] { stage.Add<NotifyListener>("arrow", { { 0, Str::First } }); };
+
+        CHECK(stage.Update(Tick * 0.5f) == Heard { "arrow First" });
     }
 
     TEST_CASE("Removing its own entity is safe, and nothing more is heard") {
