@@ -42,7 +42,8 @@ namespace {
 
             SentInputs sent;
             std::vector<int> lost;
-            Gamepads.SendInputs(CollectInto(sent, lost));
+            FoundGamepads found;
+            Gamepads.SendInputs(CollectInto(sent, lost, found));
             REQUIRE_FALSE(sent.empty());
             return sent.front().Amount.X;
         }

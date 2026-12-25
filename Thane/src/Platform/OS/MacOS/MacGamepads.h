@@ -18,6 +18,7 @@ namespace Thane {
     private:
         struct Gamepad {
             GC::Controller* Controller = nullptr;
+            GamepadKind Kind = GamepadKind::Xbox;
             Ref<std::vector<GamepadTracker::Amounts>> ButtonChanges;
         };
 

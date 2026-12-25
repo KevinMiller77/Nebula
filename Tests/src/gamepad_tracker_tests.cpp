@@ -8,18 +8,19 @@ namespace {
     struct TrackedGamepads {
         SentInputs Change(int gamepad, const GamepadTracker::Amounts& amounts) {
             SentInputs sent;
-            Tracker.SendChanges(gamepad, amounts, CollectInto(sent, Lost));
+            Tracker.SendChanges(gamepad, amounts, CollectInto(sent, Lost, Found));
             return sent;
         }
 
         SentInputs Lose(int gamepad) {
             SentInputs sent;
-            Tracker.SendLost(gamepad, CollectInto(sent, Lost));
+            Tracker.SendLost(gamepad, CollectInto(sent, Lost, Found));
             return sent;
         }
 
         GamepadTracker Tracker;
         std::vector<int> Lost;
+        FoundGamepads Found;
     };
 
     const Vec2f Rest = { 0.0f, 0.0f };
@@ -60,6 +61,23 @@ TEST_SUITE("GamepadTracker") {
         CHECK(gamepads.Lost == std::vector<int> { 0 });
 
         CHECK(gamepads.Change(0, { { GamepadCode::South, Pressed } }) == SentInputs { { 0, GamepadCode::South, Pressed } });
+    }
+
+    TEST_CASE("A gamepad is found once, and again after it was lost") {
+        TrackedGamepads gamepads;
+        SentInputs sent;
+        auto send = CollectInto(sent, gamepads.Lost, gamepads.Found);
+
+        gamepads.Tracker.SendIfNew(1, GamepadKind::Switch, send);
+        gamepads.Tracker.SendIfNew(1, GamepadKind::Switch, send);
+        gamepads.Change(1, { { GamepadCode::South, Rest } });
+        gamepads.Tracker.SendIfNew(1, GamepadKind::Switch, send);
+        CHECK(gamepads.Found == FoundGamepads { { 1, GamepadKind::Switch } });
+
+        gamepads.Lose(1);
+        gamepads.Tracker.SendIfNew(1, GamepadKind::Xbox, send);
+        CHECK(gamepads.Found == FoundGamepads { { 1, GamepadKind::Switch }, { 1, GamepadKind::Xbox } });
+        CHECK(sent.empty());
     }
 
     TEST_CASE("An input that is left out stays as it was") {

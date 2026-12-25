@@ -1,11 +1,24 @@
 #include "MacGamepads.h"
 
 #include <algorithm>
+#include <string>
 #include <utility>
 
 #include <GameController/GameController.hpp>
 
 namespace Thane {
+    static constexpr char s_PlayStationName[] = "Dual";
+    static constexpr char s_SwitchName[]      = "Switch";
+
+    // Apple's names are DualSense, DualShock 4, Switch Pro Controller, Nintendo Switch Joy-Con (L/R) and Xbox One
+    static GamepadKind FindKind(const GC::Controller* controller) {
+        std::string name = controller->productCategory()->utf8String();
+        if (name.find(s_PlayStationName) != std::string::npos)
+            return GamepadKind::PlayStation;
+
+        return name.find(s_SwitchName) != std::string::npos ? GamepadKind::Switch : GamepadKind::Xbox;
+    }
+
     static std::map<GamepadCode, GC::ButtonInput*> FindButtons(const GC::ExtendedGamepad* gamepad) {
         std::map<GamepadCode, GC::ButtonInput*> buttons = {
             { GamepadCode::South, gamepad->buttonA() }, { GamepadCode::East, gamepad->buttonB() },
@@ -110,6 +123,7 @@ namespace Thane {
             if (!gamepad.Controller)
                 continue;
 
+            m_Tracker.SendIfNew((int)i, gamepad.Kind, send);
             m_Tracker.SendChanges((int)i, ReadSticks(gamepad.Controller->extendedGamepad()), send);
 
             for (const GamepadTracker::Amounts& change : std::exchange(*gamepad.ButtonChanges, {}))
@@ -138,6 +152,7 @@ namespace Thane {
                 freePlace = m_Gamepads.insert(freePlace, Gamepad());
 
             freePlace->Controller = controller->retain();
+            freePlace->Kind = FindKind(controller);
             freePlace->ButtonChanges = CreateRef<std::vector<GamepadTracker::Amounts>>();
             freePlace->ButtonChanges->push_back(ReadButtons(controller->extendedGamepad()));
             StartCollecting(controller->extendedGamepad(), freePlace->ButtonChanges);

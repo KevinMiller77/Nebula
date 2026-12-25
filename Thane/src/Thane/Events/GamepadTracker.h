@@ -12,6 +12,7 @@ namespace Thane {
         using Amounts = std::map<GamepadCode, Vec2f>;
         using EventCallbackFn = std::function<void(Event&)>;
 
+        void SendIfNew(int gamepad, GamepadKind kind, const EventCallbackFn& send);
         void SendChanges(int gamepad, const Amounts& amounts, const EventCallbackFn& send);
         void SendLost(int gamepad, const EventCallbackFn& send);
 

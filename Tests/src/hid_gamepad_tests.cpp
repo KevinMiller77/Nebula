@@ -30,7 +30,7 @@ namespace {
     struct PluggedIn {
         SentInputs Send() {
             SentInputs sent;
-            Gamepads.SendInputs(CollectInto(sent, Lost));
+            Gamepads.SendInputs(CollectInto(sent, Lost, Found));
             return sent;
         }
 
@@ -47,6 +47,7 @@ namespace {
 
         HidGamepads Gamepads = HidGamepads(4);
         std::vector<int> Lost;
+        FoundGamepads Found;
     };
 }
 
@@ -99,6 +100,19 @@ TEST_SUITE("HidGamepads") {
         CHECK(plugged.Send(HoldSouth(), Third) == SentInputs { { 4, GamepadCode::South, Pressed } });
     }
 
+    TEST_CASE("A lost gamepad is found again when it is back, but not before it sends") {
+        PluggedIn plugged;
+        plugged.Send({}, First);
+        plugged.Gamepads.Remove(First);
+        plugged.Send();
+        plugged.Gamepads.Add(First, { Switch2Pro });
+        plugged.Send();
+        CHECK(plugged.Found == FoundGamepads { { 4, GamepadKind::PlayStation } });
+
+        plugged.Send({}, Second);
+        CHECK(plugged.Found == FoundGamepads { { 4, GamepadKind::PlayStation }, { 4, GamepadKind::PlayStation } });
+    }
+
     TEST_CASE("Other devices get no number") {
         PluggedIn plugged;
         plugged.Gamepads.AddReport(First, HoldSouth().DualSenseCable());
@@ -118,6 +132,13 @@ TEST_SUITE("HidGamepads") {
         plugged.Gamepads.AddReport(Second, HoldSwitchSouth(PackPlace(1500, 2000), PackPlace(2450, 2200)));
 
         CHECK(plugged.Send() == SentInputs { { 5, GamepadCode::LeftStick, { -0.5f, 0.0f } }, { 5, GamepadCode::RightStick, { 0.5f, 0.0f } }, { 5, GamepadCode::South, Pressed } });
+
+        Bytes atRest = { 0x30 };
+        atRest.resize(49);
+        plugged.Gamepads.Add(Third, { SwitchPro });
+        plugged.Gamepads.AddReport(Third, atRest);
+        plugged.Send();
+        CHECK(plugged.Found == FoundGamepads { { 4, GamepadKind::PlayStation }, { 5, GamepadKind::Switch }, { 6, GamepadKind::Switch } });
     }
 
     TEST_CASE("A gamepad that is added again keeps its number and what it holds") {

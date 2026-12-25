@@ -3,6 +3,15 @@
 #include <Events/GamepadEvent.h>
 
 namespace Thane {
+    void GamepadTracker::SendIfNew(int gamepad, GamepadKind kind, const EventCallbackFn& send) {
+        bool isNew = m_SentAmounts.insert({ gamepad, {} }).second;
+        if (!isNew)
+            return;
+
+        GamepadFoundEvent event(gamepad, kind);
+        send(event);
+    }
+
     void GamepadTracker::SendChanges(int gamepad, const Amounts& amounts, const EventCallbackFn& send) {
         for (const auto& [input, amount] : amounts) {
             Vec2f& sent = m_SentAmounts[gamepad][input];

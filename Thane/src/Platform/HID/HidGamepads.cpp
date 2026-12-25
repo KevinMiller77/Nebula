@@ -13,6 +13,10 @@ namespace Thane {
         return report ? report : ReadPlayStationReport(device.Product, bytes);
     }
 
+    static GamepadKind FindKind(const HidProduct& product) {
+        return IsSwitchPro(product) || IsSwitch2Pro(product) ? GamepadKind::Switch : GamepadKind::PlayStation;
+    }
+
     bool HidGamepads::IsKnown(const void* handle) const {
         return m_Connections.count(handle) > 0;
     }
@@ -67,6 +71,7 @@ namespace Thane {
         if (gamepad.LastReport.Buttons != report->Buttons)
             gamepad.ButtonChanges.push_back(report->Buttons);
 
+        gamepad.Kind = FindKind(connection.Device.Product);
         gamepad.LastReport = *report;
         connection.IsHeard = true;
     }
@@ -74,6 +79,10 @@ namespace Thane {
     void HidGamepads::SendInputs(const GamepadTracker::EventCallbackFn& send) {
         for (size_t i = 0; i < m_Gamepads.size(); i++) {
             int number = m_FirstNumber + (int)i;
+            if (!m_Gamepads[i].Kind)
+                continue;
+
+            m_Tracker.SendIfNew(number, *m_Gamepads[i].Kind, send);
             m_Tracker.SendChanges(number, m_Gamepads[i].LastReport.Sticks, send);
 
             for (const GamepadTracker::Amounts& change : std::exchange(m_Gamepads[i].ButtonChanges, {}))

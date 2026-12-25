@@ -69,6 +69,7 @@ namespace Thane {
                 continue;
             }
 
+            m_Tracker.SendIfNew((int)slot, GamepadKind::Xbox, send);
             m_Tracker.SendChanges((int)slot, ReadSticks(state.Gamepad), send);
             m_Tracker.SendChanges((int)slot, ReadButtons(state.Gamepad), send);
         }

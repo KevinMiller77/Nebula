@@ -31,6 +31,12 @@ namespace {
         return NS::Dictionary::dictionary(s_Touchpad, GCInputDualShockTouchpadButton);
     }
 
+    const char* s_ProductName = "";
+
+    NS::String* GetProductName(id, SEL) {
+        return NS::String::string(s_ProductName, NS::UTF8StringEncoding);
+    }
+
     GC::Controller* MakeController(const char* kind) {
         auto make = (GC::Controller* (*)(Class, SEL))objc_msgSend;
         return make(objc_getClass("GCController"), sel_registerName(kind));
@@ -85,13 +91,14 @@ namespace {
 
         SentInputs SendWithoutEventLoop() {
             SentInputs sent;
-            m_Gamepads->SendInputs(CollectInto(sent, Lost));
+            m_Gamepads->SendInputs(CollectInto(sent, Lost, Found));
             return sent;
         }
 
         void Close() { m_Gamepads = nullptr; }
 
         std::vector<int> Lost;
+        FoundGamepads Found;
 
     private:
         NS::AutoreleasePool* m_Pool = NS::AutoreleasePool::alloc()->init();
@@ -272,6 +279,26 @@ TEST_SUITE("MacGamepads") {
         SetButton(third->extendedGamepad()->buttonX(), 1.0f);
         s_PluggedIn = { second, third };
         CHECK(fakes.Update() == SentInputs { { 0, GamepadCode::West, Pressed } });
+    }
+
+    TEST_CASE("The kind of a gamepad comes from the name Apple gives it") {
+        const std::pair<const char*, GamepadKind> names[] = {
+            { "DualSense", GamepadKind::PlayStation }, { "DualShock 4", GamepadKind::PlayStation },
+            { "Switch Pro Controller", GamepadKind::Switch }, { "Nintendo Switch Joy-Con (L/R)", GamepadKind::Switch },
+            { "Xbox One", GamepadKind::Xbox }, { "HID", GamepadKind::Xbox }
+        };
+
+        for (const auto& [name, kind] : names) {
+            FakeGamepads fakes;
+            GC::Controller* controller = MakeGamepad();
+            SwappedMethod productName(class_getInstanceMethod(object_getClass((id)controller), sel_registerName("productCategory")), (IMP)GetProductName);
+            s_ProductName = name;
+            s_PluggedIn = { controller };
+
+            fakes.Update();
+            fakes.Update();
+            CHECK(fakes.Found == FoundGamepads { { 0, kind } });
+        }
     }
 
     TEST_CASE("A gamepad swapped for another between two updates leaves its number to it") {

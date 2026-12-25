@@ -19,7 +19,7 @@ namespace Thane{
         WindowClose, WindowResize, WindowFocus, WindowLostFocus, WindowMoved,
         KeyPressed, KeyReleased, KeyHeld, KeyTyped,
         MouseButtonPressed, MouseButtonReleased, MouseMoved, MouseScrolled,
-        GamepadInput, GamepadLost
+        GamepadInput, GamepadFound, GamepadLost
     };
 
     enum EventCategory

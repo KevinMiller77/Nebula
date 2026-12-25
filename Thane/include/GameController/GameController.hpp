@@ -12,6 +12,7 @@ namespace GC::Private::Class {
 namespace GC::Private::Selector {
     _APPKIT_PRIVATE_DEF_SEL( controllers, "controllers" );
     _APPKIT_PRIVATE_DEF_SEL( setShouldMonitorBackgroundEvents, "setShouldMonitorBackgroundEvents:" );
+    _APPKIT_PRIVATE_DEF_SEL( productCategory, "productCategory" );
     _APPKIT_PRIVATE_DEF_SEL( extendedGamepad, "extendedGamepad" );
     _APPKIT_PRIVATE_DEF_SEL( dpad, "dpad" );
     _APPKIT_PRIVATE_DEF_SEL( leftThumbstick, "leftThumbstick" );
@@ -82,6 +83,7 @@ namespace GC {
     public:
         static NS::Array* controllers();
         static void setShouldMonitorBackgroundEvents(bool enabled);
+        NS::String* productCategory() const;
         ExtendedGamepad* extendedGamepad() const;
     };
 }
@@ -92,6 +94,10 @@ _NS_INLINE NS::Array* GC::Controller::controllers() {
 
 _NS_INLINE void GC::Controller::setShouldMonitorBackgroundEvents(bool enabled) {
     return _OBJ_C_SEND_S_V( void, GCController, setShouldMonitorBackgroundEvents, enabled );
+}
+
+_NS_INLINE NS::String* GC::Controller::productCategory() const {
+    return _OBJ_C_SEND( NS::String*, this, productCategory );
 }
 
 _NS_INLINE GC::ExtendedGamepad* GC::Controller::extendedGamepad() const {
