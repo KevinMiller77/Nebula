@@ -71,8 +71,27 @@ TEST_SUITE("Scene entry") {
         CHECK(Game::FindPointX() == 1.0f);
     }
 
-    TEST_CASE("Without a scene there is no entry point") {
+    TEST_CASE("Reload enters the scene again as it was entered") {
+        Game game;
+        CHECK(Scenes::Switch(Str::House, Str::BackDoor, { { Str::Offset, 3.5f } }));
+        Scenes::ApplySwitch();
+        Scene* before = Scenes::GetCurrent();
+
+        CHECK(Scenes::Reload());
+        Scenes::ApplySwitch();
+        CHECK(Scenes::GetCurrent() != before);
+        CHECK(Scenes::GetCurrentName() == Str::House);
+
+        const SceneEntry& entry = Scenes::GetEntry();
+        CHECK(entry.Reason == EntryReason::Reload);
+        CHECK(entry.From == Str::Town);
+        CHECK(entry.EntryPoint == Str::BackDoor);
+        CHECK(entry.Values.Get(Str::Offset, 0.0f) == 3.5f);
+    }
+
+    TEST_CASE("Without a scene there is nothing to reload, and no entry point") {
         Scenes::Shutdown();
+        CHECK_FALSE(Scenes::Reload());
         CHECK_FALSE(Scenes::GetEntryPoint());
     }
 

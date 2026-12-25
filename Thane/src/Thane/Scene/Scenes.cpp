@@ -181,6 +181,18 @@ namespace Thane {
         return RequestSwitch(name, { EntryReason::Start, s_Scenes.CurrentName });
     }
 
+    bool Scenes::Reload() {
+        if (!s_Scenes.Current) {
+            LOG_ERR("[Scene] There is no scene to reload\n");
+            return false;
+        }
+
+        SceneEntry entry = s_Scenes.Entry;
+        entry.Reason = EntryReason::Reload;
+
+        return RequestSwitch(s_Scenes.CurrentName, entry);
+    }
+
     Scene* Scenes::GetCurrent() {
         return s_Scenes.Current.get();
     }

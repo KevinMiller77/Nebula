@@ -17,6 +17,7 @@ namespace Thane {
 
         static bool Switch(const std::string& name, const std::string& entryPoint = "", const Variables& values = {});
         static bool SwitchToStart();
+        static bool Reload();
 
         static Scene* GetCurrent();
         static const std::string& GetCurrentName();
