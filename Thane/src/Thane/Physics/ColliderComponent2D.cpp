@@ -5,24 +5,17 @@
 #include <Utils/Logging.h>
 
 namespace Thane {
-    static bool ReportUnusable(const std::string& name, const CollisionShape2D& shape) {
-        if (!shape.IsValid())
-            LOG_ERR("[Physics] The shape of %s has too few points or no size, so it isn't used\n", name.c_str());
-
-        return !shape.IsValid();
-    }
-
     std::string ColliderComponent2D::Add(const Collider2D& collider) {
-        if (ReportUnusable(collider.Name, collider.Shape))
-            return {};
+        std::string name = Collider2D::AddTo(m_Colliders, collider);
+        if (!name.empty())
+            MarkChanged();
 
-        MarkChanged();
-        return Collider2D::AddTo(m_Colliders, collider);
+        return name;
     }
 
     void ColliderComponent2D::SetShape(const std::string& name, const CollisionShape2D& shape) {
         Collider2D* found = FindOrReport(name);
-        if (!found || ReportUnusable(name, shape))
+        if (!found || !Collider2D::IsShapeValidOrReport(shape, name))
             return;
 
         found->Shape = shape;

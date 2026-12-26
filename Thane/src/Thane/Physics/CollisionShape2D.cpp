@@ -36,7 +36,7 @@ namespace Thane {
     std::vector<Vec2f> CollisionShape2D::GetOutline() const {
         constexpr int StepsPerHalfCircle = 12;
 
-        if (Type == ShapeType::Polygon)
+        if (Type == ShapeType::Polygon || Points.empty())
             return Points;
 
         Vec2f start = Points.front(), end = Points.back();

@@ -9,6 +9,7 @@
 #include <Core/ThaneCommon.h>
 #include <Utils/FileIO.h>
 
+#include "error_log.h"
 #include "temp_folder.h"
 
 using namespace Thane;
@@ -65,6 +66,19 @@ TEST_SUITE("Sprite") {
         CHECK(sprite->GetPixelFromPivot({ 8.0f, 0.0f }) == Vec2f(0.0f, 0.0f));
         CHECK(sprite->GetPixelFromPivot({ 24.0f, 16.0f }) == Vec2f(1.0f, 1.0f));
         CHECK(sprite->GetPixelFromPivot({ 24.0f, 16.0f }, true, true) == Vec2f(-1.0f, -1.0f));
+    }
+
+    TEST_CASE("A sprite takes no shape without points, and no circle without a radius") {
+        ErrorLog log;
+        Ref<Sprite> sprite = Sprite::Create(nullptr, Recti { 0, 0, 32, 32 });
+        sprite->AddCollider({ CollisionShape2D(), "Solid" });
+        sprite->SetCodeName("Tree");
+        sprite->AddCollider({ CollisionShape2D::Circle({ 1.0f, 1.0f }, 0.0f), "Solid" });
+
+        CHECK(sprite->GetColliders().empty());
+        REQUIRE(log.Errors.size() == 2);
+        CHECK(log.Errors[0].find(sprite->GetID().ToString() + ", Collider") != std::string::npos);
+        CHECK(log.Errors[1].find("Tree, Collider") != std::string::npos);
     }
 
     TEST_CASE("Everything in a sprite is saved") {

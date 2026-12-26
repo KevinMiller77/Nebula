@@ -2,6 +2,8 @@
 
 #include <Thane.h>
 
+#include "error_log.h"
+
 using namespace Thane;
 
 namespace {
@@ -112,5 +114,36 @@ TEST_SUITE("Physics queries") {
         auto standing = [](float height) { return CollisionShape2D::Box({ 0.0f, 0.0f }, { 1.0f, height }); };
         CHECK(scene->GetPhysics().Fits(hero, standing(1.4f), CollisionTags::Body));
         CHECK_FALSE(scene->GetPhysics().Fits(hero, standing(1.6f), CollisionTags::Body));
+    }
+
+    TEST_CASE("A shape without points finds nothing and fits nowhere") {
+        ErrorLog log;
+        Ref<Scene> scene = CreateRef<Scene>(RenderPassSpecification());
+        Entity box = AddBox(scene, "box", { 0.0f, 0.0f });
+        Vec2f inside(0.5f, 0.5f), outside(-5.0f, 0.5f);
+
+        CollisionShape2D forgotten;
+        PhysicsWorld2D& physics = scene->GetPhysics();
+        CHECK(physics.Overlap(forgotten, inside, {}).empty());
+        CHECK_FALSE(physics.CastShape(forgotten, outside, inside, {}));
+        CHECK_FALSE(physics.FindNearest<ColliderComponent2D>(forgotten, inside, {}));
+        CHECK(log.Errors.size() == 1);
+
+        CHECK(physics.Fits(box, Ball, CollisionTags::Body));
+        CHECK_FALSE(physics.Fits(box, forgotten, CollisionTags::Body));
+        CHECK_FALSE(physics.Fits(box, forgotten, CollisionTags::Body));
+        REQUIRE(log.Errors.size() == 2);
+        CHECK(log.Errors[1].find("box") != std::string::npos);
+    }
+
+    TEST_CASE("A radius of zero is a point") {
+        ErrorLog log;
+        Ref<Scene> scene = CreateRef<Scene>(RenderPassSpecification());
+        Entity box = AddBox(scene, "box", { 0.0f, 0.0f });
+
+        CollisionShape2D blast = CollisionShape2D::Circle({ 0.0f, 0.0f }, 0.0f);
+        CHECK(scene->GetPhysics().FindNearest<ColliderComponent2D>(blast, { 0.5f, 0.5f }, {}) == box);
+        CHECK_FALSE(scene->GetPhysics().FindNearest<ColliderComponent2D>(blast, { 1.5f, 0.5f }, {}));
+        CHECK(log.Errors.empty());
     }
 }

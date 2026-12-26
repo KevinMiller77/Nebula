@@ -47,7 +47,7 @@ namespace Thane {
     }
 
     void Sprite::AddCollider(const Collider2D& collider) {
-        Collider2D::AddTo(m_Colliders, collider);
+        Collider2D::AddTo(m_Colliders, collider, GetCodeNameOrID());
         MarkDirty();
     }
 
@@ -66,7 +66,7 @@ namespace Thane {
         if (m_Region && FitsInTexture(*m_Region, m_RegionTexture))
             m_RegionTexture = m_RegionTexture->GetSubTexture(m_Region->Left, m_Region->Bottom, m_Region->Width, m_Region->Height);
         else if (m_Region)
-            LOG_ERR("[Sprite] %s shows a region outside its texture\n", GetCodeName().empty() ? GetID().ToString().c_str() : GetCodeName().c_str());
+            LOG_ERR("[Sprite] %s shows a region outside its texture\n", GetCodeNameOrID().c_str());
 
         return m_RegionTexture;
     }

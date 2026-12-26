@@ -39,14 +39,6 @@ namespace Thane {
         return {};
     }
 
-    static std::vector<ConvexShape2D> GetPieces(const CollisionShape2D& shape, const Vec2f& position) {
-        std::vector<ConvexShape2D> pieces;
-        for (const ConvexShape2D& piece : ConvexShape2D::Split(shape))
-            pieces.push_back(piece.GetMoved(position));
-
-        return pieces;
-    }
-
     static void KeepNearest(const ConvexShape2D& piece, const Vec2f& motion, const ConvexShape2D& target, std::optional<Hit2D>& nearest) {
         Hit2D hit;
         Separation2D separation = piece.GetSeparation(target);
@@ -406,13 +398,13 @@ namespace Thane {
     }
 
     std::optional<Hit2D> PhysicsWorld2D::CastShape(const CollisionShape2D& shape, const Vec2f& from, const Vec2f& to, const QueryFilter2D& filter) {
-        std::vector<Hit2D> hits = CastPieces(GetPieces(shape, from), to - from, filter);
+        std::vector<Hit2D> hits = CastPieces(GetPiecesOrReport(shape, from, LogStr::Query), to - from, filter);
 
         return hits.empty() ? std::nullopt : std::optional<Hit2D>(hits.front());
     }
 
     std::vector<Hit2D> PhysicsWorld2D::Overlap(const CollisionShape2D& shape, const Vec2f& position, const QueryFilter2D& filter) {
-        return CastPieces(GetPieces(shape, position), {}, filter);
+        return CastPieces(GetPiecesOrReport(shape, position, LogStr::Query), {}, filter);
     }
 
     static std::optional<Hit2D> FindNearestHit(const std::vector<ConvexShape2D>& pieces, const Vec2f& motion, const PlacedShape2D& target) {
@@ -463,7 +455,10 @@ namespace Thane {
             float ToMiddle;
         };
 
-        std::vector<ConvexShape2D> pieces = GetPieces(reach, position);
+        std::vector<ConvexShape2D> pieces = GetPiecesOrReport(reach, position, LogStr::Query);
+        if (pieces.empty())
+            return {};
+
         AABB2D area = GetBoundsOfAll(pieces);
 
         std::vector<Candidate> candidates;
@@ -489,7 +484,25 @@ namespace Thane {
         return closestFirst;
     }
 
+    std::vector<ConvexShape2D> PhysicsWorld2D::GetPiecesOrReport(const CollisionShape2D& shape, const Vec2f& position, const std::string& user) {
+        if (shape.Points.empty()) {
+            if (m_ReportedEmptyShapes.insert(user).second)
+                LOG_ERR("[Physics] %s uses a shape without points. Was it ever set?\n", user.c_str());
+
+            return {};
+        }
+
+        std::vector<ConvexShape2D> pieces;
+        for (const ConvexShape2D& piece : ConvexShape2D::Split(shape))
+            pieces.push_back(piece.GetMoved(position));
+
+        return pieces;
+    }
+
     std::vector<Hit2D> PhysicsWorld2D::CastPieces(const std::vector<ConvexShape2D>& pieces, const Vec2f& motion, const QueryFilter2D& filter) {
+        if (pieces.empty())
+            return {};
+
         AABB2D area = GetBoundsOfAll(pieces);
         area = area.GetUnion({ area.Min + motion, area.Max + motion });
 
@@ -538,7 +551,10 @@ namespace Thane {
             return true;
 
         PlacedShape2D placed;
-        placed.LocalPieces = ConvexShape2D::Split(shape);
+        placed.LocalPieces = GetPiecesOrReport(shape, {}, entity.GetName());
+        if (placed.LocalPieces.empty())
+            return false;
+
         placed.Place(entity.GetWorldTransform());
 
         Entity owner = PlacedShapes2D::FindOwner(entity);

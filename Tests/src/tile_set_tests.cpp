@@ -6,6 +6,7 @@
 #include <Asset/TileSet.h>
 #include <Utils/FileIO.h>
 
+#include "error_log.h"
 #include "temp_folder.h"
 
 using namespace Thane;
@@ -55,6 +56,17 @@ TEST_SUITE("TileSet") {
         tiles.ClearColliders(3);
         CHECK_FALSE(tiles.HasTag(3, "Water"));
         CHECK(tiles.GetColliders(3).empty());
+    }
+
+    TEST_CASE("A tile takes no shape without points") {
+        ErrorLog log;
+        TileSet tiles(CreateRef<TextureAsset>(), 32, 32);
+        tiles.SetCodeName("Forest");
+        tiles.AddCollider(3, { CollisionShape2D(), "Solid" });
+
+        CHECK(tiles.GetTilesWithColliders().empty());
+        REQUIRE(log.Errors.size() == 1);
+        CHECK(log.Errors[0].find("Forest, tile 3, Collider") != std::string::npos);
     }
 
     TEST_CASE("Everything in a tile set is saved") {

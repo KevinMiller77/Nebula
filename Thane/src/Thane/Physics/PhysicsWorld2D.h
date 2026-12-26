@@ -102,6 +102,7 @@ namespace Thane {
 
         std::vector<Entity> FindClosestFirst(const CollisionShape2D& reach, const Vec2f& position, const QueryFilter2D& filter, bool (*isWanted)(Entity));
 
+        std::vector<ConvexShape2D> GetPiecesOrReport(const CollisionShape2D& shape, const Vec2f& position, const std::string& user);
         std::vector<Hit2D> CastPieces(const std::vector<ConvexShape2D>& pieces, const Vec2f& motion, const QueryFilter2D& filter);
         std::vector<const PlacedShape2D*> FindMatching(const AABB2D& area, const QueryFilter2D& filter);
 
@@ -119,5 +120,6 @@ namespace Thane {
 
         std::set<entt::entity> m_ReportedMovers;
         std::set<std::string> m_ReportedTags;
+        std::set<std::string> m_ReportedEmptyShapes;
     };
 }

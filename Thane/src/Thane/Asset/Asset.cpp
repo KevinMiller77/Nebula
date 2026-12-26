@@ -8,4 +8,8 @@ namespace Thane {
         m_CodeName = name;
         MarkDirty();
     }
+
+    std::string Asset::GetCodeNameOrID() const {
+        return m_CodeName.empty() ? m_ID.ToString() : m_CodeName;
+    }
 }

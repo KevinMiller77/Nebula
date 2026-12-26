@@ -45,4 +45,11 @@ TEST_SUITE("CollisionShape2D") {
         CHECK(left == doctest::Approx(start.X - 2.0f).epsilon(0.01));
         CHECK(right == doctest::Approx(end.X + 2.0f).epsilon(0.01));
     }
+
+    TEST_CASE("A shape without points has no outline") {
+        CollisionShape2D shape;
+        shape.Type = CollisionShape2D::ShapeType::Circle;
+
+        CHECK(shape.GetOutline().empty());
+    }
 }

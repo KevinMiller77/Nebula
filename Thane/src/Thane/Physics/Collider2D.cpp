@@ -3,6 +3,7 @@
 #include <yaml-cpp/yaml.h>
 
 #include <Core/ThaneCommon.h>
+#include <Utils/Logging.h>
 #include <Utils/TextYAML.h>
 #include <Utils/UsedNames.h>
 
@@ -11,11 +12,21 @@ namespace Thane {
     Str( Tag     );
     Str( Enabled );
 
-    std::string Collider2D::AddTo(std::vector<Collider2D>& colliders, Collider2D collider) {
+    std::string Collider2D::AddTo(std::vector<Collider2D>& colliders, Collider2D collider, const std::string& owner) {
         collider.Name = GetUniqueName(collider.Name, DefaultName, colliders);
+        if (!IsShapeValidOrReport(collider.Shape, owner.empty() ? collider.Name : owner + ", " + collider.Name))
+            return {};
+
         colliders.push_back(collider);
 
         return collider.Name;
+    }
+
+    bool Collider2D::IsShapeValidOrReport(const CollisionShape2D& shape, const std::string& name) {
+        if (!shape.IsValid())
+            LOG_ERR("[Physics] The shape of %s has too few points or no size, so it isn't used\n", name.c_str());
+
+        return shape.IsValid();
     }
 }
 

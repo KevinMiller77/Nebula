@@ -17,6 +17,8 @@ namespace Thane {
     Str( Tags      );
     Str( Colliders );
 
+    LogStr( Tile, ", tile " );
+
     static Ref<TextureAsset> ImportTexture(const std::string& path) {
         Ref<TextureAsset> texture = CreateRef<TextureAsset>();
         texture->Import(path);
@@ -87,7 +89,7 @@ namespace Thane {
     }
 
     void TileSet::AddCollider(uint32_t tile, const Collider2D& collider) {
-        Collider2D::AddTo(m_Details[tile].Colliders, collider);
+        Collider2D::AddTo(m_Details[tile].Colliders, collider, GetCodeNameOrID() + LogStr::Tile + std::to_string(tile));
         MarkDirty();
     }
 

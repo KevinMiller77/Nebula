@@ -40,6 +40,7 @@ namespace Thane {
 
         const std::string& GetCodeName() const { return m_CodeName; }
         void SetCodeName(const std::string& name);
+        std::string GetCodeNameOrID() const;
 
         const std::filesystem::path& GetFilePath() const { return m_FilePath; }
 
