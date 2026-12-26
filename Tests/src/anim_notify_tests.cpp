@@ -155,6 +155,25 @@ TEST_SUITE("Animation notifies") {
         CHECK(stage.Update(Tick * 4.0f) == Heard { "hero Step", "hero Swing", "hero First" });
     }
 
+    TEST_CASE("A long update skips none of an animation that plays once") {
+        Stage stage;
+        const std::vector<AnimNotify> notifies = { { 0, Str::First }, { 1, Str::Step }, { 3, Str::Swing } };
+
+        SUBCASE("A state") {
+            Entity hero = stage.Add<NotifyListener>("hero", notifies);
+            GetAnimator(hero)->GetStateMachine().Get()->GetState(0).Sequence->SetLooping(false);
+        }
+
+        SUBCASE("An override") {
+            Ref<AnimSequence> swing = CreateSequence(notifies);
+            swing->SetLooping(false);
+            GetAnimator(stage.Add<NotifyListener>("hero", {}))->PlayOverride(swing);
+        }
+
+        CHECK(stage.Update(Tick * 10.5f) == Heard { "hero First", "hero Step", "hero Swing" });
+        CHECK(stage.Update(Tick * 10.0f).empty());
+    }
+
     TEST_CASE("An entity made in OnUpdate hears its first frame") {
         Stage stage;
         stage.Add<Spawner>("bow", {});

@@ -1,5 +1,6 @@
 #include "AnimInstance.h"
 
+#include <algorithm>
 #include <cmath>
 #include <utility>
 
@@ -123,7 +124,9 @@ namespace Thane {
         int64_t lastTick = sequence.GetTickAt(time);
 
         int64_t ticksPerLoop = book->GetTickCount();
-        if (lastTick - firstTick >= ticksPerLoop)
+        if (!sequence.IsLooping())
+            lastTick = std::min(lastTick, ticksPerLoop - 1);
+        else if (lastTick - firstTick >= ticksPerLoop)
             firstTick = lastTick - ticksPerLoop + 1;
 
         int64_t previousFrame = firstTick == 0 ? -1 : (int64_t)book->GetFrameIndexAt(firstTick - 1, sequence.IsLooping());
