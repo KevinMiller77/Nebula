@@ -41,10 +41,9 @@ namespace Thane {
 
     static void KeepNearest(const ConvexShape2D& piece, const Vec2f& motion, const ConvexShape2D& target, std::optional<Hit2D>& nearest) {
         Hit2D hit;
-        Separation2D separation = piece.GetSeparation(target);
-        if (separation.Gap < 0.0f) {
-            hit.Point = separation.Point;
-            hit.Direction = separation.Direction * -1.0f;
+        if (std::optional<Separation2D> overlap = piece.FindSeparation(target, 0.0f)) {
+            hit.Point = overlap->Point;
+            hit.Direction = overlap->Direction * -1.0f;
         } else {
             std::optional<CastHit2D> cast = piece.Cast(motion, target);
             if (!cast)
@@ -59,6 +58,28 @@ namespace Thane {
             nearest = hit;
     }
 
+    static std::optional<Hit2D> FindNearestHit(const std::vector<ConvexShape2D>& pieces, const Vec2f& motion, const PlacedShape2D& target) {
+        float length = Vec2f::Magnitude(motion);
+        int parts = target.Tiles ? std::max((int)std::ceil(length / s_LongestRayPart), 1) : 1;
+
+        std::optional<Hit2D> nearest;
+        for (int i = 0; i < parts; i++) {
+            if (nearest && nearest->Distance <= length * (float)i / (float)parts)
+                break;
+
+            Vec2f reached = motion * ((float)i / (float)parts), part = motion * (1.0f / (float)parts);
+            for (const ConvexShape2D& piece : pieces) {
+                AABB2D bounds = piece.GetBounds();
+                AABB2D area = AABB2D { bounds.Min + reached, bounds.Max + reached }.GetUnion({ bounds.Min + reached + part, bounds.Max + reached + part });
+
+                for (const ConvexShape2D& wall : target.FindPiecesNear(area))
+                    KeepNearest(piece, motion, wall, nearest);
+            }
+        }
+
+        return nearest;
+    }
+
     static std::optional<Separation2D> FindSeparation(const PlacedShape2D& first, const PlacedShape2D& second, float reach) {
         std::optional<Separation2D> closest;
         for (const ConvexShape2D& own : first.FindPiecesNear(second.Bounds.GetGrown(reach))) {
@@ -71,23 +92,27 @@ namespace Thane {
         return closest;
     }
 
-    static std::optional<Separation2D> FindMeeting(const PlacedShape2D& shape, const PlacedShape2D& target, const std::vector<Vec2f>& path, CollisionAnswer answer) {
+    struct Meeting {
+        Separation2D Separation;
+        float Distance = 0.0f;
+    };
+
+    static std::optional<Meeting> FindMeeting(const PlacedShape2D& shape, const PlacedShape2D& target, const std::vector<Vec2f>& path, CollisionAnswer answer) {
         PlacedShape2D moved = shape;
+        float distance = 0.0f;
         for (const Vec2f& part : path) {
-            for (ConvexShape2D& own : moved.Pieces) {
-                AABB2D bounds = own.GetBounds().GetGrown(s_TouchGap);
-                AABB2D area = bounds.GetUnion({ bounds.Min + part, bounds.Max + part });
-                ConvexShape2D after = own.GetMoved(part);
+            if (answer == CollisionAnswer::Overlap) {
+                if (std::optional<Hit2D> hit = FindNearestHit(moved.Pieces, part, target))
+                    return Meeting { { 0.0f, hit->Direction * -1.0f, hit->Point }, distance + hit->Distance };
+            }
 
-                for (const ConvexShape2D& piece : target.FindPiecesNear(area)) {
-                    if (answer == CollisionAnswer::Overlap) {
-                        if (std::optional<CastHit2D> hit = own.Cast(part, piece))
-                            return Separation2D { 0.0f, hit->Direction, own.GetMoved(part * hit->Fraction).GetMeetingPoint(piece, hit->Direction) };
-                    } else if (std::optional<Separation2D> separation = after.FindSeparation(piece, s_TouchGap))
-                        return separation;
-                }
+            for (ConvexShape2D& own : moved.Pieces)
+                own = own.GetMoved(part);
+            distance += Vec2f::Magnitude(part);
 
-                own = after;
+            if (answer == CollisionAnswer::Block) {
+                if (std::optional<Separation2D> separation = FindSeparation(moved, target, s_TouchGap))
+                    return Meeting { *separation, distance };
             }
         }
 
@@ -126,13 +151,17 @@ namespace Thane {
         TouchMap alreadyInside = FindTouches(m_Shapes.GetArrived());
 
         m_MetOnTheWay.clear();
+        m_WalkedInStep = 0.0f;
         MoveMovers(dt);
         m_Shapes.Refresh();
 
         TouchMap previous = FindTouches(m_Shapes.GetMoving());
         for (const auto& [pair, touch] : m_MetOnTheWay) {
-            if (m_Touches.count(pair) == 0)
-                previous.insert({ pair, touch });
+            if (m_Touches.count(pair) > 0)
+                continue;
+
+            auto found = previous.insert({ pair, touch }).first;
+            found->second.WalkedBefore = touch.WalkedBefore;
         }
         std::swap(previous, m_Touches);
 
@@ -150,6 +179,10 @@ namespace Thane {
             touch.SecondHeard = before->second.SecondHeard;
         }
 
+        std::stable_sort(begun.begin(), begun.end(), [&](const ShapePair& a, const ShapePair& b) {
+            return m_Touches.at(a).WalkedBefore < m_Touches.at(b).WalkedBefore;
+        });
+
         m_Shapes.FinishStep();
 
         SendEnds(previous);
@@ -164,22 +197,25 @@ namespace Thane {
         for (uint32_t id : shapes) {
             const PlacedShape2D& shape = m_Shapes.Get(id);
             for (const PlacedShape2D* nearby : m_Shapes.FindNear(shape.Bounds.GetGrown(length + s_TouchGap))) {
+                ShapePair pair = std::minmax(id, nearby->ID);
                 CollisionAnswer answer = CollisionTags::GetCurrent().GetAnswer(shape.Tag, nearby->Tag);
-                if (nearby->Owner == shape.Owner || answer == CollisionAnswer::Ignore)
+                if (nearby->Owner == shape.Owner || answer == CollisionAnswer::Ignore || m_MetOnTheWay.count(pair) > 0)
                     continue;
 
-                std::optional<Separation2D> met = FindMeeting(shape, *nearby, path, answer);
+                std::optional<Meeting> met = FindMeeting(shape, *nearby, path, answer);
                 if (!met)
                     continue;
 
-                if (id < nearby->ID) {
-                    m_MetOnTheWay[{ id, nearby->ID }] = CreateTouch(shape, *nearby, answer, *met);
-                } else {
-                    met->Direction *= -1.0f;
-                    m_MetOnTheWay[{ nearby->ID, id }] = CreateTouch(*nearby, shape, answer, *met);
-                }
+                if (id == pair.second)
+                    met->Separation.Direction *= -1.0f;
+
+                Touch& touch = m_MetOnTheWay[pair];
+                touch = CreateTouch(m_Shapes.Get(pair.first), m_Shapes.Get(pair.second), answer, met->Separation);
+                touch.WalkedBefore = m_WalkedInStep + met->Distance;
             }
         }
+
+        m_WalkedInStep += length;
     }
 
     void PhysicsWorld2D::Reset() {
@@ -405,28 +441,6 @@ namespace Thane {
 
     std::vector<Hit2D> PhysicsWorld2D::Overlap(const CollisionShape2D& shape, const Vec2f& position, const QueryFilter2D& filter) {
         return CastPieces(GetPiecesOrReport(shape, position, LogStr::Query), {}, filter);
-    }
-
-    static std::optional<Hit2D> FindNearestHit(const std::vector<ConvexShape2D>& pieces, const Vec2f& motion, const PlacedShape2D& target) {
-        float length = Vec2f::Magnitude(motion);
-        int parts = target.Tiles ? std::max((int)std::ceil(length / s_LongestRayPart), 1) : 1;
-
-        std::optional<Hit2D> nearest;
-        for (int i = 0; i < parts; i++) {
-            if (nearest && nearest->Distance <= length * (float)i / (float)parts)
-                break;
-
-            Vec2f reached = motion * ((float)i / (float)parts), part = motion * (1.0f / (float)parts);
-            for (const ConvexShape2D& piece : pieces) {
-                AABB2D bounds = piece.GetBounds();
-                AABB2D area = AABB2D { bounds.Min + reached, bounds.Max + reached }.GetUnion({ bounds.Min + reached + part, bounds.Max + reached + part });
-
-                for (const ConvexShape2D& wall : target.FindPiecesNear(area))
-                    KeepNearest(piece, motion, wall, nearest);
-            }
-        }
-
-        return nearest;
     }
 
     static AABB2D GetBoundsOfAll(const std::vector<ConvexShape2D>& pieces) {

@@ -158,6 +158,23 @@ TEST_SUITE("Tile collision") {
         CHECK_FALSE(room.IsSolid(6.7f, 7.5f));
     }
 
+    TEST_CASE("A fast mover meets the nearest tile") {
+        Room room;
+        room.Map->Fill(1, 3, 5, 3, 1, Plate);
+
+        Entity arrow = room.Area->CreateEntity("Arrow");
+        arrow.GetComponent<TransformComponent>().Translation = { 9.0f, 4.5f, 0.0f };
+        arrow.AddComponent<ColliderComponent2D>().Add({ CollisionShape2D::Circle({ 0.0f, 0.0f }, 0.2f), CollisionTags::Body });
+        arrow.AddComponent<MoverComponent2D>().Velocity = { -8.0f / Step, 0.0f };
+
+        room.Area->OnPlay();
+        room.Area->OnFixedUpdateRuntime(Step);
+
+        std::vector<Contact2D> touching = room.Area->GetPhysics().GetTouching(arrow);
+        REQUIRE(touching.size() == 1);
+        CHECK(touching[0].Point.X == doctest::Approx(6.0f));
+    }
+
     TEST_CASE("A map is one thing per tag") {
         Room room;
         room.Map->Fill(1, 0, 5, 10, 1, Wall);

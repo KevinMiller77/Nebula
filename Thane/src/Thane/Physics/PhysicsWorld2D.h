@@ -63,6 +63,8 @@ namespace Thane {
             Contact2D ForFirst;
             Contact2D ForSecond;
 
+            float WalkedBefore = 0.0f;
+
             bool FirstHeard = false;
             bool SecondHeard = false;
         };
@@ -111,6 +113,7 @@ namespace Thane {
         PlacedShapes2D m_Shapes;
         TouchMap m_Touches;
         TouchMap m_MetOnTheWay;
+        float m_WalkedInStep = 0.0f;
 
         std::unordered_map<entt::entity, Move> m_LastMoves;
         float m_StepLength = 0.0f;

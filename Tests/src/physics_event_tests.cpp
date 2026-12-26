@@ -170,6 +170,15 @@ TEST_SUITE("Collision events") {
             CHECK(StepAndHear(field.Area) == Heard { "overlap end hero", "overlap end area" });
         }
 
+        SUBCASE("Out of an area it starts in") {
+            AddBox(field.Area, "area", 0.5f, CollisionTags::Trigger);
+
+            field.SetVelocity(20.0f);
+            CHECK(StepAndHear(field.Area) == Heard { "overlap begin hero", "overlap begin area" });
+            CHECK(s_Contacts[0].AlreadyInside);
+            CHECK(StepAndHear(field.Area) == Heard { "overlap end hero", "overlap end area" });
+        }
+
         SUBCASE("Past a wall it only brushes") {
             Entity wall = AddBox(field.Area, "wall", 2.0f, CollisionTags::Solid);
             wall.GetComponent<TransformComponent>().Translation.Y = 0.5f;
@@ -187,6 +196,59 @@ TEST_SUITE("Collision events") {
 
             field.Teleport(20.0f);
             CHECK(StepAndHear(field.Area).empty());
+        }
+    }
+
+    TEST_CASE("What a mover meets first is heard first") {
+        Field field;
+        Entity farther = AddBox(field.Area, "farther", 6.0f, CollisionTags::Trigger);
+        Entity closer = AddBox(field.Area, "closer", 3.0f, CollisionTags::Trigger);
+
+        SUBCASE("Past both") {
+            field.SetVelocity(20.0f);
+            CHECK(StepAndHear(field.Area) == Heard { "overlap begin hero", "overlap begin closer", "overlap begin hero", "overlap begin farther" });
+        }
+
+        SUBCASE("Into the second") {
+            field.SetVelocity(6.0f);
+            CHECK(StepAndHear(field.Area) == Heard { "overlap begin hero", "overlap begin closer", "overlap begin hero", "overlap begin farther" });
+        }
+
+        SUBCASE("Into both, and the first one walks") {
+            closer.GetComponent<TransformComponent>().Translation.X = 5.5f;
+            closer.AddComponent<MoverComponent2D>().Velocity = { 0.6f, 0.0f };
+            field.SetVelocity(6.0f);
+            CHECK(StepAndHear(field.Area) == Heard { "overlap begin hero", "overlap begin closer", "overlap begin hero", "overlap begin farther" });
+        }
+
+        SUBCASE("Before one that walks into it afterwards") {
+            farther.GetComponent<TransformComponent>().Translation.X = 7.2f;
+            farther.AddComponent<MoverComponent2D>().Velocity = { -0.6f / Step, 0.0f };
+            field.SetVelocity(6.0f);
+            CHECK(StepAndHear(field.Area) == Heard { "overlap begin hero", "overlap begin closer", "overlap begin hero", "overlap begin farther" });
+        }
+
+        SUBCASE("The ways of earlier steps don't count") {
+            field.Area->CreateEntity("comet").AddComponent<MoverComponent2D>().Velocity = { 1e9f / Step, 0.0f };
+            StepAndHear(field.Area);
+
+            field.SetVelocity(6.0f);
+            CHECK(StepAndHear(field.Area) == Heard { "overlap begin hero", "overlap begin closer", "overlap begin hero", "overlap begin farther" });
+        }
+
+        SUBCASE("Against a wall") {
+            farther.GetComponent<ColliderComponent2D>().SetTag(Str::Feet, CollisionTags::Solid);
+            field.SetVelocity(20.0f);
+            CHECK(StepAndHear(field.Area) == Heard { "overlap begin hero", "overlap begin closer", "contact begin hero", "contact begin farther" });
+        }
+
+        SUBCASE("Down to a floor and along it") {
+            auto& floor = AddBox(field.Area, "floor", 0.0f, CollisionTags::Solid).GetComponent<TransformComponent>();
+            floor.Translation.Y = -1.5f;
+            floor.Scale.X = 20.0f;
+
+            field.Hero.GetComponent<MoverComponent2D>().Velocity = { 10.0f / Step, -1.0f / Step };
+            CHECK(StepAndHear(field.Area) == Heard { "overlap begin hero", "overlap begin closer", "contact begin hero", "contact begin floor", "overlap begin hero", "overlap begin farther" });
         }
     }
 
