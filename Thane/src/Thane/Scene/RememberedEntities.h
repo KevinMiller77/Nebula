@@ -2,7 +2,6 @@
 
 #include <cstdint>
 #include <map>
-#include <optional>
 #include <set>
 #include <string>
 #include <unordered_map>
@@ -48,8 +47,6 @@ namespace Thane {
 
             std::optional<std::string> BuiltIn;
             StorageHome BuiltHome;
-            StorageHome Home;
-            bool WasRemovedOnReturn = false;
 
             bool BecameLater = false;
             ComponentData Built;
@@ -69,8 +66,8 @@ namespace Thane {
         bool WasMadeWhilePlaying(Entity entity) const;
         bool IsRemembered(Entity entity) const;
         bool WasMovedFromItsParent(Entity entity) const;
+        bool IsStoredWhole(Entity entity) const;
         bool IsStoredInParent(Entity entity) const;
-        bool IsStoredWhole(const Remembered& remembered) const;
 
         GUID FindLastingID(Entity entity);
         bool IsIDTaken(const GUID& id, Entity entity) const;
@@ -83,11 +80,7 @@ namespace Thane {
         Entity FindBuiltDouble(Entity entity, const std::string& key) const;
         void FindNew();
 
-        void TakeOutOfParent(Entity entity);
-        void TakeOutMoved();
-        void KeepHandleFree(Remembered& removed);
-        void RemoveGone();
-        Entity CreateReturned(const YAML::Node& saved);
+        std::map<GUID, entt::entity> RemoveBuilt(const std::set<GUID>& ids);
         void PutBackIntoParents();
 
         Storage& GetStorage(const StorageHome& home) const;
@@ -95,10 +88,6 @@ namespace Thane {
         bool WasReset(const StorageHome& home) const { return GetStorage(home).m_ResetCount != m_ResetCounts.at(home); }
 
         StorageHome FindHome(Entity entity) const;
-        std::optional<StorageHome> FindHomeOfChanges(const Remembered& remembered) const;
-
-        std::set<GUID> FindIDsOfEveryScene() const;
-        bool IsGone(const Remembered& remembered, const std::set<GUID>& idsOfEveryScene) const;
 
         void ForgetStored(const Remembered& remembered) const;
         void StoreRemoved(const Remembered& remembered, const StorageHome& home) const;
@@ -124,13 +113,10 @@ namespace Thane {
         std::set<entt::entity> m_ReturnedEntities;
         std::vector<YAML::Node> m_WaitForParents;
 
-        std::set<GUID> m_ReturningIDs;
-        std::map<GUID, entt::entity> m_FreeHandles;
-
         bool m_HasNew = true;
         std::set<entt::entity> m_Seen;
 
-        std::set<entt::entity> m_Remembered;
+        std::map<entt::entity, StorageHome> m_BuiltHomes;
         std::vector<Remembered> m_Entities;
         size_t m_FirstNew = 0;
 

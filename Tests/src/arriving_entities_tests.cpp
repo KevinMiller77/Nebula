@@ -338,6 +338,33 @@ TEST_SUITE("Arriving entities") {
         CHECK_FALSE(Game::Find(Str::Chest));
     }
 
+    TEST_CASE("One that waits in another scene isn't made a second time on entry") {
+        for (bool isCarried : { false, true }) {
+            CAPTURE(isCarried);
+            Game game;
+            game.GoTo(Str::Forest);
+            Game::Find(Str::Owl).GetComponent<PersistentComponent>().Reach = Reach::ThisScene;
+            if (isCarried) {
+                Game::Find(Str::Owl).SetParent(Game::Find(Str::Wolf));
+                Game::Find(Str::Wolf).GetComponent<PersistentComponent>().Reach = Reach::ThisScene;
+            }
+
+            Listener making = Events::Listen<SceneEntered>([](const SceneEntered& entered) {
+                if (!entered.Scene.FindPersistent(Str::Owl))
+                    entered.Scene.CreateEntity(Str::Owl).AddComponent<PersistentComponent>(Str::Owl, Reach::EveryScene);
+            });
+
+            game.GoTo(Str::Cellar);
+            CHECK_FALSE(Game::Find(Str::Owl));
+            game.GoTo(Str::Forest);
+            CHECK(Game::GetHealth(Str::Owl) == 12);
+
+            Scenes::GetCurrent()->RemoveEntity(Game::Find(Str::Owl));
+            game.GoTo(Str::Cellar);
+            CHECK(Game::Find(Str::Owl));
+        }
+    }
+
     TEST_CASE("Those that come along keep their names, and what is there gets a number") {
         Game game;
         game.GoTo(Str::Forest);

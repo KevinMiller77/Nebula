@@ -13,6 +13,8 @@ namespace Thane {
         std::set<std::string> Removed;
         std::vector<YAML::Node> Added;
 
+        bool HasAdded(const std::string& id) const;
+
         void Save(YAML::Node& data) const;
         static bool IsReadable(const YAML::Node& data);
         static StoredEntities Load(const YAML::Node& data);

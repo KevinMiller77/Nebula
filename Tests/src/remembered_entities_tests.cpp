@@ -603,8 +603,7 @@ TEST_SUITE("Remembered entities") {
         Game::Find("Lamp").ClearParent();
 
         Game::LeaveAndReturn();
-        Game::Find("Lamp").AddComponent<PersistentComponent>();
-        Scenes::GetCurrent()->OnUpdateRuntime(0.0f);
+        CHECK(Game::Find("Lamp").HasComponent<PersistentComponent>());
         CHECK_FALSE(Game::Find("Lamp").GetParent());
 
         Game::Find("Lamp").SetParent(Game::Find(Str::Coin));

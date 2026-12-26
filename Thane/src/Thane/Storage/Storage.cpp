@@ -43,6 +43,17 @@ namespace Thane {
             scene->Reset();
     }
 
+    bool Storage::IsWaitingInAScene(const std::string& id) {
+        for (const auto& [lifetime, storages] : s_Storages) {
+            for (const auto& [name, scene] : storages.Scenes) {
+                if (scene->m_Entities->HasAdded(id))
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
     void Storage::Shutdown() {
         s_Storages.clear();
     }

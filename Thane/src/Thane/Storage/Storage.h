@@ -84,6 +84,8 @@ namespace Thane {
 
         Storage();
 
+        static bool IsWaitingInAScene(const std::string& id);
+
         void LoadUnclaimedData(Part& part);
 
         Variables m_Values;

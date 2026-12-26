@@ -12,6 +12,19 @@ namespace Thane {
     Str( Removed );
     Str( Added   );
 
+    Str( Id       );
+    Str( Children );
+
+    static bool ContainsID(const YAML::Node& entity, const std::string& id) {
+        const YAML::Node children = entity[Str::Children];
+        return ReadText(entity[Str::Id]) == id || std::any_of(children.begin(), children.end(), [&](const YAML::Node& child) { return ContainsID(child, id); });
+    }
+
+    // Also inside another one
+    bool StoredEntities::HasAdded(const std::string& id) const {
+        return std::any_of(Added.begin(), Added.end(), [&](const YAML::Node& entity) { return ContainsID(entity, id); });
+    }
+
     void StoredEntities::Save(YAML::Node& data) const {
         for (const auto& [name, changes] : Changed)
             data[Str::Changed][name] = YAML::Clone(changes);
