@@ -44,10 +44,11 @@ namespace Thane {
 
     private:
         bool ConditionHolds(const AnimCondition& condition) const;
-        void EvaluateTransitions();
+        const AnimTransition* FindTransition() const;
+        void FollowTransition(const AnimTransition& transition);
         void EnterState(uint32_t state);
 
-        void CollectNotifies(const AnimSequence& sequence, float previousTime, float time);
+        void CollectNotifies(const AnimSequence& sequence, float previousTime, float time, bool loops);
 
         const AnimSequence* GetActiveSequence() const;
         const Flipbook* GetActiveFlipbook(uint32_t& frame) const;

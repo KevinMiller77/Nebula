@@ -40,6 +40,7 @@ namespace Thane {
         const Ref<Flipbook>& GetFlipbook(float angle, bool* flipX = nullptr) const;
         float GetLength(float angle) const;
         int64_t GetTickAt(float time) const;
+        bool HasEndedAt(float time, float angle) const;
 
         void Serialize(YAML::Node& data) const override;
         bool Deserialize(const YAML::Node& data, uint32_t version) override;

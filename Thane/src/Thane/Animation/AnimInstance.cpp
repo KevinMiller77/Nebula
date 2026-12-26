@@ -50,7 +50,7 @@ namespace Thane {
         m_OverrideTime = 0.0f;
 
         if (m_Override)
-            CollectNotifies(*m_Override, -1.0f, 0.0f);
+            CollectNotifies(*m_Override, -1.0f, 0.0f, false);
     }
 
     void AnimInstance::EnterState(uint32_t state) {
@@ -59,7 +59,7 @@ namespace Thane {
 
         const AnimSequence* sequence = GetActiveSequence();
         if (sequence && !m_Override)
-            CollectNotifies(*sequence, -1.0f, 0.0f);
+            CollectNotifies(*sequence, -1.0f, 0.0f, sequence->IsLooping());
     }
 
     bool AnimInstance::ConditionHolds(const AnimCondition& condition) const {
@@ -70,7 +70,7 @@ namespace Thane {
                 return m_Triggers.count(condition.Param) > 0;
             case AnimCondition::Kind::SequenceEnded: {
                 const AnimSequence* sequence = m_StateMachine.Get()->GetState(m_State).Sequence.get();
-                return !sequence || m_StateTime >= sequence->GetLength(m_FacingAngle);
+                return !sequence || sequence->HasEndedAt(m_StateTime, m_FacingAngle);
             }
             case AnimCondition::Kind::Float: {
                 float value = GetFloat(condition.Param);
@@ -88,7 +88,7 @@ namespace Thane {
         return false;
     }
 
-    void AnimInstance::EvaluateTransitions() {
+    const AnimTransition* AnimInstance::FindTransition() const {
         for (const AnimTransition& transition : m_StateMachine.Get()->GetTransitions()) {
             bool fromHere = transition.From == m_State
                 || (transition.From == AnimStateMachine::AnyState && transition.To != m_State);
@@ -99,20 +99,23 @@ namespace Thane {
             for (const AnimCondition& condition : transition.Conditions)
                 allHold = allHold && ConditionHolds(condition);
 
-            if (!allHold)
-                continue;
-
-            for (const AnimCondition& condition : transition.Conditions) {
-                if (condition.Type == AnimCondition::Kind::Trigger)
-                    m_Triggers.erase(condition.Param);
-            }
-
-            EnterState(transition.To);
-            return;
+            if (allHold)
+                return &transition;
         }
+
+        return nullptr;
     }
 
-    void AnimInstance::CollectNotifies(const AnimSequence& sequence, float previousTime, float time) {
+    void AnimInstance::FollowTransition(const AnimTransition& transition) {
+        for (const AnimCondition& condition : transition.Conditions) {
+            if (condition.Type == AnimCondition::Kind::Trigger)
+                m_Triggers.erase(condition.Param);
+        }
+
+        EnterState(transition.To);
+    }
+
+    void AnimInstance::CollectNotifies(const AnimSequence& sequence, float previousTime, float time, bool loops) {
         if (sequence.GetNotifies().empty())
             return;
 
@@ -124,14 +127,14 @@ namespace Thane {
         int64_t lastTick = sequence.GetTickAt(time);
 
         int64_t ticksPerLoop = book->GetTickCount();
-        if (!sequence.IsLooping())
+        if (!loops)
             lastTick = std::min(lastTick, ticksPerLoop - 1);
         else if (lastTick - firstTick >= ticksPerLoop)
             firstTick = lastTick - ticksPerLoop + 1;
 
-        int64_t previousFrame = firstTick == 0 ? -1 : (int64_t)book->GetFrameIndexAt(firstTick - 1, sequence.IsLooping());
+        int64_t previousFrame = firstTick == 0 ? -1 : (int64_t)book->GetFrameIndexAt(firstTick - 1, loops);
         for (int64_t tick = firstTick; tick <= lastTick; tick++) {
-            int64_t frame = (int64_t)book->GetFrameIndexAt(tick, sequence.IsLooping());
+            int64_t frame = (int64_t)book->GetFrameIndexAt(tick, loops);
             if (frame == previousFrame)
                 continue;
 
@@ -152,20 +155,31 @@ namespace Thane {
         if (m_Override) {
             float previous = m_OverrideTime;
             m_OverrideTime += ts * PlayRate * m_OverrideRate;
-            CollectNotifies(*m_Override, previous, m_OverrideTime);
+            CollectNotifies(*m_Override, previous, m_OverrideTime, false);
 
-            if (m_OverrideTime >= m_Override->GetLength(m_FacingAngle))
+            if (m_Override->HasEndedAt(m_OverrideTime, m_FacingAngle))
                 m_Override = nullptr;
         }
 
-        EvaluateTransitions();
+        // What scripts have set since the last update
+        if (const AnimTransition* transition = FindTransition())
+            FollowTransition(*transition);
+
+        const AnimState& state = m_StateMachine.Get()->GetState(m_State);
+        const AnimSequence* sequence = state.Sequence.get();
 
         float previous = m_StateTime;
-        m_StateTime += ts * PlayRate * m_StateMachine.Get()->GetState(m_State).PlayRate;
+        m_StateTime += ts * PlayRate * state.PlayRate;
 
-        const AnimSequence* sequence = m_StateMachine.Get()->GetState(m_State).Sequence.get();
+        // At its end, before the sequence can start over
+        bool endsNow = sequence && !sequence->HasEndedAt(previous, m_FacingAngle) && sequence->HasEndedAt(m_StateTime, m_FacingAngle);
+        const AnimTransition* next = endsNow ? FindTransition() : nullptr;
+
         if (sequence && !m_Override)
-            CollectNotifies(*sequence, previous, m_StateTime);
+            CollectNotifies(*sequence, previous, m_StateTime, sequence->IsLooping() && !next);
+
+        if (next)
+            FollowTransition(*next);
 
         m_Triggers.clear();
     }

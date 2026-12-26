@@ -40,6 +40,28 @@ TEST_SUITE("AnimSequence") {
         CHECK(sequence.GetTickAt(0.25f) == 2);
     }
 
+    TEST_CASE("It ends with its last tick, also when the seconds are rounded") {
+        Ref<Flipbook> book = CreateRef<Flipbook>();
+        for (int i = 0; i < 9; i++)
+            book->AddFrame(Ref<Texture2D>());
+
+        AnimSequence sequence;
+        CHECK(sequence.HasEndedAt(0.0f, 0.0f));
+
+        sequence.SetFlipbook(book);
+        sequence.SetFramesPerSecond(25.0f);
+
+        float time = 0.0f;
+        for (int i = 0; i < 12; i++) {
+            CHECK_FALSE(sequence.HasEndedAt(time, 0.0f));
+            time += 0.02f * 1.5f;
+        }
+
+        CHECK(time < sequence.GetLength(0.0f));
+        CHECK(book->GetFrameIndexAt(sequence.GetTickAt(time), true) == 0);
+        CHECK(sequence.HasEndedAt(time, 0.0f));
+    }
+
     TEST_CASE("Saving keeps everything") {
         TempFolder folder;
         AssetTypes::Register<Flipbook>();

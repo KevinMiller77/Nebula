@@ -84,9 +84,9 @@ namespace {
         return book;
     }
 
-    Ref<AnimSequence> CreateSequence(const std::vector<AnimNotify>& notifies) {
+    Ref<AnimSequence> CreateSequence(const std::vector<AnimNotify>& notifies, uint32_t frames = 4) {
         Ref<AnimSequence> sequence = CreateRef<AnimSequence>();
-        sequence->SetFlipbook(CreateBook(4));
+        sequence->SetFlipbook(CreateBook(frames));
         sequence->SetFramesPerSecond(1.0f / Tick);
         for (const AnimNotify& notify : notifies)
             sequence->AddNotify(notify.Frame, notify.Name);
@@ -99,6 +99,18 @@ namespace {
         animSet->AddSequence("Walk", CreateSequence(notifies));
 
         Ref<AnimStateMachine> machine = CreateRef<AnimStateMachine>(animSet);
+        machine->AddState("Walk", "Walk");
+
+        return machine;
+    }
+
+    Ref<AnimStateMachine> CreateSwingAndWalk(const Ref<AnimSequence>& swing, const Ref<AnimSequence>& walk, float swingRate = 1.0f) {
+        Ref<AnimSet> animSet = CreateRef<AnimSet>();
+        animSet->AddSequence("Swing", swing);
+        animSet->AddSequence("Walk", walk);
+
+        Ref<AnimStateMachine> machine = CreateRef<AnimStateMachine>(animSet);
+        machine->AddState("Swing", "Swing", swingRate);
         machine->AddState("Walk", "Walk");
 
         return machine;
@@ -172,6 +184,71 @@ TEST_SUITE("Animation notifies") {
 
         CHECK(stage.Update(Tick * 10.5f) == Heard { "hero First", "hero Step", "hero Swing" });
         CHECK(stage.Update(Tick * 10.0f).empty());
+    }
+
+    TEST_CASE("An override is heard once, also when its sequence loops") {
+        AnimInstance animator(CreateMachine({}));
+        animator.PlayOverride(CreateSequence({ { 0, Str::Swing } }));
+
+        animator.Update(Tick * 4.5f);
+        CHECK(animator.TakeReachedNotifies() == Heard { Str::Swing });
+        CHECK_FALSE(animator.IsOverridePlaying());
+    }
+
+    TEST_CASE("A state that waits for its end doesn't start over") {
+        Ref<AnimSequence> swing = CreateSequence({ { 0, Str::Swing } }), walk = CreateSequence({ { 0, Str::First } });
+        Ref<AnimStateMachine> machine = CreateSwingAndWalk(swing, walk);
+        AnimTransition& transition = machine->AddTransition("Swing", "Walk").AfterSequenceEnds();
+
+        AnimInstance animator(machine);
+        animator.Update(Tick * 3.5f);
+        CHECK(animator.TakeReachedNotifies() == Heard { Str::Swing });
+
+        SUBCASE("The next state follows at once") {
+            animator.Update(Tick);
+            CHECK(animator.GetTexture() == walk->GetFlipbook(0.0f)->GetTexture(0));
+            CHECK(animator.TakeReachedNotifies() == Heard { Str::First });
+        }
+
+        SUBCASE("It goes on as long as another condition is missing") {
+            transition.WhenTrue("Tired");
+            animator.Update(Tick);
+            CHECK(animator.GetTexture() == swing->GetFlipbook(0.0f)->GetTexture(0));
+            CHECK(animator.TakeReachedNotifies() == Heard { Str::Swing });
+
+            animator.SetBool("Tired", true);
+            animator.Update(Tick);
+            CHECK(animator.GetStateName() == "Walk");
+        }
+    }
+
+    TEST_CASE("The first frame doesn't come back when the seconds are rounded") {
+        Ref<AnimSequence> swing = CreateSequence({ { 0, Str::Swing } }, 9);
+        swing->SetFramesPerSecond(25.0f);
+
+        auto playToTheEnd = [](AnimInstance& animator) {
+            for (int i = 0; i < 12; i++)
+                animator.Update(0.02f);
+
+            return animator.TakeReachedNotifies();
+        };
+
+        SUBCASE("A state") {
+            Ref<AnimStateMachine> machine = CreateSwingAndWalk(swing, CreateSequence({ { 0, Str::First } }), 1.5f);
+            machine->AddTransition("Swing", "Walk").AfterSequenceEnds();
+
+            AnimInstance animator(machine);
+            CHECK(playToTheEnd(animator) == Heard { Str::Swing, Str::First });
+            CHECK(animator.GetStateName() == "Walk");
+        }
+
+        SUBCASE("An override") {
+            AnimInstance animator(CreateMachine({}));
+            animator.PlayOverride(swing, 1.5f);
+
+            CHECK(playToTheEnd(animator) == Heard { Str::Swing });
+            CHECK_FALSE(animator.IsOverridePlaying());
+        }
     }
 
     TEST_CASE("An entity made in OnUpdate hears its first frame") {

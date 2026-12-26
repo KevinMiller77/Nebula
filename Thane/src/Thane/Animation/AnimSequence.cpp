@@ -85,6 +85,12 @@ namespace Thane {
         return (int64_t)std::floor(time * m_FramesPerSecond);
     }
 
+    bool AnimSequence::HasEndedAt(float time, float angle) const {
+        const Ref<Flipbook>& book = GetFlipbook(angle);
+
+        return !book || m_FramesPerSecond <= 0.0f || GetTickAt(time) >= book->GetTickCount();
+    }
+
     void AnimSequence::Serialize(YAML::Node& data) const {
         data[Str::DirectionCount] = GetDirectionCount();
 
