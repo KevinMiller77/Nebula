@@ -1,0 +1,294 @@
+Thebble: 1
+Type: Scene
+Id: 06f55b0d-a6ac-4ac0-af86-0cc86d0e5f5a
+CodeName: Grove
+TypeVersion: 1
+Data:
+  ClearColor: [0.100000001, 0.140000001, 0.100000001, 1]
+  PostEffects:
+    - ad9900a1-7a41-447f-b718-74b13b3dc3f4
+  Entities:
+    - Name: Map
+      Id: 73f0f78a-a271-45c2-803a-dba14d892fc4
+      Components:
+        Transform:
+          Translation: [-12, 7, 0]
+          Rotation: [0, 0, 0]
+          Scale: [1, 1, 1]
+          InheritScale: false
+          LineStart: [0, 0, 0]
+          LineEnd: [0, 0, 0]
+        TileMap:
+          TileMap: 797018ca-31d8-4891-8d09-c771aafe569e
+        TileMapCollider:
+          Enabled: true
+    - Name: Pine
+      Id: 2e0b21d8-2489-4150-96db-99dc25280dd6
+      Components:
+        Transform:
+          Translation: [-10, 2.5, 0]
+          Rotation: [0, 0, 0]
+          Scale: [1, 1, 1]
+          InheritScale: false
+          LineStart: [0, 0, 0]
+          LineEnd: [0, 0, 0]
+        SpriteRenderer:
+          Type: Quad
+          Hidden: false
+          Color: [1, 1, 1, 1]
+          Sprite: d4b0332b-598b-4a67-a4c9-8834662d05c4
+          Material: 5ee10b92-3938-42a4-8b8b-a7ab4f0e59f1
+          TilingFactor: 1
+          FlipX: false
+          FlipY: false
+          SortLayer: 0
+          YSort: true
+          SortOffset: 0
+        SpriteCollider:
+          Enabled: true
+    - Name: Pine1
+      Id: 03c89ae3-afa1-4fe6-978f-538700c86243
+      Components:
+        Transform:
+          Translation: [0, 3, 0]
+          Rotation: [0, 0, 0]
+          Scale: [1, 1, 1]
+          InheritScale: false
+          LineStart: [0, 0, 0]
+          LineEnd: [0, 0, 0]
+        SpriteRenderer:
+          Type: Quad
+          Hidden: false
+          Color: [1, 1, 1, 1]
+          Sprite: d4b0332b-598b-4a67-a4c9-8834662d05c4
+          Material: 5ee10b92-3938-42a4-8b8b-a7ab4f0e59f1
+          TilingFactor: 1
+          FlipX: false
+          FlipY: false
+          SortLayer: 0
+          YSort: true
+          SortOffset: 0
+        SpriteCollider:
+          Enabled: true
+    - Name: Pine2
+      Id: b67c72d2-610f-4314-969b-a3575169ca13
+      Components:
+        Transform:
+          Translation: [2, 4, 0]
+          Rotation: [0, 0, 0]
+          Scale: [1, 1, 1]
+          InheritScale: false
+          LineStart: [0, 0, 0]
+          LineEnd: [0, 0, 0]
+        SpriteRenderer:
+          Type: Quad
+          Hidden: false
+          Color: [1, 1, 1, 1]
+          Sprite: d4b0332b-598b-4a67-a4c9-8834662d05c4
+          Material: 5ee10b92-3938-42a4-8b8b-a7ab4f0e59f1
+          TilingFactor: 1
+          FlipX: false
+          FlipY: false
+          SortLayer: 0
+          YSort: true
+          SortOffset: 0
+        SpriteCollider:
+          Enabled: true
+    - Name: Pine3
+      Id: 862c323d-e42b-4e1e-aeac-a181234b32b7
+      Components:
+        Transform:
+          Translation: [8.5, 3, 0]
+          Rotation: [0, 0, 0]
+          Scale: [1, 1, 1]
+          InheritScale: false
+          LineStart: [0, 0, 0]
+          LineEnd: [0, 0, 0]
+        SpriteRenderer:
+          Type: Quad
+          Hidden: false
+          Color: [1, 1, 1, 1]
+          Sprite: d4b0332b-598b-4a67-a4c9-8834662d05c4
+          Material: 5ee10b92-3938-42a4-8b8b-a7ab4f0e59f1
+          TilingFactor: 1
+          FlipX: false
+          FlipY: false
+          SortLayer: 0
+          YSort: true
+          SortOffset: 0
+        SpriteCollider:
+          Enabled: true
+    - Name: Pine4
+      Id: fd324f81-7a83-4ef9-9794-066dac956a22
+      Components:
+        Transform:
+          Translation: [9.5, -3, 0]
+          Rotation: [0, 0, 0]
+          Scale: [1, 1, 1]
+          InheritScale: false
+          LineStart: [0, 0, 0]
+          LineEnd: [0, 0, 0]
+        SpriteRenderer:
+          Type: Quad
+          Hidden: false
+          Color: [1, 1, 1, 1]
+          Sprite: d4b0332b-598b-4a67-a4c9-8834662d05c4
+          Material: 5ee10b92-3938-42a4-8b8b-a7ab4f0e59f1
+          TilingFactor: 1
+          FlipX: false
+          FlipY: false
+          SortLayer: 0
+          YSort: true
+          SortOffset: 0
+        SpriteCollider:
+          Enabled: true
+    - Name: Pine5
+      Id: 2a278e96-f709-4af2-a89e-d5d287a1cd4b
+      Components:
+        Transform:
+          Translation: [7, -5, 0]
+          Rotation: [0, 0, 0]
+          Scale: [1, 1, 1]
+          InheritScale: false
+          LineStart: [0, 0, 0]
+          LineEnd: [0, 0, 0]
+        SpriteRenderer:
+          Type: Quad
+          Hidden: false
+          Color: [1, 1, 1, 1]
+          Sprite: d4b0332b-598b-4a67-a4c9-8834662d05c4
+          Material: 5ee10b92-3938-42a4-8b8b-a7ab4f0e59f1
+          TilingFactor: 1
+          FlipX: false
+          FlipY: false
+          SortLayer: 0
+          YSort: true
+          SortOffset: 0
+        SpriteCollider:
+          Enabled: true
+    - Name: Pine6
+      Id: 93598bf8-e2b7-4ae1-bffe-31b39154561f
+      Components:
+        Transform:
+          Translation: [1, -4.5, 0]
+          Rotation: [0, 0, 0]
+          Scale: [1, 1, 1]
+          InheritScale: false
+          LineStart: [0, 0, 0]
+          LineEnd: [0, 0, 0]
+        SpriteRenderer:
+          Type: Quad
+          Hidden: false
+          Color: [1, 1, 1, 1]
+          Sprite: d4b0332b-598b-4a67-a4c9-8834662d05c4
+          Material: 5ee10b92-3938-42a4-8b8b-a7ab4f0e59f1
+          TilingFactor: 1
+          FlipX: false
+          FlipY: false
+          SortLayer: 0
+          YSort: true
+          SortOffset: 0
+        SpriteCollider:
+          Enabled: true
+    - Name: Pine7
+      Id: 910cbcac-3716-47e0-96c1-53097d6eb483
+      Components:
+        Transform:
+          Translation: [-7, -4, 0]
+          Rotation: [0, 0, 0]
+          Scale: [1, 1, 1]
+          InheritScale: false
+          LineStart: [0, 0, 0]
+          LineEnd: [0, 0, 0]
+        SpriteRenderer:
+          Type: Quad
+          Hidden: false
+          Color: [1, 1, 1, 1]
+          Sprite: d4b0332b-598b-4a67-a4c9-8834662d05c4
+          Material: 5ee10b92-3938-42a4-8b8b-a7ab4f0e59f1
+          TilingFactor: 1
+          FlipX: false
+          FlipY: false
+          SortLayer: 0
+          YSort: true
+          SortOffset: 0
+        SpriteCollider:
+          Enabled: true
+    - Name: Pine8
+      Id: baf1de13-a102-448f-8d19-373e83134f30
+      Components:
+        Transform:
+          Translation: [-9, -5, 0]
+          Rotation: [0, 0, 0]
+          Scale: [1, 1, 1]
+          InheritScale: false
+          LineStart: [0, 0, 0]
+          LineEnd: [0, 0, 0]
+        SpriteRenderer:
+          Type: Quad
+          Hidden: false
+          Color: [1, 1, 1, 1]
+          Sprite: d4b0332b-598b-4a67-a4c9-8834662d05c4
+          Material: 5ee10b92-3938-42a4-8b8b-a7ab4f0e59f1
+          TilingFactor: 1
+          FlipX: false
+          FlipY: false
+          SortLayer: 0
+          YSort: true
+          SortOffset: 0
+        SpriteCollider:
+          Enabled: true
+    - Name: Exit
+      Id: 232039a2-f2bc-4372-9f1f-7acb4038b375
+      Components:
+        Transform:
+          Translation: [-11.8, -1, 0]
+          Rotation: [0, 0, 0]
+          Scale: [1, 1, 1]
+          InheritScale: false
+          LineStart: [0, 0, 0]
+          LineEnd: [0, 0, 0]
+        Collider2D:
+          - Name: Collider
+            Tag: Trigger
+            Type: Polygon
+            Points: [[-0.5, -1.5], [0.5, -1.5], [0.5, 1.5], [-0.5, 1.5]]
+        Exit.Goal:
+          Scene: Meadow
+          EntryPoint: East
+        Scripts:
+          - Exit.Leave
+    - Name: West
+      Id: e2c89289-a1fb-4141-a030-3517924efb8b
+      Components:
+        Transform:
+          Translation: [-9.8, -1, 0]
+          Rotation: [0, 0, 0]
+          Scale: [1, 1, 1]
+          InheritScale: false
+          LineStart: [0, 0, 0]
+          LineEnd: [0, 0, 0]
+        EntryPoint:
+          IsDefault: false
+    - Name: Controls
+      Id: ef8b3756-44ff-48a9-a294-bb8324d24cb6
+      Components:
+        Transform:
+          Translation: [32, 32, 0]
+          Rotation: [0, 0, 0]
+          Scale: [1, 1, 1]
+          InheritScale: false
+          LineStart: [0, 0, 0]
+          LineEnd: [0, 0, 0]
+        Text:
+          Text: "{Move}  Walk"
+          Font: 59554d13-0a9b-44e8-8619-adf93983d04b
+          Align: Left
+          Size: 28
+          MaxWidth: 0
+          Color: [1, 1, 1, 0.8]
+          RichText: true
+          PromptSize: 1.25
+          SortLayer: 0
+          Hidden: false
+        ScreenOverlay: ~

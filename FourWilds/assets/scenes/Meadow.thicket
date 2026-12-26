@@ -213,6 +213,38 @@ Data:
         ScreenOverlay: ~
         Scripts:
           - Title.Fade
+    - Name: Exit
+      Id: f531ce9e-5e4c-40c3-8b26-85934c489e7e
+      Components:
+        Transform:
+          Translation: [15.8, -1, 0]
+          Rotation: [0, 0, 0]
+          Scale: [1, 1, 1]
+          InheritScale: false
+          LineStart: [0, 0, 0]
+          LineEnd: [0, 0, 0]
+        Collider2D:
+          - Name: Collider
+            Tag: Trigger
+            Type: Polygon
+            Points: [[-0.5, -1.5], [0.5, -1.5], [0.5, 1.5], [-0.5, 1.5]]
+        Exit.Goal:
+          Scene: Grove
+          EntryPoint: West
+        Scripts:
+          - Exit.Leave
+    - Name: East
+      Id: e1b25c71-a995-4946-a6de-ac688c71b27d
+      Components:
+        Transform:
+          Translation: [13.8, -1, 0]
+          Rotation: [0, 0, 0]
+          Scale: [1, 1, 1]
+          InheritScale: false
+          LineStart: [0, 0, 0]
+          LineEnd: [0, 0, 0]
+        EntryPoint:
+          IsDefault: false
     - Name: Controls
       Id: e2e4ce47-7d50-464a-97f5-b0b0e012f2ae
       Components:
