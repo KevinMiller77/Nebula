@@ -385,6 +385,28 @@ TEST_SUITE("Remembered entities") {
         AssetManager::Open(folder / "missing", "raw");
     }
 
+    TEST_CASE("What is made in SceneEntered is there once after it was moved, also without a persistent name") {
+        Listener making = Events::Listen<SceneEntered>([](const SceneEntered& entered) {
+            if (Scenes::GetCurrentName() == Str::Temple)
+                entered.Scene.CreateEntity("Chest").AddComponent<PersistentComponent>();
+        });
+
+        for (bool isMoved : { true, false }) {
+            CAPTURE(isMoved);
+            Game game;
+            if (isMoved)
+                Game::Find("Chest").SetParent(Game::Find(Str::Plain));
+            else
+                Game::Find("Chest").GetComponent<PersistentComponent>().Lifetime = Lifetime::Run;
+
+            for (int visit = 0; visit < 2; visit++) {
+                Game::LeaveAndReturn();
+                CHECK(Scenes::GetCurrent()->GetView<TransformComponent>().size() == 5);
+                CHECK(Game::Find("Chest"));
+            }
+        }
+    }
+
     TEST_CASE("What was made is kept as long as its lifetime, and not after a reset") {
         Game game;
         for (Lifetime lifetime : { Lifetime::Profile, Lifetime::Playthrough }) {
@@ -436,12 +458,14 @@ TEST_SUITE("Remembered entities") {
         key.AddComponent<PersistentComponent>();
         key.SetParent(Game::Find(Str::KeyDoor));
         key.GetComponent<TransformComponent>().Translation.X = 1.0f;
+        Game::Find(Str::Coin).SetParent(Game::Find(Str::KeyDoor));
 
         for (int visit = 1; visit < 3; visit++) {
             Game::Find(Str::KeyDoor).GetComponent<TransformComponent>().Translation.X = 5.0f * (float)visit;
             Game::LeaveAndReturn();
             CHECK(Game::Find(Str::Key).GetParent() == Game::Find(Str::KeyDoor));
             CHECK(Game::Find(Str::Key).GetComponent<TransformComponent>().Translation.X == 1.0f);
+            CHECK(Game::Find(Str::Coin).GetParent() == Game::Find(Str::KeyDoor));
         }
 
         Game::Find(Str::Key).ClearParent();
@@ -596,6 +620,34 @@ TEST_SUITE("Remembered entities") {
         }
     }
 
+    TEST_CASE("What is inside something that was moved moves with it, however long it is kept") {
+        for (Lifetime lifetime : { Lifetime::Playthrough, Lifetime::Profile }) {
+            CAPTURE((int)lifetime);
+            s_AddMore = [lifetime](Scene& scene) {
+                Entity shelf = scene.CreateEntity("Shelf"), board = scene.CreateEntity("Board"), jar = scene.CreateEntity("Jar");
+                shelf.AddComponent<PersistentComponent>();
+                jar.AddComponent<PersistentComponent>().Lifetime = lifetime;
+                jar.AddComponent<Door>();
+                board.SetParent(shelf);
+                jar.SetParent(board);
+                shelf.SetParent(Game::Find(Str::Plain));
+            };
+
+            Game game;
+            Game::Find("Shelf").ClearParent();
+            Game::Find("Shelf").GetComponent<TransformComponent>().Translation.X = 7.0f;
+            Game::Find("Jar").GetComponent<Door>().Paint = "gold";
+
+            for (int visit = 0; visit < 2; visit++) {
+                Game::LeaveAndReturn();
+                CHECK(Scenes::GetCurrent()->GetView<TransformComponent>().size() == 7);
+                REQUIRE(Game::Find("Jar"));
+                CHECK(Game::Find("Jar").GetComponent<Door>().Paint == "gold");
+                CHECK(Game::Find("Jar").GetWorldTransform().Translation.X == 7.0f);
+            }
+        }
+    }
+
     TEST_CASE("Something that was taken out can be put back") {
         s_AddMore = [](Scene& scene) { scene.CreateEntity("Lamp").SetParent(Game::Find(Str::Coin)); };
         Game game;
@@ -655,6 +707,18 @@ TEST_SUITE("Remembered entities") {
             plain.GetComponent<TransformComponent>().Translation.X = 1.0f;
             Game::LeaveAndReturn();
             CHECK_FALSE(Game::Stored()["Added"]);
+        }
+    }
+
+    TEST_CASE("What became persistent later and was removed stays gone") {
+        Game game;
+        Game::Find(Str::Plain).AddComponent<PersistentComponent>();
+        Scenes::GetCurrent()->OnUpdateRuntime(0.0f);
+        Scenes::GetCurrent()->RemoveEntity(Game::Find(Str::Plain));
+
+        for (int visit = 0; visit < 2; visit++) {
+            Game::LeaveAndReturn();
+            CHECK_FALSE(Game::Find(Str::Plain));
         }
     }
 

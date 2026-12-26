@@ -31,6 +31,7 @@ namespace {
     Str( Owl      );
     Str( Hat      );
     Str( Chest    );
+    Str( Dog      );
 
     Str( Health   );
     Str( Follows  );
@@ -79,6 +80,7 @@ namespace {
     void BuildClearing(Scene& scene) {
         AddEntryPoint(scene, Str::Gate, 5.0f, true);
         AddEntryPoint(scene, Str::Cave, 9.0f, false);
+        scene.CreateEntity(Str::Dog).AddComponent<Health>();
     }
 
     void BuildDen(Scene& scene) {
@@ -338,6 +340,47 @@ TEST_SUITE("Arriving entities") {
         CHECK_FALSE(Game::Find(Str::Chest));
     }
 
+    TEST_CASE("One that joins during play is there once when it comes home") {
+        Game game;
+        game.GoTo(Str::Clearing);
+        for (entt::entity handle : Scenes::GetCurrent()->GetView<Health>()) {
+            if (Entity entity(handle, Scenes::GetCurrent()); entity.GetName() == Str::Dog)
+                entity.AddComponent<PersistentComponent>(Str::Dog, Reach::EveryScene);
+        }
+
+        for (const char* scene : { Str::Forest, Str::Clearing, Str::Forest }) {
+            game.GoTo(scene);
+            CHECK(game.Arrived == Names { Str::Hero, Str::Wolf, Str::Owl, Str::Dog });
+            CHECK(Game::CountEntities() == (scene == Str::Forest ? 5 : 7));
+        }
+
+        Scenes::GetCurrent()->RemoveEntity(Game::Find(Str::Dog));
+        game.GoTo(Str::Clearing);
+        CHECK(Game::CountEntities() == 6);
+    }
+
+    TEST_CASE("One that died can be made again on entry") {
+        Game game;
+        Scenes::GetCurrent()->RemoveEntity(Game::Find(Str::Owl));
+        Listener making = Events::Listen<SceneEntered>([](const SceneEntered& entered) {
+            if (entered.Scene.FindPersistent(Str::Owl))
+                return;
+
+            Entity owl = entered.Scene.CreateEntity(Str::Owl);
+            owl.AddComponent<Health>().Now = 50;
+            owl.AddComponent<PersistentComponent>(Str::Owl, Reach::EveryScene);
+        });
+
+        for (const char* scene : { Str::Den, Str::Forest, Str::Town }) {
+            game.GoTo(scene);
+            REQUIRE(Game::Find(Str::Owl));
+            CHECK(Game::GetHealth(Str::Owl) == (scene == Str::Den ? 50 : 49));
+            Game::Find(Str::Owl).GetComponent<Health>().Now = 49;
+        }
+
+        CHECK(Game::CountEntities() == 4);
+    }
+
     TEST_CASE("One that waits in another scene isn't made a second time on entry") {
         for (bool isCarried : { false, true }) {
             CAPTURE(isCarried);
@@ -362,6 +405,45 @@ TEST_SUITE("Arriving entities") {
             Scenes::GetCurrent()->RemoveEntity(Game::Find(Str::Owl));
             game.GoTo(Str::Cellar);
             CHECK(Game::Find(Str::Owl));
+        }
+    }
+
+    TEST_CASE("What is made on entry isn't made again once it was carried away, used up or joined") {
+        Listener making = Events::Listen<SceneEntered>([](const SceneEntered& entered) {
+            if (Scenes::GetCurrentName() == Str::Clearing)
+                entered.Scene.CreateEntity("Key").AddComponent<Health>();
+        });
+
+        for (bool isJoining : { false, true }) {
+            for (bool isUsedUp : { false, true }) {
+                CAPTURE(isJoining);
+                CAPTURE(isUsedUp);
+                Game game;
+                game.GoTo(Str::Clearing);
+                const size_t count = Game::CountEntities();
+                auto findKey = [] {
+                    for (entt::entity handle : Scenes::GetCurrent()->GetView<Health>()) {
+                        if (Entity entity(handle, Scenes::GetCurrent()); entity.GetName() == "Key")
+                            return entity;
+                    }
+
+                    return Entity();
+                };
+
+                findKey().AddComponent<PersistentComponent>("", isJoining ? Reach::EveryScene : Reach::ThisScene);
+                if (!isJoining)
+                    findKey().SetParent(Game::Find(Str::Hero));
+
+                game.GoTo(Str::Forest);
+                REQUIRE(findKey());
+                if (isUsedUp)
+                    Scenes::GetCurrent()->RemoveEntity(findKey());
+                else if (!isJoining)
+                    findKey().ClearParent();
+
+                game.GoTo(Str::Clearing);
+                CHECK(Game::CountEntities() == (isJoining && !isUsedUp ? count : count - 1));
+            }
         }
     }
 
