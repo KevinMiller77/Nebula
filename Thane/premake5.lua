@@ -188,7 +188,7 @@ function ThaneApp()
     end
 
     filter "system:macosx"
-        buildoptions { "-stdlib=libc++", "-fno-char8_t" }
+        buildoptions { "-stdlib=libc++", "-fno-char8_t", "-Wno-unknown-warning-option", "-Wno-enum-constexpr-conversion" }
         links (MacFrameworks)
         links { "pthread" }
 

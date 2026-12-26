@@ -61,7 +61,7 @@ namespace Thane {
     }
 
     template<typename T>
-    consteval bool IsNameSameEverywhere() {
+    constexpr bool IsNameSameEverywhere() {
         std::string_view name = GetCompilerTypeName<T>();
         for (std::string_view part : { "<", CompilerWords::UnnamedClang, CompilerWords::UnnamedMSVC }) {
             if (name.find(part) != std::string_view::npos)
