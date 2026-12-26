@@ -14,6 +14,7 @@ using namespace Thane;
 namespace {
     Str( Track  );
     Str( Garage );
+    Str( Cave   );
 
     Str( Car    );
     Str( Cone   );
@@ -25,6 +26,8 @@ namespace {
 
     constexpr char s_Slot1File[] = "Slot1.save";
     constexpr char s_Slot2File[] = "Slot2.save";
+    constexpr char s_KeptFile[]  = "Slot1.save.old";
+    constexpr char s_CaveFile[]  = "Cave.thicket";
 
     const std::string s_Good     = "Save: 1\nStorage: Playthrough\n";
 
@@ -145,6 +148,105 @@ TEST_SUITE("Saves") {
         CHECK_FALSE(Scenes::GetCurrent()->FindPersistent(Str::Cone));
         CHECK(Scenes::GetCurrent()->FindPersistent(Str::Car));
         CHECK(Scenes::GetCurrent()->GetView<PersistentComponent>().size() == 1);
+    }
+
+    TEST_CASE("With a start save that can't be loaded the start scene is entered, and the file is kept when the game writes") {
+        struct BrokenSave {
+            std::string Text, Problem;
+        };
+
+        const BrokenSave broken[] = {
+            { "",                                      "it isn't a save" },
+            { "[unfinished",                           "Slot1 isn't loaded" },
+            { "words",                                 "it isn't a save" },
+            { "Storage: Playthrough\n",                "it isn't a save" },
+            { "Save: 2\nStorage: Playthrough\n",       "newer version of Thane" },
+            { "Save: 1\nStorage: Profile\n",           "it isn't the save of a playthrough" },
+            { s_Good + "Values: 5\n",                  "snapshot is broken" },
+            { s_Good + "Entry: {Scene: Moon}\n",       "its scene can't be loaded: Moon" }
+        };
+
+        Game game;
+        for (const BrokenSave& save : broken) {
+            CAPTURE(save.Text);
+            Game::Close();
+            game.SaveText(save.Text);
+
+            ErrorLog log;
+            game.Open(Str::Slot1);
+            std::string errors;
+            for (const std::string& error : log.Errors)
+                errors += error;
+            CHECK(errors.find(save.Problem) != std::string::npos);
+            CHECK(Scenes::GetCurrentName() == Str::Track);
+            CHECK(Scenes::GetEntry().Reason == EntryReason::Start);
+
+            Game::SetPoints(5);
+            CHECK_FALSE(Saves::Load(Str::Slot1));
+            Game::EndFrame();
+            CHECK(Game::GetPoints() == 5);
+            CHECK(game.GetText() == save.Text);
+
+            for (int time = 0; time < 2; time++) {
+                Saves::Write(Str::Slot1);
+                Game::EndFrame();
+                CHECK(game.Has("Points: 5"));
+                CHECK(game.GetText(s_KeptFile) == save.Text);
+            }
+        }
+    }
+
+    TEST_CASE("A start save that isn't there is no error, and one without a folder is") {
+        Game game;
+        Game::Close();
+        ErrorLog log;
+        game.Open(Str::Slot2);
+        CHECK(Scenes::GetCurrentName() == Str::Track);
+        CHECK(log.Errors.empty());
+
+        Saves::Use({});
+        Saves::Start(Str::Slot1);
+        CHECK(log.Errors.size() == 1);
+    }
+
+    TEST_CASE("A refused save isn't written over when it can't be kept") {
+        Game game;
+        SaveLog heard;
+        game.SaveText("words");
+        std::filesystem::create_directories(game.Folder / s_KeptFile / "taken");
+        CHECK_FALSE(Saves::Load(Str::Slot1));
+        Saves::Write(Str::Slot1);
+        Game::EndFrame();
+        CHECK(heard.Failed == std::vector<std::string> { Str::Slot1 });
+        CHECK(game.GetText() == "words");
+    }
+
+    TEST_CASE("A save whose scene has a broken file is refused, and the game that runs goes on") {
+        Game game;
+        TempFolder project;
+        AssetTypes::Register<SceneAsset>();
+        REQUIRE(AssetManager::Open(project.Path(), "raw"));
+        auto cave = CreateRef<SceneAsset>();
+        cave->SetCodeName(Str::Cave);
+        REQUIRE(AssetManager::Save(cave, s_CaveFile));
+        cave = nullptr;
+
+        const std::string text = s_Good + "Entry: {Scene: Cave}\n";
+        game.SaveText(text);
+        CHECK(Saves::Load(Str::Slot1));
+        Game::EndFrame();
+        CHECK(Scenes::GetCurrentName() == Str::Cave);
+
+        Scenes::Switch(Str::Track);
+        Game::EndFrame();
+        REQUIRE(SaveFile(project / "assets" / s_CaveFile, "just words"));
+        CHECK_FALSE(Saves::Load(Str::Slot1));
+        Saves::Write(Str::Slot1);
+        Game::EndFrame();
+        CHECK(Scenes::GetCurrentName() == Str::Track);
+        CHECK(game.GetText(s_KeptFile) == text);
+
+        AssetManager::Open(project / "missing", "raw");
     }
 
     TEST_CASE("What the game asks for before it starts comes before the start save") {
