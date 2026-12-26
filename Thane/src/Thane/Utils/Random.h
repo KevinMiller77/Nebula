@@ -26,9 +26,8 @@ namespace Thane {
 
     class Random {
     public:
-        static void Seed(uint32_t seed, uint64_t usedNumbers = 0);
+        static void Seed(uint32_t seed);
         static uint32_t GetSeed();
-        static uint64_t GetUsedNumbers();
 
         static uint32_t UInt();
         static int Int(int min, int max);

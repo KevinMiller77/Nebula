@@ -47,9 +47,8 @@ namespace Thane {
         return min + (max - min) * Float();
     }
 
-    void Random::Seed(uint32_t seed, uint64_t usedNumbers) { s_Shared.Seed(seed, usedNumbers); }
+    void Random::Seed(uint32_t seed) { s_Shared.Seed(seed); }
     uint32_t Random::GetSeed() { return s_Shared.GetSeed(); }
-    uint64_t Random::GetUsedNumbers() { return s_Shared.GetUsedNumbers(); }
     uint32_t Random::UInt() { return s_Shared.UInt(); }
     int Random::Int(int min, int max) { return s_Shared.Int(min, max); }
     float Random::Float() { return s_Shared.Float(); }

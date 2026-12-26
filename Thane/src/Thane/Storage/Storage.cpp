@@ -6,7 +6,6 @@
 #include <Storage/StoredEntities.h>
 #include <Storage/StoredScene.h>
 #include <Utils/Logging.h>
-#include <Utils/Random.h>
 #include <Utils/TextYAML.h>
 
 namespace Thane {
@@ -14,10 +13,6 @@ namespace Thane {
     Str( Parts  );
     Str( Scenes );
     Str( Entry  );
-
-    Str( Random      );
-    Str( Seed        );
-    Str( UsedNumbers );
 
     struct LifetimeStorages {
         Storage& GetScene(const std::string& name) {
@@ -64,14 +59,6 @@ namespace Thane {
         return false;
     }
 
-    static YAML::Node SaveRandom() {
-        YAML::Node saved;
-        saved[Str::Seed] = Random::GetSeed();
-        saved[Str::UsedNumbers] = Random::GetUsedNumbers();
-
-        return saved;
-    }
-
     // With what the current scene would store if it was left now
     StorageSnapshot Storage::TakeSnapshot(Lifetime lifetime) {
         Scenes::StoreCurrent();
@@ -84,11 +71,8 @@ namespace Thane {
                 data[Str::Scenes][name] = saved;
         }
 
-        if (lifetime == Lifetime::Playthrough) {
-            data[Str::Random] = SaveRandom();
-            if (Scenes::GetCurrent())
-                data[Str::Entry] = StoredScene { Scenes::GetCurrentName(), Scenes::GetEntry() }.Save();
-        }
+        if (lifetime == Lifetime::Playthrough && Scenes::GetCurrent())
+            data[Str::Entry] = StoredScene { Scenes::GetCurrentName(), Scenes::GetEntry() }.Save();
 
         return StorageSnapshot(lifetime, data);
     }
@@ -101,9 +85,6 @@ namespace Thane {
         storages.EveryScene.Load(data);
         for (const auto& scene : data[Str::Scenes])
             storages.GetScene(scene.first.Scalar()).Load(scene.second);
-
-        if (const YAML::Node random = data[Str::Random])
-            Random::Seed(random[Str::Seed].as<uint32_t>(0), random[Str::UsedNumbers].as<uint64_t>(0));
     }
 
     void Storage::Shutdown() {

@@ -257,17 +257,19 @@ TEST_SUITE("StorageSnapshot") {
         CHECK_FALSE(Scenes::IsSwitching());
     }
 
-    TEST_CASE("Random numbers go on from where they were") {
+    TEST_CASE("Going back rolls new dice, not the same ones again") {
         Game game;
-        Random::Seed(7);
-        Random::Int(1, 6);
-        Random::Float();
         StorageSnapshot snapshot = Storage::TakeSnapshot(Lifetime::Playthrough);
-        std::vector<int> rolled = { Random::Int(1, 1000), Random::Int(1, 1000) };
 
-        Random::Seed(8);
+        Random::Seed(7);
+        RandomGenerator dice(7);
+        CHECK(Random::UInt() == dice.UInt());
+
         Storage::Restore(WriteAndRead(snapshot));
-        CHECK(std::vector<int> { Random::Int(1, 1000), Random::Int(1, 1000) } == rolled);
+        CHECK(Random::UInt() == dice.UInt());
+
+        Game::ApplySwitch(Scenes::SwitchToSnapshot(snapshot));
+        CHECK(Random::UInt() == dice.UInt());
     }
 
     TEST_CASE("With a snapshot that is broken or has no scene, nothing changes") {
@@ -281,7 +283,7 @@ TEST_SUITE("StorageSnapshot") {
 
         const std::string good = "Storage: Playthrough\n";
         CHECK(StorageSnapshot::Load(YAML::Load(good)));
-        for (const std::string& broken : { std::string("words"), std::string("Values: {}"), std::string("Storage: Yesterday"), good + "Scenes: [1]", good + "Scenes: {Track: 5}", good + "Scenes: {Track: {Values: 5}}", good + "Entry: 5", good + "Random: [1]", good + "Added: 5" }) {
+        for (const std::string& broken : { std::string("words"), std::string("Values: {}"), std::string("Storage: Yesterday"), good + "Scenes: [1]", good + "Scenes: {Track: 5}", good + "Scenes: {Track: {Values: 5}}", good + "Entry: 5", good + "Added: 5" }) {
             CAPTURE(broken);
             CHECK_FALSE(StorageSnapshot::Load(YAML::Load(broken)));
         }

@@ -14,7 +14,6 @@ namespace Thane {
     Str( Storage );
     Str( Scenes  );
     Str( Entry   );
-    Str( Random  );
 
     StorageSnapshot::StorageSnapshot(Lifetime lifetime, const YAML::Node& data) : m_Lifetime(lifetime), m_Data(CreateRef<const YAML::Node>(YAML::Clone(data))) {}
 
@@ -43,7 +42,7 @@ namespace Thane {
 
     std::optional<StorageSnapshot> StorageSnapshot::Load(const YAML::Node& saved) {
         Lifetime lifetime = Lifetime::Playthrough;
-        bool isReadable = Storage::IsReadable(saved) && HasReadableScenes(saved[Str::Scenes]) && IsMapOrMissing(saved[Str::Entry]) && IsMapOrMissing(saved[Str::Random]);
+        bool isReadable = Storage::IsReadable(saved) && HasReadableScenes(saved[Str::Scenes]) && IsMapOrMissing(saved[Str::Entry]);
         if (isReadable && !IsMissing(saved[Str::Storage]) && saved[Str::Storage].IsScalar() && LoadItem(saved[Str::Storage], lifetime))
             return StorageSnapshot(lifetime, saved);
 
