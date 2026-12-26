@@ -128,6 +128,16 @@ namespace {
             return {};
         }
 
+        static std::map<Thane::GUID, std::string> FindNamesByID() {
+            std::map<Thane::GUID, std::string> names;
+            for (entt::entity handle : Scenes::GetCurrent()->GetView<TransformComponent>()) {
+                Entity entity(handle, Scenes::GetCurrent());
+                names[entity.GetComponent<IdentityComponent>().ID] = entity.GetName();
+            }
+
+            return names;
+        }
+
         static YAML::Node Stored(Lifetime lifetime = Lifetime::Playthrough) { return Storage::GetForScene(Str::Temple, lifetime).Save(); }
     };
 }
@@ -300,13 +310,79 @@ TEST_SUITE("Remembered entities") {
         }
     }
 
-    TEST_CASE("Something that was made can link to what the scene builds") {
+    TEST_CASE("Something that was made can link to what the scene builds, kept or not") {
+        for (const char* target : { Str::KeyDoor, Str::Plain, "Lamp" }) {
+            CAPTURE(target);
+            s_AddMore = [](Scene& scene) { scene.CreateEntity("Lamp").SetParent(Game::Find(Str::Plain)); };
+            Game game;
+            Entity key = Scenes::GetCurrent()->CreateEntity(Str::Key);
+            key.AddComponent<PersistentComponent>();
+            key.AddComponent<Door>().Opener = Game::Find(target);
+            Game::LeaveAndReturn();
+            REQUIRE(Game::Find(target));
+            CHECK(Game::Find(Str::Key).GetComponent<Door>().Opener == Game::Find(target));
+        }
+    }
+
+    TEST_CASE("What a scene builds has the same ID at each visit, and nothing else has it") {
+        s_AddMore = [](Scene& scene) {
+            for (const char* room : { "Hall", "Cellar" }) {
+                Entity parent = scene.CreateEntity(room);
+                scene.CreateEntity("Lamp").SetParent(parent);
+            }
+
+            scene.CreateEntity("Copy").AddComponent<PersistentComponent>(Str::Plain);
+        };
+
         Game game;
-        Entity key = Scenes::GetCurrent()->CreateEntity(Str::Key);
-        key.AddComponent<PersistentComponent>();
-        key.AddComponent<Door>().Opener = Game::Find(Str::KeyDoor);
+        const std::map<Thane::GUID, std::string> names = Game::FindNamesByID();
+        CHECK(names.size() == 9);
+
         Game::LeaveAndReturn();
-        CHECK(Game::Find(Str::Key).GetComponent<Door>().Opener == Game::Find(Str::KeyDoor));
+        CHECK(Game::FindNamesByID() == names);
+    }
+
+    TEST_CASE("What is made when the scene is entered has the same ID, whoever is there with the same name") {
+        Entity made;
+        Listener making = Events::Listen<SceneEntered>([&](const SceneEntered& entered) {
+            if (Scenes::GetCurrentName() == Str::Temple)
+                made = entered.Scene.CreateEntity(Str::Key);
+        });
+
+        Game game;
+        const Thane::GUID id = made.GetComponent<IdentityComponent>().ID;
+        Game::GoTo(Str::Town);
+        Scenes::GetCurrent()->CreateEntity(Str::Key).AddComponent<PersistentComponent>(Str::Key, Reach::EveryScene);
+
+        Game::GoTo(Str::Temple);
+        CHECK(made.GetName() != Str::Key);
+        CHECK(made.GetComponent<IdentityComponent>().ID == id);
+    }
+
+    TEST_CASE("One of every scene has the same ID in every scene file") {
+        TempFolder folder;
+        AssetTypes::Register<SceneAsset>();
+        REQUIRE(AssetManager::Open(folder.Path(), "raw"));
+
+        Game game;
+        std::vector<Thane::GUID> ids;
+        for (const char* name : { Str::Cave, "Den" }) {
+            Scene scene { RenderPassSpecification() };
+            scene.CreateEntity("Hero").AddComponent<PersistentComponent>("Hero", Reach::EveryScene);
+            Ref<SceneAsset> file = CreateRef<SceneAsset>();
+            file->SetCodeName(name);
+            file->CopyFrom(scene);
+            REQUIRE(AssetManager::Save(file, std::string(name) + ".thicket"));
+
+            Storage::Reset(Lifetime::Playthrough);
+            Game::GoTo(name);
+            ids.push_back(Game::Find("Hero").GetComponent<IdentityComponent>().ID);
+            Storage::Reset(Lifetime::Playthrough);
+        }
+        CHECK(ids[0] == ids[1]);
+
+        Scenes::Shutdown();
+        AssetManager::Open(folder / "missing", "raw");
     }
 
     TEST_CASE("What was made is kept as long as its lifetime, and not after a reset") {

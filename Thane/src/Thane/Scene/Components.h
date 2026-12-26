@@ -28,13 +28,14 @@ namespace Thane{
     struct IdentityComponent
 	{
 		std::string Name;
+		std::string WantedName;
 		GUID ID = GUID::Generate();
 		bool HasSavedID = false;
 
 		IdentityComponent() = default;
 		IdentityComponent(const IdentityComponent&) = default;
 		IdentityComponent(const std::string& name)
-			: Name(name) {}
+			: Name(name), WantedName(name) {}
 	};
 
 	struct TransformComponent

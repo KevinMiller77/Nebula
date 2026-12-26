@@ -84,6 +84,8 @@ namespace Thane{
 	{
 		GetSiblingNames().Remove(GetName());
 		TakeFreeName(name);
+
+		GetComponent<IdentityComponent>().WantedName = name.empty() ? s_DefaultName : name;
 	}
 
 	// Also with a number behind it

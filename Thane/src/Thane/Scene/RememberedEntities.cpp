@@ -114,6 +114,68 @@ namespace Thane {
         return remembered.IsAdded || remembered.Entity.GetComponent<PersistentComponent>().Reach == Reach::EveryScene || IsStoredInParent(remembered.Entity);
     }
 
+    static bool IsOfEveryScene(Entity entity) {
+        return entity.HasComponent<PersistentComponent>() && entity.GetComponent<PersistentComponent>().Reach == Reach::EveryScene;
+    }
+
+    static const std::string& GetKeptName(Entity entity) {
+        const bool hasOwnName = entity.HasComponent<PersistentComponent>() && !entity.GetComponent<PersistentComponent>().Name.empty();
+        return hasOwnName ? entity.GetComponent<PersistentComponent>().Name : entity.GetName();
+    }
+
+    // Without the number it got, because who else is there isn't the same at each visit
+    static const std::string& GetWantedName(Entity entity) {
+        const bool hasOwnName = entity.HasComponent<PersistentComponent>() && !entity.GetComponent<PersistentComponent>().Name.empty();
+        return hasOwnName ? entity.GetComponent<PersistentComponent>().Name : entity.GetComponent<IdentityComponent>().WantedName;
+    }
+
+    // One of every scene has the same ID in all of them. Others with the same name differ by their scene and parent
+    GUID RememberedEntities::FindLastingID(Entity entity) {
+        const std::string& name = GetWantedName(entity);
+        if (IsOfEveryScene(entity))
+            return GUID::FromName("", name);
+
+        Entity parent = entity.GetParent();
+        if (!parent)
+            return GUID::FromName(m_SceneName, name);
+
+        GiveLastingID(parent);
+        return GUID::FromName(parent.GetComponent<IdentityComponent>().ID.ToString(), name);
+    }
+
+    // Of one scene also when it is gone, or the next one with its name would get its ID
+    bool RememberedEntities::IsIDTaken(const GUID& id, Entity entity) const {
+        auto same = m_ByLastingID.find(id);
+        return same != m_ByLastingID.end() && (!IsOfEveryScene(entity) || m_Scene.m_Registry.valid(same->second));
+    }
+
+    // Those with one name and place get IDs in the order in which they are built
+    void RememberedEntities::GiveLastingID(Entity entity) {
+        auto& identity = entity.GetComponent<IdentityComponent>();
+        auto known = m_ByLastingID.find(identity.ID);
+        if (m_ReturnedEntities.count(entity) > 0 || (known != m_ByLastingID.end() && known->second == entity))
+            return;
+
+        if (!identity.HasSavedID || IsOfEveryScene(entity)) {
+            identity.ID = FindLastingID(entity);
+            while (IsIDTaken(identity.ID, entity))
+                identity.ID = GUID::FromName(identity.ID.ToString(), GetWantedName(entity));
+        }
+
+        m_ByLastingID[identity.ID] = entity;
+    }
+
+    // Those that are kept go first, because only one can have an ID
+    void RememberedEntities::GiveLastingIDs() {
+        auto persistent = m_Scene.GetView<PersistentComponent>();
+        for (auto handle = persistent.rbegin(); handle != persistent.rend(); ++handle)
+            GiveLastingID({ *handle, &m_Scene });
+
+        auto all = m_Scene.GetView<IdentityComponent>();
+        for (auto handle = all.rbegin(); handle != all.rend(); ++handle)
+            GiveLastingID({ *handle, &m_Scene });
+    }
+
     std::string RememberedEntities::FindKey(Entity entity, bool isAdded) const {
         const std::string& name = entity.GetComponent<PersistentComponent>().Name;
         if (!name.empty())
@@ -130,14 +192,11 @@ namespace Thane {
     void RememberedEntities::Remember(Entity entity, const std::string& wantedKey, bool isAdded) {
         auto& persistent = entity.GetComponent<PersistentComponent>();
         std::string key = isAdded ? m_UsedKeys.FindFree(wantedKey, "") : wantedKey;
-        auto& identity = entity.GetComponent<IdentityComponent>();
-        if (isAdded || key != identity.ID.ToString())
+        if (isAdded || key != entity.GetComponent<IdentityComponent>().ID.ToString())
             persistent.Name = key;
 
         if (!isAdded)
             m_BuiltByKey[key] = entity;
-        if (!isAdded && !identity.HasSavedID)
-            identity.ID = GUID::FromName(m_SceneName, key);
 
         m_UsedKeys.Add(key);
         m_Remembered.insert(entity);
@@ -315,6 +374,7 @@ namespace Thane {
             }
         }
 
+        GiveLastingIDs();
         FindNew();
         TakeOutMoved();
         RemoveGone();
@@ -324,7 +384,7 @@ namespace Thane {
         std::vector<Entity> arrived;
         for (Entity returned : SceneSerializer::AddEntities(m_Scene, entities, create)) {
             m_ReturnedEntities.insert(returned);
-            bool isArrival = !returned.GetParent() && returned.HasComponent<PersistentComponent>() && returned.GetComponent<PersistentComponent>().Reach == Reach::EveryScene;
+            bool isArrival = !returned.GetParent() && IsOfEveryScene(returned);
             if (isArrival)
                 arrived.push_back(returned);
             if (isArrival || (returned.GetParent() && m_CameAlong.count(returned.GetParent()) > 0))
@@ -340,6 +400,7 @@ namespace Thane {
     }
 
     void RememberedEntities::EndBuilding() {
+        GiveLastingIDs();
         GiveBackToNew();
 
         m_IsBuilding = false;

@@ -5,6 +5,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include <entt/entt.hpp>
@@ -12,6 +13,7 @@
 
 #include <Scene/Entity.h>
 #include <Storage/Storage.h>
+#include <Utils/GUID.h>
 #include <Utils/UsedNames.h>
 
 namespace Thane {
@@ -66,6 +68,11 @@ namespace Thane {
         bool IsStoredInParent(Entity entity) const;
         bool IsStoredWhole(const Remembered& remembered) const;
 
+        GUID FindLastingID(Entity entity);
+        bool IsIDTaken(const GUID& id, Entity entity) const;
+        void GiveLastingID(Entity entity);
+        void GiveLastingIDs();
+
         std::string FindKey(Entity entity, bool isAdded) const;
         void Remember(Entity entity, const std::string& wantedKey, bool isAdded);
 
@@ -104,6 +111,7 @@ namespace Thane {
 
         bool m_IsBuilding = true;
         std::map<entt::entity, BuiltEntity> m_BuiltEntities;
+        std::unordered_map<GUID, entt::entity> m_ByLastingID;
         std::set<entt::entity> m_ReturnedEntities;
         std::set<entt::entity> m_CameAlong;
 
