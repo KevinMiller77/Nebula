@@ -90,6 +90,8 @@ namespace Thane{
             
             Vec3<T> a = axis;
             a = a.Normalize();
+            if (a == Vec3<T>())
+                return result;
 
             float x = a.X;
             float y = a.Y;

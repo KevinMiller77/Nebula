@@ -47,6 +47,43 @@ TEST_SUITE("Math") {
         CHECK((three * two)[1][1] == 6.0f);
     }
 
+    TEST_CASE("A normalized vector is one long") {
+        CHECK(Vec2f::Normalize({ 3.0f, 4.0f }) == Vec2f(0.6f, 0.8f));
+        CHECK(Vec3f::Normalize({ 2.0f, 3.0f, -6.0f }) == Vec3f(2.0f / 7.0f, 3.0f / 7.0f, -6.0f / 7.0f));
+        CHECK(Vec4f::Normalize({ 2.0f, 4.0f, 5.0f, -6.0f }) == Vec4f(2.0f / 9.0f, 4.0f / 9.0f, 5.0f / 9.0f, -6.0f / 9.0f));
+    }
+
+    TEST_CASE("Normalizing zero gives zero") {
+        CHECK(Vec2f::Normalize({ 0.0f, 0.0f }) == Vec2f());
+        CHECK(Vec3f::Normalize({ 0.0f, 0.0f, 0.0f }) == Vec3f());
+        CHECK(Vec4f::Normalize({ 0.0f, 0.0f, 0.0f, 0.0f }) == Vec4f());
+
+        const float tooShortToMeasure = 1e-30f;
+        Vec2f two(tooShortToMeasure, 0.0f);
+        Vec3f three(0.0f, tooShortToMeasure, 0.0f);
+        Vec4f four(0.0f, 0.0f, tooShortToMeasure, 0.0f);
+
+        CHECK(two.Normalize() == Vec2f());
+        CHECK(three.Normalize() == Vec3f());
+        CHECK(four.Normalize() == Vec4f());
+
+        CHECK(two == Vec2f());
+        CHECK(three == Vec3f());
+        CHECK(four == Vec4f());
+    }
+
+    TEST_CASE("The angle to a zero vector is zero") {
+        CHECK(Vec2f(1.0f, 0.0f).AngleBetween({ 0.0f, 0.0f }) == 0.0f);
+        CHECK(Vec3f(1.0f, 0.0f, 0.0f).AngleBetween({ 0.0f, 0.0f, 0.0f }) == 0.0f);
+        CHECK(Vec4f(1.0f, 0.0f, 0.0f, 0.0f).AngleBetween({ 0.0f, 0.0f, 0.0f, 0.0f }) == 0.0f);
+        CHECK(Vec2f(1.0f, 0.0f).AngleBetween({ 0.0f, 2.0f }) == doctest::Approx(MATH_PI / 2.0f));
+    }
+
+    TEST_CASE("Turning around an axis of zero turns nothing") {
+        CheckSame(Mat4f::rotation(0.7f, Vec3f()), Mat4f(1.0f));
+        CheckSame(Mat4f::rotation(0.7f, Vec3f()), Quat(Vec3f(), 0.7f).AsMat4f());
+    }
+
     TEST_CASE("A matrix moves a point the way its transform says") {
         CheckSame(Moved(Mat4f::translation({ 1.0f, 2.0f, 3.0f }), { 1.0f, 0.0f, 0.0f }), { 2.0f, 2.0f, 3.0f });
 

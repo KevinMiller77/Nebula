@@ -38,7 +38,9 @@ namespace Thane{
         { 
             float dot = Dot(other);
             float mag = Magnitude() * Magnitude(other);
-            assert((mag != 0.0f));
+            if (mag == 0.0f)
+                return 0.0f;
+
             return (float)acos(dot / mag); 
         }
         //  Return vlaue is in radians
@@ -59,7 +61,9 @@ namespace Thane{
         Vec3<T> Normalize()    
         { 
             float mag = Magnitude();
-            assert((mag != 0)); 
+            if (mag == 0.0f)
+                return *this = Vec3<T>();
+
             X /= mag;
             Y /= mag;
             Z /= mag;
