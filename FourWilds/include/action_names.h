@@ -5,3 +5,6 @@
 Str( Move     );
 Str( Attack   );
 Str( Interact );
+
+Str( Pause    );
+Str( Resume   );

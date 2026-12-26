@@ -6,6 +6,7 @@
 #include <exit.h>
 #include <fourwilds_common.h>
 #include <follow_camera.h>
+#include <pause.h>
 #include <player.h>
 #include <title.h>
 
@@ -40,7 +41,7 @@ static void AddMapEdge(Scene& scene, const AABB2D& bounds) {
     edge.Add({ CollisionShape2D::Box({ start.X, inside.Max.Y }, { size.X, Thickness }), CollisionTags::Solid });
 }
 
-class GameLayer : public Layer, public EventListener<SceneEntered> {
+class GameLayer : public Layer, public EventListener<SceneEntered>, public TriggeredListener<Str::Pause> {
 public:
     GameLayer() : Layer("GameLayer") {}
 
@@ -58,7 +59,14 @@ public:
         AddMapEdge(entered.Scene, bounds);
     }
 
+    void OnEvent(const Triggered<Str::Pause>& action) override {
+        AppStates::Push(CreateRef<Pause::Paused>());
+    }
+
     void OnUpdate(float ts) override {
+        if (Scenes::IsPaused())
+            return;
+
         m_Time += ts;
         m_Sway->Set(Str::Time, m_Time);
     }

@@ -1,0 +1,11 @@
+Thebble: 1
+Type: ActionSet
+Id: c7bce1f7-1e06-43b6-91ad-0f50fcd62978
+CodeName: Pause
+TypeVersion: 1
+Data:
+  Actions:
+    - Name: Resume
+      Inputs:
+        - Key.Escape
+        - Pad.Start
