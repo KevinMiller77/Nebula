@@ -72,16 +72,22 @@ namespace Thane {
 		return {};
 	}
 
+	// Its persistent name counts before the entity's own, and with two of them the one that has been here longer
 	Entity Scene::FindPersistent(const std::string& name)
 	{
+		Entity sameEntityName;
 		auto persistent = m_Registry.view<PersistentComponent>();
-		for (entt::entity entity : persistent)
+		for (auto handle = persistent.rbegin(); handle != persistent.rend(); ++handle)
 		{
-			if (persistent.get<PersistentComponent>(entity).Name == name)
-				return { entity, this };
+			Entity entity(*handle, this);
+			const std::string& persistentName = entity.GetComponent<PersistentComponent>().Name;
+			if (!persistentName.empty() && persistentName == name)
+				return entity;
+			if (persistentName.empty() && !sameEntityName && entity.GetName() == name)
+				sameEntityName = entity;
 		}
 
-		return {};
+		return sameEntityName;
 	}
 
 	Entity Scene::GetPrimaryCamera() 

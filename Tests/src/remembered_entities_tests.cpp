@@ -620,6 +620,10 @@ TEST_SUITE("Remembered entities") {
             REQUIRE(AssetManager::Save(file, "Cave.thicket"));
         }
 
+        Game::GoTo(Str::Cave);
+        CHECK(Scenes::GetCurrent()->FindPersistent("Chest"));
+        Game::GoTo(Str::Town);
+
         Listener adding = Events::Listen<SceneEntered>([](const SceneEntered& entered) { entered.Scene.CreateEntity("Added").AddComponent<PersistentComponent>(); });
         Game::GoTo(Str::Cave);
         Scenes::GetCurrent()->FindEntity(door).GetComponent<TransformComponent>().Translation.X = 3.0f;
@@ -642,6 +646,29 @@ TEST_SUITE("Remembered entities") {
         Game::Find("Chest").GetComponent<TransformComponent>().Translation.X = 3.0f;
         Game::LeaveAndReturn();
         CHECK(Game::Find("Chest").GetComponent<TransformComponent>().Translation.X == 3.0f);
+    }
+
+    TEST_CASE("What was just made is found by its name, right away") {
+        Game game;
+        Entity key = Scenes::GetCurrent()->CreateEntity(Str::Key), chest = Scenes::GetCurrent()->CreateEntity("Chest");
+        key.AddComponent<PersistentComponent>();
+        chest.AddComponent<PersistentComponent>("Loot");
+
+        CHECK(Scenes::GetCurrent()->FindPersistent(Str::Key) == key);
+        CHECK(Scenes::GetCurrent()->FindPersistent("Loot") == chest);
+        CHECK_FALSE(Scenes::GetCurrent()->FindPersistent("Chest"));
+        CHECK_FALSE(Scenes::GetCurrent()->FindPersistent(Str::Plain));
+    }
+
+    TEST_CASE("With two of one name, the persistent name counts first, then the one that was there first") {
+        Game game;
+        Scene& scene = *Scenes::GetCurrent();
+        Entity loot = scene.CreateEntity("Loot"), chest = scene.CreateEntity("Chest"), other = scene.CreateEntity("Other");
+        loot.AddComponent<PersistentComponent>();
+        chest.AddComponent<PersistentComponent>("Loot");
+        other.AddComponent<PersistentComponent>("Loot");
+        CHECK(scene.FindPersistent("Loot") == chest);
+        CHECK_FALSE(scene.FindPersistent(""));
     }
 
     TEST_CASE("Names that are missing or taken are errors") {
