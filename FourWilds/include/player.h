@@ -8,6 +8,8 @@ namespace Player {
     struct MovementInfo {
         Thane::Vec2f Direction = { 0.0f, 0.0f };
         float Speed = 0.0f;
+
+        Unsaved( Direction, Speed );
     };
 
     // Script components

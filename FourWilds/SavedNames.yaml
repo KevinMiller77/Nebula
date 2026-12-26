@@ -2,6 +2,9 @@
 # Delete a name when no save needs it any more.
 Demo.Hits:
   - Left
+Exit.Goal:
+  - Scene
+  - EntryPoint
 Thane.EntryPointComponent:
   - IsDefault
 Thane.MeshComponent:

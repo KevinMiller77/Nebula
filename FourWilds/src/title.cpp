@@ -3,6 +3,10 @@
 using namespace Thane;
 
 namespace Title {
+    void Fade::OnCreate() {
+        GetComponent<TextComponent>().Hidden = Scenes::GetEntry().Reason == EntryReason::Switch;
+    }
+
     void Fade::OnUpdate(float ts) {
         auto& text = GetComponent<TextComponent>();
         if (text.Hidden)

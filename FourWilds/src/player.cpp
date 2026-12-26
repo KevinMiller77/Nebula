@@ -40,6 +40,8 @@ namespace Player {
         AddComponent<ColliderComponent2D>().Add({ CollisionShape2D::Capsule({ -0.095f, 0.1f }, { 0.095f, 0.1f }, 0.125f), CollisionTags::Body, Str::Feet });
         AddComponent<MoverComponent2D>();
 
+        AddComponent<PersistentComponent>().Reach = Reach::EveryScene;
+
         AddComponent<NativeScriptComponent>()
             .Bind<Movement>()
             .Bind<Animation>()

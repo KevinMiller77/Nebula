@@ -2,6 +2,7 @@
 
 #include <art.h>
 #include <demo.h>
+#include <exit.h>
 #include <fourwilds_common.h>
 #include <follow_camera.h>
 #include <player.h>
@@ -47,7 +48,10 @@ public:
     }
 
     void OnEvent(const SceneEntered& entered) override {
-        Player::EPlayer player = entered.Scene.CreateEntity<Player::EPlayer>(Str::Player);
+        Entity player = entered.Scene.FindPersistent(Str::Player);
+        if (!player)
+            player = entered.Scene.CreateEntity<Player::EPlayer>(Str::Player);
+
         AABB2D bounds = GetMapBounds(entered.Scene);
         entered.Scene.CreateEntity<FollowCamera::ECamera>(Str::Camera, player, bounds);
         AddMapEdge(entered.Scene, bounds);
@@ -82,6 +86,8 @@ class FourWildsApp : public Application {
 public:
     FourWildsApp() : Application(ProjectSettings::Load(FourWilds::ProjectFile), GameSpec()) {
         RegisterTypes<Title::Fade>();
+        RegisterTypes<Exit::Goal, Exit::Leave>();
+        RegisterTypes<Player::EPlayer, Player::MovementInfo, Player::Movement, Player::Animation, Player::Footsteps, Player::Attack>();
 
         Scenes::SetTransition(CreateRef<FadeTransition>());
 

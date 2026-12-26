@@ -11,6 +11,7 @@ namespace Title {
         static constexpr float TopMargin = 120.0f;
 
     protected:
+        void OnCreate() override;
         void OnUpdate(float ts) override;
 
     private:
