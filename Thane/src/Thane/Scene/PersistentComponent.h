@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -68,5 +69,9 @@ namespace Thane {
         std::set<entt::id_type> m_ForgottenUnregistered;
 
         Variables m_Values;
+
+        std::optional<std::string> m_BuiltIn;
+
+        friend class RememberedEntities;
     };
 }

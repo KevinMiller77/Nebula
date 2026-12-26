@@ -4,6 +4,7 @@
 
 #include <Core/ThaneCommon.h>
 #include <Scene/SceneSerializer.h>
+#include <Utils/GUID.h>
 #include <Utils/TextYAML.h>
 
 namespace Thane {
@@ -15,16 +16,16 @@ namespace Thane {
         for (const auto& [name, changes] : Changed)
             data[Str::Changed][name] = YAML::Clone(changes);
 
-        for (const std::string& name : Removed)
-            data[Str::Removed].push_back(name);
+        for (const std::string& id : Removed)
+            data[Str::Removed].push_back(id);
 
         for (const YAML::Node& entity : Added)
             data[Str::Added].push_back(YAML::Clone(entity));
     }
 
-    static bool HasReadableNames(const YAML::Node& changed, const YAML::Node& removed) {
+    static bool HasReadableKeys(const YAML::Node& changed, const YAML::Node& removed) {
         return std::none_of(changed.begin(), changed.end(), [](const auto& entity) { return ReadText(entity.first).empty(); }) &&
-               std::none_of(removed.begin(), removed.end(), [](const YAML::Node& name) { return ReadText(name).empty(); });
+               std::none_of(removed.begin(), removed.end(), [](const YAML::Node& id) { return !GUID::FromString(ReadText(id)).IsValid(); });
     }
 
     bool StoredEntities::IsReadable(const YAML::Node& data) {
@@ -35,7 +36,7 @@ namespace Thane {
         }
 
         const YAML::Node changed = data[Str::Changed], removed = data[Str::Removed];
-        return (IsMissing(changed) || changed.IsMap()) && (IsMissing(removed) || removed.IsSequence()) && HasReadableNames(changed, removed);
+        return (IsMissing(changed) || changed.IsMap()) && (IsMissing(removed) || removed.IsSequence()) && HasReadableKeys(changed, removed);
     }
 
     StoredEntities StoredEntities::Load(const YAML::Node& data) {
@@ -43,8 +44,8 @@ namespace Thane {
         for (const auto& changed : data[Str::Changed])
             entities.Changed[changed.first.Scalar()] = YAML::Clone(changed.second);
 
-        for (const YAML::Node& name : data[Str::Removed])
-            entities.Removed.insert(ReadText(name));
+        for (const YAML::Node& id : data[Str::Removed])
+            entities.Removed.insert(ReadText(id));
 
         for (const YAML::Node& entity : data[Str::Added])
             entities.Added.push_back(YAML::Clone(entity));

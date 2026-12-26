@@ -171,7 +171,7 @@ TEST_SUITE("Storage") {
     TEST_CASE("What is stored about entities comes back from YAML, and a reset drops it") {
         EmptyStorage empty;
         Storage& storage = Storage::GetForScene(Str::Temple, Lifetime::Playthrough);
-        YAML::Node saved = YAML::Load("Changed:\n  Door:\n    Values:\n      Opened: true\nRemoved:\n  - Coin\n  - Key");
+        YAML::Node saved = YAML::Load("Changed:\n  Door:\n    Values:\n      Opened: true\nRemoved:\n  - 7f3c9a1e-5b2d-4c11-9e0a-3d6f2b8c4a71\n  - 7f3c9a1e-5b2d-4c11-9e0a-3d6f2b8c4a72");
         REQUIRE(storage.Load(saved));
         const std::string text = YAML::Dump(saved);
         CHECK(YAML::Dump(WriteAndRead(storage.Save())) == text);
@@ -200,7 +200,7 @@ TEST_SUITE("Storage") {
         CHECK(storage.GetPart<Garage>().Cars.empty());
         CHECK(errors.Errors.size() == 1);
 
-        for (const char* broken : { "[]", "Values: 5", "Parts: [1]", "Changed: [1]", "Removed: Coin", "Changed: { [Door]: {} }", "Removed: [Key, [Coin]]", "Removed: [~]" })
+        for (const char* broken : { "[]", "Values: 5", "Parts: [1]", "Changed: [1]", "Removed: Coin", "Changed: { [Door]: {} }", "Removed: [Coin]", "Removed: [7f3c9a1e-5b2d-4c11-9e0a-3d6f2b8c4a71, [Coin]]", "Removed: [~]" })
             CHECK_FALSE(storage.Load(YAML::Load(broken)));
         CHECK(storage.GetValues().Get(Str::Points, 0) == 2);
     }

@@ -23,6 +23,7 @@ namespace {
     Str( Gate     );
     Str( Cave     );
     Str( Den      );
+    Str( Cellar   );
     Str( Camp     );
 
     Str( Hero     );
@@ -92,6 +93,12 @@ namespace {
         chest.AddComponent<PersistentComponent>();
     }
 
+    void BuildCellar(Scene& scene) {
+        Entity chest = scene.CreateEntity(Str::Chest);
+        chest.AddComponent<Health>();
+        chest.AddComponent<PersistentComponent>(Str::Chest);
+    }
+
     void BuildCamp(Scene& scene) {
         AddFamily(scene);
         Entity hero = scene.FindPersistent(Str::Hero), hat = hero.GetComponent<ChildrenComponent>().Children.front();
@@ -110,7 +117,7 @@ namespace {
             ComponentTypes::Register<Follows>(Str::Follows, SaveFollows, LoadFollows);
             RegisterType<EWolf>(Str::Wolf);
 
-            Scenes::Use({ { Str::Town, AddFamily }, { Str::Forest, [](Scene&) {} }, { Str::Clearing, BuildClearing }, { Str::Den, BuildDen }, { Str::Camp, BuildCamp } }, Scenes::GetID(Str::Town));
+            Scenes::Use({ { Str::Town, AddFamily }, { Str::Forest, [](Scene&) {} }, { Str::Clearing, BuildClearing }, { Str::Den, BuildDen }, { Str::Camp, BuildCamp }, { Str::Cellar, BuildCellar } }, Scenes::GetID(Str::Town));
             Scenes::Start();
         }
 
@@ -275,6 +282,60 @@ TEST_SUITE("Arriving entities") {
         CHECK(Game::CountEntities() == 4);
         CHECK(Game::Find(Str::Hat).GetComponent<TransformComponent>().Translation.X == 3.0f);
         CHECK_FALSE(Game::Find(Str::Hat).GetParent());
+    }
+
+    TEST_CASE("What is carried or used up doesn't take away what has the same name in another scene") {
+        Game game;
+        game.GoTo(Str::Den);
+        Game::Find(Str::Chest).GetComponent<Health>().Now = 1;
+        Game::Find(Str::Chest).SetParent(Game::Find(Str::Hero));
+
+        game.GoTo(Str::Cellar);
+        CHECK(Game::CountEntities() == 6);
+        CHECK(Game::GetHealth(Str::Chest) == 100);
+        Entity carried = Game::Find("Chest1");
+        CHECK(carried.GetParent() == Game::Find(Str::Hero));
+        CHECK(carried.GetComponent<Health>().Now == 1);
+        Scenes::GetCurrent()->RemoveEntity(carried);
+
+        for (const char* scene : { Str::Den, Str::Cellar }) {
+            game.GoTo(scene);
+            CHECK(Game::Find(Str::Chest).IsValid() == (scene == Str::Cellar));
+        }
+    }
+
+    TEST_CASE("One that got a number in one scene has its own name again in the next") {
+        Game game;
+        game.GoTo(Str::Den);
+        Game::Find(Str::Chest).SetParent(Game::Find(Str::Hero));
+        game.GoTo(Str::Cellar);
+        REQUIRE(Game::Find("Chest1"));
+
+        for (const char* scene : { Str::Forest, Str::Cellar, Str::Den }) {
+            game.GoTo(scene);
+            CHECK(Game::Find("Chest1").IsValid() == (scene == Str::Cellar));
+            CHECK(Game::Find(Str::Chest).IsValid());
+        }
+    }
+
+    TEST_CASE("Only the scene that builds something notes that it is gone, and what was made leaves no note") {
+        Game game;
+        game.GoTo(Str::Den);
+        Entity hero = Game::Find(Str::Hero), potion = Scenes::GetCurrent()->CreateEntity("Potion");
+        potion.AddComponent<PersistentComponent>();
+        potion.SetParent(hero);
+        Game::Find(Str::Chest).SetParent(hero);
+
+        game.GoTo(Str::Forest);
+        for (const char* used : { "Potion", Str::Chest })
+            Scenes::GetCurrent()->RemoveEntity(Game::Find(used));
+
+        game.GoTo(Str::Town);
+        CHECK_FALSE(Storage::Get(Lifetime::Playthrough).Save()["Removed"]);
+        CHECK_FALSE(Storage::GetForScene(Str::Forest, Lifetime::Playthrough).Save()["Removed"]);
+        CHECK(Storage::GetForScene(Str::Den, Lifetime::Playthrough).Save()["Removed"].size() == 1);
+        game.GoTo(Str::Den);
+        CHECK_FALSE(Game::Find(Str::Chest));
     }
 
     TEST_CASE("Those that come along keep their names, and what is there gets a number") {

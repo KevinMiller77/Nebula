@@ -40,9 +40,13 @@ namespace Thane {
 
         struct Remembered {
             Thane::Entity Entity;
+            GUID ID;
             std::string Key;
             bool IsAdded;
             bool HasFreedName = false;
+            std::string NameElsewhere;
+
+            std::optional<std::string> BuiltIn;
             StorageHome BuiltHome;
             StorageHome Home;
             bool WasRemovedOnReturn = false;
@@ -70,14 +74,15 @@ namespace Thane {
 
         GUID FindLastingID(Entity entity);
         bool IsIDTaken(const GUID& id, Entity entity) const;
+        void NoteDouble(Entity entity);
         void GiveLastingID(Entity entity);
         void GiveLastingIDs();
 
-        std::string FindKey(Entity entity, bool isAdded) const;
-        void Remember(Entity entity, const std::string& wantedKey, bool isAdded);
-
+        void Remember(Entity entity, const std::string& key, bool isAdded);
         void FreeUnusedNames();
+        Entity FindBuiltDouble(Entity entity, const std::string& key) const;
         void FindNew();
+
         void TakeOutOfParent(Entity entity);
         void TakeOutMoved();
         void KeepHandleFree(Remembered& removed);
@@ -92,12 +97,13 @@ namespace Thane {
         StorageHome FindHome(Entity entity) const;
         std::optional<StorageHome> FindHomeOfChanges(const Remembered& remembered) const;
 
-        std::set<std::string> FindKeysOfEveryScene() const;
-        bool IsGone(const Remembered& remembered, const std::set<std::string>& keysOfEveryScene) const;
+        std::set<GUID> FindIDsOfEveryScene() const;
+        bool IsGone(const Remembered& remembered, const std::set<GUID>& idsOfEveryScene) const;
 
-        void StoreRemoved(const std::string& key, const StorageHome& home) const;
-        void ForgetChanges(const std::string& key) const;
+        void ForgetStored(const Remembered& remembered) const;
+        void StoreRemoved(const Remembered& remembered, const StorageHome& home) const;
         void StoreEntity(const Remembered& remembered) const;
+        void RenameNumbered(std::string Remembered::* from, std::string Remembered::* to);
 
         static ComponentData SaveComponents(Entity entity);
         bool WasRemoved(const ComponentType& type, const Remembered& remembered) const;
@@ -113,12 +119,13 @@ namespace Thane {
         bool m_IsBuilding = true;
         std::map<entt::entity, BuiltEntity> m_BuiltEntities;
         std::unordered_map<GUID, entt::entity> m_ByLastingID;
+        std::map<entt::entity, Entity> m_OwnersOfTakenIDs;
+
         std::set<entt::entity> m_ReturnedEntities;
-        std::set<entt::entity> m_CameAlong;
         std::vector<YAML::Node> m_WaitForParents;
 
-        std::set<std::string> m_ReturningKeys;
-        std::map<std::string, entt::entity> m_FreeHandles;
+        std::set<GUID> m_ReturningIDs;
+        std::map<GUID, entt::entity> m_FreeHandles;
 
         bool m_HasNew = true;
         std::set<entt::entity> m_Seen;
@@ -127,7 +134,7 @@ namespace Thane {
         std::vector<Remembered> m_Entities;
         size_t m_FirstNew = 0;
 
-        UsedNames m_UsedKeys;
+        UsedNames m_UsedNames;
         std::map<std::string, Entity> m_BuiltByKey;
 
         std::map<StorageHome, uint32_t> m_ResetCounts;

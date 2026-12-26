@@ -14,6 +14,7 @@ namespace Thane {
     Str( Name        );
     Str( Reach       );
     Str( Lifetime    );
+    Str( BuiltIn     );
 
     Str( Keep        );
     Str( Forget      );
@@ -72,6 +73,8 @@ namespace Thane {
             data[Str::Name] = Name;
         data[Str::Reach] = SaveValue(Reach);
         data[Str::Lifetime] = SaveValue(Lifetime);
+        if (m_BuiltIn)
+            data[Str::BuiltIn] = *m_BuiltIn;
 
         if (m_Choice != Choice::Everything)
             data[m_Choice == Choice::Forget ? Str::Forget : Str::Keep] = std::vector<std::string>(m_Chosen.begin(), m_Chosen.end());
@@ -86,6 +89,8 @@ namespace Thane {
 
         LoadField(data, Str::Reach, entity, Reach);
         LoadField(data, Str::Lifetime, entity, Lifetime);
+        if (data[Str::BuiltIn])
+            m_BuiltIn = ReadText(data[Str::BuiltIn]);
 
         m_Values = Variables::Load(data[Str::Values]);
 
