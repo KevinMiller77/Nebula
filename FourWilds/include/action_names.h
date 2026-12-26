@@ -2,5 +2,6 @@
 
 #include <Core/ThaneCommon.h>
 
-Str( Move   );
-Str( Attack );
+Str( Move     );
+Str( Attack   );
+Str( Interact );

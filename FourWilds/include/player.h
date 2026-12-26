@@ -39,6 +39,14 @@ namespace Player {
         void OnEvent(const Thane::Triggered<Str::Attack>& action) override;
     };
 
+    class Hands : public Thane::NativeScript, public Thane::TriggeredListener<Str::Interact> {
+    public:
+        static constexpr float ReachRadius = 1.0f;
+
+    protected:
+        void OnEvent(const Thane::Triggered<Str::Interact>& action) override;
+    };
+
     struct EPlayer : Thane::Entity {
         EPlayer() = default;
         EPlayer(Thane::Entity entity);

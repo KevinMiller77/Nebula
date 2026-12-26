@@ -8,3 +8,8 @@ Data:
   Region: [32, 32, 32, 32]
   Pivot: [16, 0]
   PixelsPerUnit: 32
+  Colliders:
+    - Name: Box
+      Tag: Solid
+      Type: Polygon
+      Points: [[3, 0], [29, 0], [29, 16], [3, 16]]

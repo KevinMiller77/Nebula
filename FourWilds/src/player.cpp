@@ -1,5 +1,7 @@
 #include <player.h>
 
+#include <chest.h>
+
 using namespace Thane;
 
 Str( Player );
@@ -32,6 +34,13 @@ namespace Player {
         LOG_INF("[FourWilds] Attack\n");
     }
 
+    void Hands::OnEvent(const Triggered<Str::Interact>& action) {
+        Vec3f position = GetEntity().GetWorldTransform().Translation;
+        Entity chest = GetScene()->GetPhysics().FindNearest<Chest::Lid>(CollisionShape2D::Circle({ 0.0f, 0.0f }, ReachRadius), { position.X, position.Y }, { CollisionTags::Solid });
+        if (chest)
+            chest.GetScript<Chest::Lid>()->Open();
+    }
+
     EPlayer::EPlayer(Thane::Entity entity) : Entity(entity) {
         AddComponent<SpriteRendererComponent>();
         AddComponent<SpriteAnimatorComponent>(AssetManager::Load<AnimStateMachine>(Str::Player));
@@ -46,6 +55,7 @@ namespace Player {
             .Bind<Movement>()
             .Bind<Animation>()
             .Bind<Footsteps>()
-            .Bind<Attack>();
+            .Bind<Attack>()
+            .Bind<Hands>();
     }
 }

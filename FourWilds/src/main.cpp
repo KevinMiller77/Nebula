@@ -1,6 +1,7 @@
 #include <cstdlib>
 
 #include <art.h>
+#include <chest.h>
 #include <demo.h>
 #include <exit.h>
 #include <fourwilds_common.h>
@@ -86,8 +87,8 @@ class FourWildsApp : public Application {
 public:
     FourWildsApp() : Application(ProjectSettings::Load(FourWilds::ProjectFile), GameSpec()) {
         RegisterTypes<Title::Fade>();
-        RegisterTypes<Exit::Goal, Exit::Leave>();
-        RegisterTypes<Player::EPlayer, Player::MovementInfo, Player::Movement, Player::Animation, Player::Footsteps, Player::Attack>();
+        RegisterTypes<Chest::Lid, Exit::Goal, Exit::Leave>();
+        RegisterTypes<Player::EPlayer, Player::MovementInfo, Player::Movement, Player::Animation, Player::Footsteps, Player::Attack, Player::Hands>();
 
         Scenes::SetTransition(CreateRef<FadeTransition>());
 

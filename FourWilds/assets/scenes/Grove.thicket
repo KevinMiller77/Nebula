@@ -238,6 +238,32 @@ Data:
           SortOffset: 0
         SpriteCollider:
           Enabled: true
+    - Name: Chest
+      Id: 3a4aa90f-6d40-4985-b890-479a88b376c7
+      Components:
+        Transform:
+          Translation: [5, -0.5, 0]
+          Rotation: [0, 0, 0]
+          Scale: [1, 1, 1]
+          InheritScale: false
+          LineStart: [0, 0, 0]
+          LineEnd: [0, 0, 0]
+        SpriteRenderer:
+          Type: Quad
+          Hidden: false
+          Color: [1, 1, 1, 1]
+          Sprite: 24dc4ff0-56fb-451b-a06c-946b562eeeda
+          TilingFactor: 1
+          FlipX: false
+          FlipY: false
+          SortLayer: 0
+          YSort: true
+          SortOffset: 0
+        SpriteCollider:
+          Enabled: true
+        Persistent: {}
+        Scripts:
+          - Chest.Lid
     - Name: Exit
       Id: 232039a2-f2bc-4372-9f1f-7acb4038b375
       Components:
@@ -281,7 +307,7 @@ Data:
           LineStart: [0, 0, 0]
           LineEnd: [0, 0, 0]
         Text:
-          Text: "{Move}  Walk"
+          Text: "{Move}  Walk     {Interact}  Open"
           Font: 59554d13-0a9b-44e8-8619-adf93983d04b
           Align: Left
           Size: 28
