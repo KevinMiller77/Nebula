@@ -41,12 +41,26 @@ static void AddMapEdge(Scene& scene, const AABB2D& bounds) {
     edge.Add({ CollisionShape2D::Box({ start.X, inside.Max.Y }, { size.X, Thickness }), CollisionTags::Solid });
 }
 
+static void SaveGame() {
+    Saves::Write(Application::Get()->GetProject().StartSave);
+}
+
+// The new game would stand still if it was started from the pause
+static void StartOver() {
+    if (Scenes::StartOver())
+        AppStates::Use({});
+}
+
 class GameLayer : public Layer, public EventListener<SceneEntered>, public TriggeredListener<Str::Pause> {
 public:
     GameLayer() : Layer("GameLayer") {}
 
     void OnAttach() override {
         m_Sway = AssetManager::Load<Material>(Str::Sway);
+    }
+
+    void OnDetach() override {
+        SaveGame();
     }
 
     void OnEvent(const SceneEntered& entered) override {
@@ -57,6 +71,8 @@ public:
         AABB2D bounds = GetMapBounds(entered.Scene);
         entered.Scene.CreateEntity<FollowCamera::ECamera>(Str::Camera, player, bounds);
         AddMapEdge(entered.Scene, bounds);
+
+        SaveGame();
     }
 
     void OnEvent(const Triggered<Str::Pause>& action) override {
@@ -75,6 +91,9 @@ public:
         EventDispatcher(event).Dispatch<KeyPressedEvent>([](KeyPressedEvent& key) {
             if (key.GetKeyCode() == (int)KeyCode::F1 && key.GetRepeatCount() == 0)
                 ShapeOutlines::SetEnabled(!ShapeOutlines::IsEnabled());
+
+            if (key.GetKeyCode() == (int)KeyCode::F5 && key.GetRepeatCount() == 0)
+                StartOver();
 
             return false;
         });

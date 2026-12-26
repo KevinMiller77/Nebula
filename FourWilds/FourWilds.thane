@@ -5,6 +5,8 @@ RawFolder: raw
 WindowSize: [1280, 720]
 Icon: 513c9295-1fd4-435c-8e29-5c0a29d3e829
 StartScene: b954d652-0b5f-4021-a98d-935d40b4b1ae
+StartSave: Slot1
+PlayerFolder: Four Wilds
 ActionSets:
   - 82ac8cd8-c0e1-4c2d-8a26-cae34ed238e3
 Collision:

@@ -327,8 +327,7 @@ namespace Demo {
         project.Scenes = { { Str::Field, BuildField }, { Str::Cave, BuildCave } };
         project.StartScene = Scenes::GetID(Str::Field);
         project.PlayerFolder = PlayerFolder;
-        if (GetProgress().Step > 0)
-            project.StartSave = Str::Demo;
+        project.StartSave = GetProgress().Step > 0 ? Str::Demo : "";
 
         return project;
     }
