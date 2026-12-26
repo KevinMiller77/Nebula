@@ -195,7 +195,8 @@ function ThaneApp()
     filter "system:windows"
         defines { "_CRT_SECURE_NO_WARNINGS", "NOMINMAX" }
         buildoptions { "/Zc:char8_t-", "/utf-8" }
-        links { "opengl32", "dwmapi", "user32", "gdi32", "shell32", "ole32", "uuid", "xinput", "hid", "bthprops", "winusb", "cfgmgr32" }
+        links { "opengl32", "dwmapi", "user32", "gdi32", "shell32", "ole32", "uuid", "xinput", "hid", "bthprops", "winusb", "cfgmgr32", "delayimp" }
+        linkoptions { "/DELAYLOAD:XINPUT1_4.dll" }
 
     filter "system:linux"
         buildoptions { "-fno-char8_t" }
