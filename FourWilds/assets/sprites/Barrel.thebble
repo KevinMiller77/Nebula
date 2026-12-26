@@ -1,0 +1,10 @@
+Thebble: 1
+Type: Sprite
+Id: 6bcc2507-628c-47b5-a876-c7b8633937ba
+CodeName: Barrel
+TypeVersion: 1
+Data:
+  Texture: 36de7b46-8e07-486d-ba06-9cf70dfcbdc4
+  Region: [160, 64, 32, 32]
+  Pivot: [16, 0]
+  PixelsPerUnit: 32

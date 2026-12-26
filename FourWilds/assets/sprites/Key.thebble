@@ -1,0 +1,10 @@
+Thebble: 1
+Type: Sprite
+Id: 5141d733-3e23-474a-8111-133234e2af44
+CodeName: Key
+TypeVersion: 1
+Data:
+  Texture: 36de7b46-8e07-486d-ba06-9cf70dfcbdc4
+  Region: [96, 0, 32, 32]
+  Pivot: [16, 0]
+  PixelsPerUnit: 32

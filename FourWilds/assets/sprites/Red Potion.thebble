@@ -1,0 +1,10 @@
+Thebble: 1
+Type: Sprite
+Id: 26d3d622-db80-4ac6-b39d-90ea8ed8bb8e
+CodeName: Red Potion
+TypeVersion: 1
+Data:
+  Texture: 36de7b46-8e07-486d-ba06-9cf70dfcbdc4
+  Region: [192, 32, 32, 32]
+  Pivot: [16, 0]
+  PixelsPerUnit: 32

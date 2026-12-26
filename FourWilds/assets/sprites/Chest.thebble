@@ -1,0 +1,10 @@
+Thebble: 1
+Type: Sprite
+Id: 24dc4ff0-56fb-451b-a06c-946b562eeeda
+CodeName: Chest
+TypeVersion: 1
+Data:
+  Texture: 36de7b46-8e07-486d-ba06-9cf70dfcbdc4
+  Region: [0, 32, 32, 32]
+  Pivot: [16, 0]
+  PixelsPerUnit: 32

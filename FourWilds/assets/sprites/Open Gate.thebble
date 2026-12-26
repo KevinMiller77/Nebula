@@ -1,0 +1,10 @@
+Thebble: 1
+Type: Sprite
+Id: d9be1274-4076-4ae2-a0a0-150b7d97048c
+CodeName: Open Gate
+TypeVersion: 1
+Data:
+  Texture: 36de7b46-8e07-486d-ba06-9cf70dfcbdc4
+  Region: [128, 128, 32, 32]
+  Pivot: [16, 0]
+  PixelsPerUnit: 32

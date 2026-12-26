@@ -1,0 +1,10 @@
+Thebble: 1
+Type: Sprite
+Id: 01180189-bb43-42ad-ab27-bf68dbf1f090
+CodeName: Gate
+TypeVersion: 1
+Data:
+  Texture: 36de7b46-8e07-486d-ba06-9cf70dfcbdc4
+  Region: [96, 128, 32, 32]
+  Pivot: [16, 0]
+  PixelsPerUnit: 32
