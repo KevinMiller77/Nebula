@@ -23,7 +23,7 @@ namespace Thane {
     {
     public:
         MetalFramebuffer(const FramebufferSpecification& spec);
-        virtual ~MetalFramebuffer() {};
+        virtual ~MetalFramebuffer();
 
         virtual void Bind() override;
         virtual void Unbind() override;
@@ -43,6 +43,7 @@ namespace Thane {
 
     private:
         void Invalidate();
+        void ReleaseAttachments();
         MTL::Texture* CreateTexture(MTL::PixelFormat format, uint32 samples, MTL::TextureUsage usage, MTL::StorageMode storage);
         void AddColorAttachment(MTL::PixelFormat format, MTL::ClearColor clearColor);
 

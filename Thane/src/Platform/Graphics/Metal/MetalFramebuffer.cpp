@@ -23,6 +23,10 @@ namespace Thane {
         Invalidate();
     }
 
+    MetalFramebuffer::~MetalFramebuffer() {
+        ReleaseAttachments();
+    }
+
     void MetalFramebuffer::Invalidate() {
         m_Viewport = {
             .originX = 0,
@@ -33,24 +37,7 @@ namespace Thane {
             .zfar = 1.0f   // TODO: Add to spec
         };
         
-        for (auto colorAttachment : m_ColorAttachments)
-            colorAttachment->release();
-        m_ColorAttachments.clear();
-
-        for (auto multisampled : m_MultisampledAttachments) {
-            if (multisampled)
-                multisampled->release();
-        }
-        m_MultisampledAttachments.clear();
-
-        if (m_DepthAttachment) {
-            m_DepthAttachment->release();
-            m_DepthAttachment = nullptr;
-        }
-
-        if (m_RenderPassDescriptor) {
-            m_RenderPassDescriptor->release();
-        }
+        ReleaseAttachments();
 
         m_RenderPassDescriptor = MTL::RenderPassDescriptor::alloc()->init();
         for (auto att: m_Specification.Attachments.TextureAttachments) {
@@ -79,6 +66,28 @@ namespace Thane {
                     break;
                 }
             }
+        }
+    }
+
+    void MetalFramebuffer::ReleaseAttachments() {
+        for (auto colorAttachment : m_ColorAttachments)
+            colorAttachment->release();
+        m_ColorAttachments.clear();
+
+        for (auto multisampled : m_MultisampledAttachments) {
+            if (multisampled)
+                multisampled->release();
+        }
+        m_MultisampledAttachments.clear();
+
+        if (m_DepthAttachment) {
+            m_DepthAttachment->release();
+            m_DepthAttachment = nullptr;
+        }
+
+        if (m_RenderPassDescriptor) {
+            m_RenderPassDescriptor->release();
+            m_RenderPassDescriptor = nullptr;
         }
     }
 

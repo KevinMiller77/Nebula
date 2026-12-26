@@ -30,19 +30,16 @@ namespace Thane {
     Ref<MetalContext> MetalRendererAPI::s_Context = nullptr;
 
     MTL::Device* MetalRendererAPI::GetDevice() {
-        if (s_Context == nullptr) {
-            LOG_ERR("[Metal][RendererAPI] Attempted to get device without a context [MetalRendererAPI::GetDevice]\n");
-            abort();
-        }
+        static MTL::Device* s_Device = MTL::CreateSystemDefaultDevice();
 
-        return s_Context->m_Device;
+        return s_Device;
     }
 
     void MetalRendererAPI::Init(Ref<GraphicsContext> context)
     {
         s_Context = CastRef<MetalContext>(context);
         
-        s_Context->m_Device = MTL::CreateSystemDefaultDevice();
+        s_Context->m_Device = GetDevice();
         s_Context->m_CommandQueue = s_Context->m_Device->newCommandQueue();
 
         s_Context->m_CommandBuffer = s_Context->m_CommandQueue->commandBuffer();
