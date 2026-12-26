@@ -95,7 +95,7 @@ namespace Thane {
     }
 
     bool RememberedEntities::IsStoredInParent(Entity entity) const {
-        const Lifetime lifetime = entity.GetComponent<PersistentComponent>().Lifetime;
+        const StorageHome home = entity.GetComponent<PersistentComponent>().GetHome();
         Entity child = entity;
         for (Entity parent = entity.GetParent(); parent; parent = parent.GetParent()) {
             if (!IsRemembered(child) && WasMovedFromItsParent(child))
@@ -105,9 +105,10 @@ namespace Thane {
             if (!IsRemembered(parent))
                 continue;
 
-            if (parent.GetComponent<PersistentComponent>().Lifetime != lifetime)
+            const StorageHome parentHome = parent.GetComponent<PersistentComponent>().GetHome();
+            if (parentHome.Lifetime != home.Lifetime)
                 return false;
-            if (WasMadeWhilePlaying(parent) || parent.GetComponent<PersistentComponent>().Reach == Reach::EveryScene)
+            if (parentHome.Reach == Reach::EveryScene || (WasMadeWhilePlaying(parent) && home.Reach == Reach::ThisScene))
                 return true;
         }
 

@@ -362,6 +362,28 @@ TEST_SUITE("Arriving entities") {
         CHECK(Game::Find(Str::Wolf).GetComponent<TransformComponent>().Translation.X == 12.0f);
     }
 
+    TEST_CASE("A child comes along without its parent, also when that one is kept in its scene") {
+        for (bool isMade : { true, false }) {
+            CAPTURE(isMade);
+            Game game;
+            game.GoTo(Str::Den);
+            Entity cart = isMade ? Scenes::GetCurrent()->CreateEntity("Cart") : Game::Find(Str::Chest);
+            if (isMade)
+                cart.AddComponent<PersistentComponent>();
+            else
+                cart.SetParent(Scenes::GetCurrent()->CreateEntity("Raft"));
+            Game::Find(Str::Hero).SetParent(cart);
+
+            game.GoTo(Str::Forest);
+            CHECK(game.Arrived.size() == 3);
+            CHECK(Game::Find(Str::Hero));
+
+            game.GoTo(Str::Den);
+            CHECK(Game::CountEntities() == (isMade ? 6 : 5));
+            CHECK_FALSE(Game::Find(Str::Hero).GetParent());
+        }
+    }
+
     TEST_CASE("Those that arrive stand at the entry point before the game hears of it") {
         Game game;
         Game::Find(Str::Wolf).GetComponent<TransformComponent>().Translation.X = 2.0f;
