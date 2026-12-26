@@ -188,7 +188,7 @@ TEST_SUITE("Saved names") {
         ComponentTypes::Register<Harbor::Buoy>("Buoy");
         Storage::Get(Lifetime::Run).GetPart<Harbor::Ledger>();
         SavedNames::UpdateFile(file.Path);
-        Storage::Reset(Lifetime::Run);
+        Storage::Shutdown();
 
         CHECK(ToText(file.Load()["Harbor.Buoy"]) == "Color ");
         CHECK(ToText(file.Load()["Harbor.Ledger"]) == "Debts ");
