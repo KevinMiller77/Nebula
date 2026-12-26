@@ -49,6 +49,7 @@ namespace Thane {
             StorageHome BuiltHome;
 
             bool BecameLater = false;
+            std::string BuiltName;
             ComponentData Built;
             YAML::Node BuiltValues;
 
@@ -58,6 +59,7 @@ namespace Thane {
 
         struct BuiltEntity {
             entt::entity Parent;
+            std::string Name;
             std::set<entt::id_type> Components;
         };
 
@@ -100,6 +102,7 @@ namespace Thane {
         YAML::Node FindChanges(const Remembered& remembered) const;
         YAML::Node SaveWhole(Entity entity) const;
 
+        void GiveBackNames(const std::vector<Remembered*>& built) const;
         static void GiveBack(Remembered& remembered, const YAML::Node& changes);
         static void GiveBackComponent(Remembered& remembered, const std::string& name, const YAML::Node& changes);
 

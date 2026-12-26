@@ -741,6 +741,52 @@ TEST_SUITE("Remembered entities") {
         CHECK(Game::Stored()["Changed"]["Later"]["Values"]["A"].as<int>() == 1);
     }
 
+    TEST_CASE("A new name is kept, and the entity is still the same one") {
+        s_AddMore = [](Scene& scene) { scene.CreateEntity(Str::Key).AddComponent<PersistentComponent>(); };
+        Game game;
+        const Thane::GUID keyID = Game::Find(Str::Key).GetComponent<IdentityComponent>().ID;
+        Game::Find(Str::Key).GetComponent<TransformComponent>().Translation.X = 3.0f;
+        Game::Find(Str::Key).SetName(Str::Cave);
+        Game::Find(Str::KeyDoor).SetName(Str::Wall);
+
+        for (int visit = 0; visit < 2; visit++) {
+            Game::LeaveAndReturn();
+            CHECK_FALSE(Game::Find(Str::Key));
+            REQUIRE(Game::Find(Str::Cave));
+            CHECK(Game::Find(Str::Cave).GetComponent<IdentityComponent>().ID == keyID);
+            CHECK(Game::Find(Str::Cave).GetComponent<TransformComponent>().Translation.X == 3.0f);
+            CHECK(Scenes::GetCurrent()->FindPersistent(Str::KeyDoor) == Game::Find(Str::Wall));
+        }
+
+        Game::Find(Str::Cave).SetName(Str::Key);
+        Game::Find(Str::Wall).SetName(Str::KeyDoor);
+        Game::LeaveAndReturn();
+        CHECK(Game::Find(Str::Key));
+        CHECK(Game::Find(Str::KeyDoor));
+        CHECK_FALSE(Game::Stored()["Changed"][Str::KeyDoor]["Name"]);
+    }
+
+    TEST_CASE("Two that swapped their names keep them, and a new name is kept when the entity became persistent later") {
+        Game game;
+        Entity coin = Game::Find(Str::Coin), jeremy = Game::Find(Str::Jeremy), plain = Game::Find(Str::Plain);
+        coin.SetName(Str::Cave);
+        jeremy.SetName(Str::Coin);
+        coin.SetName(Str::Jeremy);
+        plain.SetName(Str::Town);
+        plain.AddComponent<PersistentComponent>(Str::Plain);
+
+        for (int visit = 0; visit < 2; visit++) {
+            Game::LeaveAndReturn();
+            CHECK(Scenes::GetCurrent()->FindPersistent(Str::Coin).GetName() == Str::Jeremy);
+            CHECK(Scenes::GetCurrent()->FindPersistent(Str::Jeremy).GetName() == Str::Coin);
+
+            REQUIRE(Game::Find(Str::Plain));
+            Game::Find(Str::Plain).AddComponent<PersistentComponent>(Str::Plain);
+            Scenes::GetCurrent()->OnUpdateRuntime(0.0f);
+            CHECK(Game::Find(Str::Town));
+        }
+    }
+
     TEST_CASE("In a scene file, an entity is known by its ID, so two can have one name") {
         TempFolder folder;
         AssetTypes::Register<SceneAsset>();

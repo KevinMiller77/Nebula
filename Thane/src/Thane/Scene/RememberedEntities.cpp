@@ -127,10 +127,15 @@ namespace Thane {
         return hasOwnName ? entity.GetComponent<PersistentComponent>().Name : entity.GetName();
     }
 
+    // The name the game gave it, without a number
+    static const std::string& GetEntityName(Entity entity) {
+        return entity.GetComponent<IdentityComponent>().WantedName;
+    }
+
     // Without the number it got, because who else is there isn't the same at each visit
     static const std::string& GetWantedName(Entity entity) {
         const bool hasOwnName = entity.HasComponent<PersistentComponent>() && !entity.GetComponent<PersistentComponent>().Name.empty();
-        return hasOwnName ? entity.GetComponent<PersistentComponent>().Name : entity.GetComponent<IdentityComponent>().WantedName;
+        return hasOwnName ? entity.GetComponent<PersistentComponent>().Name : GetEntityName(entity);
     }
 
     // One of every scene has the same ID in all of them. Others with the same name differ by their scene and parent
@@ -419,7 +424,7 @@ namespace Thane {
 
         m_IsBuilding = false;
         m_Scene.m_Registry.each([this](entt::entity entity) {
-            BuiltEntity& built = m_BuiltEntities.try_emplace(entity, BuiltEntity { Entity(entity, &m_Scene).GetParent() }).first->second;
+            BuiltEntity& built = m_BuiltEntities.try_emplace(entity, BuiltEntity { Entity(entity, &m_Scene).GetParent(), GetEntityName({ entity, &m_Scene }) }).first->second;
             m_Scene.m_Registry.visit(entity, [&](entt::id_type id) { built.Components.insert(id); });
         });
     }
@@ -445,15 +450,34 @@ namespace Thane {
             remembered->BecameLater = !m_IsBuilding;
             if (m_IsBuilding)
                 remembered->Built = SaveComponents(remembered->Entity);
+            remembered->BuiltName = m_IsBuilding ? GetEntityName(remembered->Entity) : m_BuiltEntities.at(remembered->Entity).Name;
             remembered->BuiltValues = m_IsBuilding ? remembered->Entity.GetComponent<PersistentComponent>().GetValues().Save() : Variables().Save();
         }
 
+        GiveBackNames(built);
         for (Remembered* remembered : built) {
             const StoredEntities& stored = GetStored(remembered->BuiltHome);
             auto changes = stored.Changed.find(remembered->Key);
             if (changes != stored.Changed.end())
                 GiveBack(*remembered, changes->second);
         }
+    }
+
+    // All of them let go of their names first, because one can have the old name of another
+    void RememberedEntities::GiveBackNames(const std::vector<Remembered*>& built) const {
+        std::vector<std::pair<Entity, std::string>> renamed;
+        for (const Remembered* remembered : built) {
+            const StoredEntities& stored = GetStored(remembered->BuiltHome);
+            auto changes = stored.Changed.find(remembered->Key);
+            const std::string name = changes != stored.Changed.end() && changes->second.IsMap() ? ReadText(changes->second[Str::Name]) : "";
+            if (!name.empty())
+                renamed.push_back({ remembered->Entity, name });
+        }
+
+        for (auto& [entity, name] : renamed)
+            entity.SetName("");
+        for (auto& [entity, name] : renamed)
+            entity.SetName(name);
     }
 
     void RememberedEntities::GiveBack(Remembered& remembered, const YAML::Node& changes) {
@@ -524,6 +548,9 @@ namespace Thane {
         const ComponentData components = SaveComponents(remembered.Entity);
 
         YAML::Node changes(YAML::NodeType::Map);
+        if (GetEntityName(remembered.Entity) != remembered.BuiltName)
+            changes[Str::Name] = GetEntityName(remembered.Entity);
+
         for (const auto& [name, data] : components) {
             auto built = remembered.Built.find(name);
             if (built == remembered.Built.end())
