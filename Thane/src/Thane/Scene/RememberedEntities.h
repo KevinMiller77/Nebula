@@ -83,6 +83,7 @@ namespace Thane {
         void KeepHandleFree(Remembered& removed);
         void RemoveGone();
         Entity CreateReturned(const YAML::Node& saved);
+        void PutBackIntoParents();
 
         Storage& GetStorage(const StorageHome& home) const;
         StoredEntities& GetStored(const StorageHome& home) const { return *GetStorage(home).m_Entities; }
@@ -114,6 +115,7 @@ namespace Thane {
         std::unordered_map<GUID, entt::entity> m_ByLastingID;
         std::set<entt::entity> m_ReturnedEntities;
         std::set<entt::entity> m_CameAlong;
+        std::vector<YAML::Node> m_WaitForParents;
 
         std::set<std::string> m_ReturningKeys;
         std::map<std::string, entt::entity> m_FreeHandles;

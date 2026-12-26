@@ -1,6 +1,7 @@
 #include "RememberedEntities.h"
 
 #include <algorithm>
+#include <iterator>
 #include <utility>
 
 #include <Core/ThaneCommon.h>
@@ -21,6 +22,9 @@ namespace Thane {
     Str( Children          );
     Str( Persistent        );
     Str( Name              );
+
+    Str( Parent            );
+    Str( Id                );
 
     Str( TakenOut          );
     Str( HasNewHome        );
@@ -329,6 +333,57 @@ namespace Thane {
         return handle ? m_Scene.CreateEntityAt(handle.mapped(), "") : m_Scene.CreateEntity();
     }
 
+    static bool IsPartOfTree(Entity entity, Entity root) {
+        for (Entity parent = entity; parent; parent = parent.GetParent()) {
+            if (parent == root)
+                return true;
+        }
+
+        return false;
+    }
+
+    static void PutBackIntoParent(Entity entity, Entity parent, const YAML::Node& saved) {
+        if (IsPartOfTree(parent, entity)) {
+            LOG_ERR("[Storage] %s can't be in %s again, because that is in it now\n", entity.GetName().c_str(), parent.GetName().c_str());
+            return;
+        }
+
+        const TransformComponent inWorld = entity.GetComponent<TransformComponent>();
+        try {
+            if (saved[Str::Parent][Str::Transform])
+                ComponentTypes::Find(Str::Transform)->Load(entity, saved[Str::Parent][Str::Transform]);
+        } catch (const YAML::Exception&) {
+            entity.GetComponent<TransformComponent>() = inWorld;
+            throw;
+        }
+
+        entity.SetParent(parent);
+        entity.SetName(ReadText(saved[Str::Name]));
+    }
+
+    // A parent that isn't here yet may be made in SceneEntered. One that isn't here any more leaves it where it stood in the world
+    void RememberedEntities::PutBackIntoParents() {
+        if (m_WaitForParents.empty())
+            return;
+
+        std::unordered_map<GUID, Entity> entityByID;
+        for (entt::entity handle : m_Scene.GetView<IdentityComponent>())
+            entityByID[Entity(handle, &m_Scene).GetComponent<IdentityComponent>().ID] = { handle, &m_Scene };
+
+        for (const YAML::Node& saved : std::exchange(m_WaitForParents, {})) {
+            try {
+                Entity entity = entityByID[GUID::FromString(ReadText(saved[Str::Id]))];
+                Entity parent = entityByID[GUID::FromString(ReadText(saved[Str::Parent][Str::Id]))];
+                if (!parent)
+                    m_WaitForParents.push_back(saved);
+                else if (entity && !entity.GetParent())
+                    PutBackIntoParent(entity, parent, saved);
+            } catch (const YAML::Exception& error) {
+                LOG_ERR("[Storage] The parent of %s is broken: %s\n", ReadText(saved[Str::Name]).c_str(), error.what());
+            }
+        }
+    }
+
     void RememberedEntities::RemoveGone() {
         std::vector<Remembered*> built;
         for (size_t i = m_FirstNew; i < m_Entities.size(); i++) {
@@ -396,12 +451,16 @@ namespace Thane {
 
         GiveBackToNew();
 
+        std::copy_if(entities.begin(), entities.end(), std::back_inserter(m_WaitForParents), [](const YAML::Node& saved) { return (bool)saved[Str::Parent]; });
+        PutBackIntoParents();
+
         return arrived;
     }
 
     void RememberedEntities::EndBuilding() {
         GiveLastingIDs();
         GiveBackToNew();
+        PutBackIntoParents();
 
         m_IsBuilding = false;
         m_Scene.m_Registry.each([this](entt::entity entity) {
@@ -551,7 +610,7 @@ namespace Thane {
         return changes;
     }
 
-    // It comes back without a parent, where it stood in the world
+    // It goes back into a parent that is kept, unless it comes along. Without one, it is where it stood in the world
     YAML::Node RememberedEntities::SaveWhole(Entity entity) const {
         EntityFilter filter;
         filter.KeepsChild = [this](Entity child) { return IsRemembered(child) ? IsStoredInParent(child) : !WasMovedFromItsParent(child); };
@@ -560,7 +619,16 @@ namespace Thane {
         };
 
         YAML::Node saved = SceneSerializer::SaveEntity(entity, &filter);
-        if (YAML::Node transform = saved[Str::Components][Str::Transform])
+        YAML::Node transform = saved[Str::Components][Str::Transform];
+
+        Entity parent = entity.GetParent();
+        if (parent && IsRemembered(parent) && !IsOfEveryScene(entity)) {
+            saved[Str::Parent][Str::Id] = parent.GetComponent<IdentityComponent>().ID.ToString();
+            if (transform)
+                saved[Str::Parent][Str::Transform] = YAML::Clone(transform);
+        }
+
+        if (transform)
             SavePlace(entity.GetWorldTransform(), transform);
 
         return saved;

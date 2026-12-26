@@ -430,6 +430,84 @@ TEST_SUITE("Remembered entities") {
         }
     }
 
+    TEST_CASE("What was put into something the scene builds is still in it, and moves with it") {
+        Game game;
+        Entity key = Scenes::GetCurrent()->CreateEntity(Str::Key);
+        key.AddComponent<PersistentComponent>();
+        key.SetParent(Game::Find(Str::KeyDoor));
+        key.GetComponent<TransformComponent>().Translation.X = 1.0f;
+
+        for (int visit = 1; visit < 3; visit++) {
+            Game::Find(Str::KeyDoor).GetComponent<TransformComponent>().Translation.X = 5.0f * (float)visit;
+            Game::LeaveAndReturn();
+            CHECK(Game::Find(Str::Key).GetParent() == Game::Find(Str::KeyDoor));
+            CHECK(Game::Find(Str::Key).GetComponent<TransformComponent>().Translation.X == 1.0f);
+        }
+
+        Game::Find(Str::Key).ClearParent();
+        Game::LeaveAndReturn();
+        CHECK_FALSE(Game::Find(Str::Key).GetParent());
+    }
+
+    TEST_CASE("What was put into something keeps its name in there, whoever has it elsewhere") {
+        Game game;
+        Scene& scene = *Scenes::GetCurrent();
+        scene.CreateEntity(Str::Key).AddComponent<PersistentComponent>();
+        for (const char* parent : { Str::KeyDoor, Str::Coin }) {
+            Entity key = scene.CreateEntity("Loose");
+            key.AddComponent<PersistentComponent>();
+            key.SetParent(Game::Find(parent));
+            key.SetName(Str::Key);
+        }
+
+        Game::LeaveAndReturn();
+        for (const char* parent : { Str::KeyDoor, Str::Coin })
+            CHECK(Game::Find(parent).GetComponent<ChildrenComponent>().Children.front().GetName() == Str::Key);
+    }
+
+    TEST_CASE("What was put into something that is made in SceneEntered is still in it") {
+        Listener making = Events::Listen<SceneEntered>([](const SceneEntered& entered) {
+            if (Scenes::GetCurrentName() == Str::Temple)
+                entered.Scene.CreateEntity("Chest").AddComponent<PersistentComponent>("Chest");
+        });
+
+        Game game;
+        Entity key = Scenes::GetCurrent()->CreateEntity(Str::Key);
+        key.AddComponent<PersistentComponent>();
+        key.SetParent(Game::Find("Chest"));
+        key.GetComponent<TransformComponent>().Translation.X = 1.0f;
+
+        for (int visit = 0; visit < 2; visit++) {
+            Game::LeaveAndReturn();
+            CHECK(Game::Find(Str::Key).GetParent() == Game::Find("Chest"));
+            CHECK(Game::Find(Str::Key).GetComponent<TransformComponent>().Translation.X == 1.0f);
+        }
+    }
+
+    TEST_CASE("A parent that is broken in the data is an error, and what was in it is still there") {
+        const std::string box = "7f3c9a1e-5b2d-4c11-9e0a-3d6f2b8c4a71", bag = "7f3c9a1e-5b2d-4c11-9e0a-3d6f2b8c4a72";
+        for (const auto& [parentOfBox, message] : {
+                 std::pair<std::string, std::string>("7", "The parent of Box is broken"),
+                 { "{ Id: " + bag + ", Transform: { Translation: far } }", "The parent of Box is broken" },
+                 { "{ Id: " + box + " }", "Box can't be in Box again" },
+                 { "{ Id: " + bag + " }", "Bag can't be in Box again" } }) {
+            CAPTURE(parentOfBox);
+            Game game;
+            Game::GoTo(Str::Town);
+            const std::string rest = ", Components: { Persistent: {}, Transform: { Translation: [6, 0, 0], Rotation: [0, 0, 0], Scale: [1, 1, 1] } } }";
+            const std::string parentOfBag = message.substr(0, 3) == "Bag" ? ", Parent: { Id: " + box + " }" : "";
+            REQUIRE(Storage::GetForScene(Str::Temple, Lifetime::Playthrough).Load(YAML::Load(
+                "Added: [{ Name: Box, Id: " + box + ", Parent: " + parentOfBox + rest + ", { Name: Bag, Id: " + bag + parentOfBag + rest + "]")));
+
+            ErrorLog log;
+            Game::GoTo(Str::Temple);
+            REQUIRE(log.Errors.size() == 1);
+            CHECK(log.Errors[0].find(message) != std::string::npos);
+            REQUIRE(Game::Find("Bag"));
+            CHECK(Game::Find("Box").GetWorldTransform().Translation.X == (message.substr(0, 3) == "Bag" ? 12.0f : 6.0f));
+        }
+    }
+
     TEST_CASE("Something is kept on its own if what it is in isn't, or not as long") {
         Game game;
         Scene& scene = *Scenes::GetCurrent();
@@ -443,12 +521,16 @@ TEST_SUITE("Remembered entities") {
             key.SetParent(parent);
         }
 
+        box.GetComponent<TransformComponent>().Translation.X = 3.0f;
+        Game::LeaveAndReturn();
+        CHECK(Game::Find("BoxKey").GetParent() == Game::Find("Box"));
+
         Game::GoTo(Str::Town);
         Storage::Reset(Lifetime::Run);
         Game::GoTo(Str::Temple);
         CHECK_FALSE(Game::Find("Box"));
         CHECK(Game::Find(Str::Key));
-        CHECK(Game::Find("BoxKey"));
+        CHECK(Game::Find("BoxKey").GetComponent<TransformComponent>().Translation.X == 3.0f);
     }
 
     TEST_CASE("Keep and Forget count for what was made, and for what is in it") {
