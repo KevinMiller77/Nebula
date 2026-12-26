@@ -2,12 +2,15 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 
 using namespace Thane;
 
 namespace Demo {
     Str( Speed );
     Str( Hits  );
+    Str( fast  );
 
     static constexpr float WalkSpeed = 4.5f;
     static constexpr float FriendDistance = 1.5f;
@@ -18,6 +21,8 @@ namespace Demo {
     static constexpr float PanelHeight = 170.0f;
     static constexpr float ProofsWidth = 360.0f;
     static constexpr float ProofHeight = 23.0f;
+    static constexpr size_t ShownProofs = 8;
+    static constexpr size_t MostLabels = 60;
 
     static constexpr int LabelLayer = 50;
     static constexpr int PanelLayer = 100;
@@ -31,11 +36,21 @@ namespace Demo {
     void Director::OnAttach() {
         RegisterType<Hits>(Str::Hits);
 
+        UseFade();
+
+        m_IsFast = std::getenv(SwitchedOnBy) == std::string(Str::fast);
+        m_Earlier = GetProgress();
+        if (m_Earlier.Step == 0)
+            RemoveOldSaves();
+
+        WriteSteps();
+        m_Current = m_Earlier.Step;
+    }
+
+    void Director::UseFade() {
         Ref<FadeTransition> fade = CreateRef<FadeTransition>();
         fade->OutSeconds = fade->InSeconds = FadeSeconds;
         Scenes::SetTransition(fade);
-
-        WriteSteps();
     }
 
     void Director::Say(const Words& words, float seconds) {
@@ -55,13 +70,18 @@ namespace Demo {
 
         Words withCode = words;
         withCode.Code = "Scenes::Switch( \"" + scene + "\" );";
-        m_Steps.push_back({ withCode, [scene] { Scenes::Switch(scene); }, [scene](float ts) { return Scenes::GetCurrentName() == scene; }, TravelSeconds });
+        m_Steps.push_back({ withCode, [scene] { Scenes::Switch(scene); }, [scene](float ts) { return Scenes::GetCurrentName() == scene && !Scenes::IsSwitching(); }, TravelSeconds });
     }
 
     void Director::Prove(const Words& words, const std::string& proof, const std::function<bool()>& isTrue) {
-        Do(words, ProofSeconds, [this, proof, isTrue] {
+        Check(words, ProofSeconds, proof, isTrue);
+    }
+
+    void Director::Check(const Words& words, float seconds, const std::string& proof, const std::function<bool()>& isTrue) {
+        Do(words, seconds, [this, proof, isTrue] {
             m_Proofs.push_back({ proof, isTrue() });
             LOG_INF("[Demo] %s: %s\n", m_Proofs.back().IsTrue ? "YES" : "NO", proof.c_str());
+            std::fflush(stdout);
         });
     }
 
@@ -80,6 +100,10 @@ namespace Demo {
 
     void Director::MoveOn(float ts) {
         const Step& step = m_Steps[m_Current];
+        if (!m_HasBegun) {
+            LOG_INF("[Demo] Step %zu of %zu: %s\n", m_Current + 1, m_Steps.size(), step.Shown.Text.c_str());
+            std::fflush(stdout);
+        }
         if (!m_HasBegun && step.Begin)
             step.Begin();
 
@@ -87,7 +111,7 @@ namespace Demo {
         m_StepTime += ts;
 
         const bool isDone = !step.IsDone || step.IsDone(ts);
-        const bool isRead = m_StepTime >= step.Seconds || (m_IsSkipping && !step.IsDone);
+        const bool isRead = m_StepTime >= step.Seconds || m_IsFast || (m_IsSkipping && !step.IsDone);
         const bool isLast = m_Current + 1 == m_Steps.size();
         if (isDone && isRead && !isLast) {
             m_Current++;
@@ -96,7 +120,7 @@ namespace Demo {
         }
 
         Entity hero = FindPersistent(Str::Hero), companion = FindPersistent(Str::Friend);
-        if (hero && companion)
+        if (hero && companion && !m_IsFriendStill)
             MoveTowards(companion, GetPlace(hero), FriendDistance, ts);
     }
 
@@ -136,10 +160,16 @@ namespace Demo {
         m_Labels.clear();
         m_Arrow = {};
         AddPanel(entered.Scene);
+        if (entered.Entry.Reason == EntryReason::Load)
+            m_Loads = std::max(m_Loads - 1, 0);
 
         Entity hero = entered.Scene.FindPersistent(Str::Hero), companion = entered.Scene.FindPersistent(Str::Friend);
-        if (hero && companion)
-            Place(companion, GetPlace(hero) + Vec2f(entered.Scene.FindPersistent(Str::Gate) ? FriendDistance : -FriendDistance, 0.0f));
+        if (hero && companion && entered.Entry.Reason != EntryReason::Load)
+            Place(companion, GetPlace(hero) + Vec2f(Scenes::GetCurrentName() == Str::Cave ? FriendDistance : -FriendDistance, 0.0f));
+    }
+
+    void Director::OnEvent(const SaveFinished& finished) {
+        m_Saves[finished.Slot] = finished.Worked;
     }
 
     static Entity AddOverlay(Scene& scene, const std::string& name) {
@@ -202,11 +232,19 @@ namespace Demo {
     }
 
     void Director::ShowProofs(const Vec2f& windowSize) {
-        std::string lines;
-        for (const Proof& proof : m_Proofs)
-            lines += (proof.IsTrue ? "[color=#8CF28C]YES[/color]  " : "[color=#FF6666]NO[/color]  ") + proof.Text + "\n";
+        const Progress all = GetProgressAfterThis();
+        std::string lines = std::to_string(all.Yes) + " YES,  " + std::to_string(all.No) + " NO\n";
+        size_t count = 1;
+        for (size_t i = 0; i < m_Proofs.size(); i++) {
+            const Proof& proof = m_Proofs[i];
+            if (proof.IsTrue && i + ShownProofs < m_Proofs.size())
+                continue;
 
-        const float height = m_Proofs.empty() ? 0.0f : m_Proofs.size() * ProofHeight + 14.0f;
+            lines += (proof.IsTrue ? "[color=#8CF28C]YES[/color]  " : "[color=#FF6666]NO[/color]  ") + proof.Text + "\n";
+            count++;
+        }
+
+        const float height = count * ProofHeight + 14.0f;
         Stretch(m_ProofsBack, { windowSize.X - ProofsWidth, windowSize.Y - height }, { ProofsWidth, height });
         Place(m_ProofsText, { windowSize.X - ProofsWidth + 16.0f, windowSize.Y - 26.0f });
         m_ProofsText.GetComponent<TextComponent>().Text = lines;
@@ -229,6 +267,8 @@ namespace Demo {
             if (entity.GetComponent<SpriteRendererComponent>().Sprite.Get())
                 things.push_back(entity);
         }
+        if (things.size() > MostLabels)
+            things.clear();
 
         for (auto label = m_Labels.begin(); label != m_Labels.end();) {
             if (Entity(label->first, &scene).IsValid()) {
@@ -282,6 +322,9 @@ namespace Demo {
         ProjectSettings project = ProjectSettings::Load(FourWilds::ProjectFile);
         project.Scenes = { { Str::Field, BuildField }, { Str::Cave, BuildCave } };
         project.StartScene = Scenes::GetID(Str::Field);
+        project.PlayerFolder = PlayerFolder;
+        if (GetProgress().Step > 0)
+            project.StartSave = Str::Demo;
 
         return project;
     }

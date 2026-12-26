@@ -82,7 +82,7 @@ namespace Demo {
         entity.GetComponent<SpriteRendererComponent>().Sprite = AssetManager::Load<Sprite>(sprite);
     }
 
-    static Entity AddThing(Scene& scene, const std::string& name, const std::string& sprite, const Vec2f& place) {
+    Entity AddThing(Scene& scene, const std::string& name, const std::string& sprite, const Vec2f& place) {
         Entity thing = scene.CreateEntity(name);
         thing.AddComponent<SpriteRendererComponent>();
         ShowSprite(thing, sprite);

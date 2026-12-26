@@ -45,6 +45,8 @@ namespace Demo {
     void PutInto(Thane::Entity entity, Thane::Entity parent, const Thane::Vec2f& place);
     void ShowSprite(Thane::Entity entity, const std::string& sprite);
 
+    Thane::Entity AddThing(Thane::Scene& scene, const std::string& name, const std::string& sprite, const Thane::Vec2f& place);
+
     void BuildField(Thane::Scene& scene);
     void BuildCave(Thane::Scene& scene);
 }
