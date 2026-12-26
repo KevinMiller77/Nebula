@@ -126,6 +126,45 @@ TEST_SUITE("Math") {
         }
     }
 
+    TEST_CASE("The matrix stays the same with a scale of zero or a mirror") {
+        const float quarter = MATH_PI / 2.0f;
+        const Vec3f turns[] = { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 2.5f }, { 0.3f, 0.4f, 1.1f }, { quarter, 0.0f, 0.0f }, { 0.0f, quarter, 0.0f } };
+        const float scales[] = { -1.0f, 0.0f, 2.0f };
+
+        for (const Vec3f& turn : turns)
+            for (float x : scales)
+                for (float y : scales)
+                    for (float z : scales) {
+                        CAPTURE(x);
+                        CAPTURE(y);
+                        CAPTURE(z);
+                        TransformComponent before({ 1.0f, -2.0f, 3.0f });
+                        before.Rotation = turn;
+                        before.Scale = { x, y, z };
+
+                        TransformComponent after;
+                        REQUIRE(after.SetTransformation(before.GetTransformation()));
+                        CheckSame(after.GetTransformation(), before.GetTransformation());
+                    }
+    }
+
+    TEST_CASE("In 2D, a mirror on X or a zero on X or Y comes back as it was written") {
+        const Vec3f scales[] = { { -1.0f, 1.0f, 1.0f }, { -1.0f, 1.0f, 0.0f }, { 0.0f, 2.0f, 1.0f }, { 2.0f, 0.0f, 1.0f }, { 0.0f, 2.0f, 0.0f }, { 2.0f, 0.0f, 0.0f } };
+
+        for (const Vec3f& scale : scales)
+            for (float turn : { 0.0f, 1.0f, 2.5f }) {
+                CAPTURE(turn);
+                TransformComponent before;
+                before.Rotation.Z = turn;
+                before.Scale = scale;
+
+                TransformComponent after;
+                REQUIRE(after.SetTransformation(before.GetTransformation()));
+                CheckSame(after.Scale, before.Scale);
+                CheckSame(after.Rotation, before.Rotation);
+            }
+    }
+
     TEST_CASE("Projections put their edges at the edges of the screen") {
         Mat4f window = Mat4f::orthographic(0.0f, 800.0f, 600.0f, 0.0f, 1.0f, 11.0f);
         CheckSame(Moved(window, { 0.0f, 0.0f, -1.0f }), { -1.0f, -1.0f, -1.0f });

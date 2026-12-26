@@ -19,9 +19,29 @@ namespace Thane{
 		return fabsf(x - y) >= epsilon;
 	}
 
-    static Vec3f _scale(Vec3f const& v, float desiredLength)
+	static Vec3f FindPerpendicular(const Vec3f& axis)
 	{
-		return v * desiredLength / Vec3f::Magnitude(v);
+		Vec3f plain = fabsf(axis.Z) < 0.9f ? Vec3f(0.0f, 0.0f, 1.0f) : Vec3f(1.0f, 0.0f, 0.0f);
+		return Vec3f::Normalize(plain - axis * Vec3f::Dot(plain, axis));
+	}
+
+	// A scale of zero leaves an axis without a direction, so it gets one that fits the others. Z points at the viewer
+	static void RestoreLostAxes(Vec3f& x, Vec3f& y, Vec3f& z)
+	{
+		const Vec3f lost;
+
+		if (z == lost) {
+			bool hasBoth = x != lost && y != lost;
+			z = hasBoth ? x.Cross(y) : FindPerpendicular(x == lost ? y : x);
+			if (z.Z < 0.0f)
+				z *= -1.0f;
+		}
+
+		if (x == lost)
+			x = y == lost ? FindPerpendicular(z) : y.Cross(z);
+
+		if (y == lost)
+			y = z.Cross(x);
 	}
 
     bool DecomposeTransform(const Mat4f& transform, Vec3f& translation, Vec3f& rotation, Vec3f& scale)
@@ -57,14 +77,17 @@ namespace Thane{
 			for (unsigned int j = 0; j < 3; ++j)
 				Row[i][j] = LocalMatrix[i][j];
 
-		// Compute X scale factor and normalize first row.
-		scale.X = Vec3f::Magnitude(Row[0]);
-		Row[0] = _scale(Row[0], 1.0f);
-		scale.Y = Vec3f::Magnitude(Row[1]);
-		Row[1] = _scale(Row[1], 1.0f);
-		scale.Z = Vec3f::Magnitude(Row[2]);
-		Row[2] = _scale(Row[2], 1.0f);
+		scale = { Row[0].Magnitude(), Row[1].Magnitude(), Row[2].Magnitude() };
+		for (Vec3f& axis : Row)
+			axis.Normalize();
 
+		RestoreLostAxes(Row[0], Row[1], Row[2]);
+
+		bool isMirrored = Vec3f::Dot(Row[0].Cross(Row[1]), Row[2]) < 0.0f;
+		if (isMirrored) {
+			scale.X *= -1.0f;
+			Row[0] *= -1.0f;
+		}
 
 		// Rounding can leave the sine just past 1
 		float sinY = NMax(-1.0f, NMin(1.0f, -Row[0][2]));

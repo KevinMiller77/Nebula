@@ -67,6 +67,19 @@ TEST_SUITE("PhysicsWorld2D") {
         CheckBounds(scene, { { 11.0f, 0.0f }, { 12.0f, 1.0f } });
     }
 
+    TEST_CASE("A child's shapes are mirrored with it, and shrink with it") {
+        Ref<Scene> scene = CreateRef<Scene>(RenderPassSpecification());
+        Entity box = AddBox(scene, { 1.0f, 0.0f, 0.0f });
+        box.SetParent(scene->CreateEntity("Parent"));
+
+        auto& transform = box.GetComponent<TransformComponent>();
+        transform.Scale = { -2.0f, 3.0f, 1.0f };
+        CheckBounds(scene, { { -1.0f, 0.0f }, { 1.0f, 3.0f } });
+
+        transform.Scale = { 0.0f, 0.0f, 1.0f };
+        CheckBounds(scene, { { 1.0f, 0.0f }, { 1.0f, 0.0f } });
+    }
+
     TEST_CASE("Only shapes near the area are found") {
         Ref<Scene> scene = CreateRef<Scene>(RenderPassSpecification());
         AddBox(scene, { 0.0f, 0.0f, 0.0f });

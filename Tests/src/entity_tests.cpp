@@ -79,6 +79,25 @@ TEST_SUITE("Entity") {
         CHECK_FALSE(child.GetParent());
     }
 
+    TEST_CASE("A child can shrink to nothing, and it can be mirrored") {
+        Ref<Scene> scene = CreateRef<Scene>(RenderPassSpecification());
+        Entity hero = scene->CreateEntity("Hero");
+        Entity bubble = scene->CreateEntity("Bubble");
+        bubble.SetParent(hero);
+
+        auto& transform = bubble.GetComponent<TransformComponent>();
+        for (const Vec3f& scale : { Vec3f(), Vec3f(0.0f, 0.0f, 1.0f), Vec3f(2.0f, 2.0f, 0.0f), Vec3f(-1.0f, 1.0f, 1.0f) }) {
+            transform.Scale = scale;
+            CHECK(bubble.GetWorldTransform().Scale == scale);
+            CHECK(bubble.GetWorldTransform().Rotation == Vec3f());
+        }
+
+        transform.Scale = { 1.0f, 1.0f, 1.0f };
+        transform.InheritScale = true;
+        hero.GetComponent<TransformComponent>().Scale = { 0.0f, 0.0f, 1.0f };
+        CHECK(bubble.GetWorldTransform().Scale == Vec3f(0.0f, 0.0f, 1.0f));
+    }
+
     TEST_CASE("A child knows its parent, and the parent its children") {
         Ref<Scene> scene = CreateRef<Scene>(RenderPassSpecification());
         Entity knight = scene->CreateEntity();
